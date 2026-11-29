@@ -922,11 +922,6 @@
         <div class="fin" id="gFin" hidden>FINAL</div>
         <p class="hint warn" id="gWarn" hidden></p>
       </div>
-      <div class="panel lm" id="lmPanel" hidden>
-        <h2><span id="lmHead">Lineup</span> <small id="lmHalf"></small></h2>
-        <div id="lmList"></div>
-        <div class="lmp" id="lmPit"></div>
-      </div>
       <div class="panel hand" id="handPanel" hidden>
         <h2>By hand <small>the stat keeper isn't running the bug</small></h2>
         <div class="grid">
@@ -939,6 +934,11 @@
         </div>
         <div class="two"><div><label for="hBat">Batter</label><input id="hBat" placeholder="9. MCLAIN"></div><div><label for="hPit">Pitcher</label><input id="hPit" placeholder="DIAZ"></div></div>
         <div class="row"><button data-h="np+">+1 pitch (<span id="hNp">0</span>)</button><button data-h="np0">Pitches to 0</button><button data-h="final" id="hFinal">Mark final</button></div>
+      </div>
+      <div class="panel lm" id="lmPanel" hidden>
+        <h2><span id="lmHead">Lineup</span> <small id="lmHalf"></small></h2>
+        <div id="lmList"></div>
+        <div class="lmp" id="lmPit"></div>
       </div>
     </div>
 
@@ -1651,7 +1651,7 @@
     keeperStop(); kGame = s.game;
     try { kws = new WebSocket(SK_API.replace(/^http/, 'ws') + '/ws?game=' + s.game); } catch (e) { setTimeout(keeperStart, 3000); return; }
     kws.onopen = () => { kOpen = true; kPong = Date.now(); renderCtl(); };
-    kws.onclose = () => { kOpen = false; renderCtl(); setTimeout(() => { if (s.src === 'keeper') keeperStart(); }, 2000); };
+    kws.onclose = () => { kOpen = false; renderCtl(); setTimeout(() => { if (kGame === s.game) keeperStart(); }, 2000); }; // by hand too: the batting order and stats still come from it
     kws.onerror = () => {};
     kws.onmessage = e => {
       kPong = Date.now();
@@ -1722,12 +1722,13 @@
     const now = Date.now();
     for (const e of added) {
       const d = BB.dataOf(e) || {};
+      if (s.src !== 'keeper') continue; // by hand: the stat keeper's plays don't drive the bug
       if (s.autoFlash && e.type === 'pa' && FLASH[d.r] && e.id !== flashSeen && now - (e.at || 0) < 20000) { flashSeen = e.id; s.flash = { id: e.id, txt: FLASH[d.r], until: now + 4000 }; }
       // A new pitch or play ends the last pitch speed (the exit velo stays for the play it belongs to)
       if (e.type === 'pitch' || e.type === 'pa') { if (s.pitch && now - s.pitch.at > 1500) s.pitch = null; }
       if (e.type === 'pitch' && s.exit && now - s.exit.at > 1500) s.exit = null;
     }
-    if (s.flash && !kg.events.some(e => e.id === s.flash.id) && s.flash.id !== 'hand') s.flash = null; // undone
+    if (s.src === 'keeper' && s.flash && !kg.events.some(e => e.id === s.flash.id) && s.flash.id !== 'hand') s.flash = null; // undone
     if (s.src === 'keeper') s.live = buildLive();
     save();
   };
@@ -2300,12 +2301,13 @@
       if (force || F.known.dataset.sig !== sig) { F.known.dataset.sig = sig; F.known.replaceChildren(new Option(Object.keys(logoLib).length ? 'Pick a logo you\'ve used before…' : 'No saved logos yet', ''), ...Object.keys(logoLib).sort().map(n => new Option(n, n))); }
     }
   };
-  document.querySelectorAll('[data-sport]').forEach(b => b.onclick = () => { if (s.game === b.dataset.sport) return; s.game = b.dataset.sport; kg = null; stats = null; seasons = null; save(); if (s.src === 'keeper') { keeperStart(); loadSeasons(); } });
+  document.querySelectorAll('[data-sport]').forEach(b => b.onclick = () => { if (s.game === b.dataset.sport) return; s.game = b.dataset.sport; kg = null; stats = null; seasons = null; save(); keeperStart(); loadSeasons(); });
   $('batShow').onchange = e => { s.batShow = e.target.value; if (kg) onKeeper([]); else save(); };
   document.querySelectorAll('[data-dock]').forEach(b => b.onclick = () => { s.bpDock = b.dataset.dock; save(); renderShell(); });
   document.querySelectorAll('[data-src]').forEach(b => b.onclick = () => {
     s.src = b.dataset.src;
-    if (s.src === 'keeper') { keeperStart(); loadSeasons(); } else keeperStop();
+    // The stat keeper stays connected by hand too: the batting order panel and the stats graphics still use it,
+    // only the score, inning, count, outs and runners on the bug come from the buttons
     s.live = buildLive(); save();
   });
   $('btnSeaReload').onclick = loadSeasons;
@@ -2448,7 +2450,7 @@
   const lmChg = {}; // when each spot (and 'P', the pitcher) last changed, so its flash survives redraws
   const flash = (node, key) => { const t = lmChg[key], age = Date.now() - (t || 0); if (t && age < 4000) { node.classList.add('chg'); node.style.animationDelay = -age + 'ms'; } };
   const renderMonitor = () => {
-    const on = s.src === 'keeper' && !!kg && !!stats; $('lmPanel').hidden = !on; if (!on) return;
+    const on = !!kg && !!stats; $('lmPanel').hidden = !on; if (!on) return; // by hand too, below the buttons
     const M = BB.monitor(kg.meta, stats), t = s.teams[M.bat], ft = s.teams[M.fld], name = side => s.teams[side].abbr || s.teams[side].name || kg.meta.names[side];
     // A spot whose player changed (a sub, or the order was edited) flashes; so does a new pitcher
     const now = Date.now();
@@ -2512,7 +2514,7 @@
       : logoShareMsg === 'key' ? 'To show the team logos on the fbca.tv box score, paste the stat keeper key here once.' : logoShareMsg === 'badkey' ? "That key didn't work. Paste the stat keeper key again."
       : logoShareMsg === 'err' ? "Couldn't share the team logos with the stat keeper right now; it tries again on the next change." : '';
     $('skKeyRow').hidden = !(s.src === 'keeper' && (logoShareMsg === 'key' || logoShareMsg === 'badkey'));
-    $('skNote').textContent = s.src === 'hand' ? 'By hand: the Live tab has buttons for the score, inning, count, outs and runners.'
+    $('skNote').textContent = s.src === 'hand' ? 'By hand: the Live tab has buttons for the score, inning, count, outs and runners. The batting order panel and the stats graphics still come from the stat keeper when it has the game.'
       : !kOpen ? 'Connecting to the stat keeper…' : !kg ? 'Connected, waiting for the game…'
       : 'Live: ' + kg.meta.names.away + ' at ' + kg.meta.names.home + ', ' + kg.events.length + ' plays.';
     document.querySelectorAll('[data-src]').forEach(b => b.className = b.dataset.src === s.src ? 'active' : '');
@@ -2537,7 +2539,7 @@
   addEventListener('storage', e => { if (e.key === STORE && e.newValue) { s = merge(JSON.parse(e.newValue)); renderCtl(); } });
   $('preview').src = freshUrl('#bug');
   s.gfx = ''; s.gp = null; // a graphic left up when the page closed comes down
-  if (s.src === 'keeper') { keeperStart(); loadSeasons(); }
+  keeperStart(); loadSeasons();
   s.live = s.live || buildLive();
   save();
   setInterval(() => { if (kg) { const before = JSON.stringify(s.teams); nameFill(); if (JSON.stringify(s.teams) !== before) save(); } }, 2000);
