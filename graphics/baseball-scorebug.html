@@ -322,6 +322,12 @@
   .hr .lg .ini { font-size: 84px; }
   .hr .nm { position: absolute; left: 262px; top: 0; bottom: 0; display: flex; flex-direction: column; justify-content: center; line-height: .98; color: var(--f); clip-path: inset(0 100% 0 0); transition: clip-path .45s cubic-bezier(.22,1,.36,1); }
   .hr .nm .f { font-size: 44px; font-weight: 600; } .hr .nm .l { font-size: 70px; font-weight: 800; white-space: nowrap; }
+  /* Nothing after the name (no stats, no typed line): the name alone, first and last on one line, filling the bar's height
+     where HOME RUN was. First name stays light, last name extra bold. */
+  .hr.nost .nm { left: 262px; right: 350px; flex-direction: row; justify-content: center; align-items: center; }
+  .hr.nost .nm .in { display: flex; align-items: baseline; gap: 30px; white-space: nowrap; transform-origin: center; }
+  .hr.nost .nm .f { font-size: 118px; font-weight: 600; line-height: 1; }
+  .hr.nost .nm .l { font-size: 118px; font-weight: 800; line-height: 1; }
   .hr .ss { position: absolute; left: 860px; top: 0; bottom: 0; display: flex; flex-direction: column; justify-content: center; gap: 8px; clip-path: inset(0 100% 0 0); transition: clip-path .5s cubic-bezier(.22,1,.36,1); }
   .hr .ss div { display: flex; align-items: center; gap: 22px; font-size: 52px; font-weight: 800; line-height: 1; color: var(--f); }
   .hr .ss .tl { margin: 0; max-width: 860px; font-size: 56px; font-weight: 800; line-height: 1; color: var(--f); white-space: nowrap; }
@@ -1318,7 +1324,10 @@
     const fillHr = g => {
       const t = s.teams[g.side] || s.teams.home;
       paint($('hr'), t); stripe($('hr'), g.side); crest($('hrLg'), t);
-      $('hrNm').replaceChildren(el('span', 'f', g.first || ''), el('span', 'l', g.last || ''));
+      const nost = !g.line && !(g.stats || []).length;
+      $('hr').classList.toggle('nost', nost);
+      if (nost) { const inn = el('span', 'in'); inn.append(el('span', 'f', g.first || ''), el('span', 'l', g.last || '')); $('hrNm').replaceChildren(inn); fit(inn, 1158); }
+      else $('hrNm').replaceChildren(el('span', 'f', g.first || ''), el('span', 'l', g.last || ''));
       $('hrSs').replaceChildren(...(g.line ? [el('p', 'tl' + (g.line.length > 30 ? ' two' : ''), g.line)] : (g.stats || []).map(([v, k]) => { const d = el('div'); d.append(el('b', null, String(v)), k); return d; })));
       let i = 0;
       $('hrWord').replaceChildren(...[...(g.slam ? 'GRAND SLAM' : 'HOME RUN')].map(ch => { const sp = el('span', ch === ' ' ? 'gap' : '', ch === ' ' ? '' : ch); sp.style.setProperty('--i', i++); return sp; }));
