@@ -992,11 +992,12 @@
             <div class="sum" id="psSum"></div>
           </div>
           <div data-pane="hr">
+            <label for="hrWho">Batter</label><select id="hrWho"></select>
             <label>Runs</label><div class="chips" id="hrRuns"></div>
             <label>After the name</label><div class="chips" id="hrSets"></div>
             <input id="hrLine" maxlength="60" placeholder="Type the text line (in place of the stats)" style="margin-top:6px" hidden>
             <div class="sum" id="hrSum"></div>
-            <p class="hint">Pick the runs, or leave it on From the stat keeper, then Show. A grand slam says GRAND SLAM in place of HOME RUN. Runs by itself: HOME RUN (with Solo, 2-Run or 3-Run), then the batter's name with what's picked under After the name (season or tonight's HR and RBI, nothing, or a typed line), about 11 seconds. With no home run recorded on the stat keeper, it plays just the big words in the batting team's colors, about 5 seconds. The pick goes back to From the stat keeper after it's shown. The score bug comes back after.</p>
+            <p class="hint">Batter: leave it on Last home run to use the stat keeper's, or pick who hit it if the stat keeper didn't record it. Pick the runs, or leave it on From the stat keeper, then Show. A grand slam says GRAND SLAM in place of HOME RUN. Runs by itself: HOME RUN (with Solo, 2-Run or 3-Run), then the batter's name with what's picked under After the name (season or tonight's HR and RBI, nothing, or a typed line), about 11 seconds. With no home run recorded on the stat keeper, it plays just the big words in the batting team's colors, about 5 seconds. The batter and runs picks go back to Last home run and From the stat keeper after it's shown. The score bug comes back after.</p>
           </div>
           <div data-pane="pitch">
             <label for="spMph">Pitch speed (MPH): type it, then Enter or Show</label><input id="spMph" inputmode="numeric" placeholder="86">
@@ -1752,6 +1753,7 @@
   const show = (name, gp) => { s.gfx = name; s.gp = gp; s.gAt = Date.now(); save(); };
   const take = () => { if (s.gfx) { s.gfx = ''; s.gp = null; save(); } };
   let hrTimer = 0, hrRuns = 0; // the runs picked on the Home run tile (0 = from the stat keeper)
+  let hrWho = '';               // the batter picked on the Home run tile ('side|id'; '' = the last home run recorded)
   const batterOpts = () => {
     if (!kg) return [];
     const sit = stats.sit, bat = BB.batting(sit), cur = BB.batterOf(kg.meta, sit);
@@ -1818,6 +1820,17 @@
     return { side, runs, first: firstName(p.name), last: lastName(p.name), tag: ['', 'Solo', '2-Run', '3-Run', 'Grand Slam'][runs] || '', slam: runs === 4,
              ...hrStats(side, h.e.player, t, runs) };
   };
+  // A batter the operator picked (the stat keeper didn't record the home run, or recorded someone else): their latest
+  // recorded home run gives the runs if there is one; otherwise the runs come from the Runs pick (or no tag)
+  const hrGpFor = (side, id) => {
+    const p = playerOf(side, id); if (!p) return null;
+    let runs = 0;
+    for (let i = kg.events.length - 1; i >= 0; i--) { const e = kg.events[i], d = BB.dataOf(e); if (e.type === 'pa' && e.side === side && e.player === id && d && d.r === 'HR') { runs = (d.runs || []).length; break; } }
+    const t = BB.seasonFor(seasonMap(side), p.name);
+    return { side, runs, first: firstName(p.name), last: lastName(p.name), tag: ['', 'Solo', '2-Run', '3-Run', 'Grand Slam'][runs] || '', slam: runs === 4,
+             ...hrStats(side, id, t, runs) };
+  };
+  const pickedHr = () => { if (!hrWho || !kg || !stats) return null; const [side, id] = hrWho.split('|'); return hrGpFor(side, id); };
   // What follows the name on the Home run graphic: season, tonight, nothing, or a typed line
   const HR_SETS = [['season', 'Season HR and RBI'], ['tonight', "Tonight's HR and RBI"], ['none', 'No stats (name only)'], ['text', 'Text line']];
   const hrStats = (side, id, t, runs) => {
@@ -2057,10 +2070,10 @@
     { id: 'pstat', name: 'Pitcher stats', kind: 'Lower third', on: () => s.gfx === 'pstat', show: () => { const [side, id] = $('psWho').value.split('|'); const g = pitcherGp(side, id); if (g) show('pstat', g); else note('Pick a pitcher (the stat keeper needs rosters).'); } },
     { id: 'hr', name: 'Home run', kind: 'Lower third', on: () => s.gfx === 'hr', show: () => {
       // With no home run recorded, it still plays: HOME RUN in the batting team's colors, without the runs or the stats after
-      const g = hrGp() || { lite: true, side: (s.live && s.live.bat && s.live.bat.side) || 'home', tag: '', stats: [] };
+      const g = pickedHr() || hrGp() || { lite: true, side: (s.live && s.live.bat && s.live.bat.side) || 'home', tag: '', stats: [] };
       // The operator's pick (Solo, 2-Run, 3-Run, Grand Slam) wins over the stat keeper's; a grand slam says GRAND SLAM
       if (hrRuns) { g.runs = hrRuns; g.tag = ['', 'Solo', '2-Run', '3-Run', 'Grand Slam'][hrRuns]; g.slam = hrRuns === 4; }
-      show('hr', g); hrRuns = 0; renderHrRuns(); /* the pick is for this home run only */ clearTimeout(hrTimer); const at = s.gAt; hrTimer = setTimeout(() => { if (s.gfx === 'hr' && s.gAt === at) take(); }, g.lite ? 4800 : 11200); } },
+      show('hr', g); hrRuns = 0; renderHrRuns(); hrWho = ''; $('hrWho').value = ''; /* the picks are for this home run only */ clearTimeout(hrTimer); const at = s.gAt; hrTimer = setTimeout(() => { if (s.gfx === 'hr' && s.gAt === at) take(); }, g.lite ? 4800 : 11200); } },
     { id: 'pitch', name: 'Pitch speed', kind: 'Exit velo too', on: () => !!((s.pitch && Date.now() < s.pitch.until) || (s.exit && Date.now() < s.exit.until)), show: showPitch, take: () => { s.pitch = null; s.exit = null; save(); } },
     { id: 'flash', name: 'BB / K / HBP', kind: 'On the bug', on: () => !!(s.flash && Date.now() < s.flash.until), show: () => flashNow('K'), take: () => { s.flash = null; save(); } },
     { id: 'lu', name: 'Batting order', kind: 'Full screen', on: () => s.gfx === 'lu', show: showLu },
@@ -2114,6 +2127,17 @@
   const HR_PICKS = [[0, 'From the stat keeper'], [1, 'Solo'], [2, '2-Run'], [3, '3-Run'], [4, 'Grand Slam']];
   const renderHrRuns = () => $('hrRuns').replaceChildren(...HR_PICKS.map(([n, l]) => { const b = el('button', 'sm' + (hrRuns === n ? ' active' : ''), l); b.type = 'button'; b.onclick = () => { hrRuns = n; renderHrRuns(); }; return b; }));
   renderHrRuns();
+  // Batter: "Last home run" (whatever the stat keeper recorded last) first, then both rosters, whoever's up now first
+  const fillHrWho = () => {
+    const sel = $('hrWho'), h = kg && stats ? hrGp() : null;
+    const top = !kg ? 'Last home run (needs the stat keeper for rosters)' : h ? `Last home run: ${h.first} ${h.last} (${kg.meta.names[h.side]})` : 'Last home run (none recorded yet)';
+    const opts = kg && stats ? batterOpts() : [];
+    const sig = top + '|' + opts.map(o => o.side + o.id + o.label).join('|');
+    if (sel.dataset.sig !== sig) { sel.dataset.sig = sig; sel.replaceChildren(new Option(top, ''), ...opts.map(o => new Option(o.label, o.side + '|' + o.id))); }
+    if (!opts.some(o => o.side + '|' + o.id === hrWho)) hrWho = '';
+    sel.value = hrWho;
+  };
+  $('hrWho').addEventListener('change', e => { hrWho = e.target.value; renderShell(); });
   const renderHrSets = () => {
     const cur = s.hrSet || 'season';
     if ($('hrSets').dataset.sig !== cur) { $('hrSets').dataset.sig = cur; $('hrSets').replaceChildren(...HR_SETS.map(([v, l]) => { const b = el('button', 'sm' + (v === cur ? ' active' : ''), l); b.type = 'button'; b.onclick = () => { s.hrSet = v; save(); renderShell(); if (v === 'text') $('hrLine').focus(); }; return b; })); }
@@ -2304,12 +2328,13 @@
     $('btnFlashAuto').textContent = 'Auto BB / K / HBP: ' + (s.autoFlash ? 'on' : 'off'); $('btnFlashAuto').className = s.autoFlash ? 'active' : '';
     $('panelNote').replaceChildren(...(Date.now() - noteAt < 6000 && noteText ? [noteText] : s.gfx ? ['On air: ', el('b', null, (GFX.find(x => x.id === s.gfx) || {}).name || s.gfx)] : []));
     // Details
-    if (pick === 'hr') renderHrSets();
+    if (pick === 'hr') { renderHrSets(); fillHrWho(); }
     if (kg && stats) {
       fillSelect($('bsWho'), batterOpts()); fillSelect($('psWho'), pitcherOpts());
       if (pick === 'bstat') { renderLs('b', 'bs'); const [sd, id] = $('bsWho').value.split('|'); sumLines($('bsSum'), id ? batterGp(sd, id) : null); }
       if (pick === 'pstat') { renderLs('p', 'ps'); const [sd, id] = $('psWho').value.split('|'); sumLines($('psSum'), id ? pitcherGp(sd, id) : null); }
-      if (pick === 'hr') { const h = hrGp(), e = lastHr(); $('hrSum').replaceChildren(...(h ? ['Last home run: ', el('b', null, h.first + ' ' + h.last), ' (' + kg.meta.names[h.side] + ', ' + (h.tag || '').toLowerCase() + ', ' + e.e.period.replace('T', 'top ').replace('B', 'bottom ') + ')', el('br'), h.stats.map(([v, k]) => v + ' ' + k).join(' · ')] : ['No home run recorded yet this game.'])); }
+      if (pick === 'hr' && pickedHr()) { const h = pickedHr(); $('hrSum').replaceChildren('Shows: ', el('b', null, h.first + ' ' + h.last), ' (' + kg.meta.names[h.side] + (h.tag ? ', ' + h.tag.toLowerCase() : '') + ')', el('br'), h.line || h.stats.map(([v, k]) => v + ' ' + k).join(' · ') || 'Name only'); }
+      else if (pick === 'hr') { const h = hrGp(), e = lastHr(); $('hrSum').replaceChildren(...(h ? ['Last home run: ', el('b', null, h.first + ' ' + h.last), ' (' + kg.meta.names[h.side] + ', ' + (h.tag || '').toLowerCase() + ', ' + e.e.period.replace('T', 'top ').replace('B', 'bottom ') + ')', el('br'), h.stats.map(([v, k]) => v + ' ' + k).join(' · ')] : ['No home run recorded yet this game.'])); }
     } else { $('bsSum').textContent = $('psSum').textContent = $('hrSum').textContent = 'Needs the stat keeper (Connections).'; }
     if (pick === 'ann') $('annNow').textContent = s.gfx === 'ann' ? 'On air: ' + annNames() + ((s.ann.secs ?? 8) ? ' (goes down by itself after ' + s.ann.secs + ' seconds)' : '') : annNames() ? 'Shows: ' + annNames() : '';
     if (pick === 'fd') {
