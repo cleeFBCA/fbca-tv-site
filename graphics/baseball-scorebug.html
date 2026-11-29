@@ -1478,6 +1478,35 @@
       // Already off (the home run takes itself off at the end): nothing to play
       if (['0', '7', undefined].includes($(node).dataset.st)) { $(node).dataset.st = 0; later(0, done); return; }
       $(node).dataset.dir = 'out'; run(node, OUT[node], done); };
+    // Batter / pitcher stats updated while on air (same team): the bar stays up. Only what changed animates: the stats
+    // (or text line) and the name and number lift out and the new ones rise in, one after another; the line above the
+    // bar drops into it and comes back up with the new text. The whole bar only goes out on Take down.
+    const swapLn = g => {
+      const old = enter.gp || {}, txt = $('lnTxt'), cap = $('lnCap');
+      enter.gp = g;
+      const who = ['num', 'pos', 'first', 'last', 'sub'].some(k => (old[k] || '') !== (g[k] || ''));
+      const right = JSON.stringify([old.stats || [], old.line || '']) !== JSON.stringify([g.stats || [], g.line || '']);
+      const capSwap = !!old.cap && !!g.cap && old.cap !== g.cap; // one line for another (appearing or going: the CSS wipe does it)
+      if (!who && !right && (old.cap || '') === (g.cap || '')) { FILL.bstat(g); return; }
+      const parts = () => [...(who ? txt.querySelectorAll(':scope > .num, :scope > .nm') : []), ...(right ? txt.querySelectorAll(':scope > .sts > .st, :scope > .tl') : [])];
+      // `translate`, not `transform`: the squeeze-to-fit on the name and text line uses transform
+      const gone = parts().map((n, i) => n.animate([{ translate: '0 0', opacity: 1 }, { translate: '0 -64px', opacity: 0 }],
+        { duration: 200, delay: i * 40, easing: 'cubic-bezier(.5,0,.8,.4)', fill: 'forwards' }));
+      if (capSwap) cap.animate([{ clipPath: 'inset(0 0 0 0)' }, { clipPath: 'inset(100% 0 0 0)' }], { duration: 200, easing: 'ease-in', fill: 'forwards' });
+      const outMs = Math.max(gone.length ? 200 + (gone.length - 1) * 40 : 0, capSwap ? 200 : 0);
+      busy = 'swap';
+      later(outMs + 30, () => {
+        // An unchanged name keeps its squeeze, so it doesn't jump for a frame while the fit is measured again
+        const keepFit = !who && txt.querySelector('.nm .l') ? txt.querySelector('.nm .l').style.transform : '';
+        FILL.bstat(g);
+        if (keepFit) txt.querySelector('.nm .l').style.transform = keepFit;
+        parts().forEach((n, i) => n.animate([{ translate: '0 64px', opacity: 0 }, { translate: '0 0', opacity: 1 }],
+          { duration: 380, delay: i * 50, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'backwards' }));
+        cap.getAnimations().forEach(a => a.cancel());
+        if (capSwap) cap.animate([{ clipPath: 'inset(100% 0 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: 340, delay: 60, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'backwards' });
+        later(420, () => { busy = null; sync(); });
+      });
+    };
     // While the lower-third title card is up, the lightning strikes again every 12 seconds. The times count from when it
     // was shown (shared through the saved state), so the fill and key windows strike together.
     let zapN = 0;
@@ -1508,8 +1537,9 @@
           later(800, () => { fd.dataset.st = 2; });
           later(1600, () => { fd.dataset.st = 3; busy = null; sync(); });
         }
+        else if ((want === 'pstat' || want === 'bstat') && enter.gp && (enter.gp.side || '') === ((s.gp || {}).side || '') && $('ln').dataset.st === '3') swapLn(s.gp || {});
         else if ((want === 'pstat' || want === 'bstat') && enter.gp && ['side', 'num', 'first', 'last'].some(k => (enter.gp[k] || '') !== ((s.gp || {})[k] || ''))) {
-          // A different pitcher (or batter): the bar goes out, then comes back in with the new one
+          // The other team's pitcher (or batter): the bar goes out, then comes back in recolored with the new one
           clearTimers(); busy = 'swap'; $('ln').dataset.dir = 'out';
           run('ln', OUT.ln, () => { busy = null; if (s.gfx === want) { enter(want); enter.at = s.gAt; } else shownGfx = ''; /* taken down meanwhile: it's already off */ sync(); });
         }
