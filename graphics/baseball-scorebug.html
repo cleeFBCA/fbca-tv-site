@@ -1173,7 +1173,7 @@
     gfx: '', gp: null, gAt: 0, l3: { name: '', title: '', logo: 'eota' }, bxDue: true, bxHead: '', lu: { side: 'home', hi: '', cap: '' }, fd: { side: 'home' }, ann: { names: ['', '', ''], label: 'On the call', secs: 8 },
     // Batter and pitcher stats: which stats (set), which line above (cap), the typed line, typed labels, typed values by player
     hrSet: 'season', hrLine: '',
-    ls: { capV: 1, b: { set: 'season', cap: 'none', txt: '', lab: ['', '', '', ''], v: {}, line: '' }, p: { set: 'season', cap: 'none', txt: '', lab: ['', '', '', ''], v: {}, line: '' } }
+    ls: { capV: 1, b: { set: 'season', cap: 'none', txt: '', lab: ['', '', '', '', ''], v: {}, line: '', pk: ['', '', '', '', ''] }, p: { set: 'season', cap: 'none', txt: '', lab: ['', '', '', '', ''], v: {}, line: '', pk: ['', '', '', '', ''] } }
   });
   const merge = raw => {
     const d = defaults(), out = { ...d, ...raw };
@@ -1799,18 +1799,48 @@
   };
   // ---- Batter and pitcher stats: the stats picked, and the line above them ----
   const LS_SETS = {
-    b: [['none', 'No stats'], ['season', 'Season'], ['tonight', "Tonight's stats"], ['hit', 'Tonight hitting'], ['field', 'Tonight fielding'], ['typed', 'Typed in'], ['text', 'Text line']],
-    p: [['none', 'No stats'], ['season', 'Season'], ['tonight', "Tonight's pitching"], ['hit', 'Tonight hitting'], ['field', 'Tonight fielding'], ['typed', 'Typed in'], ['text', 'Text line']]
+    b: [['none', 'No stats'], ['season', 'Season'], ['tonight', "Tonight's stats"], ['hit', 'Tonight hitting'], ['field', 'Tonight fielding'], ['keeper', 'Stat keeper picks'], ['typed', 'Typed in'], ['text', 'Text line']],
+    p: [['none', 'No stats'], ['season', 'Season'], ['tonight', "Tonight's pitching"], ['hit', 'Tonight hitting'], ['field', 'Tonight fielding'], ['keeper', 'Stat keeper picks'], ['typed', 'Typed in'], ['text', 'Text line']]
   };
   const LS_CAPS = [['none', 'None'], ['auto', 'Automatic'], ['tonight', 'Tonight'], ['season', 'Season'], ['typed', 'Typed in']];
   const FIELD_LABS = ['PO', 'A', 'E']; // the stat keeper doesn't keep fielding by player: typed in
-  const lsLabs = k => s.ls[k].set === 'field' ? FIELD_LABS : s.ls[k].set === 'typed' ? s.ls[k].lab : [];
+  const lsLabs = k => s.ls[k].set === 'field' ? FIELD_LABS : s.ls[k].set === 'typed' ? [0, 1, 2, 3, 4].map(i => s.ls[k].lab[i] || '') : [];
+  // Stat keeper picks: up to five categories, each tonight's or the season's, filled in for the player from the stat keeper.
+  // [key, dropdown text, label on the graphic, value from { bt: tonight batting, sb: season batting, pt: tonight pitching,
+  // sp: season pitching, np: pitches tonight }]
+  const rate3 = (n, d) => d ? (n / d).toFixed(3).replace(/^0/, '') : '.000';
+  const KEEPER_STATS = {
+    b: [
+      ['Tonight', [['t.hab', 'H-AB', 'H-AB', c => c.bt.H + '-' + c.bt.AB], ['t.h', 'Hits', 'H', c => c.bt.H], ['t.ab', 'At bats', 'AB', c => c.bt.AB], ['t.r', 'Runs', 'R', c => c.bt.R],
+        ['t.rbi', 'RBI', 'RBI', c => c.bt.RBI], ['t.hr', 'Home runs', 'HR', c => c.bt.HR], ['t.2b', 'Doubles', '2B', c => c.bt['2B']], ['t.3b', 'Triples', '3B', c => c.bt['3B']],
+        ['t.bb', 'Walks', 'BB', c => c.bt.BB], ['t.so', 'Strikeouts', 'K', c => c.bt.SO], ['t.hbp', 'Hit by pitch', 'HBP', c => c.bt.HBP], ['t.sb', 'Stolen bases', 'SB', c => c.bt.SB]]],
+      ['Season', [['s.avg', 'Average', 'AVG', c => BB.avg(c.sb)], ['s.obp', 'On-base %', 'OBP', c => BB.obp(c.sb)], ['s.slg', 'Slugging %', 'SLG', c => BB.slg(c.sb)], ['s.ops', 'OPS', 'OPS', c => opsOf(c.sb)],
+        ['s.hab', 'H-AB', 'H-AB', c => c.sb.H + '-' + c.sb.AB], ['s.g', 'Games', 'G', c => c.sb.G], ['s.h', 'Hits', 'H', c => c.sb.H], ['s.r', 'Runs', 'R', c => c.sb.R], ['s.rbi', 'RBI', 'RBI', c => c.sb.RBI],
+        ['s.hr', 'Home runs', 'HR', c => c.sb.HR], ['s.2b', 'Doubles', '2B', c => c.sb['2B']], ['s.3b', 'Triples', '3B', c => c.sb['3B']], ['s.bb', 'Walks', 'BB', c => c.sb.BB],
+        ['s.so', 'Strikeouts', 'K', c => c.sb.SO], ['s.sb', 'Stolen bases', 'SB', c => c.sb.SB]]]
+    ],
+    p: [
+      ['Tonight', [['t.ip', 'Innings', 'IP', c => BB.ip(c.pt.outs)], ['t.pc', 'Pitches', 'PC', c => c.np], ['t.h', 'Hits allowed', 'H', c => c.pt.H], ['t.r', 'Runs allowed', 'R', c => c.pt.R],
+        ['t.er', 'Earned runs', 'ER', c => c.pt.ER], ['t.bb', 'Walks', 'BB', c => c.pt.BB], ['t.so', 'Strikeouts', 'K', c => c.pt.SO], ['t.hr', 'Home runs allowed', 'HR', c => c.pt.HR],
+        ['t.bf', 'Batters faced', 'BF', c => c.pt.BF], ['t.hbp', 'Hit batters', 'HBP', c => c.pt.HBP]]],
+      ['Season', [['s.era', 'ERA', 'ERA', c => BB.era(c.sp, (kg && kg.meta.innings) || 7)], ['s.whip', 'WHIP', 'WHIP', c => BB.whip(c.sp)], ['s.baa', 'Opponent average', 'BAA', c => BB.baa(c.sp)],
+        ['s.wl', 'Wins-losses', 'W-L', c => c.sp.W + '-' + c.sp.L], ['s.ip', 'Innings', 'IP', c => BB.ip(c.sp.outs)], ['s.g', 'Appearances', 'G', c => c.sp.G], ['s.gs', 'Starts', 'GS', c => c.sp.GS],
+        ['s.so', 'Strikeouts', 'K', c => c.sp.SO], ['s.bb', 'Walks', 'BB', c => c.sp.BB], ['s.h', 'Hits allowed', 'H', c => c.sp.H], ['s.er', 'Earned runs', 'ER', c => c.sp.ER], ['s.sv', 'Saves', 'SV', c => c.sp.SV]]]
+    ]
+  };
+  const keeperStat = (k, key) => { for (const [, list] of KEEPER_STATS[k]) { const x = list.find(r => r[0] === key); if (x) return x; } return null; };
+  const lsKeeper = (k, side, id, t) => {
+    const c = { bt: stats.bat[side][id] || BB.zero(BB.BAT_KEYS), sb: t ? t.bat : BB.zero(BB.BAT_KEYS), pt: stats.pit[side][id] || BB.zero(BB.PIT_KEYS),
+                sp: t ? t.pit : BB.zero(BB.PIT_KEYS), np: (stats.sit.np || {})[id] || (stats.pit[side][id] || {}).NP || 0 };
+    return (s.ls[k].pk || []).map(key => keeperStat(k, key)).filter(Boolean).map(([, , lab, fn]) => [lab, String(fn(c))]);
+  };
   const lsTyped = (k, id) => { const v = s.ls[k].v[id] || {}; return lsLabs(k).map((l, i) => [String(l || '').trim().toUpperCase(), String(v[s.ls[k].set === 'field' ? l : i] || '').trim()]).filter(([l, x]) => l && x !== ''); };
   const hitTonight = b => [['H-AB', b.H + '-' + b.AB], ['2B', b['2B']], ['3B', b['3B']], ['HR', b.HR], ['RBI', b.RBI]];
   const lsStats = (k, side, id) => {
     const set = s.ls[k].set, p = playerOf(side, id), t = p && BB.seasonFor(seasonMap(side), p.name);
     const bt = stats.bat[side][id] || BB.zero(BB.BAT_KEYS);
     if (set === 'none' || set === 'text') return [];
+    if (set === 'keeper') return lsKeeper(k, side, id, t);
     if (set === 'hit') return hitTonight(bt);
     if (set === 'field' || set === 'typed') return lsTyped(k, id);
     if (k === 'b') {
@@ -2314,14 +2344,29 @@
     setField($(pre + 'Line'), L.line || ''); $(pre + 'Line').hidden = L.set !== 'text';
     // Typed stats: PO / A / E for fielding, or up to four of your own; the numbers are kept for each player
     const box = $(pre + 'Vals'), typed = L.set === 'field' || L.set === 'typed', sig = L.set + '|' + (id || '');
+    if (L.set === 'keeper') {
+      box.hidden = false;
+      if (box.dataset.sig !== 'keeper') {
+        box.dataset.sig = 'keeper';
+        L.pk = [0, 1, 2, 3, 4].map(i => (L.pk || [])[i] || '');
+        const rows = L.pk.map((cur, i) => {
+          const sel = el('select');
+          sel.append(new Option(i ? '(none)' : 'Pick a stat', ''), ...KEEPER_STATS[k].map(([when, list]) => { const g = document.createElement('optgroup'); g.label = when; g.append(...list.map(([key, txt, lab]) => new Option(`${when} · ${txt} (${lab})`, key))); return g; }));
+          sel.value = cur; sel.onchange = () => { L.pk[i] = sel.value; save(); renderShell(); };
+          const r = el('div', 'row'); r.style.marginTop = '4px'; r.append(el('b', null, String(i + 1)), sel); r.firstChild.style.cssText = 'width:22px;align-self:center'; return r;
+        });
+        box.replaceChildren(el('p', 'hint', "Up to five stats, filled in from the stat keeper for the player picked. Only the ones picked show, in this order. The picks stay for every player."), ...rows);
+      }
+      return;
+    }
     box.hidden = !typed; if (!typed) { box.dataset.sig = ''; return; }
     if (box.dataset.sig !== sig) {
       box.dataset.sig = sig;
       const v = id ? (L.v[id] = L.v[id] || {}) : {}, rows = [];
       const inp = (val, ph, on, w) => { const i = el('input'); i.value = val || ''; i.placeholder = ph; i.style.width = w; i.disabled = !id; i.addEventListener('input', () => { on(i.value); save(); renderShell(); }); return i; };
       if (L.set === 'field') rows.push(...FIELD_LABS.map(l => { const r = el('div', 'row'); r.style.marginTop = '4px'; r.append(el('b', null, l), inp(v[l], '0', x => { v[l] = x; }, '90px')); r.firstChild.style.cssText = 'width:48px;align-self:center'; return r; }));
-      else rows.push(...[0, 1, 2, 3].map(i => { const r = el('div', 'row'); r.style.marginTop = '4px'; r.append(inp(L.lab[i], ['SB', 'BB', 'R', 'K'][i], x => { L.lab[i] = x; }, '110px'), inp(v[i], 'value', x => { v[i] = x; }, '110px')); return r; }));
-      box.replaceChildren(el('p', 'hint', id ? (L.set === 'field' ? "The stat keeper doesn't keep fielding by player, so type tonight's putouts, assists and errors. Blank ones are left off." : 'Up to four stats: the name, then the number. Blank ones are left off. The names stay; the numbers are kept for each player.') : 'Pick the player first.'), ...rows);
+      else rows.push(...[0, 1, 2, 3, 4].map(i => { const r = el('div', 'row'); r.style.marginTop = '4px'; r.append(inp(L.lab[i], ['SB', 'BB', 'R', 'K', 'H'][i], x => { L.lab[i] = x; }, '110px'), inp(v[i], 'value', x => { v[i] = x; }, '110px')); return r; }));
+      box.replaceChildren(el('p', 'hint', id ? (L.set === 'field' ? "The stat keeper doesn't keep fielding by player, so type tonight's putouts, assists and errors. Blank ones are left off." : 'Up to five stats: the name, then the number. Blank ones are left off. The names stay; the numbers are kept for each player.') : 'Pick the player first.'), ...rows);
     }
   };
   for (const [k, pre] of [['b', 'bs'], ['p', 'ps']]) {
