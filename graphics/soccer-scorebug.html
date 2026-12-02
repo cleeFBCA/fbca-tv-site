@@ -2663,6 +2663,7 @@
     if (!b && t) { b = document.createElement('div'); b.id = 'logoWarn'; b.style.cssText = 'position:fixed;left:12px;bottom:12px;z-index:9999;background:#7a1d1d;color:#fff;font:600 13px system-ui;padding:8px 12px;border-radius:6px;max-width:440px;cursor:pointer'; b.title = 'Click to hide'; b.onclick = () => { b.hidden = true; }; document.body.appendChild(b); }
     if (b) { b.textContent = t; b.hidden = !t; }
   };
+  const logoCleared = { home: false, away: false }; // a logo taken off on this page, to be taken off the stat keeper too
   const shareLogos = async () => {
     const key = skKey();
     if (!key) { if (s.homeLogo || s.awayLogo) logoWarn('Team logos aren\'t reaching the app and box score: save the stat keeper key on this computer.'); return; }
@@ -2675,12 +2676,16 @@
       const src = ((side === 'home' ? s.homeLogo : s.awayLogo) || ''), name = String((side === 'home' ? s.home : s.away) || '');
       const sig = g.meta.gameId + '|' + name + '|' + src.length + '|' + src.slice(-60), has = !!(g.meta.logos || {})[side];
       if (sent[side] === sig && !!src === has) continue;
+      // No logo on this page: leave the stat keeper's alone, unless it was removed here (Remove). Before, a second
+      // control page without the logo (another computer, an old tab) took it off again on every change: the logo
+      // sent from the scorebug computer vanished from the app and box score, with no message anywhere.
+      if (!src && !logoCleared[side]) continue;
       const png = src ? await logoForShare(src) : '';
       if (src && !png) { logoWarn('The ' + side + ' logo (' + name + ') couldn\'t be shared with the app and box score: try a smaller or simpler PNG.'); continue; }
       try {
         const r = await fetch(SK_API + '/logo?game=soccer', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
           body: JSON.stringify({ side, name, png }) });
-        if (r.ok) { sent[side] = sig; logoWarn(''); try { localStorage.setItem(LOGO_SENT_LS, JSON.stringify(sent)); } catch (e) {} }
+        if (r.ok) { sent[side] = sig; logoWarn(''); if (!src) logoCleared[side] = false; try { localStorage.setItem(LOGO_SENT_LS, JSON.stringify(sent)); } catch (e) {} }
         else logoWarn(r.status === 401 ? 'Logos can\'t be shared: the stat keeper key on this computer is wrong.' : 'The ' + side + ' logo (' + name + ') was turned down by the stat keeper (error ' + r.status + '). It will try again on the next change or reload.');
       } catch (e) { /* offline: tried again on the next change or reload */ }
     }
@@ -4416,7 +4421,7 @@
       catch (e) { alert("That file isn't a picture Chrome can read. Try a PNG or JPG."); }
       file.value = '';
     });
-    rm.onclick = () => { s[logoKey(side)] = ''; rememberLogo(teamName(side), ''); save(); };
+    rm.onclick = () => { s[logoKey(side)] = ''; logoCleared[side] = true; rememberLogo(teamName(side), ''); save(); };
   });
   const renderLogos = () => document.querySelectorAll('.slogo').forEach(box => {
     const side = box.dataset.lside, url = s[logoKey(side)], img = box.querySelector('img');

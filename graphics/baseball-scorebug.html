@@ -1768,6 +1768,7 @@
     img.onerror = () => ok('');
     img.src = src;
   });
+  const logoCleared = { home: false, away: false }; // a logo taken off on this page, to be taken off the stat keeper too
   const shareLogos = async () => {
     if (s.src !== 'keeper' || !kg || !kg.meta) return;
     const key = skKey(); if (!key) { logoShareMsg = 'key'; renderCtl(); return; }
@@ -1777,11 +1778,15 @@
       const t = s.teams[side], src = t.logo || '', name = String(t.name || t.school || kg.meta.names[side] || '');
       const sig = s.game + '|' + kg.meta.gameId + '|' + name + '|' + src.length + '|' + src.slice(-60), has = !!(kg.meta.logos || {})[side];
       if (sent[side] === sig && !!src === has) continue;
+      // No logo on this page: leave the stat keeper's alone, unless it was removed here (Remove). Before, a second
+      // control page without the logo (another computer, an old tab) took it off again on every change: the logo
+      // sent from the scorebug computer vanished from the app and box score, with no message anywhere.
+      if (!src && !logoCleared[side]) continue;
       const png = src ? await logoForShare(src) : '';
       if (src && !png) continue;
       try {
         const r = await fetch(SK_API + '/logo?game=' + s.game, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key }, body: JSON.stringify({ side, name, png }) });
-        if (r.ok) { sent[side] = sig; logoShareMsg = 'ok'; try { localStorage.setItem(LOGO_SENT_LS, JSON.stringify(sent)); } catch (e) {} }
+        if (r.ok) { sent[side] = sig; logoShareMsg = 'ok'; if (!src) logoCleared[side] = false; try { localStorage.setItem(LOGO_SENT_LS, JSON.stringify(sent)); } catch (e) {} }
         else logoShareMsg = r.status === 401 || r.status === 403 ? 'badkey' : 'err';
       } catch (e) { logoShareMsg = 'err'; } // offline: tried again on the next change
     }
@@ -2288,7 +2293,7 @@
     for (const i of [school, name, abbr, rec, bg, fg]) i.addEventListener('input', () => { s.teams[side][i.dataset.f] = i.value; if (i.dataset.f === 'name' && !s.teams[side].logo && logoLib[i.value]) s.teams[side].logo = logoLib[i.value]; save(); });
     file.onchange = async () => { const fl = file.files[0]; if (!fl) return; try { s.teams[side].logo = await shrinkLogo(fl); rememberLogo(s.teams[side].name || s.teams[side].school, s.teams[side].logo); save(); } catch (e) { note("Couldn't read that picture."); } file.value = ''; };
     known.onchange = () => { if (known.value && logoLib[known.value]) { s.teams[side].logo = logoLib[known.value]; save(); } known.value = ''; };
-    clear.onclick = () => { s.teams[side].logo = ''; save(); };
+    clear.onclick = () => { s.teams[side].logo = ''; logoCleared[side] = true; save(); };
     restore.onclick = () => { s.teams[side].bg = FBCA.bg; s.teams[side].fg = FBCA.fg; save(); };
     // Player photos: a headshot for each player on the stat keeper's roster, kept on this computer
     const pbtn = el('button', 'sm pph-btn', 'Player photos'); pbtn.type = 'button';
