@@ -744,6 +744,8 @@
   .tabs { display: flex; gap: 6px; margin-bottom: 14px; flex-wrap: wrap; }
   .tabs button { flex: 1 1 auto; white-space: nowrap; min-height: 40px; padding: 8px 12px; font-size: 15px; }
   [data-pane][hidden] { display: none; }
+  .l3-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+  .l3-role { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 6px 0 0; }
   .l3-list { list-style: none; margin: 12px 0 0; padding: 0; }
   .l3-list li {
     display: flex; align-items: center; gap: 8px; padding: 8px 0;
@@ -1312,8 +1314,14 @@
           </div>
 
           <div data-pane="l3" hidden>
-            <label for="lPick">Player (fills the name, team and a stat line from the stats)</label>
+            <label for="lPick">Player (fills the name, team and the stats picked below, from the stat keeper)</label>
             <select id="lPick" class="ppick"></select>
+            <p class="hint l3-role" id="lRole" hidden></p>
+            <label>Stats for field players</label>
+            <div class="l3-chips" id="lStatsField"></div>
+            <label>Stats for goalkeepers</label>
+            <div class="l3-chips" id="lStatsKeeper"></div>
+            <p class="hint">Tap the stats to show; they stay picked for every player. A goalkeeper (first on the team's Lineup, or anyone with a save) gets the goalkeeper stats, everyone else the field player stats. A field player's stats that are 0 are left out. The numbers are filled in again from the stat keeper each time it's shown, unless you change the stat line by hand.</p>
             <label for="lName">Name</label>
             <input id="lName" maxlength="36" placeholder="#10 Sarah Smith">
             <label for="lStat">Stat line</label>
@@ -1701,6 +1709,9 @@
     // Which roster the player photos are for ('boys' | 'girls' | ''): FBCA has a boys' and a girls' team.
     squad: '',
     l3List: [],
+    // The stats a player's lower third shows (picked once on the Lower third tile), and players switched by hand
+    // between goalkeeper and field player ("home|#1": 'keeper')
+    l3Stats: { field: ['goal', 'ast', 'shots'], keeper: ['save', 'ga'] }, l3Roles: {},
     // One full-screen graphic at a time: '', 'xi-home', 'xi-away', 'score', 'stats', 'match', 'spot', 'next', 'others'
     panel: '',
     goals: [],
@@ -2593,6 +2604,8 @@
   let mismatchHook = null; // warns when a lineup and the stat keeper's roster are different squads (set up below)
   let rosterHook = null; // fills the player menus (set up below)
   let shareHook = null; // the clock-sharing status (set up below)
+  let l3Hook = null; // the Lower third tile's stat buttons (set up below)
+  let l3StatHook = null; // a saved player's lower third: their stats now (set up below)
   // Saved photos: redraw once they're read back, then drop any no saved spotlight uses any more.
   picsHook = () => {
     renderCtl();
@@ -2918,6 +2931,7 @@
       : '';
 
     renderL3List();
+    if (l3Hook) l3Hook();
   };
 
   // Goal list: rebuilt only when goals are added or removed, so typing a name keeps focus.
@@ -2969,17 +2983,22 @@
   };
 
   const renderL3List = () => {
-    if (!listChanged('l3List', JSON.stringify([s.l3.on, s.l3.name, s.l3.stat, s.l3List.map(itemSig)]))) return;
+    if (!listChanged('l3List', JSON.stringify([s.l3.on, s.l3.name, s.l3.stat, s.l3List.map(itemSig), s.l3List.map(it => it.auto && l3StatHook ? l3StatHook(it) : '')]))) return;
     $('l3List').replaceChildren(...s.l3List.map((item, i) => {
       const li = el('li');
       const txt = el('div', 'txt');
-      txt.append(el('b', null, item.name), el('span', null, item.stat || ' '));
-      const live = s.l3.on && s.l3.name === item.name && s.l3.stat === item.stat;
+      const stat = item.auto && l3StatHook ? l3StatHook(item) : item.stat;
+      txt.append(el('b', null, item.name), el('span', null, (stat || (item.auto ? 'No stats yet' : ' ')) + (item.auto ? ' · stats filled in when shown' : '')));
+      const live = s.l3.on && s.l3.name === item.name && (item.auto || s.l3.stat === item.stat);
       if (live) txt.prepend(el('div', 'on-air', 'ON AIR'));
       const show = el('button', 'small', live ? 'Hide' : 'Show');
-      show.onclick = () => live ? hideL3() : showL3(item);
+      show.onclick = () => live ? hideL3() : item.auto ? freshStats().then(() => showL3(item)) : showL3(item);
       const edit = el('button', 'small', 'Edit');
-      edit.onclick = () => { $('lName').value = item.name; $('lStat').value = item.stat; $('lTeam').value = item.team; };
+      edit.onclick = () => {
+        const p = l3ItemPlayer(item);
+        if (p) { fillL3For({ side: item.side, p }); return; }
+        $('lName').value = item.name; $('lStat').value = item.stat; $('lTeam').value = item.team; l3Pick = null; renderL3Stats(true);
+      };
       const del = el('button', 'small', '✕');
       del.title = 'Remove';
       del.onclick = () => { s.l3List.splice(i, 1); save(); };
@@ -3564,6 +3583,10 @@
     if (got) { rosterGame = got; renderCtl(); }
   };
   rosterRead(); setInterval(rosterRead, 60000);
+  // Not connected live: the newest plays before a player's stats go on air (a quick read, never holding the graphic
+  // up more than 0.4 s), and when the lower third's player menu opens
+  const freshStats = () => skGame ? Promise.resolve() : Promise.race([rosterRead(), new Promise(r => setTimeout(r, 400))]);
+  $('lPick').addEventListener('focus', () => { if (!skGame) rosterRead(); });
   // The stat keeper's roster for a side, then anyone in the lineups who isn't on it: [{ num, name, id? }]
   const teamRoster = side => {
     const g = skGame || rosterGame, out = [], seen = new Set();
@@ -3604,6 +3627,106 @@
     return [c.goal && n(c.goal, 'GOAL', 'GOALS'), c.ast && n(c.ast, 'ASSIST', 'ASSISTS'), c.save && n(c.save, 'SAVE', 'SAVES'),
             !c.goal && shots && n(shots, 'SHOT', 'SHOTS')].filter(Boolean).join(' · ');
   };
+  // ---- A player's lower third: the stats picked on the Lower third tile, one set for field players and one for
+  // goalkeepers (saves are a keeper's; goals and shots a field player's) ----
+  // [key, button, one, many, the number from the player's counts]
+  const L3_STATS = {
+    field: [['goal', 'Goals', 'GOAL', 'GOALS', c => c.goal], ['ast', 'Assists', 'ASSIST', 'ASSISTS', c => c.ast],
+            ['shots', 'Shots', 'SHOT', 'SHOTS', c => c.goal + c.sog + c.shot], ['sot', 'On target', 'SHOT ON TARGET', 'SHOTS ON TARGET', c => c.goal + c.sog],
+            ['foul', 'Fouls', 'FOUL', 'FOULS', c => c.foul], ['offside', 'Offsides', 'OFFSIDE', 'OFFSIDES', c => c.offside],
+            ['corner', 'Corners', 'CORNER KICK', 'CORNER KICKS', c => c.corner]],
+    keeper: [['save', 'Saves', 'SAVE', 'SAVES', c => c.save], ['ga', 'Goals allowed', 'GOAL ALLOWED', 'GOALS ALLOWED', c => c.ga],
+             ['faced', 'Shots faced', 'SHOT FACED', 'SHOTS FACED', c => c.save + c.gaShots], ['pct', 'Save %', '', '', null]]
+  };
+  // Tonight's counts for a player, from the stat keeper (null without one). A keeper's goals allowed are the other
+  // team's goals and this team's own goals (the whole game: the stat keeper doesn't know when a keeper came on);
+  // shots faced are saves and the other team's goals (an own goal wasn't a shot).
+  const countsFor = (side, p) => {
+    const g = skGame || rosterGame; if (!g || !p || !p.id) return null;
+    const other = side === 'home' ? 'away' : 'home';
+    const c = { goal: 0, ast: 0, sog: 0, shot: 0, save: 0, foul: 0, offside: 0, corner: 0, ga: 0, gaShots: 0 };
+    for (const e of g.events || []) {
+      if (e.side === side && e.player === p.id && e.type in c) c[e.type]++;
+      if (e.side === other && e.type === 'goal') { c.ga++; c.gaShots++; }
+      if (e.side === side && e.type === 'og') c.ga++;
+    }
+    return c;
+  };
+  const samePlayer = (a, b) => !!(a && b) && (a.num && b.num ? String(a.num) === String(b.num)
+    : String(a.name || '').trim().toLowerCase() === String(b.name || '').trim().toLowerCase());
+  const inGoal = side => parseXI((s.xi[side] || {}).raw || '')[0] || null;      // a Lineup lists the goalkeeper first
+  const roleKey = (side, p) => side + '|' + (p.num ? '#' + p.num : String(p.name || '').trim().toLowerCase());
+  // Goalkeeper or field player, and why
+  const l3Role = (side, p) => {
+    const set = (s.l3Roles || {})[roleKey(side, p)];
+    if (set) return { role: set, why: 'switched by hand' };
+    const c = countsFor(side, p);
+    if (c && c.save) return { role: 'keeper', why: 'has saves tonight' };
+    if (samePlayer(inGoal(side), p)) return { role: 'keeper', why: 'in goal on the ' + teamName(side) + ' Lineup' };
+    return { role: 'field', why: '' };
+  };
+  // "2 GOALS · 1 ASSIST · 4 SHOTS", "5 SAVES · 0 GOALS ALLOWED · 100% SAVE PCT". Nothing picked: what the player has.
+  const l3StatLine = (side, p) => {
+    const c = countsFor(side, p); if (!c) return '';
+    const { role } = l3Role(side, p), picks = ((s.l3Stats || {})[role]) || [];
+    if (!picks.length) return playerLine(side, p);
+    const out = [];
+    for (const [key, , one, many, fn] of L3_STATS[role]) {
+      if (!picks.includes(key)) continue;
+      if (key === 'pct') { const faced = c.save + c.gaShots; if (faced) out.push(Math.round(c.save / faced * 100) + '% SAVE PCT'); continue; }
+      const v = fn(c);
+      if (role === 'field' && !v) continue;
+      out.push(v + ' ' + (v === 1 ? one : many));
+    }
+    return out.join(' · ');
+  };
+  // The player the Lower third form was filled for, and the stat line made for them (refilled when shown, unless
+  // the line was changed by hand)
+  let l3Pick = null, l3Made = '';
+  const l3FormIsPick = () => !!l3Pick && $('lName').value.trim() === playerLabel(l3Pick.p) && $('lStat').value.trim() === l3Made;
+  const fillL3For = x => {
+    l3Pick = x; l3Made = l3StatLine(x.side, x.p);
+    $('lName').value = playerLabel(x.p); $('lTeam').value = x.side; $('lStat').value = l3Made;
+    renderL3Stats(true);
+  };
+  // A saved player's lower third: their stats now (the line saved with it when they're not on a roster any more)
+  const l3ItemPlayer = item => item.auto && item.side ? teamRoster(item.side).find(p => samePlayer(p, { num: item.num, name: item.pname })) || null : null;
+  const l3ItemStat = item => { const p = l3ItemPlayer(item); return p ? l3StatLine(item.side, p) : item.stat; };
+  // The stat buttons and the "goalkeeper because…" line
+  let l3StatsSig = '';
+  const renderL3Stats = force => {
+    const role = l3Pick ? l3Role(l3Pick.side, l3Pick.p) : null;
+    const sig = JSON.stringify([s.l3Stats, role, l3Pick && playerLabel(l3Pick.p)]);
+    if (!force && sig === l3StatsSig) return;
+    l3StatsSig = sig;
+    for (const [kind, box] of [['field', $('lStatsField')], ['keeper', $('lStatsKeeper')]]) {
+      const picks = (s.l3Stats && s.l3Stats[kind]) || [];
+      box.replaceChildren(...L3_STATS[kind].map(([key, text]) => {
+        const b = el('button', 'sm' + (picks.includes(key) ? ' active' : ''), text); b.type = 'button';
+        b.setAttribute('aria-pressed', picks.includes(key) ? 'true' : 'false');
+        b.onclick = () => {
+          const now = ((s.l3Stats || {})[kind] || []).slice(), i = now.indexOf(key);
+          if (i >= 0) now.splice(i, 1); else now.push(key);
+          s.l3Stats = { ...(s.l3Stats || {}), [kind]: now }; save();
+          if (l3FormIsPick()) fillL3For(l3Pick); else renderL3Stats(true);
+        };
+        return b;
+      }));
+    }
+    const box = $('lRole');
+    box.hidden = !role;
+    if (!role) return;
+    const sw = el('button', 'sm', role.role === 'keeper' ? 'Use field player stats' : 'Use goalkeeper stats'); sw.type = 'button';
+    sw.onclick = () => {
+      const k = roleKey(l3Pick.side, l3Pick.p), roles = { ...(s.l3Roles || {}) };
+      roles[k] = role.role === 'keeper' ? 'field' : 'keeper'; s.l3Roles = roles; save();
+      const keep = l3FormIsPick() || $('lStat').value.trim() === '';
+      if (keep) fillL3For(l3Pick); else renderL3Stats(true);
+    };
+    box.replaceChildren(el('span', null, playerLabel(l3Pick.p) + ': ' + (role.role === 'keeper' ? 'goalkeeper stats' : 'field player stats') + (role.why ? ' (' + role.why + ')' : '')), sw);
+  };
+  l3Hook = () => renderL3Stats(); l3StatHook = l3ItemStat;
+
   // One "Pick a player…" menu with both teams (or one team), each option remembering its player.
   const pickSig = new WeakMap();
   const fillPick = (sel, sides, placeholder) => {
@@ -3665,8 +3788,7 @@
   // Lower third: name, team, and the player's stats so far.
   $('lPick').addEventListener('change', () => {
     const x = picked($('lPick')); if (!x) return;
-    $('lName').value = playerLabel(x.p); $('lTeam').value = x.side;
-    const line = playerLine(x.side, x.p); if (line) $('lStat').value = line;
+    fillL3For(x);
     $('lPick').value = '';
   });
   // Player spotlight: team, number, name, and the headshot from Lineups → Player photos (shown in the
@@ -4022,19 +4144,27 @@
 
   // --- Lower third ---
   const showL3 = item => showLower('l3', () => {
-    s.l3 = { on: true, name: item.name, stat: item.stat, team: item.team, until: untilFrom('lSecs'), photo: $('lPhoto').checked ? photoForLine(item.team, item.name) : '' };
+    s.l3 = { on: true, name: item.name, stat: item.auto ? l3ItemStat(item) : item.stat, team: item.team, until: untilFrom('lSecs'), photo: $('lPhoto').checked ? photoForLine(item.team, item.name) : '' };
   });
   const hideL3 = () => { s.l3.on = false; save(); };
-  const l3FromForm = () => ({ name: $('lName').value.trim(), stat: $('lStat').value.trim(), team: $('lTeam').value });
-  $('btnL3Show').onclick = () => {
+  // The form as a lower third. Filled for a player (and the line not changed by hand): their stats now, and who they
+  // are, so a saved one fills in its stats again each time it's shown.
+  const l3FromForm = () => {
+    if (l3FormIsPick()) { l3Made = l3StatLine(l3Pick.side, l3Pick.p); $('lStat').value = l3Made; }
+    const it = { name: $('lName').value.trim(), stat: $('lStat').value.trim(), team: $('lTeam').value };
+    if (l3FormIsPick()) Object.assign(it, { auto: true, side: l3Pick.side, num: l3Pick.p.num || '', pname: l3Pick.p.name });
+    return it;
+  };
+  $('btnL3Show').onclick = async () => {
     if (s.l3.on) return hideL3();
+    if (l3FormIsPick()) await freshStats();
     const it = l3FromForm(); if (it.name) showL3(it); else $('lName').focus();
   };
   $('btnL3Save').onclick = () => {
     const it = l3FromForm();
     if (!it.name) { $('lName').focus(); return; }
     s.l3List.push(it); save();
-    $('lName').value = ''; $('lStat').value = '';
+    $('lName').value = ''; $('lStat').value = ''; l3Pick = null; renderL3Stats(true);
   };
 
   // --- Announcers: a lower third with their names ---
