@@ -1753,7 +1753,16 @@
         const cw = x1 - x0 + 1, ch = y1 - y0 + 1, k = Math.min(1, 320 / cw, 160 / ch);
         const out = Object.assign(document.createElement('canvas'), { width: Math.max(1, Math.round(cw * k)), height: Math.max(1, Math.round(ch * k)) });
         const o = out.getContext('2d'); o.imageSmoothingQuality = 'high'; o.drawImage(c, x0, y0, cw, ch, 0, 0, out.width, out.height);
-        ok(out.toDataURL('image/png'));
+        // The stat keeper takes logos up to 200,000 characters: a detailed full-color logo can be bigger at 320x160,
+        // so it's made smaller until it fits (it was turned away before, and never reached the app or box score)
+        let url = out.toDataURL('image/png'), sc = 1;
+        while (url.length > 195000 && sc > 0.25) {
+          sc *= 0.8;
+          const t = Object.assign(document.createElement('canvas'), { width: Math.max(1, Math.round(out.width * sc)), height: Math.max(1, Math.round(out.height * sc)) });
+          const tc = t.getContext('2d'); tc.imageSmoothingQuality = 'high'; tc.drawImage(out, 0, 0, t.width, t.height);
+          url = t.toDataURL('image/png');
+        }
+        ok(url.length <= 195000 ? url : '');
       } catch (e) { ok(''); }
     };
     img.onerror = () => ok('');

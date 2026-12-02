@@ -2642,14 +2642,30 @@
         const cw = x1 - x0 + 1, ch = y1 - y0 + 1, k = Math.min(1, 320 / cw, 160 / ch);
         const out = Object.assign(document.createElement('canvas'), { width: Math.max(1, Math.round(cw * k)), height: Math.max(1, Math.round(ch * k)) });
         const o = out.getContext('2d'); o.imageSmoothingQuality = 'high'; o.drawImage(c, x0, y0, cw, ch, 0, 0, out.width, out.height);
-        ok(out.toDataURL('image/png'));
+        // The stat keeper takes logos up to 200,000 characters: a detailed full-color logo can be bigger at 320x160,
+        // so it's made smaller until it fits (it was turned away before, and never reached the app or box score)
+        let url = out.toDataURL('image/png'), sc = 1;
+        while (url.length > 195000 && sc > 0.25) {
+          sc *= 0.8;
+          const t = Object.assign(document.createElement('canvas'), { width: Math.max(1, Math.round(out.width * sc)), height: Math.max(1, Math.round(out.height * sc)) });
+          const tc = t.getContext('2d'); tc.imageSmoothingQuality = 'high'; tc.drawImage(out, 0, 0, t.width, t.height);
+          url = t.toDataURL('image/png');
+        }
+        ok(url.length <= 195000 ? url : '');
       } catch (e) { ok(''); }
     };
     img.onerror = () => ok('');
     img.src = src;
   });
+  // A logo that couldn't be shared: said on the control page instead of failing quietly
+  const logoWarn = t => {
+    let b = document.getElementById('logoWarn');
+    if (!b && t) { b = document.createElement('div'); b.id = 'logoWarn'; b.style.cssText = 'position:fixed;left:12px;bottom:12px;z-index:9999;background:#7a1d1d;color:#fff;font:600 13px system-ui;padding:8px 12px;border-radius:6px;max-width:440px;cursor:pointer'; b.title = 'Click to hide'; b.onclick = () => { b.hidden = true; }; document.body.appendChild(b); }
+    if (b) { b.textContent = t; b.hidden = !t; }
+  };
   const shareLogos = async () => {
-    const key = skKey(); if (!key) return;
+    const key = skKey();
+    if (!key) { if (s.homeLogo || s.awayLogo) logoWarn('Team logos aren\'t reaching the app and box score: save the stat keeper key on this computer.'); return; }
     let sent = {}; try { sent = JSON.parse(localStorage.getItem(LOGO_SENT_LS) || '{}'); } catch (e) {}
     for (const side of ['home', 'away']) {
       // A logo belongs to the stat keeper's current game (a new game starts without the last one's), so it's sent
@@ -2660,11 +2676,12 @@
       const sig = g.meta.gameId + '|' + name + '|' + src.length + '|' + src.slice(-60), has = !!(g.meta.logos || {})[side];
       if (sent[side] === sig && !!src === has) continue;
       const png = src ? await logoForShare(src) : '';
-      if (src && !png) continue;
+      if (src && !png) { logoWarn('The ' + side + ' logo (' + name + ') couldn\'t be shared with the app and box score: try a smaller or simpler PNG.'); continue; }
       try {
         const r = await fetch(SK_API + '/logo?game=soccer', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
           body: JSON.stringify({ side, name, png }) });
-        if (r.ok) { sent[side] = sig; try { localStorage.setItem(LOGO_SENT_LS, JSON.stringify(sent)); } catch (e) {} }
+        if (r.ok) { sent[side] = sig; logoWarn(''); try { localStorage.setItem(LOGO_SENT_LS, JSON.stringify(sent)); } catch (e) {} }
+        else logoWarn(r.status === 401 ? 'Logos can\'t be shared: the stat keeper key on this computer is wrong.' : 'The ' + side + ' logo (' + name + ') was turned down by the stat keeper (error ' + r.status + '). It will try again on the next change or reload.');
       } catch (e) { /* offline: tried again on the next change or reload */ }
     }
   };
