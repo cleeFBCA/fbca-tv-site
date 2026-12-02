@@ -15,7 +15,8 @@
   Soccer stat keeper for Eagles on the Air. Replaces the Excel stat sheet.
 
   Works on a phone, tablet or laptop. Each tap records one play: a player and what they did
-  (goal, assist, shot on or off target, save, corner, foul, offside, yellow or red card).
+  (goal, assist, shot on or off target, save, corner, foul, offside, yellow or red card), plus team plays for the
+  play-by-play (throw-in, free kick, goal kick).
   Plays go to the eota-stat-keeper Cloudflare Worker (game "soccer"), which sends them straight
   to the soccer scorebug control page (Setup → Stats come from → Stat keeper page).
 
@@ -314,17 +315,17 @@
   const PER_LABEL = { '1H': '1st half', '2H': '2nd half', OT1: 'OT 1', OT2: 'OT 2' };
   const TYPES = { goal: 'Goal', ast: 'Assist', sog: 'Shot on target', shot: 'Shot off target', save: 'Save', corner: 'Corner kick',
                   foul: 'Foul', offside: 'Offside', yc: 'Yellow card', rc: 'Red card', og: 'Own goal',
-                  throw: 'Throw-in', fk: 'Free kick', hand: 'Handball', pkm: 'PK missed' };
+                  throw: 'Throw-in', fk: 'Free kick', goalkick: 'Goal kick', hand: 'Handball', pkm: 'PK missed' };
   // A penalty kick that goes in: logged as a goal with note 'PK' (it counts in the score, and as the kicker's goal).
   const LABEL = { ...TYPES, pkg: 'PK goal' };
   const label = e => e.type === 'goal' && e.note === 'PK' ? LABEL.pkg : TYPES[e.type];
-  // Throw-ins and free kicks are the team's: tapping any player on that team credits the team.
-  const TEAM_ONLY = ['throw', 'fk'];
-  // The play buttons, in pad order: [type, label, style]. The last five are for the play-by-play (PK goal also scores).
+  // Throw-ins, free kicks and goal kicks are the team's: tapping any player on that team credits the team.
+  const TEAM_ONLY = ['throw', 'fk', 'goalkick'];
+  // The play buttons, in pad order: [type, label, style]. The last six are for the play-by-play (PK goal also scores).
   const PAD = [['goal', 'Goal', 'made'], ['sog', 'On target', ''], ['shot', 'Off target', 'miss'], ['save', 'Save', ''],
                ['corner', 'Corner', ''], ['foul', 'Foul', 'foul'], ['offside', 'Offside', ''], ['ast', 'Assist', ''],
                ['yc', 'Yellow', 'yc'], ['rc', 'Red', 'rc'], ['og', 'Own goal', 'miss'], ['hand', 'Handball', 'foul'],
-               ['throw', 'Throw-in', ''], ['fk', 'Free kick', ''], ['pkg', 'PK goal', 'made'], ['pkm', 'PK missed', 'miss']];
+               ['throw', 'Throw-in', ''], ['fk', 'Free kick', ''], ['goalkick', 'Goal kick', ''], ['pkg', 'PK goal', 'made'], ['pkm', 'PK missed', 'miss']];
   // Same stat keeper key as the basketball page; everything else kept separately.
   const LS = { key: 'eota-stats-key', side: 'eota-soccer-stats-side', pending: 'eota-soccer-stats-pending', cache: 'eota-soccer-stats-cache' };
   const store = {
@@ -623,7 +624,7 @@
         grid.append(b);
       }
       const tb = el('button', 'pl team-pl' + (pick.side === side && pick.player === 'team' ? ' sel' : ''));
-      tb.append(el('b', null, 'TEAM'), el('small', null, 'corners, throw-ins, free kicks'));
+      tb.append(el('b', null, 'TEAM'), el('small', null, 'corners, throw-ins, free kicks, goal kicks'));
       tb.onclick = () => tapPlayer(side, 'team');
       grid.append(tb);
       box.append(h);

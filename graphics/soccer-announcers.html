@@ -167,9 +167,9 @@
   const KEYS = ['goal', 'ast', 'sog', 'shot', 'save', 'corner', 'foul', 'offside', 'yc', 'rc'];
   const PLAY = { goal: 'scored', ast: 'assist', sog: 'shot on target', shot: 'shot off target', save: 'save', corner: 'corner kick',
                  foul: 'foul', offside: 'offside', yc: 'yellow card', rc: 'red card', og: 'own goal',
-                 throw: 'throw-in', fk: 'free kick', hand: 'handball', pkm: 'missed a penalty kick' };
+                 throw: 'throw-in', fk: 'free kick', goalkick: 'goal kick', hand: 'handball', pkm: 'missed a penalty kick' };
   // In the plays list but not the stats: an own goal (it scores for the other team) and the play-by-play-only plays.
-  const PLAY_ONLY = ['og', 'throw', 'fk', 'hand', 'pkm'];
+  const PLAY_ONLY = ['og', 'throw', 'fk', 'goalkick', 'hand', 'pkm'];
   const playWords = p => p.type === 'goal' && p.note === 'PK' ? 'scored a penalty kick' : PLAY[p.type];
   const $ = id => document.getElementById(id);
   const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
