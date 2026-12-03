@@ -355,7 +355,7 @@
   @keyframes luGlint { 0% { opacity: 1; transform: translateX(-100%); } 14%, 100% { opacity: 1; transform: translateX(100%); } }
 
   /* ---------- Starting lineup: lower third ----------
-     Above the bug: the team's slab (logo and STARTING FIVE), then the five starters, each with a headshot
+     In the bug's spot (the bug goes out while it's up): the team's slab (logo and STARTING FIVE), then the five starters, each with a headshot
      (or number) on the team color, number, name and position. Wipes in, starters pop in one by one. */
   .lul { position: absolute; left: 50%; bottom: 188px; width: 1680px; margin-left: -840px; height: 150px; display: flex; color: #fff;
          clip-path: inset(0 100% 0 0); transition: clip-path .55s cubic-bezier(.6,0,.3,1); }
@@ -1868,12 +1868,15 @@
     // s.bugOutAt: the control asked for the bug to go out first, just before a graphic comes in. It lapses on its own
     // (BUG_OUT_MAX), so a sequence cut short never leaves the bug stuck down.
     const BUG_HOLD = 900, BUG_OUT_MAX = 1500;
-    let bugHoldUntil = 0, hadPanel = false;
+    let bugHoldUntil = 0, panelHoldUntil = 0, hadPanel = false;
     const bugOutLeft = () => Math.max(0, (s.bugOutAt || 0) + BUG_OUT_MAX - Date.now());
     // The announcers' lower third sits in the bug's spot, so the bug stays down while it's up (and while it wipes out).
     const annLow = () => s.l3.on && !!s.l3.ann;
     let hadAnnLow = false;
-    const bugUp = () => s.visible && !s.panel && !annLow() && Date.now() >= bugHoldUntil && !bugOutLeft();
+    // The lineup lower third too: the bug goes out first, and comes back once the lineup has wiped out.
+    const luLow = () => !!s.lu.l3 && !s.panel;
+    let hadLuLow = false;
+    const bugUp = () => s.visible && !s.panel && !annLow() && !luLow() && Date.now() >= bugHoldUntil && !bugOutLeft();
     // Entrance animations (the .fx graphics) play each time one comes up. After ~3 s it's .live: content that
     // changes while it's on air (a stat, a vote) appears without the entrance replaying. It stays .live going out.
     const fxReplay = node => { clearTimeout(node._fx); node.classList.remove('live'); node._fx = setTimeout(() => node.classList.add('live'), 3200); };
@@ -2452,14 +2455,17 @@
       renderPregame(); renderSpot();
     };
     const render = () => {
-      if (hadPanel && !s.panel) { bugHoldUntil = Date.now() + BUG_HOLD; setTimeout(render, BUG_HOLD + 20); }
+      if (hadPanel && !s.panel) { bugHoldUntil = panelHoldUntil = Date.now() + BUG_HOLD; setTimeout(render, BUG_HOLD + 20); }
       hadPanel = !!s.panel;
       if (hadAnnLow && !annLow()) { bugHoldUntil = Math.max(bugHoldUntil, Date.now() + 450); setTimeout(render, 470); } // its wipe out, then the bug
       hadAnnLow = annLow();
+      if (hadLuLow && !luLow()) { bugHoldUntil = Math.max(bugHoldUntil, Date.now() + 600); setTimeout(render, 620); } // the lineup's wipe out, then the bug
+      hadLuLow = luLow();
       if (bugOutLeft()) { clearTimeout(render._out); render._out = setTimeout(render, bugOutLeft() + 20); }
       applyKey(); renderL3(); renderFanVote(); renderPop();
       const stn = $('stn');
-      stn.classList.toggle('on', s.stn.on); stn.classList.toggle('tr', s.stn.corner !== 'tl'); stn.classList.toggle('tl', s.stn.corner === 'tl');
+      // The station bug is off while a full-screen graphic is up, and back with the bug after it goes out.
+      stn.classList.toggle('on', s.stn.on && !s.panel && Date.now() >= panelHoldUntil); stn.classList.toggle('tr', s.stn.corner !== 'tl'); stn.classList.toggle('tl', s.stn.corner === 'tl');
       stn.style.setProperty('--o', Math.min(100, Math.max(10, s.stn.opacity)) / 100);
       // The station bug's color: FBCA gold (like every EOTA logo on the graphics), white or black.
       stn.style.background = { white: '#FFFFFF', black: '#000000' }[s.stn.color] || '#EAAF0F';
@@ -2741,6 +2747,8 @@
     let wait = 0;
     if (s.panel) { s.panel = ''; wait = OUT_FULL; }
     for (const k of Object.keys(LOWERS)) if (k !== kind && LOWERS[k]()) { lowerOff(k); wait = Math.max(wait, OUT_SMALL); }
+    // The lineup lower third sits where the bug is: the bug goes out first (and comes back after the lineup goes down).
+    if (kind === 'lul' && s.visible && !s.lu.l3) { s.bugOutAt = Date.now(); wait = Math.max(wait, BUG_OUT); }
     if (!wait) { fn(); save(); return; }
     save();
     after(wait, fn);
