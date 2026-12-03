@@ -46,6 +46,19 @@
   };
   const loadSchedule = () => fetch('/schedule.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(d => (d && d.games) || []).catch(() => null);
 
+  // ---------- In step with the video (fbca.tv's watch page) ----------
+  // The watch page's video runs 20 to 40 seconds behind the game (the encoder, Wowza's chunks, the player's buffer).
+  // Told how far behind it is (watch's behindMs), the box score shows the game as it was at the moment on screen: the
+  // plays entered by then, and the clock, period and halftime/final the scorebug had shared by then. 0 = live
+  // (fbca.tv/boxscore, and the watch page before its video plays).
+  let behind = 0;
+  const now = () => Date.now() - behind;
+  // Milliseconds a shared clock has run since it was started (none when the moment shown is before it started)
+  const ran = c => c.run ? Math.max(0, now() - (c.startedAt || now())) : 0;
+  // What the scorebug shares that changes as the game goes on (the rest of the meta, names, rosters and colors, is
+  // shown as it is now)
+  const TIMED_META = ['period', 'clock', 'clockAt', 'clockSrc', 'status', 'timeouts', 'dec'];
+
   // ---------- Reading a game ----------
   const latestAt = st => {
     if (!st || !st.meta) return 0;
@@ -102,8 +115,8 @@
   const gameNow = (m, clock) => {
     if (m.status === 'final' || m.status === 'half') return clock.end(m.period);
     const c = m.clock;
-    if (!c || m.clockSrc !== 'scorebug' || Date.now() - (m.clockAt || 0) >= 150000) return null;
-    return clock.at(m.period, Math.max(0, (c.base || 0) - (c.run ? Date.now() - (c.startedAt || Date.now()) : 0)) / 1000);
+    if (!c || m.clockSrc !== 'scorebug' || now() - (m.clockAt || 0) >= 150000) return null;
+    return clock.at(m.period, Math.max(0, (c.base || 0) - ran(c)) / 1000);
   };
   // → { floor: five slots of player ids (null = open; a sub takes the slot of the player going out),
   //     secs: { id: seconds played } or null when untimed }
@@ -330,13 +343,13 @@
     if (!c) return '';
     if (g.sport === 'soccer') {
       if (!c.run && !c.base) return '';
-      const ms = (c.base || 0) + (c.run ? Date.now() - (c.startedAt || Date.now()) : 0);
+      const ms = (c.base || 0) + ran(c);
       const half = m.halfMin || 40, ot = m.otMin || 10, start = { '1H': 0, '2H': half, OT1: 2 * half, OT2: 2 * half + ot }[m.period] || 0;
       const len = /^OT/.test(m.period) ? ot : half, into = Math.floor(ms / 60000) + 1;
       return (into > len ? `${start + len}+${into - len}` : String(start + into)) + "'";
     }
-    if (m.clockSrc !== 'scorebug' || Date.now() - (m.clockAt || 0) > 150000) return '';
-    const left = Math.max(0, (c.base || 0) - (c.run ? Date.now() - (c.startedAt || Date.now()) : 0)), sec = Math.ceil(left / 1000);
+    if (m.clockSrc !== 'scorebug' || now() - (m.clockAt || 0) > 150000) return '';
+    const left = Math.max(0, (c.base || 0) - ran(c)), sec = Math.ceil(left / 1000);
     return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
   };
 
@@ -344,7 +357,7 @@
   // sharing (or has stopped checking in) or the game is over.
   const timeoutsLeft = g => {
     const m = g.meta, t = m.timeouts;
-    if (g.sport !== 'basketball' || !t || g.status === 'final' || m.clockSrc !== 'scorebug' || Date.now() - (m.clockAt || 0) > 150000) return null;
+    if (g.sport !== 'basketball' || !t || g.status === 'final' || m.clockSrc !== 'scorebug' || now() - (m.clockAt || 0) > 150000) return null;
     return t;
   };
 
@@ -352,8 +365,32 @@
   // watch(onUpdate): onUpdate(game | null) on load and every change. game = { sport, live, at, ...compute() }.
   // scheduledOnly (the home page): nothing (and no connection) unless a scheduled soccer or basketball game is live.
   // game.scheduled: these stats are the live scheduled game's. game.status: '', 'half' or 'final' (from the scorebug).
-  const watch = (onUpdate, { only, scheduledOnly = false } = {}) => {
+  // behindMs (the watch page): how far behind the game the video on screen is, in ms, asked twice a second; the
+  // game is then shown as it was at that moment (see "In step with the video" above).
+  const watch = (onUpdate, { only, scheduledOnly = false, behindMs = null } = {}) => {
     let sport = null, st = null, ws = null, ping = 0, retry = 0, fails = 0, poll = 0, hiddenTimer = 0, stopped = false;
+    // Each meta as it arrived, for showing the clock and period as they were a while ago (the last 10 minutes)
+    let metas = [];
+    const keepMeta = () => {
+      if (!behindMs || !st || !st.meta) return;
+      const last = metas[metas.length - 1];
+      if (last && last.meta === st.meta) return;
+      const t = Date.now();
+      metas.push({ t, meta: st.meta });
+      while (metas.length > 1 && metas[1].t < t - 600000) metas.shift();
+    };
+    // The game as it stood `behind` ms ago: the plays entered by then, and the clock, period and status as they were
+    // then (the first meta seen, for a moment from before the page opened). A play deleted since is gone at once: a
+    // correction never waits for the video.
+    const asOf = s => {
+      if (!behind || !s || !s.meta) return s;
+      const T = Date.now() - behind;
+      let m = metas.length ? metas[0].meta : s.meta;
+      for (const x of metas) { if (x.t <= T) m = x.meta; else break; }
+      const meta = { ...s.meta };
+      for (const k of TIMED_META) { if (m[k] === undefined) delete meta[k]; else meta[k] = m[k]; }
+      return { ...s, meta, events: (s.events || []).filter(e => (e.at || 0) <= T) };
+    };
     let schedule = [], sched = null, schedKey = '';
     // This game's stats: a new game started on the stat keeper, or plays recorded, from 2 hours before the scheduled
     // start (the scorebug's clock checking in doesn't count). Plays from before that are an earlier game's, left
@@ -365,14 +402,26 @@
     // A scheduled game that's on but has no stats yet: { waiting: <schedule entry> } for fbca.tv/boxscore to say so.
     const waiting = () => sched && (!st || sport !== sched.sport || !isScheduled()) ? { waiting: sched.game } : null;
     const emit = () => {
+      if (behindMs) { const b = behindMs(); behind = b > 0 ? b : 0; }
+      keepMeta();
       if (!st) return onUpdate(scheduledOnly ? null : waiting());
-      const at = latestAt(st), scheduled = isScheduled();
+      const scheduled = isScheduled();
       if (scheduledOnly && !scheduled) return onUpdate(null);
       if (!scheduledOnly && sched && !scheduled) return onUpdate(waiting());
-      if (!scheduledOnly && Date.now() - at > SHOW_MS && !only && !scheduled) return onUpdate(null);
+      if (!scheduledOnly && Date.now() - latestAt(st) > SHOW_MS && !only && !scheduled) return onUpdate(null);
+      const view = asOf(thisGame()), at = latestAt(view);
       const info = scheduled ? sched.game : scheduleFor(schedule, sport, (st.meta && st.meta.startedAt) || at);
-      onUpdate({ ...compute(sport, thisGame()), at, scheduled, status: (st.meta && st.meta.status) || '', info });
+      shownSig = sigOf(view);
+      onUpdate({ ...compute(sport, view), at, scheduled, status: (view.meta && view.meta.status) || '', info, behind });
     };
+    // While it's behind, the moment shown moves on: show the game again when a play or a scorebug change comes into it
+    let shownSig = '';
+    const sigOf = v => v ? (v.events || []).length + '|' + ((v.events || []).slice(-1)[0] || {}).id + '|' + TIMED_META.map(k => JSON.stringify(v.meta && v.meta[k])).join() + '|' + (behind > 0) : '';
+    if (behindMs) setInterval(() => {
+      if (!st || stopped) return;
+      const b = behindMs(), was = behind; behind = b > 0 ? b : 0;
+      if (sigOf(asOf(thisGame())) !== shownSig || (was > 0) !== (behind > 0)) emit();
+    }, 500);
     const pickGame = async () => {
       const want = only || params.get('game') || (sched && sched.sport);
       const list = GAMES.includes(want) ? [want] : GAMES;
@@ -380,6 +429,7 @@
       let best = -1;
       read.forEach((s, i) => { if (s && (best < 0 || latestAt(s) > latestAt(read[best]))) best = i; });
       if (best < 0) return false;
+      if (sport !== list[best]) metas = [];
       sport = list[best]; st = read[best];
       return true;
     };
@@ -857,7 +907,7 @@
     if (cur < 0) return marks;
     for (let i = 0; i < cur; i++) marks.set(seq[i], END_OF[g.sport][seq[i]]);
     const p = seq[cur], c = m.clock;
-    const atZero = g.sport === 'basketball' && c && !c.run && (c.base || 0) <= 0 && m.clockSrc === 'scorebug' && Date.now() - (m.clockAt || 0) < 150000;
+    const atZero = g.sport === 'basketball' && c && !c.run && (c.base || 0) <= 0 && m.clockSrc === 'scorebug' && now() - (m.clockAt || 0) < 150000;
     if (g.status === 'final') marks.set(p, 'Final');
     else if (g.status === 'half') marks.set(p, 'Halftime');
     else if (atZero) marks.set(p, END_OF.basketball[p]);

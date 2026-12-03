@@ -154,6 +154,9 @@
      game. While it's up on a phone, the video stays pinned under the header so the game keeps playing in view
      as you scroll the stats, the way the ESPN app does. */
   #livebox{margin-top:16px}
+  /* Under the box score while it follows the video (see the script at the bottom) */
+  .boxsync{margin:6px 2px 0;font-size:13px;color:var(--chalk-dim)}
+  .boxsync a{white-space:nowrap}
   @media (max-width:720px){
     body.watching .stage{position:sticky;top:var(--hdr,57px);z-index:45}
   }
@@ -438,6 +441,7 @@
     </div>
 
     <div class="ebx" id="livebox" hidden aria-label="Live box score"></div>
+    <p class="boxsync" id="liveboxSync" hidden>In step with the video · <a href="/boxscore/">Live box score</a></p>
 
     <div class="countdown is-idle" id="countdown" role="timer" aria-live="polite">
       <span class="cd-label">Next broadcast in</span>
@@ -1362,18 +1366,77 @@ document.getElementById("btnWatch").addEventListener("click", () => {
 <script>
 (() => {
   const L = window.EotaLive, box = document.getElementById('livebox'), header = document.querySelector('header');
+  const syncNote = document.getElementById('liveboxSync');
   if (!L || !box) return;
   let game = null;
+
+  /* In step with the video: the stream reaches viewers 20 to 40 seconds after the game (the Web Presenter's encoding,
+     Wowza's 8-second chunks, the player's buffer), so a live box score gave plays away before they were seen. It
+     shows the game as it was at the moment of video on screen instead (EotaLive.watch's behindMs); fbca.tv/boxscore
+     stays live. How far behind the video is:
+     - From the stream's own clock times, when Wowza sends them (#EXT-X-PROGRAM-DATE-TIME): hls.js's playingDate, or
+       Safari's getStartDate() plus the playing position on an iPhone or iPad. That's exact, give or take ENCODE_MS.
+     - Without them: how far the player is behind the newest chunk, plus the chunk being made, plus ENCODE_MS.
+     ENCODE_MS covers camera → Web Presenter → Wowza, before the stream has a clock time. schedule.json can fine-tune
+     it ("boxSyncAdjust": seconds, + if the box score is still ahead of the video). Before the video plays, when it
+     can't play, and when the stream isn't live (Wowza serves the last broadcast as a recording until the next one
+     starts), the box score is live; so it is for anything over 10 minutes behind (more than it keeps). */
+  const ENCODE_MS = 3000, MOST_MS = 600000;
+  let adjustMs = 0, smoothed = null;
+  fetch('/schedule.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null)
+    .then(d => { if (d && Number.isFinite(Number(d.boxSyncAdjust))) adjustMs = Number(d.boxSyncAdjust) * 1000; }).catch(() => {});
+  const playlist = () => {
+    try { const lv = hls.levels[hls.currentLevel >= 0 ? hls.currentLevel : hls.loadLevel]; return (lv && lv.details) || null; }
+    catch (e) { return null; }
+  };
+  const videoBehind = () => {
+    const b = rawBehind();
+    return b != null && b >= 0 && b <= MOST_MS ? b : null;
+  };
+  const rawBehind = () => {
+    const v = document.getElementById('player');
+    if (!v || v.readyState < 2 || v.ended || !v.currentTime) return null;
+    const t = Date.now();
+    if (typeof hls !== 'undefined' && hls) {
+      const d = playlist();
+      if (!d || !d.live) return null;               // a recording (the last broadcast) isn't behind the game
+      const pd = hls.playingDate;
+      if (pd && pd.getTime() > 0) return t - pd.getTime() + ENCODE_MS;
+      const lat = hls.latency;                       // seconds behind the newest chunk (and the playlist's age)
+      return Number.isFinite(lat) && lat >= 0 ? (lat + (d.targetduration || 8) / 2) * 1000 + ENCODE_MS : null;
+    }
+    if (v.duration !== Infinity) return null;       // Safari's own player: a live stream has no end
+    if (typeof v.getStartDate === 'function') {     // Safari's own player (iPhone, iPad)
+      const start = v.getStartDate().getTime();
+      if (start > 0) return t - (start + v.currentTime * 1000) + ENCODE_MS;
+    }
+    const sk = v.seekable;
+    if (sk && sk.length) {
+      const edge = sk.end(sk.length - 1) - v.currentTime;
+      if (Number.isFinite(edge) && edge >= 0) return (edge + 8) * 1000 + ENCODE_MS;   // plus a chunk (its length isn't known here)
+    }
+    return null;
+  };
+  // The estimate jumps a little each time a chunk loads: follow it slowly, but at once after a big change (a pause,
+  // a seek, a stall, the stream restarting)
+  const behindMs = () => {
+    const raw = videoBehind();
+    if (raw == null) { smoothed = null; return 0; }
+    const want = Math.max(0, raw + adjustMs);
+    smoothed = smoothed == null || Math.abs(want - smoothed) > 5000 ? want : smoothed + (want - smoothed) * 0.05;
+    return smoothed;
+  };
   // The pinned video sits right under the header, whatever its height on this screen.
   const measure = () => document.documentElement.style.setProperty('--hdr', header.offsetHeight + 'px');
   addEventListener('resize', measure); measure();
   const render = () => {
     box.hidden = !game;
+    if (syncNote) syncNote.hidden = !(game && game.behind > 0);
     document.body.classList.toggle('watching', !!game);
     if (game) L.renderBox(box, game, { head: true, collapseTeamStats: true });
   };
   // Only while a scheduled soccer, basketball, baseball or softball game is in its live window (no connection otherwise).
-  L.watch(g => { game = g; render(); }, { scheduledOnly: true });
+  L.watch(g => { game = g; render(); }, { scheduledOnly: true, behindMs });
   setInterval(() => { if (game) L.tickBox(box, game); }, 500);
 })();
 </script>
