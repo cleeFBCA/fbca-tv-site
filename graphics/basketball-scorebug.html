@@ -190,7 +190,8 @@
   @keyframes pgGlow { from { opacity: .35; transform: scale(.9); } to { opacity: 1; transform: scale(1.08); } }
   .pg-vs { font-size: 110px; font-weight: 800; line-height: .9; letter-spacing: .04em; }
   /* ---- The drop-down under the card: EOTA logo, date and time, venue. Mirrors the title strip. ---- */
-  .pgd { position: absolute; left: 50%; top: 760px; transform: translateX(-50%); overflow: hidden; pointer-events: none; }
+  /* Grows with its text, on one line, up to the card's width; a venue too long for that is squeezed (fitDrop). */
+  .pgd { position: absolute; left: 50%; top: 760px; width: max-content; max-width: 1560px; transform: translateX(-50%); overflow: hidden; pointer-events: none; }
   .pgd-in {
     display: flex; align-items: center; justify-content: center; gap: 26px; height: 74px; padding: 0 40px; color: #fff;
     background: linear-gradient(#26272b, #17181b); border-radius: 0 0 8px 8px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.12);
@@ -202,7 +203,8 @@
   .pgd .sep:last-child, .pgd .sep:has(+ :empty) { display: none; }
   .pg-pill { padding: 8px 22px; border-radius: 26px; background: linear-gradient(#ffffff, #dcdde0); color: #17181b; font-size: 30px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; }
   .pg-pill:empty { display: none; }
-  .pg-venue { font-size: 26px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: rgba(255,255,255,.7); }
+  .pg-venue { font-size: 26px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: rgba(255,255,255,.7); white-space: nowrap; }
+  .pg-venue span { display: inline-block; transform-origin: left center; }
   .pg-head > *, .pg-team > *, .pg-vs { opacity: 0; }
   .pg.on .pg-head > * { animation: pgUp .45s .3s cubic-bezier(.2,.8,.2,1) both; }
   .pg.on .pg-team.L { animation: pgPanelL .7s .05s cubic-bezier(.2,.8,.2,1) both; }
@@ -2138,13 +2140,28 @@
       if (k < .6) node.style.fontSize = parseFloat(getComputedStyle(node).fontSize) * k / .6 + 'px';
       node.style.transform = `scaleX(${Math.max(.6, k)})`;
     };
+    // The drop-down under the title card stays on one line and grows to at most the card's width (1560px).
+    // If the venue still doesn't fit, it's squeezed into the room left, and its box set to that room.
+    const fitDrop = () => {
+      const v = $('pgVenue'), sp = v.firstElementChild;
+      v.style.width = '';
+      if (!sp) return;
+      sp.style.transform = sp.style.fontSize = '';
+      const row = v.parentElement, cs = getComputedStyle(row), shown = [...row.children].filter(n => n.offsetWidth);
+      const room = 1560 - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - parseFloat(cs.columnGap) * (shown.length - 1)
+                 - shown.reduce((a, n) => a + (n === v ? 0 : n.offsetWidth), 0);
+      fitWidth(sp, room);
+      if (sp.style.transform) v.style.width = Math.floor(room) + 'px';
+    };
     const renderPregame = () => {
       const on = s.panel === 'match', box = $('pPre');
       const sig = JSON.stringify([s.match, leftSide(), ...SIDES.map(side => [s[side].name, s[side].rec, s[side].bg, s[side].fg, s[side].logo.length, s[side].logo.slice(-40)])]);
       if (sig !== pgSig) {
         pgSig = sig;
         $('pgTitle').textContent = s.match.title || 'Basketball'; $('pgSub').textContent = s.match.sub;
-        $('pgWhen').textContent = s.match.when; $('pgVenue').textContent = s.match.venue;
+        $('pgWhen').textContent = s.match.when;
+        $('pgVenue').replaceChildren(...(s.match.venue ? [el('span', null, s.match.venue)] : [])); // empty when blank, so its divider hides
+        requestAnimationFrame(fitDrop); document.fonts.ready.then(fitDrop);
         for (const [pos, side] of [['L', leftSide()], ['R', rightSide()]]) {
           const t = s[side], node = $('pg' + pos), c = hex(t.bg, '#333333');
           node.style.setProperty('--c', c); node.style.setProperty('--f', hex(t.fg, '#FFFFFF'));
@@ -2164,7 +2181,7 @@
       $('pPreDrop').classList.toggle('on', on && !!(s.match.when || s.match.venue));
       if (on !== box.classList.contains('on')) {
         box.classList.toggle('on', on);
-        if (on) box.querySelectorAll('.pg-team .nm span').forEach(n => fitWidth(n, 560)); // measure with the real font, as shown
+        if (on) { box.querySelectorAll('.pg-team .nm span').forEach(n => fitWidth(n, 560)); fitDrop(); } // measure with the real font, as shown
       }
     };
     let spSig = '';
