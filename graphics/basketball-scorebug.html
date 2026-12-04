@@ -4355,11 +4355,15 @@
   const renderNextTab = () => $('nextPreview').replaceChildren(...s.next.map(g => el('li', null,
     fmtGame(g.start, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' · ' + g.sport + (g.homeAway === 'away' ? ' at ' : ' vs ') + g.opponent)));
   nextHook = renderNextTab;
+  // Sides when the control page opens: FBCA (home) on the right, as we're usually the home team, unless today's or the
+  // next basketball game on the schedule is an away game. A swap left from an earlier away game or a stray press of
+  // "Swap sides" doesn't carry over to the next time the page is opened.
+  const openingSides = game => { const want = !!game && game.homeAway === 'away'; if (s.swap !== want) { s.swap = want; save(); } };
   fetch('../schedule.json', { cache: 'no-store' }).then(r => r.json()).then(data => {
     allGames = (data.games || []).slice().sort((a, b) => a.start.localeCompare(b.start));
     if (!s.next.length) loadNext();
     const games = (data.games || []).filter(g => /basketball/i.test(g.sport)).sort((a, b) => a.start.localeCompare(b.start));
-    if (!games.length) return;
+    if (!games.length) return openingSides(null);
     const sel = $('game');
     sel.innerHTML = '<option value="">Pick a game…</option>';
     const today = new Date(); today.setHours(0, 0, 0, 0);
@@ -4380,7 +4384,8 @@
       save(); };
     sel.addEventListener('change', apply);
     if (next) { sel.value = next; if (s.away.name === 'AWAY') apply(); }
-  }).catch(() => {});
+    openingSides(games.find(g => g.id === next));
+  }).catch(() => openingSides(null));
 
   // ---------- Scoreboard (Scorebridge file) ----------
   // Scorebridge's Local File output rewrites a small JSON file with scoreboard values. Chrome lets
