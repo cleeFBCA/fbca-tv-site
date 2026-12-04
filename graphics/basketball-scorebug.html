@@ -1349,11 +1349,12 @@
             <input id="popText" maxlength="70" placeholder="e.g. SENIOR NIGHT · #3 LEE NEEDS 6 FOR 1,000">
             <label for="popTeam">Team tag</label>
             <select id="popTeam"><option value="">No team tag</option><option value="home"></option><option value="away"></option></select>
-            <label>Run</label>
+            <label>Run and scoreless stretch</label>
             <div class="row"><button id="btnPopRun">Show the run</button></div>
-            <div class="row"><button id="btnPopDryL">Scoreless for</button><button id="btnPopDryR">Scoreless for</button></div>
-            <p class="hint" id="popDryNote"></p>
             <p class="hint" id="popRunNote"></p>
+            <div class="row"><button id="btnPopDryL">Scoreless for last</button></div>
+            <div class="row"><button id="btnPopDryR">Scoreless for last</button></div>
+            <p class="hint" id="popDryNote"></p>
             <label>Team stat (both teams)</label>
             <div class="row-btns popstats" id="popStats"></div>
             <p class="hint" id="popStatsNote"></p>
@@ -2057,9 +2058,9 @@
         if (s[p.run.side].logo) parts.push(popTag(p.run.side));
         parts.push(txt);
       } else if (p.kind === 'drought' && s[p.team]) {
-        // "EWS SCORELESS FOR 3:24", the time ticking with the game clock while it's up (see tick)
+        // "EWS SCORELESS FOR LAST 3:24", the time ticking with the game clock while it's up (see tick)
         const txt = el('div', 'p-text'), b = el('b', 'p-dry', fmtSpan(droughtOf(p.team) || 0));
-        txt.append(initials(s[p.team].name) + ' SCORELESS FOR', b);
+        txt.append(initials(s[p.team].name) + ' SCORELESS FOR LAST', b);
         if (s[p.team].logo) parts.push(popTag(p.team));
         parts.push(txt);
       } else {
@@ -3749,7 +3750,7 @@
   };
   $('popText').addEventListener('keydown', e => { if (e.key === 'Enter') $('btnPopText').click(); });
   $('btnPopRun').onclick = () => { const run = currentRun(); if (run) showPop({ kind: 'run', run }); };
-  // Scoring drought: "EWS SCORELESS FOR 3:24", one button per team (left team first, as on the bug)
+  // Scoring drought: "EWS SCORELESS FOR LAST 3:24", one button per team, one above the other (left team first, as on the bug)
   const dryBtn = pos => $(pos === 'L' ? 'btnPopDryL' : 'btnPopDryR');
   for (const pos of ['L', 'R']) dryBtn(pos).onclick = () => {
     const side = pos === 'L' ? leftSide() : rightSide(), L = s.sheet.lead;
@@ -3759,7 +3760,7 @@
     let known = false;
     for (const pos of ['L', 'R']) {
       const side = pos === 'L' ? leftSide() : rightSide(), d = droughtOf(side), b = dryBtn(pos);
-      const t = d == null ? `${s[side].name}: scoreless for –` : `Show: ${s[side].name} scoreless for ${fmtSpan(d)}`;
+      const t = `${s[side].name} scoreless for last ${d == null ? '–' : fmtSpan(d)}`;
       if (b.textContent !== t) b.textContent = t;
       b.disabled = d == null; known ||= d != null;
       b.classList.toggle('onair', s.pop.on && s.pop.kind === 'drought' && s.pop.team === side);
