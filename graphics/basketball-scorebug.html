@@ -2149,6 +2149,15 @@
       if (l.on && box.classList.contains('hidden') && box.classList.contains('R') !== right) {
         box.style.transition = 'none'; box.classList.toggle('R', right); void box.offsetWidth; box.style.transition = '';
       }
+      // Its spot: above the bug, or the bug's own spot when the bug is turned off (Show / Hide bug, the operator's choice,
+      // not the bug's brief hold-down between graphics). Off screen it jumps there at once, so it always wipes in at the
+      // right height; only one already up slides there (the bug going off or coming back while it's on air). Not while
+      // it's wiping out: it's put right the next time it comes in.
+      const low = !s.visible, showing = !box.classList.contains('hidden');
+      if (box.classList.contains('nobug') !== low && !(showing && !l.on)) {
+        if (showing) box.classList.toggle('nobug', low);
+        else { box.style.transition = 'none'; box.classList.toggle('nobug', low); void box.offsetWidth; box.style.transition = ''; }
+      }
       fxShow(box, l.on && !s.panel);
       if (!l.on) return; // the old text stays while it wipes away
       const team = l.team === 'none' ? null : s[l.team];
@@ -2159,8 +2168,6 @@
       box.style.setProperty('--s', team ? hex(team.fg, '#F2D54C') : 'var(--gold)');
       box.classList.toggle('R', right);
       box.classList.toggle('low', !!l.ann);
-      // Show / Hide bug, the operator's choice (not the bug's brief hold-down between graphics, which would make it jump)
-      box.classList.toggle('nobug', !s.visible);
       // The name and stat line come in from the bug's end: from the left on the left, from the right on the right.
       for (const id of ['l3NameT', 'l3StatT']) { const n = $(id); n.classList.toggle('a-l', !right); n.classList.toggle('a-r', right); }
       $('l3NameT').textContent = l.name;
