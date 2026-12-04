@@ -180,7 +180,7 @@
   };
 
   // ---------------- Live game from the stat keeper ----------------
-  let game = null, ws = null, open = false, lastPong = 0, lastSeenId = '';
+  let game = null, ws = null, open = false, lastPong = 0, lastSeenId = '', lastA = null;
   const connect = () => {
     try { ws = new WebSocket(API.replace(/^http/, 'ws') + '/ws?game=' + GAME); } catch (e) { setTimeout(connect, 3000); return; }
     ws.onopen = () => { open = true; lastPong = Date.now(); render(); };
@@ -202,6 +202,24 @@
   };
   setInterval(() => { if (ws && ws.readyState === 1) { if (Date.now() - lastPong > 40000) ws.close(); else ws.send('ping'); } }, 15000);
 
+  // ---------------- Game time ----------------
+  // The same clock math as the stat page and the box score's lead stats (graphics/basketball-stats.html, boxscore/live.js):
+  // game time in seconds from the opening tip to \`left\` seconds left in period p.
+  const leadClock = (qMin, otMin) => {
+    const q = (qMin || 8) * 60, ot = (otMin || 4) * 60, len = i => i < 4 ? q : ot;
+    const at = (p, left) => { const i = PERIODS.indexOf(p); return i < 0 || !(left >= 0) ? null : (i < 4 ? i * q : 4 * q + (i - 4) * ot) + Math.max(0, len(i) - left); };
+    return { at, end: p => at(p, 0) };
+  };
+  // Game time now: the clock the scorebug shares, or the end of the period at halftime / the final. null when it isn't sharing.
+  const gameNow = (m, clock) => {
+    if (m.status === 'final' || m.status === 'half') return clock.end(m.period);
+    const c = m.clock;
+    if (!c || m.clockSrc !== 'scorebug' || Date.now() - (m.clockAt || 0) >= 150000) return null;
+    return clock.at(m.period, Math.max(0, (c.base || 0) - (c.run ? Date.now() - (c.startedAt || Date.now()) : 0)) / 1000);
+  };
+  const fmtSpan = sec => { sec = Math.floor(sec); return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); };
+  const DRY = 120; // two minutes of game clock without a point reads as a drought
+
   // ---------------- Everything the page shows, worked out from the plays ----------------
   const blank = () => Object.fromEntries(KEYS.map(k => [k, 0]));
   const derive = p => ({ ...p, pts: 2 * p.m2 + 3 * p.m3 + p.mft, reb: p.oreb + p.dreb, fgm: p.m2 + p.m3, fga: p.m2 + p.x2 + p.m3 + p.x3, tpa: p.m3 + p.x3, fta: p.mft + p.xft });
@@ -218,6 +236,9 @@
     let margin = 0, leadChanges = 0, ties = 0, lastLeader = '';
     const big = { home: { by: 0 }, away: { by: 0 } };
     let run = { side: '', pts: 0, oppPts: 0 }, best = { side: '', pts: 0, period: '' };
+    // Each team's last scoring play: its game time from the play's clock stamp (0 before the first basket, null when the
+    // play has no stamp: never estimated), and the stamp itself.
+    const clock = leadClock(meta.qMin, meta.otMin), lastAt = { home: 0, away: 0 }, lastStamp = { home: null, away: null };
     for (const e of g.events) {
       const t = T[e.side]; if (!t || !KEYS.includes(e.type)) continue;
       t.tot[e.type]++;
@@ -229,6 +250,9 @@
         score[e.side] += pts;
         t.perPts[e.period] = (t.perPts[e.period] || 0) + pts;
         // runs: points one team scores before the other answers
+        const m = /^(\d+):(\d\d)$/.exec(e.min || ''), at = m ? clock.at(e.period, +m[1] * 60 + +m[2]) : null;
+        if (at == null) { lastAt[e.side] = null; lastStamp[e.side] = null; }
+        else if (at >= (lastAt[e.side] ?? 0)) { lastAt[e.side] = at; lastStamp[e.side] = { period: e.period, min: e.min }; }
         if (run.side === e.side) run.pts += pts; else run = { side: e.side, pts, period: e.period };
         if (run.pts > best.pts) best = { ...run };
         // lead, lead changes, ties, biggest lead
@@ -242,7 +266,7 @@
       plays.push({ ...e, who: p ? (p.num ? '#' + p.num + ' ' : '') + p.name : t.name + ' team', pts, score: { ...score } });
     }
     for (const side of SIDES) { T[side].tot = derive(T[side].tot); T[side].players = T[side].players.map(derive); }
-    return { meta, T, score, plays, run, best, leadChanges, ties, big, period: meta.period };
+    return { meta, T, score, plays, run, best, leadChanges, ties, big, period: meta.period, clock, lastAt, lastStamp };
   };
   // Team fouls that count toward the bonus: this quarter, or the 4th plus overtime.
   const bonusFouls = (t, per) => (/^OT/.test(per) ? ['4Q', ...PERIODS.filter(p => /^OT/.test(p))] : [per]).reduce((a, p) => a + (t.perFouls[p] || 0), 0);
@@ -313,7 +337,23 @@
   const tshort = (A, side) => `<span class="dot" style="--c:${esc(A.T[side].color)}"></span>${esc(A.T[side].short)}`;
   const tname = (A, side) => `<span class="dot" style="--c:${esc(A.T[side].color)}"></span>${esc(A.T[side].name)}`;
 
+  // "EWS has gone 3:24 without scoring" (gold from two minutes), "FBCA last scored 0:42 ago", on the game clock.
+  // Without the shared clock: when it last scored, from that play's stamp.
+  const dryLine = (A, side) => {
+    const at = A.lastAt[side], now = gameNow(A.meta, A.clock), never = !A.score[side];
+    if (at == null) return '';
+    if (now == null) { const st = A.lastStamp[side]; return st ? `${tshort(A, side)} last scored with ${st.min} left in the ${PER_LABEL[st.period] || st.period}` : ''; }
+    const d = Math.max(0, now - at), span = fmtSpan(d);
+    if (never) return `${tshort(A, side)} ${d >= DRY ? `<span class="hot">hasn't scored yet</span>` : "hasn't scored yet"} <small>${span} into the game</small>`;
+    return d >= DRY ? `${tshort(A, side)} <span class="hot">has gone ${span} without scoring</span>` : `${tshort(A, side)} last scored ${span} ago <small>game clock</small>`;
+  };
+  // Tick those lines every second (only them, so nothing else on the page jumps)
+  setInterval(() => {
+    if (!lastA) return;
+    document.querySelectorAll('[data-dry]').forEach(n => { const h = dryLine(lastA, n.dataset.dry); if (n.innerHTML !== h) n.innerHTML = h; });
+  }, 1000);
   const renderTalk = A => {
+    lastA = A;
     const { T, score, period } = A, h = score.home, a = score.away;
     // Right now
     const now = [];
@@ -321,6 +361,8 @@
     if (A.run.pts >= 4) now.push(`<span class="hot">${esc(T[A.run.side].short)} on a ${A.run.pts}–0 run</span>`);
     const thisPer = SIDES.map(s => T[s].perPts[period] || 0);
     if (thisPer[0] + thisPer[1]) now.push(`This ${PER_LABEL[period] || period}: ${esc(T.home.short)} ${thisPer[0]}, ${esc(T.away.short)} ${thisPer[1]}`);
+    // Time since each team last scored (live: see the timer below)
+    for (const side of SIDES) if (dryLine(A, side)) now.push(`<span data-dry="${side}">${dryLine(A, side)}</span>`);
     for (const side of SIDES) {
       const f = bonusFouls(T[other(side)], period);
       if (f >= BONUS_AT) now.push(`${esc(T[side].short)} is in the bonus <small>${esc(T[other(side)].short)} has ${plural(f, 'team foul')} ${/^OT/.test(period) ? 'in the 4th and OT' : 'this quarter'}</small>`);

@@ -1351,6 +1351,8 @@
             <select id="popTeam"><option value="">No team tag</option><option value="home"></option><option value="away"></option></select>
             <label>Run</label>
             <div class="row"><button id="btnPopRun">Show the run</button></div>
+            <div class="row"><button id="btnPopDryL">Scoreless for</button><button id="btnPopDryR">Scoreless for</button></div>
+            <p class="hint" id="popDryNote"></p>
             <p class="hint" id="popRunNote"></p>
             <label>Team stat (both teams)</label>
             <div class="row-btns popstats" id="popStats"></div>
@@ -1834,20 +1836,23 @@
     return { at, end: p => at(p, 0) };
   };
   // → { big: {home, away}, led: {home, away} (seconds, up to the last scoring play), last (its game time),
-  //     diff (home minus away after it), timed (every scoring play had a clock stamp), endPer (latest period played) }
+  //     diff (home minus away after it), timed (every scoring play had a clock stamp), endPer (latest period played),
+  //     lastAt: {home, away} (game time of each team's last scoring play: 0 before its first, null when that play has no
+  //     clock stamp; only this page's copy has it, for the "scoreless for" pop-up) }
   const leadTrack = (events, clock) => {
     let h = 0, a = 0, last = 0, timed = true, endI = 0;
-    const big = { home: 0, away: 0 }, led = { home: 0, away: 0 };
+    const big = { home: 0, away: 0 }, led = { home: 0, away: 0 }, lastAt = { home: 0, away: 0 };
     for (const e of events) {
       endI = Math.max(endI, LEAD_PERIODS.indexOf(e.period));
       const pts = LEAD_PTS[e.type]; if (!pts || (e.side !== 'home' && e.side !== 'away')) continue;
       const m = /^(\d+):(\d\d)$/.exec(e.min || ''), t = m ? clock.at(e.period, +m[1] * 60 + +m[2]) : null;
       if (t == null) timed = false;
       else if (timed) { if (t > last) { if (h > a) led.home += t - last; else if (a > h) led.away += t - last; } last = Math.max(last, t); }
+      lastAt[e.side] = t == null ? null : Math.max(lastAt[e.side] ?? 0, t);
       if (e.side === 'home') h += pts; else a += pts;
       big.home = Math.max(big.home, h - a); big.away = Math.max(big.away, a - h);
     }
-    return { big, led, last, diff: h - a, timed, endPer: LEAD_PERIODS[endI] };
+    return { big, led, last, diff: h - a, timed, endPer: LEAD_PERIODS[endI], lastAt };
   };
   // Percent led for each side (0 to 1) at game time `now` in seconds (the last scoring play when unknown); null when untimed.
   const leadPct = (L, now) => {
@@ -1858,13 +1863,25 @@
   };
   // Lead stats to now on the bug's own clock (end of the half at halftime, end of the last period at the final).
   const LEAD_PER = { '1Q': '1Q', '2Q': '2Q', '3Q': '3Q', '4Q': '4Q', OT: 'OT', '2OT': 'OT2', '3OT': 'OT3', '4OT': 'OT4' };
+  // Game time now (seconds from the opening tip) on the bug's own clock
+  const bugGameNow = L => {
+    const c = leadClock(s.qMin, s.otMin), per = LEAD_PER[s.period];
+    return per ? c.at(per, remaining(Date.now()) / 1000) : s.period === 'HALF' ? c.end('2Q')
+      : s.period === 'FINAL' ? c.end(L && LEAD_PERIODS.indexOf(L.endPer) > 3 ? L.endPer : '4Q') : null;
+  };
   const leadNow = () => {
     const L = s.sheet.lead; if (!L) return null;
-    const c = leadClock(s.qMin, s.otMin), per = LEAD_PER[s.period];
-    const now = per ? c.at(per, remaining(Date.now()) / 1000) : s.period === 'HALF' ? c.end('2Q')
-      : s.period === 'FINAL' ? c.end(LEAD_PERIODS.indexOf(L.endPer) > 3 ? L.endPer : '4Q') : null;
-    return leadPct(L, now);
+    return leadPct(L, bugGameNow(L));
   };
+  // How long a team has gone without scoring, in game-clock seconds: from its last scoring play's clock stamp (the stat
+  // keeper's) to the game clock now. From the opening tip before it has scored. null when unknown: no stat keeper
+  // plays, or that play had no clock stamp (never estimated).
+  const droughtOf = side => {
+    const L = s.sheet.lead; if (!L || !L.lastAt || L.lastAt[side] == null) return null;
+    const now = bugGameNow(L);
+    return now == null ? null : Math.max(0, now - L.lastAt[side]);
+  };
+  const fmtSpan = sec => { sec = Math.floor(sec); return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); };
   // A team's totals for the team stats, with its largest lead and percent led (from the stat keeper's plays; blank from a sheet).
   const teamTot = side => {
     const L = s.sheet.lead, pctLed = leadNow();
@@ -2019,7 +2036,7 @@
       if (sig === popSig) return;
       popSig = sig;
       const box = $('popIn'), parts = [];
-      const colorSide = p.kind === 'run' && p.run ? p.run.side : p.kind === 'text' ? p.team : '';
+      const colorSide = p.kind === 'run' && p.run ? p.run.side : p.kind === 'text' || p.kind === 'drought' ? p.team : '';
       box.style.setProperty('--pc', colorSide ? hex(s[colorSide].bg, '#F2D54C') : 'var(--gold-hi)');
       box.classList.toggle('stat', p.kind === 'stat');
       if (p.kind === 'stat') {
@@ -2038,6 +2055,12 @@
         // "FBCA ON A 10–0 RUN", after the team's logo when it has one (no repeat of the initials otherwise).
         const txt = el('div', 'p-text'); txt.append(initials(s[p.run.side].name) + ' ON A', el('b', null, p.run.pts + '–' + p.run.opp), 'RUN');
         if (s[p.run.side].logo) parts.push(popTag(p.run.side));
+        parts.push(txt);
+      } else if (p.kind === 'drought' && s[p.team]) {
+        // "EWS SCORELESS FOR 3:24", the time ticking with the game clock while it's up (see tick)
+        const txt = el('div', 'p-text'), b = el('b', 'p-dry', fmtSpan(droughtOf(p.team) || 0));
+        txt.append(initials(s[p.team].name) + ' SCORELESS FOR', b);
+        if (s[p.team].logo) parts.push(popTag(p.team));
         parts.push(txt);
       } else {
         if (p.team) parts.push(popTag(p.team));
@@ -2580,6 +2603,7 @@
         $('pill').replaceChildren(...parts.map(([c, t]) => /^(clk|shot)/.test(c) ? slots(c, t) : el('span', c, t)));
       }
       if (s.pop.on && s.pop.until && now >= s.pop.until && $('pop').classList.contains('on')) $('pop').classList.remove('on');
+      if (s.pop.on && s.pop.kind === 'drought') { const d = droughtOf(s.pop.team), b = $('popIn').querySelector('.p-dry'); if (b && d != null) { const t = fmtSpan(d); if (b.textContent !== t) b.textContent = t; } }
       // Timeout: text out after the hold, then the wipe back.
       for (const pos of ['L', 'R']) {
         if (!toAt[pos]) continue;
@@ -3725,6 +3749,29 @@
   };
   $('popText').addEventListener('keydown', e => { if (e.key === 'Enter') $('btnPopText').click(); });
   $('btnPopRun').onclick = () => { const run = currentRun(); if (run) showPop({ kind: 'run', run }); };
+  // Scoring drought: "EWS SCORELESS FOR 3:24", one button per team (left team first, as on the bug)
+  const dryBtn = pos => $(pos === 'L' ? 'btnPopDryL' : 'btnPopDryR');
+  for (const pos of ['L', 'R']) dryBtn(pos).onclick = () => {
+    const side = pos === 'L' ? leftSide() : rightSide(), L = s.sheet.lead;
+    if (droughtOf(side) != null) showPop({ kind: 'drought', team: side, since: L.lastAt[side] });
+  };
+  const renderDry = () => {
+    let known = false;
+    for (const pos of ['L', 'R']) {
+      const side = pos === 'L' ? leftSide() : rightSide(), d = droughtOf(side), b = dryBtn(pos);
+      const t = d == null ? `${s[side].name}: scoreless for –` : `Show: ${s[side].name} scoreless for ${fmtSpan(d)}`;
+      if (b.textContent !== t) b.textContent = t;
+      b.disabled = d == null; known ||= d != null;
+      b.classList.toggle('onair', s.pop.on && s.pop.kind === 'drought' && s.pop.team === side);
+    }
+    const note = known ? 'Game-clock time since each team last scored, from the stat keeper\'s plays. It keeps counting while it\'s up.'
+      : 'Needs the stat keeper connected (Connections) and its plays stamped with the game clock, which the scorebug shares.';
+    if ($('popDryNote').textContent !== note) $('popDryNote').textContent = note;
+    // The team scored while it was up: it's no longer scoreless, so it comes down.
+    const p = s.pop, L = s.sheet.lead;
+    if (p.on && p.kind === 'drought' && L && L.lastAt && L.lastAt[p.team] !== p.since) hidePop();
+  };
+  setInterval(renderDry, 1000);
   $('btnPopHide').onclick = hidePop;
   const popStatBtns = POP_STATS.map(([label, , needs]) => {
     const b = el('button', null, label);
@@ -3745,9 +3792,10 @@
     $('btnPopRun').disabled = !run;
     $('btnPopRun').textContent = run ? `Show: ${s[run.side].name} on a ${run.pts}–0 run` : 'Show the run';
     $('popRunNote').textContent = run ? '' : 'No run yet: it counts points since the other team last scored.';
+    renderDry();
     const p = s.pop, up = p.on && (!p.until || Date.now() < p.until);
     $('btnPopHide').disabled = !up;
-    $('popNow').textContent = up ? 'On air: ' + (p.kind === 'stat' ? p.stat : p.kind === 'run' ? 'the run' : p.kind === 'ann' ? 'the announcers' : '"' + p.text + '"') + (p.until ? ', down in ' + Math.ceil((p.until - Date.now()) / 1000) + ' s' : '') + '.' : '';
+    $('popNow').textContent = up ? 'On air: ' + (p.kind === 'stat' ? p.stat : p.kind === 'run' ? 'the run' : p.kind === 'drought' ? (s[p.team] ? s[p.team].name : '') + ' scoreless' : p.kind === 'ann' ? 'the announcers' : '"' + p.text + '"') + (p.until ? ', down in ' + Math.ceil((p.until - Date.now()) / 1000) + ' s' : '') + '.' : '';
   };
   popHook = renderPopTab;
 
