@@ -547,6 +547,10 @@
      is a mirror image: it lines up with the bug's right end, stripe on the right, wiping in from the right. */
   .l3 { position: absolute; left: 300px; bottom: 188px; display: flex; --c: #F3EFE2; --f: #03260A; --s: var(--gold); }
   .l3.R { left: auto; right: 300px; flex-direction: row-reverse; }
+  /* With the bug turned off, the lower third sits where the bug would be (moving there if the bug goes off or comes
+     back while it's up), not floating above an empty spot. */
+  .l3 { transition: clip-path .35s ease, bottom .45s cubic-bezier(.6,0,.3,1); }
+  .l3.nobug { bottom: 46px; }
   .l3.hidden { clip-path: inset(0 100% 0 0); }
   .l3.R.hidden { clip-path: inset(0 0 0 100%); }
   /* The announcers as a lower third: in the bug's spot (the bug steps aside for it), lined up with its left end */
@@ -1359,15 +1363,27 @@
               <div><label for="spPos">Position</label><input id="spPos" maxlength="20" placeholder="Guard"></div>
               <div><label for="spYear">Class</label><input id="spYear" maxlength="20" placeholder="Senior"></div>
             </div>
+            <div id="spFromStats" hidden>
+              <label for="spPick">From the stats: pick a player to fill in tonight's numbers</label>
+              <div class="two">
+                <select id="spPick"></select>
+                <select id="spFmt" aria-label="Which stats">
+                  <option value="basic">PTS · REB · AST</option>
+                  <option value="scoring">Scoring: PTS · FG · 3PT</option>
+                  <option value="shoot">Shooting: FG · 3PT · FT</option>
+                  <option value="pct">Shooting %: FG · 3PT · FT</option>
+                  <option value="boards">Rebounds: total · offensive · defensive</option>
+                  <option value="defense">Defense: REB · STL · BLK</option>
+                  <option value="play">PTS · AST · STL</option>
+                </select>
+              </div>
+              <p class="hint" id="spAge"></p>
+            </div>
             <label>Stats (number, then what it is)</label>
             <div class="spot-stats">
               <input id="spV1" maxlength="6" placeholder="18.4"><input id="spL1" maxlength="20" placeholder="PPG">
               <input id="spV2" maxlength="6" placeholder="7.2"><input id="spL2" maxlength="20" placeholder="RPG">
               <input id="spV3" maxlength="6" placeholder="3.1"><input id="spL3" maxlength="20" placeholder="APG">
-            </div>
-            <div id="spFromStats" hidden>
-              <label for="spPick">Or fill tonight's numbers from the stats</label>
-              <div class="two"><select id="spPick"></select><button id="spFill">Fill PTS · REB · AST</button></div>
             </div>
             <label for="spFile">Photo (optional; without one, the jersey number shows)</label>
             <div class="set-row"><input type="file" id="spFile" accept="image/*"><button class="sm" id="spPhotoClear">Remove</button></div>
@@ -2100,6 +2116,8 @@
       box.style.setProperty('--s', team ? hex(team.fg, '#F2D54C') : 'var(--gold)');
       box.classList.toggle('R', right);
       box.classList.toggle('low', !!l.ann);
+      // Show / Hide bug, the operator's choice (not the bug's brief hold-down between graphics, which would make it jump)
+      box.classList.toggle('nobug', !s.visible);
       // The name and stat line come in from the bug's end: from the left on the left, from the right on the right.
       for (const id of ['l3NameT', 'l3StatT']) { const n = $(id); n.classList.toggle('a-l', !right); n.classList.toggle('a-r', right); }
       $('l3NameT').textContent = l.name;
@@ -3363,6 +3381,7 @@
     team: $('spTeam').value, num: $('spNum').value.trim(), name: $('spNameIn').value.trim(),
     pos: $('spPos').value.trim(), year: $('spYear').value.trim(),
     stats: [1, 2, 3].map(i => ({ v: $('spV' + i).value.trim(), l: $('spL' + i).value.trim() })),
+    live: spLive, // the stat set when the numbers came from the stats (refreshed on Show)
     // A photo uploaded here, or else the player's headshot from Player photos.
     photo: spotPhoto || findPhoto(s[$('spTeam').value].name, $('spNum').value.trim(), $('spNameIn').value.trim())
   });
@@ -3371,6 +3390,8 @@
     $('spPos').value = p.pos; $('spYear').value = p.year;
     [1, 2, 3].forEach(i => { $('spV' + i).value = p.stats[i - 1].v; $('spL' + i).value = p.stats[i - 1].l; });
     clearPhoto(); spotPhoto = p.photo || '';
+    spLive = p.live || '';
+    if (spLive) $('spFmt').value = spLive;
   };
   // Photos are fitted to the 440x528 frame and stored small (WebP keeps transparency). A cutout is sized
   // from the player's outline: the top of the head sits HEADROOM below the frame top. Others fill the frame.
@@ -3426,8 +3447,10 @@
   const showSpot = p => setPanel('spot', () => { s.spot = p; });
   $('btnSpShow').onclick = () => {
     if (s.panel === 'spot') { setPanel(''); return; }
-    const p = spotFromForm();
+    let p = spotFromForm();
     if (!p.name) { $('spNameIn').focus(); return; }
+    p = freshSpot(p);
+    if (p.live) p.stats.forEach((x, k) => { $('spV' + (k + 1)).value = x.v; $('spL' + (k + 1)).value = x.l; });
     showSpot(p);
   };
   $('btnSpSave').onclick = () => {
@@ -3436,15 +3459,43 @@
     s.spotList.push(p); save();
     spotToForm(blankSpot());
   };
-  // Tonight's points, rebounds and assists from the connected stats.
-  $('spFill').onclick = () => {
+  // Tonight's numbers from the connected stats, as the lower third does it: pick a player and which three stats, and
+  // the boxes fill in. Show (and a saved spotlight shown from the list) takes the newest read, as long as the
+  // numbers still came from the stats (typing in a stat box keeps what was typed).
+  const SPOT_SETS = {
+    basic: d => [[d.pts, 'Points'], [d.reb, 'Rebounds'], [d.ast, 'Assists']],
+    scoring: d => [[d.pts, 'Points'], [d.fgm + '-' + d.fga, 'Field goals'], [d.m3 + '-' + d.tpa, '3-pointers']],
+    shoot: d => [[d.fgm + '-' + d.fga, 'Field goals'], [d.m3 + '-' + d.tpa, '3-pointers'], [d.mft + '-' + d.fta, 'Free throws']],
+    pct: d => [[pct(d.fgm, d.fga), 'FG%'], [pct(d.m3, d.tpa), '3PT%'], [pct(d.mft, d.fta), 'FT%']],
+    boards: d => [[d.reb, 'Rebounds'], [d.oreb, 'Offensive'], [d.dreb, 'Defensive']],
+    defense: d => [[d.reb, 'Rebounds'], [d.stl, 'Steals'], [d.blk, 'Blocks']],
+    play: d => [[d.pts, 'Points'], [d.ast, 'Assists'], [d.stl, 'Steals']]
+  };
+  const spotStats = (pl, fmt) => (SPOT_SETS[fmt] || SPOT_SETS.basic)(derive(pl)).map(([v, l]) => ({ v: String(v), l }));
+  // The stats' player for a spotlight's team, number and name (by number when there is one)
+  const sheetPlayer = (side, num, name) => {
+    if (!sheetLive() || !s.sheet[side]) return null;
+    num = String(num || '').trim(); name = String(name || '').trim().toLowerCase();
+    return s.sheet[side].players.find(x => num ? String(x.num || '').trim() === num : String(x.name || '').trim().toLowerCase() === name) || null;
+  };
+  let spLive = ''; // the stat set the boxes were filled with from the stats, '' once anything's typed in them
+  const fillSpotStats = () => {
     const [side, i] = ($('spPick').value || '').split(':'), pl = side && s.sheet[side] && s.sheet[side].players[+i];
     if (!pl) return;
-    const d = derive(pl);
+    const newPlayer = $('spTeam').value !== side || $('spNum').value.trim() !== String(pl.num || '').trim() || $('spNameIn').value.trim() !== String(pl.name || '').trim();
     $('spTeam').value = side; $('spNum').value = pl.num || ''; $('spNameIn').value = pl.name;
-    [[d.pts, 'Points'], [d.reb, 'Rebounds'], [d.ast, 'Assists']].forEach(([v, l], k) => { $('spV' + (k + 1)).value = v; $('spL' + (k + 1)).value = l; });
-    // The player's headshot from Player photos too, as picking from the roster does
-    loadSpotHeadshot(String(pl.num || '').trim(), String(pl.name || '').trim(), findPhoto(s[side].name, pl.num, pl.name));
+    spotStats(pl, $('spFmt').value).forEach((x, k) => { $('spV' + (k + 1)).value = x.v; $('spL' + (k + 1)).value = x.l; });
+    spLive = $('spFmt').value;
+    // The player's headshot from Player photos too, as picking from the roster does (not again for a new stat set)
+    if (newPlayer) loadSpotHeadshot(String(pl.num || '').trim(), String(pl.name || '').trim(), findPhoto(s[side].name, pl.num, pl.name));
+  };
+  $('spPick').addEventListener('change', fillSpotStats);
+  $('spFmt').addEventListener('change', fillSpotStats);
+  for (let i = 1; i <= 3; i++) for (const id of ['spV' + i, 'spL' + i]) $(id).addEventListener('input', () => { spLive = ''; });
+  // A spotlight whose numbers came from the stats, with the newest read (unchanged when the player isn't in the stats)
+  const freshSpot = p => {
+    const pl = p.live && sheetPlayer(p.team, p.num, p.name);
+    return pl ? { ...p, stats: spotStats(pl, p.live) } : p;
   };
   // A player's headshot into the fit preview (so Size and Up / down still work); without one, a note and the
   // jersey number shows.
@@ -3465,12 +3516,14 @@
     $('spRoster').value = '';
     if (!pl) return;
     $('spTeam').value = side; $('spNum').value = pl.num; $('spNameIn').value = pl.name;
-    // Line up the stats menu on the same player, so Fill PTS · REB · AST is one click.
-    if (sheetLive() && s.sheet[side]) {
-      const k = s.sheet[side].players.findIndex(x => pl.num ? String(x.num || '').trim() === pl.num : String(x.name || '').trim().toLowerCase() === pl.name.toLowerCase());
-      if (k >= 0) $('spPick').value = side + ':' + k;
-    }
     loadSpotHeadshot(pl.num, pl.name, pl.photo);
+    // With the player in the stats: line up the stats menu on them and fill in tonight's numbers in the chosen set.
+    const sp = sheetPlayer(side, pl.num, pl.name);
+    if (sp) {
+      $('spPick').value = side + ':' + s.sheet[side].players.indexOf(sp);
+      spotStats(sp, $('spFmt').value).forEach((x, k) => { $('spV' + (k + 1)).value = x.v; $('spL' + (k + 1)).value = x.l; });
+      spLive = $('spFmt').value;
+    } else { $('spPick').value = ''; spLive = ''; }
   });
   let spPickSig = '', spRosterSig = '', spRosterList = {};
   const renderSpotTab = () => {
@@ -3491,6 +3544,9 @@
     }
     const live = sheetLive();
     $('spFromStats').hidden = !live;
+    // (its own "ago": the shared one is defined further down, after this first runs)
+    const sec = Math.round((Date.now() - s.sheet.at) / 1000);
+    $('spAge').textContent = live ? 'Stats as of the read ' + (sec < 2 ? 'just now' : sec < 60 ? sec + ' sec ago' : Math.round(sec / 60) + ' min ago') + '. Show takes the newest numbers.' : '';
     if (live) {
       const sig = JSON.stringify(SIDES.map(side => [s[side].name, s.sheet[side].players.map(pl => pl.num + pl.name)]));
       if (sig !== spPickSig) {
@@ -3513,7 +3569,7 @@
       const live2 = s.panel === 'spot' && s.spot.name === item.name && s.spot.num === item.num;
       if (live2) txt.prepend(el('div', 'on-air', 'ON AIR'));
       const show = el('button', 'small', live2 ? 'Hide' : 'Show');
-      show.onclick = () => { if (live2) setPanel(''); else showSpot(JSON.parse(JSON.stringify(item))); };
+      show.onclick = () => { if (live2) setPanel(''); else showSpot(freshSpot(JSON.parse(JSON.stringify(item)))); };
       const edit = el('button', 'small', 'Edit'); edit.onclick = () => spotToForm(item);
       const del = el('button', 'small', '✕'); del.title = 'Remove';
       del.onclick = () => { s.spotList.splice(i, 1); save(); };
