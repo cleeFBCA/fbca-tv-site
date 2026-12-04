@@ -1024,7 +1024,7 @@
             <p class="hint">Shows above the batter and pitcher for the same time. Take down clears both.</p>
           </div>
           <div data-pane="flash">
-            <p class="hint" style="margin-top:0">Shows over the bases in the score bug for 4 seconds. With "Auto BB / K / HBP" on, walks, strikeouts and hit batters show by themselves as the stat keeper records them.</p>
+            <p class="hint" style="margin-top:0">Shows over the bases in the score bug for 4 seconds. With "Auto BB / K / HBP / BK" on, walks, strikeouts, hit batters and balks show by themselves as the stat keeper records them.</p>
             <div class="chips" id="flChips"></div>
           </div>
           <div data-pane="break">
@@ -1716,14 +1716,14 @@
              final: meta.status === 'final', between, prev,
              bat: batRow(bat, bid), pit: pitRow(fld, pid) };
   };
-  const FLASH = { BB: 'BB', IBB: 'IBB', K: 'K', KL: 'KL', KD: 'K', HBP: 'HBP' };
+  const FLASH = { BB: 'BB', IBB: 'IBB', K: 'K', KL: 'KL', KD: 'K', HBP: 'HBP', BK: 'BK' };
   const onKeeper = added => {
     stats = BB.compute(kg.meta, kg.events);
     const now = Date.now();
     for (const e of added) {
       const d = BB.dataOf(e) || {};
       if (s.src !== 'keeper') continue; // by hand: the stat keeper's plays don't drive the bug
-      if (s.autoFlash && e.type === 'pa' && FLASH[d.r] && e.id !== flashSeen && now - (e.at || 0) < 20000) { flashSeen = e.id; s.flash = { id: e.id, txt: FLASH[d.r], until: now + 4000 }; }
+      if (s.autoFlash && (e.type === 'pa' || (e.type === 'br' && d.r === 'BK')) && FLASH[d.r] && e.id !== flashSeen && now - (e.at || 0) < 20000) { flashSeen = e.id; s.flash = { id: e.id, txt: FLASH[d.r], until: now + 4000 }; }
       // A new pitch or play ends the last pitch speed (the exit velo stays for the play it belongs to)
       if (e.type === 'pitch' || e.type === 'pa') { if (s.pitch && now - s.pitch.at > 1500) s.pitch = null; }
       if (e.type === 'pitch' && s.exit && now - s.exit.at > 1500) s.exit = null;
@@ -2150,7 +2150,7 @@
       if (hrRuns) { g.runs = hrRuns; g.tag = ['', 'Solo', '2-Run', '3-Run', 'Grand Slam'][hrRuns]; g.slam = hrRuns === 4; }
       show('hr', g); hrRuns = 0; renderHrRuns(); hrWho = ''; $('hrWho').value = ''; /* the picks are for this home run only */ clearTimeout(hrTimer); const at = s.gAt; hrTimer = setTimeout(() => { if (s.gfx === 'hr' && s.gAt === at) take(); }, g.lite ? 4800 : 11200); } },
     { id: 'pitch', name: 'Pitch speed', kind: 'Exit velo too', on: () => !!((s.pitch && Date.now() < s.pitch.until) || (s.exit && Date.now() < s.exit.until)), show: showPitch, take: () => { s.pitch = null; s.exit = null; save(); } },
-    { id: 'flash', name: 'BB / K / HBP', kind: 'On the bug', on: () => !!(s.flash && Date.now() < s.flash.until), show: () => flashNow('K'), take: () => { s.flash = null; save(); } },
+    { id: 'flash', name: 'BB / K / HBP / BK', kind: 'On the bug', on: () => !!(s.flash && Date.now() < s.flash.until), show: () => flashNow('K'), take: () => { s.flash = null; save(); } },
     { id: 'lu', name: 'Batting order', kind: 'Full screen', on: () => s.gfx === 'lu', show: showLu },
     { id: 'fd', name: 'On the field', kind: 'Full screen', on: () => s.gfx === 'fd', show: showFd },
     { id: 'brk', name: 'Box score', kind: () => s.bxStyle === 'full' ? 'Full box score' : 'Due up', on: () => s.gfx === 'brk' || s.gfx === 'full', show: () => { if (s.bxStyle === 'full') { const g = fullGp(); if (g) show('full', g); else note('No game yet.'); } else { const g = breakGp(); if (g) show('brk', g); } } },
@@ -2174,7 +2174,7 @@
   $('spMph').addEventListener('keydown', e => { if (e.key === 'Enter') showPitch(); });
   $('exMph').addEventListener('keydown', e => { if (e.key === 'Enter') showExit(); });
   $('exShow').onclick = showExit;
-  $('flChips').replaceChildren(...[['BB', 'Walk (BB)'], ['IBB', 'Intentional (IBB)'], ['K', 'Strikeout (K)'], ['KL', 'Looking (backward K)'], ['HBP', 'Hit by pitch (HBP)']].map(([t, l]) => { const b = el('button', null, l); b.onclick = () => flashNow(t); return b; }));
+  $('flChips').replaceChildren(...[['BB', 'Walk (BB)'], ['IBB', 'Intentional (IBB)'], ['K', 'Strikeout (K)'], ['KL', 'Looking (backward K)'], ['HBP', 'Hit by pitch (HBP)'], ['BK', 'Balk (BK)']].map(([t, l]) => { const b = el('button', null, l); b.onclick = () => flashNow(t); return b; }));
   $('venue').addEventListener('input', e => { s.venue = e.target.value; save(); });
   $('when').addEventListener('input', e => { s.when = e.target.value; save(); });
   $('mtSubIn').addEventListener('input', e => { s.mtSub = e.target.value; save(); });
@@ -2416,7 +2416,7 @@
     $('btnBug').className = s.visible ? (s.gfx ? 'queued' : 'onair') : '';
     $('btnBox').textContent = 'Batter & pitcher: ' + (s.boxOn ? 'on' : 'off'); $('btnBox').className = s.boxOn ? 'active' : '';
     $('btnSwap').textContent = s.swapSides ? 'Score bug right · Swap' : 'Score bug left · Swap'; $('btnSwap').className = s.swapSides ? 'active' : '';
-    $('btnFlashAuto').textContent = 'Auto BB / K / HBP: ' + (s.autoFlash ? 'on' : 'off'); $('btnFlashAuto').className = s.autoFlash ? 'active' : '';
+    $('btnFlashAuto').textContent = 'Auto BB / K / HBP / BK: ' + (s.autoFlash ? 'on' : 'off'); $('btnFlashAuto').className = s.autoFlash ? 'active' : '';
     $('panelNote').replaceChildren(...(Date.now() - noteAt < 6000 && noteText ? [noteText] : s.gfx ? ['On air: ', el('b', null, (GFX.find(x => x.id === s.gfx) || {}).name || s.gfx)] : []));
     // Details
     if (pick === 'hr') { renderHrSets(); fillHrWho(); }

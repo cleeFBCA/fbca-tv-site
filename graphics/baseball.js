@@ -167,7 +167,6 @@
       const who = runnerIdx >= 0 && sit.bases[runnerIdx] ? sit.bases[runnerIdx].id : 'team';
       const m = move(sit, moves, null, pit, code);
       sit.bases = m.bases; sit.o += m.outs; sit.score[bat] += m.runs.length;
-      if (code === 'BK' || code === 'PK') { /* no pitch */ }
       const data = { r: code, pit, outs: m.outs, runs: m.runs, err: act.err != null ? act.err : (code === 'E' ? 1 : 0) };
       let next = sit;
       if (sit.o >= 3) { data.lob = sit.bases.filter(Boolean).length; next = endHalf(sit); } // the batter leads off next time
@@ -187,7 +186,7 @@
 
   // ---------- Stats ----------
   const BAT_KEYS = ['G', 'PA', 'AB', 'H', '1B', '2B', '3B', 'HR', 'RBI', 'R', 'BB', 'SO', 'HBP', 'SAC', 'SF', 'SB', 'CS'];
-  const PIT_KEYS = ['G', 'GS', 'outs', 'BF', 'NP', 'H', 'R', 'ER', 'BB', 'SO', 'HBP', 'HR', 'ABA', 'W', 'L', 'SV'];
+  const PIT_KEYS = ['G', 'GS', 'outs', 'BF', 'NP', 'H', 'R', 'ER', 'BB', 'SO', 'HBP', 'HR', 'ABA', 'W', 'L', 'SV', 'BK'];
   const zero = keys => Object.fromEntries(keys.map(k => [k, 0]));
   const ip = outs => Math.floor((outs || 0) / 3) + '.' + ((outs || 0) % 3);
   const rate = (n, d) => d ? (n / d).toFixed(3).replace(/^0/, '') : '.000';
@@ -235,6 +234,7 @@
         if (d.r === 'SF') b.SF++;
         b.RBI += d.rbi || 0;
       }
+      if (e.type === 'br' && d.r === 'BK' && d.pit) P(fld, d.pit).BK++; // a balk: every runner moves up one, charged to the pitcher
       if (e.type === 'br' && e.player && e.player !== 'team') {
         if (d.r === 'SB') B(bat, e.player).SB++;
         if (d.r === 'CS') B(bat, e.player).CS++;
@@ -322,7 +322,7 @@
   const ipToOuts = v => { const m = /^(\d+)(?:\.(\d))?$/.exec(String(v || '').trim()); return m ? +m[1] * 3 + Math.min(2, +(m[2] || 0)) : 0; };
   // GameChanger: a row of section names (Batting, Pitching, Fielding…) over a row of column names. Totals and glossary rows are skipped.
   const BAT_MAP = { GP: 'G', PA: 'PA', AB: 'AB', H: 'H', '1B': '1B', '2B': '2B', '3B': '3B', HR: 'HR', RBI: 'RBI', R: 'R', BB: 'BB', SO: 'SO', K: 'SO', HBP: 'HBP', SAC: 'SAC', SH: 'SAC', SF: 'SF', SB: 'SB', CS: 'CS' };
-  const PIT_MAP = { GP: 'G', GS: 'GS', BF: 'BF', '#P': 'NP', NP: 'NP', P: 'NP', H: 'H', R: 'R', ER: 'ER', BB: 'BB', SO: 'SO', K: 'SO', HBP: 'HBP', HR: 'HR', W: 'W', L: 'L', SV: 'SV', AB: 'ABA' };
+  const PIT_MAP = { GP: 'G', GS: 'GS', BF: 'BF', '#P': 'NP', NP: 'NP', P: 'NP', H: 'H', R: 'R', ER: 'ER', BB: 'BB', SO: 'SO', K: 'SO', HBP: 'HBP', HR: 'HR', W: 'W', L: 'L', SV: 'SV', AB: 'ABA', BK: 'BK' };
   const parseGameChanger = text => {
     const rows = parseCsv(String(text || '').replace(/^﻿/, '')).filter(r => r.some(c => c.trim()));
     const hi = rows.findIndex(r => r.some(c => /^last$/i.test(c.trim())) && r.some(c => /^first$/i.test(c.trim())));
