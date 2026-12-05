@@ -703,6 +703,10 @@
   .pph-tile input[type=file] { display: none; }
   .slogo .sl-name { display: block; font-size: 13px; color: var(--chalk-dim); margin-bottom: 4px; }
   .sl-row { display: flex; gap: 8px; align-items: center; }
+  .fbca-logos { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0 0; }
+  .fbca-logos > span { font-size: 13px; color: var(--chalk-dim); margin-right: 2px; }
+  .fbca-logos button { display: inline-flex; align-items: center; gap: 6px; }
+  .fbca-logos button img { height: 20px; width: auto; }
   .sl-row img { width: 48px; height: 48px; object-fit: contain; background: var(--pine); border-radius: 6px; flex: none; }
   .sl-row input { min-width: 0; }
   .sl-row button { min-height: 0; padding: 8px 12px; flex: none; }
@@ -1565,6 +1569,7 @@
       <p class="warn" id="homeWarn"></p>
       <label>Logo (any PNG or JPG; a plain background is taken out. Remembered for this team on this computer)</label>
       <div class="slogo" data-lside="home"><b class="sl-name" hidden></b><div class="sl-row"><img alt="" hidden><input type="file" accept="image/*"><button class="sm" hidden>Remove</button></div></div>
+      <div class="fbca-logos"><span>FBCA logo:</span><button type="button" class="sm" data-fbl="eagle" title="Put the eagle on (FBCA's main logo)"><img src="fbca-eagle.png" alt="">Eagle</button><button type="button" class="sm" data-fbl="fb" title="Put the FB letters on (FBCA's alternate logo)"><img src="fbca-fb.png" alt="">FB</button></div>
       <div class="row"><button class="pph-btn" data-pside="home">Player photos</button></div>
       <div class="pph" data-pside="home" hidden>
         <div class="two" style="align-items:end"><div><label>Roster</label><select class="pph-squad"><option value="boys">Boys</option><option value="girls">Girls</option><option value="">Not set</option></select></div><p class="hint" style="margin:0">Picking a game from the schedule sets this.</p></div>
@@ -4642,6 +4647,16 @@
     img.src = URL.createObjectURL(file);
   });
   const logoKey = side => side === 'home' ? 'homeLogo' : 'awayLogo';
+  // FBCA's own logos, ready to put on with one click (Home, under the logo): the eagle, its main logo, and the FB letters,
+  // an alternate. Each is made the way the page makes an uploaded one, once, as the page opens.
+  const FBCA_LOGOS = { eagle: 'fbca-eagle.png', fb: 'fbca-fb.png' }, fbcaMade = {}, fbcaUrl = {};
+  const fbcaLogo = k => fbcaMade[k] || (fbcaMade[k] = fetch(FBCA_LOGOS[k])
+    .then(r => { if (!r.ok) throw new Error("Couldn't load " + FBCA_LOGOS[k]); return r.blob(); }).then(cleanLogo)
+    .then(url => (fbcaUrl[k] = url), e => { delete fbcaMade[k]; throw e; }));
+  for (const k in FBCA_LOGOS) fbcaLogo(k).then(() => renderCtl(), () => {});
+  document.querySelectorAll('[data-fbl]').forEach(b => b.onclick = () => fbcaLogo(b.dataset.fbl).then(url => {
+    s.homeLogo = url; if (teamName('home')) rememberLogo(teamName('home'), url); save();
+  }, () => alert("Couldn't load FBCA's logo. Check the internet connection and try again.")));
   document.querySelectorAll('.slogo').forEach(box => {
     const side = box.dataset.lside, file = box.querySelector('input'), rm = box.querySelector('button');
     file.addEventListener('change', async () => {
@@ -4652,12 +4667,15 @@
     });
     rm.onclick = () => { s[logoKey(side)] = ''; logoCleared[side] = true; rememberLogo(teamName(side), ''); save(); };
   });
-  const renderLogos = () => document.querySelectorAll('.slogo').forEach(box => {
-    const side = box.dataset.lside, url = s[logoKey(side)], img = box.querySelector('img');
-    box.querySelector('.sl-name').textContent = teamName(side);
-    img.hidden = box.querySelector('button').hidden = !url;
-    if (url && img.src !== url) img.src = url;
-  });
+  const renderLogos = () => {
+    document.querySelectorAll('.slogo').forEach(box => {
+      const side = box.dataset.lside, url = s[logoKey(side)], img = box.querySelector('img');
+      box.querySelector('.sl-name').textContent = teamName(side);
+      img.hidden = box.querySelector('button').hidden = !url;
+      if (url && img.src !== url) img.src = url;
+    });
+    document.querySelectorAll('[data-fbl]').forEach(b => b.classList.toggle('active', !!s.homeLogo && s.homeLogo === fbcaUrl[b.dataset.fbl]));
+  };
   logoHook = renderLogos;
   // A new team name brings back that school's remembered logo (or none).
   $('homeName').addEventListener('input', e => { s.home = e.target.value.toUpperCase(); s.homeLogo = knownLogo(s.home); save(); });
@@ -5120,9 +5138,10 @@
   $('preview').src = freshUrl('#bug');
   startSheet(); // picks the sync back up after a reload
   // FBCA's eagle (fbca-eagle.png) is FBCA's logo. It goes in once, the same way an upload would, on whichever side is
-  // FBCA, and is remembered under FBCA's name; a logo picked here afterward stays. (fbcaLogoV: which eagle went in.)
+  // FBCA, and is remembered under FBCA's name; a logo picked here afterward stays (the FB letters, say: the FBCA logo
+  // buttons under Home's logo). (fbcaLogoV: which eagle went in.)
   const FBCA_RE = /^(fbca|fort bend christian( academy)?)$/i;
-  if (s.fbcaLogoV !== 1) fetch('fbca-eagle.png').then(r => r.blob()).then(cleanLogo).then(url => {
+  if (s.fbcaLogoV !== 1) fbcaLogo('eagle').then(url => {
     for (const side of ['home', 'away']) if (FBCA_RE.test(String(teamName(side) || '').trim())) { s[side + 'Logo'] = url; rememberLogo(teamName(side), url); }
     s.fbcaLogoV = 1; save(); renderCtl();
   }).catch(() => {});
