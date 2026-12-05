@@ -1,0 +1,610 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Starting defense: designs</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="../graphics/fonts/fonts.css">
+<!--
+  EOTA Lab: four looks for the baseball scorebug's Starting defense ("On the field") graphic.
+  For looks only: sample players, nothing connects to the stat keeper or the outputs.
+  Each design uses the same data the real graphic gets (team, head, foot, players with pos / num / name / photo)
+  and the same steps the real page uses to bring a full-screen graphic in (data-st 1, 2, 3) and out (data-dir="out"),
+  so the one picked can move into graphics/baseball-scorebug.html as is.
+-->
+<style>
+  :root {
+    --font-display: 'Big Shoulders Display', Impact, 'Arial Narrow', sans-serif;
+    --font-body: 'Barlow', system-ui, sans-serif;
+    --gold: #EAAF0F; --gold-hi: #F2D54C;
+    --hl: inset 0 1px 0 rgba(255,255,255,.18);
+    --ease: cubic-bezier(.22,1,.36,1); --pop: cubic-bezier(.3,1.4,.5,1);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #0F1012; color: #F1F2F4; font-family: var(--font-body); }
+  body { display: flex; flex-direction: column; overflow: hidden; }
+
+  /* ---------- Lab controls ---------- */
+  .bar { flex: none; display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: #141518; border-bottom: 1px solid #2C2E33; flex-wrap: wrap; }
+  .bar h1 { margin: 0 8px 0 0; font: 800 20px var(--font-display); letter-spacing: .05em; text-transform: uppercase; color: var(--gold); }
+  .bar .grp { display: flex; gap: 4px; }
+  .bar button { font: 600 14px var(--font-body); color: #F1F2F4; background: #23252A; border: 1px solid #3A3D44; border-radius: 7px; padding: 6px 12px; cursor: pointer; }
+  .bar button.on { background: var(--gold); color: #03260A; border-color: var(--gold); }
+  .bar .sep { width: 1px; height: 24px; background: #2C2E33; margin: 0 4px; }
+  .bar p { margin: 0 0 0 auto; color: #A3A7AF; font-size: 13px; max-width: 520px; line-height: 1.35; }
+  .view { flex: 1; min-height: 0; display: grid; place-items: center; padding: 12px; }
+  .frame { position: relative; overflow: hidden; border-radius: 6px; box-shadow: 0 10px 40px rgba(0,0,0,.6); }
+  #stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; overflow: hidden;
+           font-family: var(--font-display); text-transform: uppercase; color: #fff;
+           /* a stand-in for the game video behind the graphic */
+           background: radial-gradient(80% 60% at 50% 40%, #2c3a2a, #10140f); }
+  #stage::before { content: 'GAME VIDEO'; position: absolute; left: 30px; bottom: 20px; font: 700 22px var(--font-body); letter-spacing: .2em; color: rgba(255,255,255,.12); }
+  .about { flex: none; padding: 0 14px 12px; color: #A3A7AF; font-size: 14px; line-height: 1.45; text-align: center; min-height: 40px; }
+  .about b { color: #F1F2F4; }
+
+  /* ---------- Shared pieces ---------- */
+  .crest { display: grid; place-items: center; }
+  .crest img { max-width: 100%; max-height: 100%; object-fit: contain; }
+  .crest .ini { font-weight: 800; color: var(--f); letter-spacing: .02em; }
+  .eota { display: block; aspect-ratio: 640 / 366; background: var(--gold); -webkit-mask: url(eota-mask.png) center / contain no-repeat; mask: url(eota-mask.png) center / contain no-repeat; }
+  .eota-t { font-weight: 800; letter-spacing: .02em; color: var(--gold); }
+  .fit { display: inline-block; white-space: nowrap; transform-origin: left center; }
+  .sd .pl .nm .fit, .cf .pl .nm .fit, .co .pl.R .nm .fit { transform-origin: center; }
+  .co .pl.R .nm .fit { transform-origin: right center; }
+
+  /* ===================================================================
+     1. STADIUM: the field in perspective, as from the press box, with mown grass, clay and chalk.
+        Each player stands on their spot as a card with a shadow on the grass, dropping in from the
+        pitcher out (scorebook order). The camera eases in while it holds.
+     =================================================================== */
+  .sd { position: absolute; left: 160px; top: 96px; width: 1600px; height: 888px; }
+  .sd .win { position: absolute; inset: 0; border-radius: 16px; overflow: hidden; clip-path: inset(0 0 100% 0 round 16px); transition: clip-path .6s var(--ease);
+             background: linear-gradient(#05070a, #0b1410 30%, #0d1a10); box-shadow: 0 20px 60px rgba(0,0,0,.6), inset 0 0 0 2px rgba(255,255,255,.08); }
+  .sd .cam { position: absolute; inset: 0; transform-origin: 50% 70%; }
+  .sd[data-st="3"] .cam { animation: sdPush 14s ease-in-out forwards; }
+  @keyframes sdPush { from { transform: scale(1); } to { transform: scale(1.045) translateY(6px); } }
+  /* stadium lights along the top edge, and their haze */
+  .sd .lights { position: absolute; left: 0; right: 0; top: 0; height: 240px; pointer-events: none;
+                background: radial-gradient(40% 90% at 18% -20%, rgba(255,246,210,.28), transparent 70%), radial-gradient(40% 90% at 82% -20%, rgba(255,246,210,.28), transparent 70%),
+                            radial-gradient(60% 70% at 50% -30%, rgba(255,255,255,.12), transparent 70%); opacity: 0; transition: opacity 1.2s .3s; }
+  .sd .bank { position: absolute; top: 18px; width: 150px; height: 26px; display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; opacity: 0; transition: opacity .2s; }
+  .sd .bank i { border-radius: 50%; background: #fffbe8; box-shadow: 0 0 14px 6px rgba(255,248,214,.6); }
+  .sd .bank.l { left: 210px; } .sd .bank.r { right: 210px; }
+  .sd[data-st="2"] .lights, .sd[data-st="3"] .lights { opacity: 1; }
+  .sd[data-st="2"] .bank, .sd[data-st="3"] .bank { opacity: 1; }
+  .sd[data-st="2"] .bank.l { transition-delay: .25s; } .sd[data-st="2"] .bank.r { transition-delay: .4s; }
+  .sd svg.field { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .sd .grassA { fill: #2E7D32; } .sd .grassB { fill: #388E3C; }
+  .sd .clay { fill: #B5713A; } .sd .clayDk { fill: #9C5E2D; } .sd .track { fill: #8E5A2E; }
+  .sd .wall { fill: #0E2614; } .sd .wallTop { fill: none; stroke: var(--gold); stroke-width: 4; }
+  .sd .chalk { fill: none; stroke: #fff; stroke-width: 4; stroke-linecap: round; stroke-dasharray: 3000; stroke-dashoffset: 3000; transition: stroke-dashoffset 1.2s .25s cubic-bezier(.4,0,.2,1); }
+  .sd .base { fill: #fff; }
+  .sd .fieldwrap { position: absolute; inset: 0; opacity: 0; transform: translateY(80px) scale(.96); transform-origin: 50% 100%; transition: opacity .5s, transform 1s var(--ease); }
+  .sd[data-st="2"] .fieldwrap, .sd[data-st="3"] .fieldwrap { opacity: 1; transform: none; }
+  .sd[data-st="2"] .chalk, .sd[data-st="3"] .chalk { stroke-dashoffset: 0; }
+  .sd .vig { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(90% 80% at 50% 62%, transparent 55%, rgba(0,0,0,.55)); }
+  /* the team's logo mown into the outfield grass */
+  .sd .mown { position: absolute; left: 50%; top: 270px; width: 520px; height: 200px; margin-left: -260px; opacity: 0; transform: perspective(700px) rotateX(58deg); mix-blend-mode: soft-light; filter: grayscale(1) brightness(1.8);
+              transition: opacity 1s .6s; }
+  .sd .mown > * { width: 100%; height: 100%; } .sd .mown .ini { font-size: 160px; color: #fff; }
+  .sd[data-st="2"] .mown, .sd[data-st="3"] .mown { opacity: .55; }
+  /* a player: a card standing on the spot */
+  .sd .pl { position: absolute; width: 0; height: 0; --s: 1; z-index: var(--z); }
+  .sd .pl .shadow { position: absolute; left: -70px; top: -16px; width: 140px; height: 32px; border-radius: 50%; background: radial-gradient(rgba(0,0,0,.55), transparent 70%);
+                    transform: scale(calc(var(--s) * .2)); opacity: 0; transition: transform .45s var(--ease), opacity .3s; transition-delay: calc(var(--i) * 110ms + 120ms); }
+  .sd .pl .ring { position: absolute; left: -60px; top: -14px; width: 120px; height: 28px; border-radius: 50%; border: 3px solid var(--gold-hi); opacity: 0; transform: scale(calc(var(--s) * .4)); }
+  .sd .pl .card { position: absolute; left: -75px; bottom: 4px; width: 150px; transform-origin: 50% 100%; transform: translateY(-260px) scale(var(--s)); opacity: 0;
+                  transition: transform .6s var(--pop), opacity .2s; transition-delay: calc(var(--i) * 110ms); }
+  .sd .pl .ph { position: relative; height: 150px; border-radius: 10px 10px 0 0; overflow: hidden; border: 3px solid var(--gold); border-bottom: 0;
+                background: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--c) 65%, #fff), var(--c) 75%); box-shadow: var(--hl); display: grid; place-items: center; }
+  .sd .pl .ph img.pic { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 15%; }
+  .sd .pl .ph .crest { width: 110px; height: 90px; } .sd .pl .ph .crest .ini { font-size: 40px; }
+  .sd .pl .pos { position: absolute; left: 6px; top: 6px; min-width: 50px; padding: 1px 8px; border-radius: 6px; background: var(--gold); color: #03260A; font-size: 30px; font-weight: 800; text-align: center; box-shadow: 0 3px 8px rgba(0,0,0,.45); z-index: 2; }
+  .sd .pl .nm { height: 44px; border-radius: 0 0 10px 10px; background: linear-gradient(#26282D, #060707); border: 3px solid var(--gold); border-top: 2px solid var(--gold-hi);
+                display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0 8px; font-size: 28px; font-weight: 800; white-space: nowrap; overflow: hidden; box-shadow: 0 10px 20px rgba(0,0,0,.5); }
+  .sd .pl .nm i { font-style: normal; color: var(--gold-hi); }
+  .sd[data-st="3"] .pl .card { transform: scale(var(--s)); opacity: 1; }
+  .sd[data-st="3"] .pl .shadow { transform: scale(var(--s)); opacity: 1; }
+  .sd[data-st="3"] .pl .ring { animation: sdRing .7s ease-out both; animation-delay: calc(var(--i) * 110ms + 380ms); }
+  @keyframes sdRing { 0% { opacity: .9; transform: scale(calc(var(--s) * .4)); } 100% { opacity: 0; transform: scale(calc(var(--s) * 1.6)); } }
+  /* DH: not on the field; a card in the dugout corner, labeled */
+  .sd .pl.dh .card { transform: translateX(-200px) scale(var(--s)); }
+  .sd[data-st="3"] .pl.dh .card { transform: scale(var(--s)); }
+  .sd .pl.dh .shadow, .sd .pl.dh .ring { display: none; }
+  /* Title: a slab that drops over the top edge, team logo on the left, EOTA on the right */
+  .sd .hd { position: absolute; left: 50%; top: -40px; height: 108px; width: 1120px; margin-left: -560px; z-index: 50; display: grid; grid-template-columns: 150px 1fr 150px; align-items: center;
+            background: linear-gradient(color-mix(in srgb, var(--c) 80%, #fff 8%), var(--c)); border-radius: 0 0 18px 18px; box-shadow: 0 14px 30px rgba(0,0,0,.55), var(--hl);
+            clip-path: inset(0 50% 0 50%); transition: clip-path .5s var(--ease); }
+  .sd .hd::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 5px; background: linear-gradient(90deg, transparent, var(--gold) 15%, var(--gold-hi) 50%, var(--gold) 85%, transparent); border-radius: 0 0 18px 18px; }
+  .sd .hd .crest { height: 84px; padding: 0 18px; } .sd .hd .crest .ini { font-size: 36px; }
+  .sd .hd .t { text-align: center; line-height: .9; }
+  .sd .hd .k { display: block; font-size: 28px; font-weight: 700; letter-spacing: .3em; color: var(--f); opacity: .9; }
+  .sd .hd .b { display: block; font-size: 64px; font-weight: 800; letter-spacing: .04em; white-space: nowrap; }
+  .sd .hd .eota { width: 110px; margin: 0 auto; }
+  .sd .ft { position: absolute; left: 50%; bottom: -24px; width: 640px; margin-left: -320px; height: 56px; z-index: 50; display: grid; place-items: center; border-radius: 12px;
+            background: linear-gradient(#24262B, #060707); border: 2px solid var(--gold); box-shadow: 0 10px 24px rgba(0,0,0,.6); font-size: 34px; font-weight: 700; letter-spacing: .08em; color: var(--gold-hi);
+            clip-path: inset(0 50% 0 50%); transition: clip-path .45s var(--ease) .1s; white-space: nowrap; }
+  .sd[data-st="1"] .hd, .sd[data-st="2"] .hd, .sd[data-st="3"] .hd { clip-path: inset(-40px 0 -40px 0); }
+  .sd[data-st="2"] .win, .sd[data-st="3"] .win { clip-path: inset(0 0 0 0 round 16px); }
+  .sd[data-st="3"] .ft { clip-path: inset(-20px 0 -20px 0); }
+  .sd[data-dir="out"] .pl .card { transition: transform .3s ease-in, opacity .25s; transition-delay: calc(var(--i) * 20ms); }
+  .sd[data-dir="out"] .win { transition: clip-path .45s cubic-bezier(.6,0,.4,1) .15s; }
+  .sd[data-dir="out"] .hd { transition: clip-path .3s ease-in .35s; }
+
+  /* ===================================================================
+     2. CALLOUTS: a glowing diagram of the field in the middle, the players called out on both sides
+        like a telestrator: a dot lights on the spot, a gold line runs out, the name plate slides in.
+     =================================================================== */
+  .co { position: absolute; left: 140px; top: 90px; width: 1640px; height: 900px; }
+  .co .bg { position: absolute; inset: 0; border-radius: 16px; overflow: hidden; clip-path: inset(0 0 100% 0 round 16px); transition: clip-path .55s var(--ease);
+            background: radial-gradient(70% 80% at 50% 55%, color-mix(in srgb, var(--c) 55%, #000), #050607 85%); box-shadow: 0 20px 60px rgba(0,0,0,.6), inset 0 0 0 2px rgba(255,255,255,.08); }
+  .co .bg::before { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(115deg, rgba(255,255,255,.03) 0 8px, transparent 8px 16px); }
+  .co .bg::after { content: ''; position: absolute; inset: 0; background: linear-gradient(rgba(255,255,255,.07), transparent 30%); }
+  .co .wm { position: absolute; left: 50%; top: 52%; width: 900px; height: 520px; margin: -260px 0 0 -450px; opacity: 0; filter: grayscale(1) brightness(2.2); transition: opacity 1s .3s; }
+  .co .wm > * { width: 100%; height: 100%; } .co .wm .ini { font-size: 260px; color: #fff; }
+  .co[data-st="2"] .wm, .co[data-st="3"] .wm { opacity: .07; }
+  .co[data-st="3"] .wm { animation: coDrift 18s ease-in-out infinite alternate; }
+  @keyframes coDrift { from { transform: scale(1) rotate(-2deg); } to { transform: scale(1.12) rotate(2deg); } }
+  .co svg.dia { position: absolute; left: 470px; top: 170px; width: 700px; height: 640px; overflow: visible; }
+  .co .turf { fill: color-mix(in srgb, var(--c) 40%, #0a0a0a); opacity: 0; transition: opacity .6s .2s; }
+  .co .dirt { fill: rgba(0,0,0,.35); opacity: 0; transition: opacity .6s .35s; }
+  .co .gl { fill: none; stroke: var(--gold); stroke-width: 4; stroke-linejoin: round; filter: drop-shadow(0 0 6px rgba(242,213,76,.75)); stroke-dasharray: 2600; stroke-dashoffset: 2600; transition: stroke-dashoffset 1.2s cubic-bezier(.4,0,.2,1); }
+  .co .gb { fill: var(--gold-hi); opacity: 0; transition: opacity .3s .7s; filter: drop-shadow(0 0 5px rgba(242,213,76,.9)); }
+  .co[data-st="2"] .turf, .co[data-st="3"] .turf, .co[data-st="2"] .dirt, .co[data-st="3"] .dirt { opacity: 1; }
+  .co[data-st="2"] .gl, .co[data-st="3"] .gl { stroke-dashoffset: 0; }
+  .co[data-st="2"] .gb, .co[data-st="3"] .gb { opacity: 1; }
+  .co svg.lead { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+  .co .ln { fill: none; stroke: var(--gold); stroke-width: 3; stroke-dasharray: var(--len); stroke-dashoffset: var(--len); opacity: .9;
+            transition: stroke-dashoffset .4s cubic-bezier(.4,0,.2,1); transition-delay: calc(var(--i) * 130ms + 140ms); }
+  .co .dot { fill: #fff; stroke: var(--gold); stroke-width: 4; transform-box: fill-box; transform-origin: center; transform: scale(0); transition: transform .35s var(--pop); transition-delay: calc(var(--i) * 130ms); }
+  .co .rip { fill: none; stroke: var(--gold-hi); stroke-width: 3; transform-box: fill-box; transform-origin: center; opacity: 0; }
+  .co[data-st="3"] .ln { stroke-dashoffset: 0; }
+  .co[data-st="3"] .dot { transform: scale(1); }
+  .co[data-st="3"] .rip { animation: coRip .8s ease-out both; animation-delay: calc(var(--i) * 130ms + 60ms); }
+  @keyframes coRip { 0% { opacity: 1; transform: scale(.5); } 100% { opacity: 0; transform: scale(3); } }
+  .co .pl { position: absolute; width: 430px; height: 74px; display: grid; grid-template-columns: 74px 64px 1fr; align-items: center; opacity: 0;
+            transition: opacity .25s, transform .45s var(--ease); transition-delay: calc(var(--i) * 130ms + 380ms); }
+  .co .pl.L { transform: translateX(-60px); } .co .pl.R { transform: translateX(60px); grid-template-columns: 1fr 64px 74px; text-align: right; }
+  .co .pl .ph { width: 74px; height: 74px; border-radius: 50%; overflow: hidden; border: 3px solid var(--gold); background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--c) 65%, #fff), var(--c) 75%);
+                display: grid; place-items: center; box-shadow: 0 4px 12px rgba(0,0,0,.5); position: relative; z-index: 1; }
+  .co .pl .ph img.pic { width: 100%; height: 100%; object-fit: cover; object-position: center 15%; }
+  .co .pl .ph .crest { width: 56px; height: 56px; } .co .pl .ph .crest .ini { font-size: 20px; }
+  .co .pl .pos { height: 52px; display: grid; place-items: center; background: var(--gold); color: #03260A; font-size: 30px; font-weight: 800; }
+  .co .pl.L .pos { margin-left: -10px; padding-left: 10px; } .co .pl.R .pos { margin-right: -10px; padding-right: 10px; }
+  .co .pl .nm { height: 52px; display: flex; align-items: center; gap: 10px; padding: 0 18px; background: linear-gradient(#26282D, #060707); box-shadow: var(--hl), 0 6px 14px rgba(0,0,0,.5);
+                font-size: 34px; font-weight: 800; white-space: nowrap; overflow: hidden; }
+  .co .pl.L .nm { border-radius: 0 10px 10px 0; } .co .pl.R .nm { border-radius: 10px 0 0 10px; justify-content: flex-end; }
+  .co .pl .nm i { font-style: normal; color: var(--gold-hi); }
+  .co .pl.R .ph { order: 3; } .co .pl.R .pos { order: 2; } .co .pl.R .nm { order: 1; }
+  .co[data-st="3"] .pl { opacity: 1; transform: none; }
+  .co .hd { position: absolute; left: 50%; top: 26px; transform: translateX(-50%); text-align: center; line-height: .9; z-index: 5; }
+  .co .hd .k { display: flex; align-items: center; justify-content: center; gap: 14px; font-size: 30px; font-weight: 700; letter-spacing: .3em; color: var(--gold-hi); clip-path: inset(0 50% 0 50%); transition: clip-path .5s var(--ease) .1s; }
+  .co .hd .k .crest { width: 66px; height: 40px; } .co .hd .k .crest .ini { font-size: 22px; }
+  .co .hd .b { font-size: 92px; font-weight: 800; letter-spacing: .04em; white-space: nowrap; clip-path: inset(0 0 100% 0); transform: translateY(20px); transition: clip-path .5s var(--ease), transform .5s var(--ease); }
+  .co .ey { position: absolute; right: 34px; top: 30px; width: 120px; opacity: 0; transition: opacity .4s .3s; }
+  .co .ft { position: absolute; left: 0; right: 0; bottom: 0; height: 62px; border-radius: 0 0 16px 16px; display: grid; place-items: center; background: linear-gradient(rgba(0,0,0,.2), rgba(0,0,0,.65));
+            border-top: 2px solid rgba(234,175,15,.6); font-size: 34px; font-weight: 700; letter-spacing: .08em; color: var(--gold-hi); clip-path: inset(100% 0 0 0); transition: clip-path .4s var(--ease) .3s; }
+  .co[data-st="1"] .hd .k, .co[data-st="2"] .hd .k, .co[data-st="3"] .hd .k { clip-path: inset(0 0 0 0); }
+  .co[data-st="1"] .hd .b, .co[data-st="2"] .hd .b, .co[data-st="3"] .hd .b { clip-path: inset(-10px 0 -10px 0); transform: none; }
+  .co[data-st="2"] .bg, .co[data-st="3"] .bg { clip-path: inset(0 0 0 0 round 16px); }
+  .co[data-st="2"] .ey, .co[data-st="3"] .ey { opacity: 1; }
+  .co[data-st="3"] .ft { clip-path: inset(0 0 0 0); }
+  .co[data-dir="out"] .pl { transition: opacity .2s, transform .25s ease-in; transition-delay: calc(var(--i) * 15ms); }
+  .co[data-dir="out"] .ln { transition-delay: 0s; transition-duration: .2s; }
+  .co[data-dir="out"] .bg { transition: clip-path .45s cubic-bezier(.6,0,.4,1) .2s; }
+
+  /* ===================================================================
+     3. CARD FORMATION: big player cards in their positions on a team-color stage under the lights.
+        They flip in from the pitcher outward; a gold sheen crosses all of them together, then again
+        every few seconds while it holds.
+     =================================================================== */
+  .cf { position: absolute; left: 120px; top: 60px; width: 1680px; height: 960px; }
+  .cf .bg { position: absolute; inset: 0; border-radius: 18px; overflow: hidden; clip-path: inset(50% 0 50% 0 round 18px); transition: clip-path .55s var(--ease);
+            background: linear-gradient(color-mix(in srgb, var(--c) 70%, #000), #040505 92%); box-shadow: 0 24px 70px rgba(0,0,0,.65), inset 0 0 0 2px rgba(255,255,255,.08); }
+  /* light rays from the top */
+  .cf .rays { position: absolute; left: 50%; top: -200px; width: 2200px; height: 1300px; margin-left: -1100px; opacity: 0; transition: opacity 1.2s .2s;
+              background: repeating-conic-gradient(from 160deg at 50% 0%, rgba(255,255,255,.06) 0deg 4deg, transparent 4deg 10deg);
+              -webkit-mask: radial-gradient(60% 70% at 50% 0%, #000, transparent 75%); }
+  .cf[data-st="2"] .rays, .cf[data-st="3"] .rays { opacity: 1; }
+  .cf[data-st="3"] .rays { animation: cfRays 30s linear infinite; }
+  @keyframes cfRays { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
+  .cf svg.lines { position: absolute; left: 90px; top: 200px; width: 1500px; height: 760px; }
+  .cf svg.lines path { fill: none; stroke: rgba(255,255,255,.16); stroke-width: 4; stroke-dasharray: 3000; stroke-dashoffset: 3000; transition: stroke-dashoffset 1.3s .2s; }
+  .cf[data-st="2"] svg.lines path, .cf[data-st="3"] svg.lines path { stroke-dashoffset: 0; }
+  .cf .wm { position: absolute; left: 50%; top: 48%; width: 1000px; height: 560px; margin: -280px 0 0 -500px; opacity: 0; filter: grayscale(1) brightness(2.2); transition: opacity 1s .3s; }
+  .cf .wm > * { width: 100%; height: 100%; } .cf .wm .ini { font-size: 280px; color: #fff; }
+  .cf[data-st="2"] .wm, .cf[data-st="3"] .wm { opacity: .06; }
+  .cf .pl { position: absolute; width: 150px; margin-left: -75px; perspective: 900px; }
+  .cf .pl .card { position: relative; border-radius: 12px; padding: 4px; background: linear-gradient(135deg, #8a6a12, var(--gold-hi) 30%, #fff3b0 45%, var(--gold) 60%, #7a5c0e);
+                  box-shadow: 0 14px 28px rgba(0,0,0,.6); transform: rotateY(-95deg) translateZ(0); opacity: 0; transform-origin: 50% 50%;
+                  transition: transform .7s var(--ease), opacity .15s; transition-delay: calc(var(--i) * 95ms); overflow: hidden; }
+  .cf .pl .in { position: relative; border-radius: 9px; overflow: hidden; background: #0b0c0d; }
+  .cf .pl .ph { position: relative; height: 132px; display: grid; place-items: center; overflow: hidden;
+                background: repeating-linear-gradient(115deg, rgba(255,255,255,.05) 0 6px, transparent 6px 12px), radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--c) 60%, #fff), var(--c) 75%); }
+  .cf .pl .ph img.pic { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 15%; }
+  .cf .pl .ph .crest { width: 120px; height: 96px; } .cf .pl .ph .crest .ini { font-size: 42px; }
+  .cf .pl .num { position: absolute; right: 8px; top: 2px; font-size: 48px; font-weight: 800; line-height: 1; color: #fff; text-shadow: 0 3px 10px rgba(0,0,0,.7); }
+  .cf .pl .pos { position: absolute; left: 0; bottom: 0; padding: 2px 12px 0 8px; font-size: 30px; font-weight: 800; color: #03260A; background: var(--gold); border-radius: 0 10px 0 0; line-height: 1.05; }
+  .cf .pl .nm { height: 42px; display: grid; place-items: center; font-size: 28px; font-weight: 800; white-space: nowrap; overflow: hidden; background: linear-gradient(#26282D, #060707); padding: 0 8px; }
+  .cf .pl .sheen { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(105deg, transparent 35%, rgba(255,255,255,.55) 50%, transparent 65%); transform: translateX(-120%); }
+  .cf .pl.dh .tag { position: absolute; left: -60px; right: -60px; top: -34px; text-align: center; font-size: 22px; font-weight: 700; letter-spacing: .18em; white-space: nowrap; color: var(--gold-hi); opacity: 0; transition: opacity .3s 1.2s; }
+  .cf[data-st="3"] .pl.dh .tag { opacity: 1; }
+  .cf[data-st="3"] .pl .card { transform: none; opacity: 1; }
+  .cf[data-st="3"] .pl .sheen { animation: cfSheen 6s ease-in-out 1.5s infinite; }
+  @keyframes cfSheen { 0% { transform: translateX(-120%); } 16%, 100% { transform: translateX(120%); } }
+  .cf .hd { position: absolute; left: 0; right: 0; top: 26px; display: grid; grid-template-columns: 220px 1fr 220px; align-items: center; z-index: 5; }
+  .cf .hd .crest { height: 92px; padding: 0 40px; opacity: 0; transform: translateX(-30px); transition: opacity .4s .25s, transform .6s var(--ease) .25s; } .cf .hd .crest .ini { font-size: 40px; }
+  .cf .hd .t { text-align: center; line-height: .88; }
+  .cf .hd .k { display: block; font-size: 30px; font-weight: 700; letter-spacing: .32em; color: var(--gold-hi); opacity: 0; transition: opacity .4s .15s; }
+  .cf .hd .b { display: block; font-size: 96px; font-weight: 800; letter-spacing: .03em; white-space: nowrap; clip-path: inset(0 50% 0 50%); transition: clip-path .55s var(--ease); }
+  .cf .hd .eota { width: 128px; margin: 0 auto; opacity: 0; transform: translateX(30px); transition: opacity .4s .25s, transform .6s var(--ease) .25s; }
+  .cf .ft { position: absolute; left: 50%; bottom: 20px; transform: translateX(-50%); padding: 6px 28px; border-radius: 999px; background: rgba(0,0,0,.55); border: 2px solid rgba(234,175,15,.7);
+            font-size: 32px; font-weight: 700; letter-spacing: .1em; color: var(--gold-hi); white-space: nowrap; opacity: 0; transition: opacity .4s .5s; }
+  .cf[data-st="1"] .hd .b, .cf[data-st="2"] .hd .b, .cf[data-st="3"] .hd .b { clip-path: inset(-10px 0 -10px 0); }
+  .cf[data-st="2"] .hd .k, .cf[data-st="3"] .hd .k, .cf[data-st="2"] .hd .crest, .cf[data-st="3"] .hd .crest, .cf[data-st="2"] .hd .eota, .cf[data-st="3"] .hd .eota { opacity: 1; transform: none; }
+  .cf[data-st="1"] .bg, .cf[data-st="2"] .bg, .cf[data-st="3"] .bg { clip-path: inset(0 0 0 0 round 18px); }
+  .cf[data-st="3"] .ft { opacity: 1; }
+  .cf[data-dir="out"] .pl .card { transition: transform .35s ease-in, opacity .2s .15s; transition-delay: calc(var(--i) * 20ms); }
+  .cf[data-dir="out"] .bg { transition: clip-path .45s cubic-bezier(.6,0,.4,1) .25s; }
+
+  /* ===================================================================
+     4. SCOREBOOK: the nine in scorebook order (1 pitcher, 2 catcher ... 9 right field) on the left,
+        the diamond on the right with the same numbers on each spot. As each name comes in, its number
+        lights on the field. While it holds, the spotlight moves from player to player.
+     =================================================================== */
+  .sb { position: absolute; left: 150px; top: 100px; width: 1620px; height: 880px; }
+  .sb .bg { position: absolute; inset: 0; border-radius: 16px; overflow: hidden; clip-path: inset(0 100% 0 0 round 16px); transition: clip-path .6s var(--ease);
+            background: linear-gradient(90deg, #0b0c0d 0 760px, color-mix(in srgb, var(--c) 75%, #000) 760px); box-shadow: 0 20px 60px rgba(0,0,0,.6), inset 0 0 0 2px rgba(255,255,255,.08); }
+  .sb .bg::after { content: ''; position: absolute; left: 760px; top: 0; bottom: 0; width: 6px; background: linear-gradient(var(--gold-hi), var(--gold)); box-shadow: 0 0 16px rgba(234,175,15,.6); }
+  .sb .rt { position: absolute; left: 766px; right: 0; top: 0; bottom: 0; overflow: hidden; border-radius: 0 16px 16px 0;
+            background: repeating-linear-gradient(115deg, rgba(255,255,255,.045) 0 7px, transparent 7px 14px); }
+  .sb .wm { position: absolute; left: 50%; top: 50%; width: 760px; height: 460px; margin: -230px 0 0 -380px; opacity: 0; filter: grayscale(1) brightness(2.2); transition: opacity 1s .4s; }
+  .sb .wm > * { width: 100%; height: 100%; } .sb .wm .ini { font-size: 240px; color: #fff; }
+  .sb[data-st="2"] .wm, .sb[data-st="3"] .wm { opacity: .08; }
+  .sb svg.dia { position: absolute; left: 0; top: 70px; width: 854px; height: 740px; }
+  .sb .g1 { fill: #2E7D32; } .sb .g2 { fill: #388E3C; } .sb .cl { fill: #B5713A; } .sb .ck { fill: none; stroke: #fff; stroke-width: 4; }
+  .sb .diaw { opacity: 0; transform: scale(.85) translateY(30px); transform-origin: 50% 80%; transition: opacity .5s .15s, transform .8s var(--ease) .15s; }
+  .sb[data-st="2"] .diaw, .sb[data-st="3"] .diaw { opacity: 1; transform: none; }
+  .sb .mk { position: absolute; width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 50%; display: grid; place-items: center; background: #0b0c0d; border: 4px solid var(--gold);
+            font-size: 36px; font-weight: 800; color: var(--gold-hi); box-shadow: 0 6px 14px rgba(0,0,0,.55); transform: scale(0); transition: transform .35s var(--pop), background .25s, color .25s, box-shadow .25s;
+            transition-delay: calc(var(--i) * 120ms + 300ms), 0s, 0s, 0s; }
+  .sb .mk.on { background: var(--gold); color: #03260A; box-shadow: 0 0 0 8px rgba(242,213,76,.35), 0 0 30px rgba(242,213,76,.9); }
+  .sb[data-st="3"] .mk { transform: scale(1); }
+  .sb .mk .tg { position: absolute; top: 66px; left: 50%; transform: translateX(-50%); padding: 2px 10px; border-radius: 6px; background: rgba(0,0,0,.75); font-size: 26px; color: #fff; white-space: nowrap;
+                opacity: 0; transition: opacity .25s; }
+  .sb .mk.on .tg { opacity: 1; }
+  .sb .lt { position: absolute; left: 0; top: 0; width: 760px; bottom: 0; padding: 196px 36px 72px; display: flex; flex-direction: column; }
+  .sb .r { position: relative; flex: 1; display: grid; grid-template-columns: 52px 50px 64px 1fr; align-items: center; gap: 0 16px; opacity: 0; transform: translateX(-50px);
+           transition: opacity .25s, transform .45s var(--ease); transition-delay: calc(var(--i) * 120ms + 260ms); }
+  .sb .r + .r { border-top: 2px solid rgba(255,255,255,.1); }
+  .sb .r .no { width: 50px; height: 50px; border-radius: 50%; display: grid; place-items: center; border: 3px solid var(--gold); color: var(--gold-hi); font-size: 30px; font-weight: 800; transition: background .25s, color .25s; }
+  .sb .r .ph { width: 50px; height: 50px; border-radius: 8px; overflow: hidden; display: grid; place-items: center; background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--c) 65%, #fff), var(--c) 75%); }
+  .sb .r .ph img.pic { width: 100%; height: 100%; object-fit: cover; object-position: center 15%; }
+  .sb .r .ph .crest { width: 48px; height: 48px; } .sb .r .ph .crest .ini { font-size: 16px; }
+  .sb .r .p { font-size: 30px; font-weight: 700; color: rgba(255,255,255,.6); letter-spacing: .04em; }
+  .sb .r .nm { font-size: 42px; font-weight: 800; white-space: nowrap; overflow: hidden; }
+  .sb .r .nm i { font-style: normal; color: var(--gold-hi); margin-right: 10px; }
+  .sb .r .hl { position: absolute; left: -16px; right: -16px; top: 3px; bottom: 3px; border-radius: 8px; background: linear-gradient(90deg, rgba(234,175,15,.28), rgba(234,175,15,.05)); border-left: 5px solid var(--gold);
+               opacity: 0; transition: opacity .25s; pointer-events: none; }
+  .sb .r.on .hl { opacity: 1; } .sb .r.on .no { background: var(--gold); color: #03260A; }
+  .sb .r.dh .no { font-size: 22px; }
+  .sb[data-st="3"] .r { opacity: 1; transform: none; }
+  .sb .hd { position: absolute; left: 36px; top: 30px; width: 700px; line-height: .9; }
+  .sb .hd .k { display: flex; align-items: center; gap: 12px; font-size: 28px; font-weight: 700; letter-spacing: .3em; color: var(--gold-hi); opacity: 0; transition: opacity .4s .2s; }
+  .sb .hd .k .crest { width: 60px; height: 36px; } .sb .hd .k .crest .ini { font-size: 20px; }
+  .sb .hd .b { font-size: 92px; font-weight: 800; letter-spacing: .03em; white-space: nowrap; clip-path: inset(0 100% 0 0); transition: clip-path .5s var(--ease) .1s; }
+  .sb .ey { position: absolute; right: 30px; top: 26px; width: 116px; z-index: 3; opacity: 0; transition: opacity .4s .4s; }
+  .sb .ft { position: absolute; left: 36px; bottom: 20px; font-size: 32px; font-weight: 700; letter-spacing: .08em; color: var(--gold-hi); opacity: 0; transition: opacity .4s .5s; white-space: nowrap; }
+  .sb[data-st="1"] .bg, .sb[data-st="2"] .bg, .sb[data-st="3"] .bg { clip-path: inset(0 0 0 0 round 16px); }
+  .sb[data-st="2"] .hd .k, .sb[data-st="3"] .hd .k, .sb[data-st="2"] .ey, .sb[data-st="3"] .ey, .sb[data-st="3"] .ft { opacity: 1; }
+  .sb[data-st="2"] .hd .b, .sb[data-st="3"] .hd .b { clip-path: inset(-10px 0 -10px 0); }
+  .sb[data-dir="out"] .r { transition: opacity .2s, transform .25s ease-in; transition-delay: calc(var(--i) * 15ms); }
+  .sb[data-dir="out"] .mk { transition-delay: 0s; }
+  .sb[data-dir="out"] .bg { transition: clip-path .45s cubic-bezier(.6,0,.4,1) .2s; }
+</style>
+</head>
+<body>
+<div class="bar">
+  <h1>Starting defense</h1>
+  <div class="grp" id="designs"></div>
+  <span class="sep"></span>
+  <div class="grp"><button id="play">▶ Play in</button><button id="out">Take out</button></div>
+  <span class="sep"></span>
+  <div class="grp" id="opts">
+    <button data-o="photos" class="on">Photos</button>
+    <button data-o="team">Team: FBCA</button>
+  </div>
+  <p>Sample players, for looks only. Photos are stand-ins: a team's saved player photos go in their place, and a player without one gets the team logo.</p>
+</div>
+<div class="view" id="view"><div class="frame" id="frame"><div id="stage"></div></div></div>
+<div class="about" id="about"></div>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const svgEl = (tag, attrs) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
+
+  // ---- Sample data, shaped like the real graphic's (fdGp on the scorebug) ----
+  const TEAMS = {
+    home: { name: 'FBCA', full: 'Fort Bend Christian', bg: '#063E0C', fg: '#EAAF0F', logo: '../boxscore/fbca-eagle.png', opp: 'EMERY WEINER' },
+    away: { name: 'EMERY WEINER', full: 'Emery Weiner', abbr: 'EWS', bg: '#1F3A93', fg: '#FFFFFF', logo: '', opp: 'FBCA' }
+  };
+  const ROSTER = { P: ['17', 'SUTTON'], C: ['5', 'DIAZ'], '1B': ['30', 'PRICE'], '2B': ['4', 'NGUYEN'], '3B': ['11', 'HOLLOWAY'], SS: ['2', 'VANCE'],
+                   LF: ['14', 'ORTIZ'], CF: ['8', 'MCLAIN'], RF: ['22', 'BRANDT'], DH: ['9', 'WASHINGTON'] };
+  // Scorebook order: the order they come in, and the numbers on the Scorebook design
+  const ORDER = ['P', 'C', '1B', '2B', '3B', 'SS', 'LF', 'CF', 'RF', 'DH'];
+  const BOOK = { P: 1, C: 2, '1B': 3, '2B': 4, '3B': 5, SS: 6, LF: 7, CF: 8, RF: 9, DH: 'DH' };
+  // Where each position stands, on the field drawn 1500 x 654 with home plate at (750, 640) (as on the scorebug)
+  const AT = { CF: [750, 105], LF: [420, 195], RF: [1080, 195], SS: [615, 285], '2B': [885, 285], '3B': [515, 445], '1B': [985, 445], P: [750, 484], C: [750, 625] };
+  // A stand-in headshot, in grays (a real one is a photo)
+  const SIL = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 220"><defs><linearGradient id="g" x2="0" y2="1"><stop offset="0" stop-color="#9aa0a8"/><stop offset="1" stop-color="#565b63"/></linearGradient></defs><rect width="200" height="220" fill="url(#g)"/><circle cx="100" cy="88" r="42" fill="#30343a"/><path d="M18 220 C24 158 62 140 100 140 C138 140 176 158 182 220Z" fill="#30343a"/></svg>`);
+
+  const opt = { design: 'sd', photos: true, side: 'home' };
+  const data = () => {
+    const t = TEAMS[opt.side];
+    return { side: opt.side, team: t, head: t.name + ' Starting Defense', kicker: t.name, foot: 'Today vs ' + t.opp,
+             players: ORDER.map((pos, i) => ({ pos, num: ROSTER[pos][0], name: ROSTER[pos][1], photo: opt.photos && i % 7 !== 3 ? SIL : '' })) }; // a couple without photos, as in a real game
+  };
+  const paint = (node, t) => { node.style.setProperty('--c', t.bg); node.style.setProperty('--f', t.fg); return node; };
+  const crest = t => { const c = el('div', 'crest'); if (t.logo) { const i = new Image(); i.src = t.logo; i.alt = ''; c.append(i); } else c.append(el('span', 'ini', t.abbr || t.name)); return c; };
+  const eota = cls => el('div', 'eota ' + (cls || ''));
+  const photoOr = (p, t) => p.photo ? Object.assign(el('img', 'pic'), { src: p.photo, alt: '' }) : crest(t);
+  // Squeezes a line too long for its space
+  const squeeze = (node, max) => requestAnimationFrame(() => { const w = node.scrollWidth; if (w > max) node.style.transform = `scaleX(${Math.max(.62, max / w)})`; });
+  const nameLine = p => { const s = el('span', 'fit'); if (p.num) s.append(el('i', null, '#' + p.num)); s.append(p.num ? ' ' + p.name : p.name); return s; };
+
+  // ---- Field shapes (field coordinates, 1500 x 654, home at 750,640) ----
+  const HOME = [750, 640];
+  const arc = (r, a0, a1, n = 40) => { const pts = []; for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * i / n; pts.push([HOME[0] + r * Math.cos(a), HOME[1] - r * Math.sin(a)]); } return pts; };
+  const D = Math.PI / 180;
+  const FENCE = 600, TRACK = 560, INF = 330;
+  const BASES = { home: [750, 640], first: [906, 484], second: [750, 328], third: [594, 484] };
+
+  // ================= 1. STADIUM =================
+  // A camera behind home plate, above the field: ground point (x, depth) -> screen.
+  const proj = (fx, fy) => {
+    const X = fx - 750, Z = 640 + (640 - fy) * 1.55;
+    return [800 + 2141 * X / Z, -247 + 702400 / Z];
+  };
+  const projPts = pts => pts.map(([x, y]) => proj(x, y));
+  const polyD = pts => 'M' + pts.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' L') + ' Z';
+  const lineD = pts => 'M' + pts.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' L');
+  const buildStadium = d => {
+    const t = d.team, root = paint(el('div', 'sd'), t);
+    const win = el('div', 'win'), cam = el('div', 'cam');
+    const lights = el('div', 'lights');
+    const banks = ['l', 'r'].map(s => { const b = el('div', 'bank ' + s); for (let i = 0; i < 6; i++) b.append(el('i')); return b; });
+    const fw = el('div', 'fieldwrap');
+    const svg = svgEl('svg', { class: 'field', viewBox: '0 0 1600 888', preserveAspectRatio: 'none' });
+    // the wall beyond the fence, then the warning track, then the grass in mown bands
+    const fan = r => [HOME, ...arc(r, 135 * D, 45 * D)];
+    const wallPts = [...projPts(arc(FENCE + 6, 140 * D, 40 * D)), ...projPts(arc(FENCE + 6, 40 * D, 140 * D)).map(([x, y]) => [x, y - 46])];
+    svg.append(svgEl('path', { class: 'wall', d: polyD(wallPts) }));
+    svg.append(svgEl('path', { class: 'wallTop', d: lineD(projPts(arc(FENCE + 6, 140 * D, 40 * D)).map(([x, y]) => [x, y - 46])) }));
+    svg.append(svgEl('path', { class: 'track', d: polyD(projPts([...arc(FENCE + 6, 140 * D, 40 * D), ...arc(TRACK, 40 * D, 140 * D)])) }));
+    const defs = svgEl('defs', {}), cp = svgEl('clipPath', { id: 'sdGrass' });
+    cp.append(svgEl('path', { d: polyD(projPts([...arc(TRACK, 140 * D, 40 * D), [1500, 720], [0, 720]])) }));
+    defs.append(cp); svg.append(defs);
+    const grass = svgEl('g', { 'clip-path': 'url(#sdGrass)' });
+    grass.append(svgEl('rect', { class: 'grassA', x: 0, y: 0, width: 1600, height: 888 }));
+    // mown stripes: diagonal bands across the field, in field coordinates so they sit in perspective
+    for (let k = -14; k < 14; k += 2) {
+      const w = 60, a = [750 + k * w, 700], b = [750 + (k + 1) * w, 700], c = [750 + (k + 1) * w + 700, 0], e = [750 + k * w + 700, 0];
+      grass.append(svgEl('path', { class: 'grassB', d: polyD(projPts([a, b, c, e])) }));
+    }
+    svg.append(grass);
+    // infield clay: the arc behind the bases, the base paths, the infield grass inside them, the mound and home circle
+    svg.append(svgEl('path', { class: 'clay', d: polyD(projPts([HOME, ...arc(INF, 138 * D, 42 * D), HOME])) }));
+    const inset = (p, k) => [750 + (p[0] - 750) * k, 484 + (p[1] - 484) * k];
+    svg.append(svgEl('path', { class: 'grassB', d: polyD(projPts([BASES.home, BASES.first, BASES.second, BASES.third].map(p => inset(p, .8)))) }));
+    const circ = (cx, cy, r) => projPts(Array.from({ length: 30 }, (_, i) => [cx + r * Math.cos(i / 30 * 2 * Math.PI), cy + r * Math.sin(i / 30 * 2 * Math.PI)]));
+    svg.append(svgEl('path', { class: 'clayDk', d: polyD(circ(750, 484, 30)) }));
+    svg.append(svgEl('path', { class: 'clay', d: polyD(circ(750, 632, 46)) }));
+    // chalk: the foul lines out to the fence, and the batter's boxes
+    const foul = svgEl('path', { class: 'chalk', d: lineD(projPts([[750 - 430, 640 - 430], HOME, [750 + 430, 640 - 430]])) });
+    svg.append(foul);
+    svg.append(svgEl('path', { class: 'chalk', d: polyD(projPts([[720, 652], [736, 652], [736, 612], [720, 612]])) + polyD(projPts([[764, 652], [780, 652], [780, 612], [764, 612]])) }));
+    // bases
+    for (const k of ['first', 'second', 'third']) { const [x, y] = BASES[k]; svg.append(svgEl('path', { class: 'base', d: polyD(projPts([[x, y - 9], [x + 9, y], [x, y + 9], [x - 9, y]])) })); }
+    svg.append(svgEl('path', { class: 'base', d: polyD(projPts([[742, 634], [758, 634], [758, 640], [750, 646], [742, 640]])) }));
+    svg.append(svgEl('path', { class: 'base', d: polyD(projPts([[744, 482], [756, 482], [756, 486], [744, 486]])) }));
+    fw.append(svg);
+    // the players, far ones first so the near ones stand in front
+    const pls = d.players.map((p, i) => {
+      const n = el('div', 'pl' + (p.pos === 'DH' ? ' dh' : ''));
+      let x, y, s;
+      if (p.pos === 'DH') { x = 150; y = 820; s = .95; }
+      else { [x, y] = proj(...AT[p.pos]); s = Math.max(.72, Math.min(1.08, .55 + (y - 300) / 900)); }
+      n.style.left = x + 'px'; n.style.top = y + 'px'; n.style.setProperty('--s', s.toFixed(3)); n.style.setProperty('--i', i); n.style.setProperty('--z', Math.round(y));
+      const card = el('div', 'card'), ph = el('div', 'ph'), nm = el('div', 'nm');
+      ph.append(photoOr(p, t), el('div', 'pos', p.pos));
+      const line = nameLine(p); nm.append(line); squeeze(line, 132);
+      card.append(ph, nm); n.append(el('div', 'shadow'), el('div', 'ring'), card);
+      return n;
+    });
+    fw.append(...pls);
+    cam.append(fw, lights, ...banks, el('div', 'vig'));
+    win.append(cam);
+    const hd = el('div', 'hd'), tt = el('div', 't');
+    tt.append(el('span', 'k', 'Starting Defense'), el('span', 'b', t.full));
+    hd.append(crest(t), tt, eota());
+    squeeze(tt.lastChild, 800);
+    root.append(win, hd, el('div', 'ft', d.foot));
+    return root;
+  };
+
+  // ================= 2. CALLOUTS =================
+  const buildCallouts = d => {
+    const t = d.team, root = paint(el('div', 'co'), t);
+    const bg = el('div', 'bg'), wm = el('div', 'wm'); wm.append(crest(t)); bg.append(wm);
+    // the diagram: field coordinates scaled into 700 x 640
+    const map = ([x, y]) => [(x - 326) * .825, 40 + (y - 40) * .93];
+    const svg = svgEl('svg', { class: 'dia', viewBox: '0 0 700 640' });
+    svg.append(svgEl('path', { class: 'turf', d: polyD([HOME, ...arc(FENCE, 135 * D, 45 * D)].map(map)) }));
+    svg.append(svgEl('path', { class: 'dirt', d: polyD([HOME, ...arc(INF, 135 * D, 45 * D)].map(map)) }));
+    svg.append(svgEl('path', { class: 'gl', d: lineD([...arc(FENCE, 135 * D, 45 * D)].map(map)) + ' ' + polyD([HOME, ...arc(FENCE, 135 * D, 135 * D, 1)].map(map)) + ' ' +
+      lineD([arc(FENCE, 45 * D, 45 * D, 1)[0], HOME, arc(FENCE, 135 * D, 135 * D, 1)[0]].map(map)) + ' ' + lineD(arc(INF, 135 * D, 45 * D).map(map)) + ' ' +
+      polyD([BASES.home, BASES.first, BASES.second, BASES.third].map(map)) }));
+    for (const k of ['first', 'second', 'third', 'home']) { const [x, y] = map(BASES[k]); svg.append(svgEl('rect', { class: 'gb', x: x - 8, y: y - 8, width: 16, height: 16, transform: `rotate(45 ${x} ${y})` })); }
+    // the players: left column and right column, each top to bottom by where they stand
+    const left = ['LF', 'SS', '3B', 'P', 'DH'], right = ['CF', 'RF', '2B', '1B', 'C'];
+    const ROW = 132, TOP = 190, LX = 40, RX = 1640 - 40 - 430;
+    const lead = svgEl('svg', { class: 'lead', viewBox: '0 0 1640 900' });
+    const pls = [];
+    const place = (pos, col, row) => {
+      const p = d.players.find(x => x.pos === pos); if (!p) return;
+      const i = d.players.indexOf(p), L = col === 'L', y = TOP + row * ROW;
+      const n = el('div', 'pl ' + col); n.style.left = (L ? LX : RX) + 'px'; n.style.top = y + 'px'; n.style.setProperty('--i', i);
+      const nm = el('div', 'nm'), line = nameLine(p); nm.append(line); squeeze(line, 250);
+      n.append(Object.assign(el('div', 'ph'), {}), el('div', 'pos', p.pos), nm);
+      n.firstChild.append(photoOr(p, t));
+      pls.push(n);
+      if (pos === 'DH') return; // the DH has no spot on the field
+      const [fx, fy] = map(AT[pos]), dx = 470 + fx, dy = 170 + fy;
+      const ex = L ? LX + 430 : RX, ey = y + 37, mx = L ? ex + 40 : ex - 40;
+      const path = `M${dx} ${dy} L${mx} ${ey} L${ex} ${ey}`, len = Math.hypot(mx - dx, ey - dy) + 40;
+      const ln = svgEl('path', { class: 'ln', d: path }); ln.style.setProperty('--len', len); ln.style.setProperty('--i', i);
+      const rip = svgEl('circle', { class: 'rip', cx: dx, cy: dy, r: 12 }); rip.style.setProperty('--i', i);
+      const dot = svgEl('circle', { class: 'dot', cx: dx, cy: dy, r: 11 }); dot.style.setProperty('--i', i);
+      lead.append(ln, rip, dot);
+    };
+    left.forEach((p, r) => place(p, 'L', r)); right.forEach((p, r) => place(p, 'R', r));
+    const hd = el('div', 'hd'), k = el('div', 'k'); k.append(crest(t), el('span', null, t.full));
+    const b = el('div', 'b', 'Starting Defense'); hd.append(k, b);
+    const ey = eota('ey');
+    root.append(bg, svg, lead, ...pls, hd, ey, el('div', 'ft', d.foot));
+    return root;
+  };
+
+  // ================= 3. CARD FORMATION =================
+  const buildCards = d => {
+    const t = d.team, root = paint(el('div', 'cf'), t);
+    const bg = el('div', 'bg'), wm = el('div', 'wm'); wm.append(crest(t)); bg.append(el('div', 'rays'), wm);
+    const lines = svgEl('svg', { class: 'lines', viewBox: '0 0 1500 760' });
+    const map = ([x, y]) => [x, 40 + y * 1.1];
+    lines.append(svgEl('path', { d: lineD(arc(FENCE, 135 * D, 45 * D).map(map)) + ' ' + lineD([arc(FENCE, 135 * D, 135 * D, 1)[0], HOME, arc(FENCE, 45 * D, 45 * D, 1)[0]].map(map)) + ' ' + polyD([BASES.home, BASES.first, BASES.second, BASES.third].map(map)) }));
+    bg.append(lines);
+    // where each card stands (center top), spread so none overlap
+    const SPOT = { CF: [840, 200], LF: [480, 262], RF: [1200, 262], SS: [650, 410], '2B': [1030, 410], '3B': [440, 560], '1B': [1240, 560], P: [840, 478], C: [840, 690], DH: [180, 690] }; // card tops
+    const pls = d.players.map((p, i) => {
+      const n = el('div', 'pl' + (p.pos === 'DH' ? ' dh' : '')), [x, y] = SPOT[p.pos];
+      n.style.left = x + 'px'; n.style.top = y + 'px'; n.style.setProperty('--i', i);
+      const card = el('div', 'card'), inn = el('div', 'in'), ph = el('div', 'ph'), nm = el('div', 'nm');
+      ph.append(photoOr(p, t)); if (p.num) ph.append(el('div', 'num', p.num)); ph.append(el('div', 'pos', p.pos));
+      const line = el('span', 'fit', p.name); nm.append(line); squeeze(line, 130);
+      inn.append(ph, nm); card.append(inn, el('div', 'sheen'));
+      if (p.pos === 'DH') n.append(el('div', 'tag', 'Designated hitter'));
+      n.append(card);
+      return n;
+    });
+    const hd = el('div', 'hd'), tt = el('div', 't');
+    tt.append(el('span', 'k', t.full), el('span', 'b', 'Starting Defense'));
+    const ey = eota();
+    hd.append(crest(t), tt, ey);
+    root.append(bg, ...pls, hd, el('div', 'ft', d.foot));
+    return root;
+  };
+
+  // ================= 4. SCOREBOOK =================
+  const buildBook = d => {
+    const t = d.team, root = paint(el('div', 'sb'), t);
+    const bg = el('div', 'bg'), rt = el('div', 'rt'), wm = el('div', 'wm'); wm.append(crest(t)); rt.append(wm); bg.append(rt);
+    // the diamond, real colors, in 854 x 740
+    const map = ([x, y]) => [27 + (x - 326) * .94, 30 + (y - 40) * 1.04];
+    const svg = svgEl('svg', { class: 'dia', viewBox: '0 0 854 740' }), g = svgEl('g', { class: 'diaw' });
+    g.append(svgEl('path', { class: 'g1', d: polyD([HOME, ...arc(FENCE, 135 * D, 45 * D)].map(map)) }));
+    g.append(svgEl('path', { class: 'cl', d: polyD([HOME, ...arc(INF, 135 * D, 45 * D)].map(map)) }));
+    const inset = (p, k) => [750 + (p[0] - 750) * k, 484 + (p[1] - 484) * k];
+    g.append(svgEl('path', { class: 'g2', d: polyD([BASES.home, BASES.first, BASES.second, BASES.third].map(p => map(inset(p, .8)))) }));
+    g.append(svgEl('path', { class: 'ck', d: lineD([arc(FENCE, 135 * D, 135 * D, 1)[0], HOME, arc(FENCE, 45 * D, 45 * D, 1)[0]].map(map)) + ' ' + lineD(arc(FENCE, 135 * D, 45 * D).map(map)) }));
+    svg.append(g); rt.append(svg);
+    const marks = {};
+    d.players.forEach((p, i) => {
+      if (p.pos === 'DH') return;
+      const [x, y] = map(AT[p.pos]), m = el('div', 'mk', String(BOOK[p.pos]));
+      m.style.left = x + 'px'; m.style.top = (70 + y) + 'px'; m.style.setProperty('--i', i);
+      m.append(el('span', 'tg', p.name));
+      rt.append(m); marks[p.pos] = m;
+    });
+    const lt = el('div', 'lt'), rows = {};
+    d.players.forEach((p, i) => {
+      const r = el('div', 'r' + (p.pos === 'DH' ? ' dh' : '')); r.style.setProperty('--i', i);
+      const ph = el('div', 'ph'); ph.append(photoOr(p, t));
+      const nm = el('div', 'nm'), line = el('span', 'fit'); if (p.num) line.append(el('i', null, '#' + p.num)); line.append(p.name); nm.append(line); squeeze(line, 470);
+      r.append(el('div', 'hl'), el('div', 'no', String(BOOK[p.pos])), ph, el('div', 'p', p.pos), nm);
+      lt.append(r); rows[p.pos] = r;
+    });
+    const hd = el('div', 'hd'), k = el('div', 'k'); k.append(crest(t), el('span', null, t.full));
+    hd.append(k, el('div', 'b', 'Starting Defense'));
+    const ey = eota('ey');
+    root.append(bg, lt, hd, ey, el('div', 'ft', d.foot));
+    // while it holds: the spotlight walks the nine, one every 1.6 s
+    let k2 = -1, timer = 0;
+    root.hold = on => {
+      clearInterval(timer); Object.values(rows).forEach(r => r.classList.remove('on')); Object.values(marks).forEach(m => m.classList.remove('on'));
+      if (!on) return;
+      const step = () => {
+        Object.values(rows).forEach(r => r.classList.remove('on')); Object.values(marks).forEach(m => m.classList.remove('on'));
+        k2 = (k2 + 1) % ORDER.length; const pos = ORDER[k2];
+        if (rows[pos]) rows[pos].classList.add('on'); if (marks[pos]) marks[pos].classList.add('on');
+      };
+      timer = setInterval(step, 1600); step();
+    };
+    return root;
+  };
+
+  // ---- The designs, and what each one is going for ----
+  const DESIGNS = [
+    { id: 'sd', name: '1 · Stadium', build: buildStadium, inAt: [[0, 1], [350, 2], [1100, 3]], holdAt: 2600,
+      about: '<b>Stadium.</b> The field in perspective, as from the press box: mown grass, clay, chalk, lights coming up. Each player stands on their spot as a card with a shadow, dropping in from the pitcher out. The camera eases in while it holds.' },
+    { id: 'co', name: '2 · Callouts', build: buildCallouts, inAt: [[0, 1], [380, 2], [1200, 3]], holdAt: 2800,
+      about: '<b>Callouts.</b> A glowing diagram of the field in the middle; the players called out on both sides like a telestrator. A dot lights on each spot, a gold line runs out to the name. Clean and easy to read at a glance.' },
+    { id: 'cf', name: '3 · Cards', build: buildCards, inAt: [[0, 1], [300, 2], [900, 3]], holdAt: 2400,
+      about: '<b>Card formation.</b> Big trading cards in their positions under stadium light rays, gold foil edges, the number large on the photo. They flip in from the pitcher outward; a gold sheen crosses all of them, then again every few seconds. Shows off player photos the most.' },
+    { id: 'sb', name: '4 · Scorebook', build: buildBook, inAt: [[0, 1], [300, 2], [900, 3]], holdAt: 2400,
+      about: '<b>Scorebook.</b> The nine in scorebook order (1 pitcher, 2 catcher … 9 right field) with the same numbers on the diamond. While it holds, the spotlight walks through them one at a time, lighting the row and the spot. The most baseball, and it keeps moving on a long hold.' }
+  ];
+
+  // ---- Lab plumbing: fit the 1920 x 1080 stage, play in / take out ----
+  const stage = $('stage'), frame = $('frame');
+  const size = () => {
+    const v = $('view'), k = Math.min((v.clientWidth - 24) / 1920, (v.clientHeight - 24) / 1080);
+    frame.style.width = 1920 * k + 'px'; frame.style.height = 1080 * k + 'px'; stage.style.transform = `scale(${k})`;
+  };
+  addEventListener('resize', size);
+  let timers = [], node = null;
+  const clear = () => { timers.forEach(clearTimeout); timers = []; };
+  const later = (ms, fn) => timers.push(setTimeout(fn, ms));
+  const play = () => {
+    clear(); const D = DESIGNS.find(x => x.id === opt.design);
+    if (node && node.hold) node.hold(false);
+    node = D.build(data()); node.dataset.st = 0; stage.replaceChildren(node);
+    $('about').innerHTML = D.about;
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      for (const [ms, st] of D.inAt) later(ms, () => node.dataset.st = st);
+      if (node.hold) later(D.holdAt, () => node.hold(true));
+    }));
+  };
+  const out = () => {
+    if (!node) return; clear(); if (node.hold) node.hold(false);
+    node.dataset.dir = 'out'; node.dataset.st = 2; later(300, () => node.dataset.st = 0);
+  };
+  $('designs').replaceChildren(...DESIGNS.map(D => { const b = el('button', D.id === opt.design ? 'on' : '', D.name); b.onclick = () => { opt.design = D.id; document.querySelectorAll('#designs button').forEach(x => x.classList.toggle('on', x === b)); play(); }; return b; }));
+  $('play').onclick = play; $('out').onclick = out;
+  document.querySelectorAll('#opts button').forEach(b => b.onclick = () => {
+    if (b.dataset.o === 'photos') { opt.photos = !opt.photos; b.classList.toggle('on', opt.photos); }
+    else { opt.side = opt.side === 'home' ? 'away' : 'home'; b.textContent = 'Team: ' + TEAMS[opt.side].name; }
+    play();
+  });
+  // Deep link for screenshots: ?d=co&st=3
+  const q = new URLSearchParams(location.search);
+  if (q.get('d')) { opt.design = q.get('d'); document.querySelectorAll('#designs button').forEach((x, i) => x.classList.toggle('on', DESIGNS[i].id === opt.design)); }
+  if (q.get('team') === 'away') { opt.side = 'away'; document.querySelector('[data-o="team"]').textContent = 'Team: ' + TEAMS.away.name; }
+  if (q.get('photos') === '0') { opt.photos = false; document.querySelector('[data-o="photos"]').classList.remove('on'); }
+  document.fonts.ready.then(() => { size(); play(); });
+})();
+</script>
+</body>
+</html>
