@@ -15,6 +15,8 @@
 <link rel="preload" href="fonts/barlow-700-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="fonts/fonts.css">
 <script src="ready.js"></script>
+<link rel="stylesheet" href="titlebar.css">
+<script src="titlebar.js"></script>
 <!--
   Soccer graphics for Eagles on the Air.
 
@@ -1373,6 +1375,7 @@
           </div>
 
           <div data-pane="pre" hidden>
+            <label>Style</label><div class="row-btns" id="tcStylePick"><button class="small" data-tcs="full">Full screen</button><button class="small" data-tcs="lower">Lower third</button></div>
             <div class="two">
               <div><label for="mTitle">Title</label><input id="mTitle" data-match="title" placeholder="Girls Soccer"></div>
               <div><label for="mSub">Subtitle</label><input id="mSub" data-match="sub" placeholder="District game"></div>
@@ -1722,6 +1725,7 @@
     goals: [],
     stats: { home: blankStats(), away: blankStats() },
     scoreLabel: 'auto',
+    tcl: false, tcStyle: 'full', // the title card as a lower third, and which style its tile shows
     // homeFull / awayFull: full school names for the pregame card (the bug keeps the short names).
     match: { title: '', sub: '', homeFull: '', awayFull: '', homeRec: '', awayRec: '', when: '', venue: '' },
     spot: blankSpot(), spotList: [],
@@ -2575,7 +2579,24 @@
       stn.style.height = Math.round((row && row.offsetHeight ? row.offsetHeight : 76) * k) + 'px'; // grows from its corner
       stn.style.top = corner[0] === 't' && row && row.offsetHeight ? ($('sb').offsetTop + row.offsetTop) + 'px' : '';
     };
-    const render = () => { applyKey(); renderBug(); renderDrop(); renderL3(); renderFanVote(); renderXI(); renderPanels(); renderStn(); };
+    // The title card as a lower third: the left team on the left, as on the bug; the names, date and venue as on the
+    // full-screen title card
+    let tclNode = null, tclSig = '';
+    const renderTcl = () => {
+      if (!window.EOTA_TITLEBAR) return;
+      if (!tclNode) { tclNode = EOTA_TITLEBAR.create(); $('stage').append(tclNode); }
+      const [Ls, Rs] = s.swap ? ['away', 'home'] : ['home', 'away'];
+      const team = side => {
+        const c = colorsFor(side), name = teamName(side), full = String(s.match[side + 'Full'] || '').trim();
+        return { bg: hex(c.bg, '#333333'), fg: hex(c.fg, '#FFFFFF'), logo: (side === 'home' ? s.homeLogo : s.awayLogo) || '',
+                 abbr: String(name).slice(0, 4), small: full && full.toUpperCase() !== String(name).toUpperCase() ? full : '', big: name, rec: s.match[side + 'Rec'] || '' };
+      };
+      const d = { L: team(Ls), R: team(Rs), when: s.match.when, venue: s.match.venue };
+      const sig = JSON.stringify(d, (k, v) => k === 'logo' && v ? v.length + v.slice(-40) : v);
+      if (sig !== tclSig) { tclSig = sig; EOTA_TITLEBAR.fill(tclNode, d); }
+      EOTA_TITLEBAR.set(tclNode, !!s.tcl && !s.panel);
+    };
+    const render = () => { applyKey(); renderBug(); renderDrop(); renderL3(); renderFanVote(); renderXI(); renderPanels(); renderStn(); renderTcl(); };
     // The bar's height depends on the fonts: align again once they've loaded.
     if (document.fonts) document.fonts.ready.then(() => renderStn());
     // Each change waits for the fonts (the first time) and for any picture it brings that isn't decoded yet.
@@ -2859,7 +2880,8 @@
     });
     // Every graphic insert on air (the bug itself stays): Take down clears them all.
     const onAir = [s.panel && PANEL_NAMES[s.panel](), s.drop.on && 'Drop-down', s.l3.on && 'Lower third',
-                   s.fv.l3 && 'Fan vote QR', s.shoot.on && 'Shootout'].filter(Boolean);
+                   s.fv.l3 && 'Fan vote QR', s.tcl && 'Title card lower third', s.shoot.on && 'Shootout'].filter(Boolean);
+    document.querySelectorAll('[data-tcs]').forEach(b => b.classList.toggle('active', b.dataset.tcs === (s.tcStyle === 'lower' ? 'lower' : 'full')));
     $('panelNote').replaceChildren(...(onAir.length ? [el('b', null, 'ON AIR: '), onAir.join(', ')] : ['No graphic inserts on air']));
     $('btnPanelHide').disabled = !onAir.length;
     $('btnPkShow').textContent = s.shoot.on ? 'Hide shootout' : 'Show shootout';
@@ -3090,7 +3112,7 @@
     if (!ms) { fn(); save(); return; }
     seqTimer = setTimeout(() => { seqTimer = 0; fn(); save(); }, ms);
   };
-  const lowersOn = () => s.l3.on || s.fv.l3;
+  const lowersOn = () => s.l3.on || s.fv.l3 || !!s.tcl;
   const setPanel = next => {
     clearTimeout(seqTimer); seqTimer = 0;
     if (!next) {
@@ -3100,7 +3122,7 @@
     }
     if (s.panel === next) { save(); return; }        // new content on the same panel (a different spotlight)
     const wait = s.panel ? OUT_FULL : (lowersOn() || s.drop.on || (s.visible && !s.bugOut)) ? OUT_SMALL : 0;
-    s.l3.on = false; s.fv.l3 = false; s.drop.on = false; s.panel = ''; s.bugOut = true;
+    s.l3.on = false; s.fv.l3 = false; s.tcl = false; s.drop.on = false; s.panel = ''; s.bugOut = true;
     save();
     after(wait, () => { s.panel = next; s.bugOut = false; });
   };
@@ -3118,6 +3140,7 @@
     if (s.panel) { s.panel = ''; s.bugOut = true; wait = OUT_FULL; }
     if (kind !== 'l3' && s.l3.on) { s.l3.on = false; wait = Math.max(wait, OUT_SMALL); }
     if (kind !== 'qr' && s.fv.l3) { s.fv.l3 = false; wait = Math.max(wait, OUT_SMALL); }
+    if (kind !== 'tcl' && s.tcl) { s.tcl = false; wait = Math.max(wait, OUT_SMALL); }
     if (!wait) { fn(); save(); return; }
     save();
     after(wait, () => { s.bugOut = false; fn(); });
@@ -3125,7 +3148,8 @@
   // A reload in the middle of a change must never leave the bug held off.
   if (s.bugOut) { s.bugOut = false; try { localStorage.setItem(STORE, JSON.stringify(forStorage(s))); } catch (e) {} }
   document.querySelectorAll('[data-panel]').forEach(b => b.onclick = () => setPanel(s.panel === b.dataset.panel ? '' : b.dataset.panel));
-  $('btnPanelHide').onclick = () => { s.drop.on = false; s.l3.on = false; s.fv.l3 = false; s.shoot.on = false; setPanel(''); };
+  $('btnPanelHide').onclick = () => { s.drop.on = false; s.l3.on = false; s.fv.l3 = false; s.tcl = false; s.shoot.on = false; setPanel(''); };
+  document.querySelectorAll('[data-tcs]').forEach(b => b.onclick = () => { s.tcStyle = b.dataset.tcs; save(); });
 
   // --- Stats ---
   // Columns in the bug's order (rebuilt when the sides swap).
@@ -4919,7 +4943,11 @@
     show: () => setPanel(panel), take: () => setPanel(''), ...extra });
   const lineup = side => full('xi' + side, '', 'xi-' + side, 'xi', { side, name: () => 'Lineup: ' + s[side], short: () => 'Lineup: ' + s[side].slice(0, 4) });
   const GFX = [
-    full('pre', 'Title card', 'match', 'pre', { showText: () => 'Show matchup' }),
+    { id: 'pre', pane: 'pre', kind: () => s.tcStyle === 'lower' ? 'low' : 'full', name: () => 'Title card', on: () => s.panel === 'match' || !!s.tcl,
+      again: () => (s.tcStyle === 'lower' ? !!s.tcl : s.panel === 'match') ? '' : 'Show this instead',
+      showText: () => s.tcStyle === 'lower' ? 'Show title lower third' : 'Show matchup',
+      show: () => { if (s.tcStyle === 'lower') showLower('tcl', () => { s.tcl = true; }); else setPanel('match'); },
+      take: () => { if (s.panel === 'match') setPanel(''); if (s.tcl) { s.tcl = false; save(); } } },
     { id: 'ann', pane: 'ann', kind: 'low', name: () => 'Announcers', on: () => s.l3.on && !!s.l3.ann, show: () => $('btnAnnShow').click(), take: () => $('btnAnnHide').click() },
     { id: 'drop', pane: 'drop', kind: 'drop', key: 'D', name: () => 'Drop-down', on: () => !!s.drop.on,
       show: () => $('btnDropShow').click(), take: () => $('btnDropHide').click(), again: 'Update drop-down' },
@@ -4938,7 +4966,8 @@
   ];
   const KIND = { full: 'Full screen', low: 'Lower third', drop: 'Under the bug' };
   const gTitle = g => g.name();
-  const gShow = g => { if (g.on() && !g.again) return; g.show(); };
+  const val = v => typeof v === 'function' ? v() : v;
+  const gShow = g => { if (g.on() && !val(g.again)) return; g.show(); };
   let pick = 'drop';
   const tileEls = {};
   $('tiles').replaceChildren(...GFX.map(g => {
@@ -4961,7 +4990,7 @@
       // A team name too long for the tile is shortened there; the panel title keeps the full name.
       name.textContent = g.name();
       if (g.short && name.parentNode.scrollWidth > name.parentNode.clientWidth) name.textContent = g.short();
-      small.textContent = on ? 'On air' : KIND[g.kind];
+      small.textContent = on ? 'On air' : KIND[val(g.kind)];
       b.classList.toggle('onair', on); b.classList.toggle('pick', g.id === pick);
     }
     const g = GFX.find(x => x.id === pick), on = g.on();
@@ -4969,7 +4998,7 @@
     document.querySelectorAll('#detBody > [data-pane]').forEach(p => p.hidden = p.dataset.pane !== g.pane);
     $('detBody').dataset.xi = g.side || ''; // a lineup tile shows just that team's lineup
     const sh = $('detShow');
-    sh.textContent = on ? (g.again || 'On air') : g.showText ? g.showText() : 'Show ' + gTitle(g).replace(/^[A-Z]/, c => c.toLowerCase());
+    sh.textContent = on ? (val(g.again) || 'On air') : g.showText ? g.showText() : 'Show ' + gTitle(g).replace(/^[A-Z]/, c => c.toLowerCase());
     sh.className = on ? 'onair' : 'primary';
     $('detTake').disabled = !on;
     $('btnStn').classList.toggle('onair', !!s.stn.on);

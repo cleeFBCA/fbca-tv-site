@@ -15,6 +15,8 @@
 <link rel="preload" href="fonts/barlow-700-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="fonts/fonts.css">
 <script src="ready.js"></script>
+<link rel="stylesheet" href="titlebar.css">
+<script src="titlebar.js"></script>
 <!--
   Basketball scorebug for Eagles on the Air.
 
@@ -1384,7 +1386,8 @@
           </div>
 
           <div data-pane="pre" hidden>
-            <p class="hint" style="margin-top:0">The matchup card: both teams' logos, names and records (from Game setup), with the details below. Picking a game in Game setup fills in the title, date and venue.</p>
+            <label>Style</label><div class="row" id="tcStylePick"><button class="sm" data-tcs="full">Full screen</button><button class="sm" data-tcs="lower">Lower third</button></div>
+            <p class="hint">The matchup card: both teams' logos, names and records (from Game setup), with the details below. Picking a game in Game setup fills in the title, date and venue.</p>
             <div class="two">
               <div><label for="mTitle">Title</label><input id="mTitle" data-match="title" placeholder="Boys Basketball"></div>
               <div><label for="mSub">Subtitle (optional)</label><input id="mSub" data-match="sub" placeholder="District game"></div>
@@ -1971,7 +1974,10 @@
     // The lineup lower third too: the bug goes out first, and comes back once the lineup has wiped out.
     const luLow = () => !!s.lu.l3 && !s.panel;
     let hadLuLow = false;
-    const bugUp = () => s.visible && !s.panel && !annLow() && !luLow() && Date.now() >= bugHoldUntil && !bugOutLeft();
+    // The title card as a lower third (titlebar.js) is wide and low: the bug goes out first, and back after it
+    const tclLow = () => !!s.tcl && !s.panel;
+    let hadTclLow = false;
+    const bugUp = () => s.visible && !s.panel && !annLow() && !luLow() && !tclLow() && Date.now() >= bugHoldUntil && !bugOutLeft();
     // Entrance animations (the .fx graphics) play each time one comes up. After ~3 s it's .live: content that
     // changes while it's on air (a stat, a vote) appears without the entrance replaying. It stays .live going out.
     const fxReplay = node => { clearTimeout(node._fx); node.classList.remove('live'); node._fx = setTimeout(() => node.classList.add('live'), 3200); };
@@ -2588,7 +2594,20 @@
       fxShow($('pVote'), s.panel === 'vote');
       if (s.panel === 'stats') renderStatsPanel();
       fxShow($('pStats'), s.panel === 'stats' && sheetLive());
-      renderPregame(); renderSpot();
+      renderPregame(); renderSpot(); renderTcl();
+    };
+    // The title card as a lower third: the left team on the left, as on the bug; the names, date and venue as on the
+    // full-screen title card
+    let tclNode = null, tclSig = '';
+    const renderTcl = () => {
+      if (!window.EOTA_TITLEBAR) return;
+      if (!tclNode) { tclNode = EOTA_TITLEBAR.create(); $('stage').append(tclNode); }
+      const team = side => { const t = s[side], full = String(s.match[side + 'Full'] || '').trim();
+        return { bg: hex(t.bg, '#333333'), fg: hex(t.fg, '#FFFFFF'), logo: t.logo, abbr: initials(t.name), small: full && full.toUpperCase() !== String(t.name).toUpperCase() ? full : '', big: t.name, rec: t.rec }; };
+      const d = { L: team(leftSide()), R: team(rightSide()), when: s.match.when, venue: s.match.venue };
+      const sig = JSON.stringify(d, (k, v) => k === 'logo' && v ? v.length + v.slice(-40) : v);
+      if (sig !== tclSig) { tclSig = sig; EOTA_TITLEBAR.fill(tclNode, d); }
+      EOTA_TITLEBAR.set(tclNode, tclLow());
     };
     const render = () => {
       if (hadPanel && !s.panel) { bugHoldUntil = panelHoldUntil = Date.now() + BUG_HOLD; setTimeout(render, BUG_HOLD + 20); }
@@ -2597,6 +2616,8 @@
       hadAnnLow = annLow();
       if (hadLuLow && !luLow()) { bugHoldUntil = Math.max(bugHoldUntil, Date.now() + 600); setTimeout(render, 620); } // the lineup's wipe out, then the bug
       hadLuLow = luLow();
+      if (hadTclLow && !tclLow()) { bugHoldUntil = Math.max(bugHoldUntil, Date.now() + 650); setTimeout(render, 670); } // the title bar's wipe out, then the bug
+      hadTclLow = tclLow();
       if (bugOutLeft()) { clearTimeout(render._out); render._out = setTimeout(render, bugOutLeft() + 20); }
       applyKey(); renderL3(); renderFanVote(); renderPop();
       const stn = $('stn');
@@ -2863,8 +2884,8 @@
     if (!ms) { fn(); save(); return; }
     seqTimer = setTimeout(() => { seqTimer = 0; fn(); save(); }, ms);
   };
-  const LOWERS = { l3: () => s.l3.on, qr: () => s.fv.l3, lul: () => s.lu.l3, pop: () => s.pop.on };
-  const lowerOff = kind => { if (kind === 'l3') s.l3.on = false; if (kind === 'qr') s.fv.l3 = false; if (kind === 'lul') s.lu.l3 = false; if (kind === 'pop') s.pop = { ...s.pop, on: false }; };
+  const LOWERS = { l3: () => s.l3.on, qr: () => s.fv.l3, lul: () => s.lu.l3, tcl: () => !!s.tcl, pop: () => s.pop.on };
+  const lowerOff = kind => { if (kind === 'l3') s.l3.on = false; if (kind === 'qr') s.fv.l3 = false; if (kind === 'lul') s.lu.l3 = false; if (kind === 'tcl') s.tcl = false; if (kind === 'pop') s.pop = { ...s.pop, on: false }; };
   const setPanel = (next, prep) => {
     clearTimeout(seqTimer); seqTimer = 0;
     if (!next) { s.panel = ''; save(); return; }
@@ -2887,6 +2908,7 @@
     for (const k of Object.keys(LOWERS)) if (k !== kind && LOWERS[k]()) { lowerOff(k); wait = Math.max(wait, OUT_SMALL); }
     // The lineup lower third sits where the bug is: the bug goes out first (and comes back after the lineup goes down).
     if (kind === 'lul' && s.visible && !s.lu.l3) { s.bugOutAt = Date.now(); wait = Math.max(wait, BUG_OUT); }
+    if (kind === 'tcl' && s.visible && !s.tcl) { s.bugOutAt = Date.now(); wait = Math.max(wait, BUG_OUT); } // the title bar too
     if (!wait) { fn(); save(); return; }
     save();
     after(wait, fn);
@@ -3295,10 +3317,12 @@
   // --- Pregame ---
   document.querySelectorAll('[data-match]').forEach(inp => inp.addEventListener('input', () => { s.match = { ...s.match, [inp.dataset.match]: inp.value }; save(); }));
   $('btnPre').onclick = () => togglePanel('match');
+  document.querySelectorAll('[data-tcs]').forEach(b => b.onclick = () => { s.tcStyle = b.dataset.tcs; save(); });
   preHook = () => {
     document.querySelectorAll('[data-match]').forEach(inp => setField(inp, s.match[inp.dataset.match] || ''));
     $('mHomeFullL').textContent = s.home.name + ' full name'; $('mAwayFullL').textContent = s.away.name + ' full name';
     $('btnPre').textContent = s.panel === 'match' ? 'Take down title card' : 'Show title card';
+    document.querySelectorAll('[data-tcs]').forEach(b => b.classList.toggle('active', b.dataset.tcs === (s.tcStyle === 'lower' ? 'lower' : 'full')));
     $('mRecs').textContent = 'Records: ' + SIDES.map(side => s[side].name + ' ' + (s[side].rec || '(none)')).join(', ') + '. Set them in Game setup.';
   };
 
@@ -3778,11 +3802,11 @@
   // Output card: every graphic insert on air (the bug and station bug stay), and one button to take them all down.
   const PANEL_NAMES = { match: 'Title card', spot: 'Player spotlight', stats: 'Team stats', vote: 'Fan vote results', lu: 'Starting lineup', next: 'Up next' };
   function renderOnAir() {
-    const onAir = [s.panel && (PANEL_NAMES[s.panel] || 'Full-screen graphic'), s.l3.on && (s.l3.ann ? 'Announcers lower third' : 'Lower third'), s.pop.on && 'Pop-up', s.fv.l3 && 'Fan vote QR', s.lu.l3 && 'Lineup lower third'].filter(Boolean);
+    const onAir = [s.panel && (PANEL_NAMES[s.panel] || 'Full-screen graphic'), s.l3.on && (s.l3.ann ? 'Announcers lower third' : 'Lower third'), s.pop.on && 'Pop-up', s.fv.l3 && 'Fan vote QR', s.lu.l3 && 'Lineup lower third', s.tcl && 'Title card lower third'].filter(Boolean);
     $('panelNote').replaceChildren(...(onAir.length ? [el('b', null, 'ON AIR: '), onAir.join(', ')] : ['No graphic inserts on air']));
     $('btnPanelHide').disabled = !onAir.length;
   }
-  $('btnPanelHide').onclick = () => { s.panel = ''; s.l3.on = false; s.pop.on = false; s.fv.l3 = false; s.lu.l3 = false; save(); };
+  $('btnPanelHide').onclick = () => { s.panel = ''; s.l3.on = false; s.pop.on = false; s.fv.l3 = false; s.lu.l3 = false; s.tcl = false; save(); };
 
   // --- Pop-up ---
   let popSecs = 8;
@@ -4869,7 +4893,11 @@
   };
   const takeFull = () => setPanel('');
   const GFX = [
-    { id: 'pre', pane: 'pre', kind: 'full', name: () => 'Title card', on: () => s.panel === 'match', show: () => $('btnPre').click(), take: takeFull },
+    // The title card: full screen, or a lower third (the style picked in its panel)
+    { id: 'pre', pane: 'pre', kind: () => s.tcStyle === 'lower' ? 'low' : 'full', name: () => 'Title card', on: () => s.panel === 'match' || !!s.tcl,
+      again: () => (s.tcStyle === 'lower' ? !!s.tcl : s.panel === 'match') ? '' : 'Show this instead',
+      show: () => { if (s.tcStyle === 'lower') showLower('tcl', () => { s.tcl = true; }); else setPanel('match'); },
+      take: () => { if (s.panel === 'match') setPanel(''); if (s.tcl) { s.tcl = false; save(); } } },
     { id: 'ann', pane: 'ann', kind: 'low', name: () => 'Announcers', on: () => (s.pop.on && s.pop.kind === 'ann') || (s.l3.on && !!s.l3.ann),
       show: () => $('btnAnnShow').click(), take: () => $('btnAnnHide').click() },
     { id: 'l3', pane: 'l3', kind: 'low', key: 'N', name: () => 'Lower third', on: () => s.l3.on && !s.l3.ann,

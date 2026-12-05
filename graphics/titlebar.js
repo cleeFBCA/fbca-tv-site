@@ -1,0 +1,74 @@
+/*
+  titlebar.js: the title card as a lower third, as on the baseball scorebug. Both teams on a wide bar (each half in
+  its team's color, with its logo and names), the EOTA box in the middle, and a gray box under it with the date and
+  venue. The logos land with a flash like lightning, which strikes again every 12 seconds while it's up. The look
+  is in titlebar.css. Used by the basketball and soccer scorebugs.
+
+    EOTA_TITLEBAR.create()            the bar's element (class "tcl"); the page puts it on its 1920 x 1080 stage
+    EOTA_TITLEBAR.fill(node, d)       d: { L: team, R: team, when, venue }
+                                      team: { bg, fg, logo, abbr, small, big, rec }: small is the line above the big
+                                      name (a full school name, say), rec the line under it
+    EOTA_TITLEBAR.set(node, on)       bring it in or take it out (each only once: calling it again changes nothing)
+*/
+(() => {
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const html = `
+    <div class="ven"></div>
+    <div class="bgL"><i class="wm"></i></div><div class="bgR"><i class="wm"></i></div><div class="lines"><i class="edge"></i><i class="topl"></i></div>
+    <div class="gw"><i class="glow"></i></div>
+    <div class="fx"><i class="wash"></i><i class="burst L"></i><i class="burst R"></i></div>
+    <div class="tx L"></div><div class="tx R"></div>
+    <div class="shn"></div>
+    <div class="mid"><i class="logo"></i></div>
+    <div class="crest lg L"></div><div class="crest lg R"></div>
+    <div class="tcd"><div class="tcd-in"><i class="logo"></i><i class="sep"></i><span class="pill"></span><i class="sep s2"></i><span class="vn"></span></div></div>`;
+  const create = () => { const n = el('div', 'tcl'); n.dataset.st = 0; n.innerHTML = html; return n; };
+
+  // A line too long for its space: narrower first (to 70%), then smaller as well
+  const fit = (node, max) => {
+    node.style.transform = ''; node.style.fontSize = '';
+    const w = node.scrollWidth; if (!w || w <= max) return;
+    const k = max / w;
+    if (k >= .7) { node.style.transform = `scaleX(${k})`; return; }
+    node.style.fontSize = parseFloat(getComputedStyle(node).fontSize) * k / .7 + 'px';
+    node.style.transform = 'scaleX(.7)';
+  };
+  const initials = name => String(name || '').split(/\s+/).filter(Boolean).map(w => w[0]).join('').slice(0, 4).toUpperCase();
+
+  const fill = (node, d) => {
+    const q = sel => node.querySelector(sel);
+    const sides = [['L', d.L || {}], ['R', d.R || {}]];
+    for (const [k, t] of sides) {
+      for (const n of [q('.bg' + k), q('.tx.' + k), q('.lg.' + k)]) { n.style.setProperty('--c', t.bg || '#333333'); n.style.setProperty('--f', t.fg || '#ffffff'); }
+      q('.bg' + k + ' .wm').style.setProperty('--wm', t.logo ? `url("${t.logo}")` : 'none');
+      const lg = q('.lg.' + k);
+      lg.replaceChildren(t.logo ? Object.assign(new Image(), { src: t.logo, alt: '' }) : el('span', 'ini', t.abbr || initials(t.big)));
+      const s1 = el('span', 's1', t.small || ''), s2 = el('span', 's2', t.big || ''), s3 = el('span', 's3', t.rec || '');
+      q('.tx.' + k).replaceChildren(s1, s2, s3);
+    }
+    q('.pill').textContent = d.when || ''; q('.vn').textContent = d.venue || '';
+    q('.sep.s2').classList.toggle('off', !(d.when && d.venue));
+    // Keep each school's lines inside the gold dividers, and the venue in its box
+    const fits = () => { node.querySelectorAll('.tx .s1, .tx .s2').forEach(n => fit(n, 410)); fit(q('.vn'), 620); };
+    requestAnimationFrame(fits); if (document.fonts) document.fonts.ready.then(fits);
+  };
+
+  // In: the halves open and EOTA's box pops (1), then the logos, names and the box under it (2). Out: the reverse.
+  const set = (node, on) => {
+    const st = node.dataset.st;
+    if (on ? st !== '0' && node.dataset.dir !== 'out' : st === '0' || node.dataset.dir === 'out') return;
+    (node._t || []).forEach(clearTimeout); node._t = [];
+    const at = (ms, fn) => node._t.push(setTimeout(fn, ms));
+    if (on) { node.dataset.dir = 'in'; node._at = Date.now(); at(20, () => node.dataset.st = 1); at(250, () => node.dataset.st = 2); }
+    else { node.dataset.dir = 'out'; node.dataset.st = 1; at(170, () => node.dataset.st = 0); }
+  };
+  // While it's up, the lightning strikes again every 12 seconds
+  setInterval(() => {
+    for (const node of document.querySelectorAll('.tcl')) {
+      if (node.dataset.st !== '2' || node.dataset.dir === 'out') { node._zap = 0; continue; }
+      const n = Math.floor((Date.now() - node._at - 1500) / 12000); if (n < 1 || n === node._zap) continue; node._zap = n;
+      node.getAnimations({ subtree: true }).filter(a => ['tclLand', 'tclBurst', 'tclWash'].includes(a.animationName)).forEach(a => { a.currentTime = 0; a.play(); });
+    }
+  }, 200);
+  window.EOTA_TITLEBAR = { create, fill, set };
+})();
