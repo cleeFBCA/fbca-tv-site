@@ -2,7 +2,8 @@
   defense.js: the designs for baseball's On the field graphic (the starting defense), shared by the baseball
   scorebug (graphics/baseball-scorebug.html) and the lab (lab/defense-designs.html). The look is in defense.css.
 
-    EOTA_DEFENSE.DESIGNS   [{ id, name, inAt, holdAt }]: the steps in ([ms, data-st]), and when the hold starts
+    EOTA_DEFENSE.DESIGNS   [{ id, name, inAt, holdAt, prime }]: the steps in ([ms, data-st]), when the hold starts, and
+                           (Stadium) how long to give it with data-prime set, to draw it before it starts moving
     EOTA_DEFENSE.build(id, d, h)  the graphic's root element (class "dz dz-<id>"), for the 1920 x 1080 stage
       d: { team: { name, full, abbr, bg, fg, logo }, kicker, title, foot, players: [{ pos, num, name, photo }] }
          photo: an image address, or '' for the team logo
@@ -43,6 +44,24 @@
   const D = Math.PI / 180;
   const FENCE = 600, INF = 330;
   const BASES = { home: [750, 640], first: [906, 484], second: [750, 328], third: [594, 484] };
+
+  // The grain on the grass and the clay: a small tile of fine noise, made once and repeated (a live noise filter
+  // across the whole field took a long first draw, a hitch just as the graphic opened)
+  const grainTiles = {};
+  const grainTile = kind => {
+    if (grainTiles[kind]) return grainTiles[kind];
+    const c = document.createElement('canvas'); c.width = c.height = 256;
+    const g = c.getContext('2d'), im = g.createImageData(256, 256), px = im.data;
+    const [r, gr, b, a] = kind === 'clay' ? [82, 46, 20, .5] : [0, 26, 0, .35];
+    let seed = kind === 'clay' ? 4 : 9; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < px.length; i += 4) {
+      // grass grain runs in short streaks across (as mown blades catch the light); clay is even speckle
+      const prev = i % 1024 ? px[i - 1] / 255 / a : rnd(), n = kind === 'clay' ? rnd() : rnd() * .6 + prev * .4;
+      px[i] = r; px[i + 1] = gr; px[i + 2] = b; px[i + 3] = Math.round(Math.min(1, n) * a * 255);
+    }
+    g.putImageData(im, 0, 0);
+    return (grainTiles[kind] = c.toDataURL('image/png'));
+  };
 
   // ================= 1. STADIUM =================
   /*
@@ -114,8 +133,8 @@
         <radialGradient id="${uid}lamp" cy=".6"><stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="#fff4cf"/><stop offset="1" stop-color="#ffd98a"/></radialGradient>
         <radialGradient id="${uid}pool"><stop offset="0" stop-color="#fffbe6" stop-opacity=".22"/><stop offset="1" stop-color="#fffbe6" stop-opacity="0"/></radialGradient>
         <radialGradient id="${uid}glow"><stop offset="0" stop-color="#fffdf2" stop-opacity="1"/><stop offset=".16" stop-color="#fff3c4" stop-opacity=".6"/><stop offset=".45" stop-color="#ffe9a0" stop-opacity=".14"/><stop offset="1" stop-color="#ffe9a0" stop-opacity="0"/></radialGradient>
-        <filter id="${uid}clay" x="0" y="0" width="1" height="1"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="4" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 .32  0 0 0 0 .18  0 0 0 0 .08  0 0 0 .5 0" result="c"/><feComposite in="c" in2="SourceGraphic" operator="in" result="t"/><feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="t"/></feMerge></filter>
-        <filter id="${uid}grass" x="0" y="0" width="1" height="1"><feTurbulence type="fractalNoise" baseFrequency=".6 2.4" numOctaves="2" seed="9" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 .1  0 0 0 0 0  0 0 0 .35 0" result="c"/><feComposite in="c" in2="SourceGraphic" operator="in" result="t"/><feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="t"/></feMerge></filter>
+        <pattern id="${uid}gn" patternUnits="userSpaceOnUse" width="256" height="256"><image href="${grainTile('grass')}" width="256" height="256"/></pattern>
+        <pattern id="${uid}cn" patternUnits="userSpaceOnUse" width="256" height="256"><image href="${grainTile('clay')}" width="256" height="256"/></pattern>
         <clipPath id="${uid}fair"><path d="${dPoly(pts([[0, 0], ...fence(-15)]))}"/></clipPath>
         <clipPath id="${uid}ground"><path d="${dPoly(groundPoly())}"/></clipPath>`;
       svg.append(defs);
@@ -134,7 +153,7 @@
       }
       back.append(crowd);
       // light towers: a lattice pole up to a bank of lamps
-      const towers = S('g', { class: 'towers' }), glows = S('g', { class: 'glows' }), beams = S('g', { class: 'beams' });
+      const towers = S('g', { class: 'towers' }), glows = el('div', 'glows'), beams = [];
       TOWERS.forEach(([x, y], i) => {
         const base = P(x, y, 0), top = P(x, y, TOWER_H), cz = depth(x, y), k = 1191 / cz;
         const w = 34 * k, hgt = 22 * k;
@@ -159,20 +178,27 @@
         }
         pole.append(bank); towers.append(pole);
         // glare around the bank, and a streak across it
-        const gl = S('g', { class: 'gl', style: `--d:${i * 120}ms` });
-        gl.append(S('circle', { cx: top[0], cy: top[1], r: 95 * Math.min(1.3, k * 1.6), fill: `url(#${uid}glow)` }));
-        gl.append(S('rect', { class: 'streak', x: top[0] - 150, y: top[1] - 1, width: 300, height: 2, rx: 1, fill: `url(#${uid}streak)` }));
+        // (plain elements, not SVG, so their flicker and breathing are faded by the graphics card, with no redrawing)
+        const gl = el('div', 'gl'), gr = 95 * Math.min(1.3, k * 1.6);
+        gl.style.cssText = `--d:${i * 120}ms; left:${top[0].toFixed(1)}px; top:${top[1].toFixed(1)}px; --r:${gr.toFixed(1)}px`;
+        gl.append(el('div', 'halo'), el('div', 'streak'));
         glows.append(gl);
         // a beam down onto the field, and the pool of light it makes
         const aim = [x * .35, y * .45], ac = P(...aim), spread = 150;
         const beam = S('path', { class: 'beam', style: `--d:${i * 120}ms`, d: `M${top[0] - w / 2} ${top[1]}L${top[0] + w / 2} ${top[1]}L${ac[0] + spread} ${ac[1]}L${ac[0] - spread} ${ac[1]}Z`, fill: `url(#${uid}beam)` });
-        beams.append(beam);
+        // each beam is its own small picture, so it fades on its own layer without redrawing the towers
+        const bsv = S('svg', { class: 'beam', style: beam.getAttribute('style'), viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: 'none' });
+        beam.removeAttribute('class'); beam.removeAttribute('style'); bsv.append(S('defs'), beam);
+        bsv.firstChild.innerHTML = `<linearGradient id="${uid}beam${i}" x2="0" y2="1"><stop offset="0" stop-color="#fff6d8" stop-opacity=".34"/><stop offset="1" stop-color="#fff6d8" stop-opacity="0"/></linearGradient>`;
+        beam.setAttribute('fill', `url(#${uid}beam${i})`);
+        beams.push(bsv);
       });
       svg.append(back);
 
+      const grained = (shape, pat) => [shape, S('path', { d: shape.getAttribute('d'), fill: `url(#${uid}${pat})`, 'pointer-events': 'none' })];
       // ---- The ground: foul ground and fair grass, mown in a checkerboard ----
       const field = S('g', { class: 'field' });
-      field.append(S('path', { class: 'g0', d: dPoly(groundPoly()), filter: `url(#${uid}grass)` }));
+      field.append(...grained(S('path', { class: 'g0', d: dPoly(groundPoly()) }), 'gn'));
       const mow = S('g', { 'clip-path': `url(#${uid}fair)`, class: 'mow' });
       // 15 ft stripes parallel to each foul line; where they cross, the grass is checked
       for (const dir of [1, -1]) {
@@ -198,8 +224,8 @@
       // warning track inside the fence, and the base of the wall
       field.append(S('path', { class: 'track', d: dPoly([...pts(fence(0)), ...pts(fence(-15)).reverse()]) }));
       // the infield: skin, then the grass square, then the dirt circles and the mound
-      field.append(S('path', { class: 'clay', d: dPoly(pts(skinPoly())), filter: `url(#${uid}clay)` }));
-      field.append(S('path', { class: 'ig', d: dPoly(pts(inGrass())), filter: `url(#${uid}grass)` }));
+      field.append(...grained(S('path', { class: 'clay', d: dPoly(pts(skinPoly())) }), 'cn'));
+      field.append(...grained(S('path', { class: 'ig', d: dPoly(pts(inGrass())) }), 'gn'));
       for (const c of [B1, B2, B3]) field.append(S('path', { class: 'clay', d: dPoly(pts(circle(c, 13))) }));
       field.append(S('path', { class: 'clay', d: dPoly(pts(circle([0, .7], 13))) }));
       field.append(S('path', { class: 'mound', d: dPoly(pts(circle([0, 59], 9))) }));
@@ -245,8 +271,8 @@
       lines.append(bases);
       // The lights go in their own layer, above the night that lifts off the field when they come on
       const lit = S('svg', { class: 'lit', viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: 'none' });
-      lit.append(towers, beams, glows);
-      const fw = el('div', 'fieldwrap'); fw.append(svg, lines, el('div', 'night'), lit);
+      lit.append(towers);
+      const fw = el('div', 'fieldwrap'); fw.append(svg, lines, el('div', 'night'), ...beams, lit, glows);
       // ---- The players: cards standing on their spots, far ones behind near ones ----
       const order = ['P', 'C', '1B', '2B', '3B', 'SS', 'LF', 'CF', 'RF', 'DH'];
       const homeCz = depth(0, 0);
@@ -417,7 +443,7 @@
 
   const B = { sd: buildStadium, co: buildCallouts, cf: buildCards, sb: buildBook };
   const DESIGNS = [
-    { id: 'sd', name: 'Stadium', inAt: [[0, 1], [350, 2], [1900, 3]], holdAt: 3400 },
+    { id: 'sd', name: 'Stadium', inAt: [[0, 1], [350, 2], [1900, 3]], holdAt: 3400, prime: 160 }, // prime: ms to draw it (data-prime on the root) before it starts
     { id: 'co', name: 'Callouts', inAt: [[0, 1], [380, 2], [1200, 3]], holdAt: 2800 },
     { id: 'cf', name: 'Cards', inAt: [[0, 1], [300, 2], [900, 3]], holdAt: 2400 },
     { id: 'sb', name: 'Scorebook', inAt: [[0, 1], [300, 2], [900, 3]], holdAt: 2400 }

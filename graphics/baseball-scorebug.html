@@ -1536,9 +1536,11 @@
         shownGfx = name; shownNode = 'fx'; enter.gp = gp; const tok = enter.tok = {}, at = s.gAt || Date.now();
         fxPhotos(gp).then(() => {
           if (enter.tok !== tok || shownGfx !== name) return;
-          fillFx(gp); const root = $('fx');
-          requestAnimationFrame(() => { if (enter.tok !== tok) return; run('fx', IN.fx);
-            if (root.hold) later(fillFx.des.holdAt, () => root.hold(true, at + fillFx.des.holdAt)); });
+          fillFx(gp); const root = $('fx'), des = fillFx.des;
+          // A design with a prime (Stadium) is drawn first, before anything moves, so it doesn't stutter coming in
+          if (des.prime) root.dataset.prime = '';
+          later(des.prime || 16, () => { if (enter.tok !== tok) return; root.dataset.st = 1; delete root.dataset.prime; run('fx', IN.fx);
+            if (root.hold) later(des.holdAt, () => root.hold(true, at + (des.prime || 0) + des.holdAt)); });
         });
         return;
       }

@@ -114,10 +114,12 @@
     if (node && node.hold) node.hold(false);
     node = EOTA_DEFENSE.build(D.id, data(), H); node.dataset.st = 0; stage.replaceChildren(node);
     $('about').innerHTML = D.about;
-    requestAnimationFrame(() => requestAnimationFrame(() => {
+    if (D.prime) node.dataset.prime = ''; // drawn first, before anything moves (see defense.js)
+    later(D.prime || 32, () => {
+      node.dataset.st = 1; delete node.dataset.prime;
       for (const [ms, st] of D.inAt) later(ms, () => node.dataset.st = st);
       if (node.hold) later(D.holdAt, () => node.hold(true));
-    }));
+    });
   };
   const out = () => {
     if (!node) return; clear(); if (node.hold) node.hold(false);
