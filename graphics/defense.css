@@ -39,6 +39,7 @@
 .dz-sd .deck { fill: #9C6238; stroke: rgba(255,255,255,.85); stroke-width: 1.5; }
 .dz-sd .pool { mix-blend-mode: screen; }
 .dz-sd .wall .cap { fill: none; stroke: var(--gold); stroke-width: 3; }
+.dz-sd .foul { fill: #000; opacity: .22; }
 .dz-sd .cflogo { opacity: .2; }
 .dz-sd .cflogo text { fill: var(--f); font-family: var(--font-display); font-weight: 800; }
 .dz-sd .wall .pole { stroke: #F5D63A; stroke-width: 3.5; stroke-linecap: round; filter: drop-shadow(0 0 3px rgba(245,214,58,.6)); }

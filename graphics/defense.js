@@ -182,6 +182,8 @@
         for (let k = -32; k < 32; k += 2) mow.append(S('path', { class: 'm', d: quad(at(k * st, -2), at((k + 1) * st, -2), at((k + 1) * st, 400), at(k * st, 400)) }));
       }
       field.append(mow);
+      // foul ground a shade darker, so the field of play stands out
+      field.append(S('path', { class: 'foul', 'fill-rule': 'evenodd', d: dPoly(groundPoly()) + ' ' + dPoly(pts([[0, 0], ...fence(0)])) }));
       // the team's logo, large and faint, mown into center field (laid flat on the grass, in perspective)
       {
         const cx = 0, cy = 240, w = 250, dp = 175, k = [P(cx - w / 2, cy + dp / 2), P(cx + w / 2, cy + dp / 2), P(cx - w / 2, cy - dp / 2), P(cx + w / 2, cy - dp / 2)]; // far left, far right, near left, near right
