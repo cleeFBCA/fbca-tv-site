@@ -1,0 +1,290 @@
+/*
+  defense.css: the look of the designs for baseball's On the field graphic (defense.js builds them). Shared by the
+  baseball scorebug and the lab. Every rule is under .dz (the root of each design), so nothing here touches the
+  rest of a page.
+*/
+.dz { --hl: inset 0 1px 0 rgba(255,255,255,.18); --ease: cubic-bezier(.22,1,.36,1); --pop: cubic-bezier(.3,1.4,.5,1);
+      --gold: #EAAF0F; --gold-hi: #F2D54C;
+      --font-display: 'Big Shoulders Display', Impact, 'Arial Narrow', sans-serif; --font-body: 'Barlow', system-ui, sans-serif;
+      font-family: 'Big Shoulders Display', Impact, 'Arial Narrow', sans-serif; text-transform: uppercase; color: #fff; }
+.dz, .dz * { box-sizing: border-box; }
+.dz .crest { display: grid; place-items: center; }
+.dz .crest img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.dz .crest .ini { font-weight: 800; color: var(--f); letter-spacing: .02em; }
+.dz .fit { display: inline-block; white-space: nowrap; transform-origin: left center; }
+.dz-sd .pl .nm .fit, .dz-cf .pl .nm .fit, .dz-co .pl.R .nm .fit { transform-origin: center; }
+.dz-co .pl.R .nm .fit { transform-origin: right center; }
+
+/* ===================================================================
+   1. STADIUM: the starting defense on a ballpark seen from the press box (stadium.js draws it, to scale).
+      st 1: the title slab drops in. st 2: the picture opens on a dark park; the light towers come on bank by
+      bank with a flicker, the night lifts off the field, the chalk lines run out. st 3: each player drops onto
+      their spot, pitcher first. While it holds, the camera eases in.
+   =================================================================== */
+.dz-sd { position: absolute; left: 160px; top: 96px; width: 1600px; height: 888px; }
+.dz-sd .win { position: absolute; inset: 0; border-radius: 16px; overflow: hidden; clip-path: inset(50% 0 50% 0 round 16px); transition: clip-path .55s var(--ease);
+           background: #03050b; box-shadow: 0 20px 60px rgba(0,0,0,.6), inset 0 0 0 2px rgba(255,255,255,.08); }
+.dz-sd .cam { position: absolute; inset: 0; transform-origin: 50% 68%; will-change: transform; }
+.dz-sd[data-st="3"] .cam { animation: sdPush 16s cubic-bezier(.4,0,.3,1) forwards; }
+@keyframes sdPush { from { transform: scale(1); } to { transform: scale(1.06) translateY(10px); } }
+.dz-sd .fieldwrap { position: absolute; inset: 0; }
+.dz-sd .fieldwrap > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+/* the ground */
+.dz-sd .g0 { fill: #2F7A31; }
+.dz-sd .mow .m { fill: rgba(255,255,255,.055); }
+.dz-sd .track { fill: #8A5A33; }
+.dz-sd .clay { fill: #B0703F; }
+.dz-sd .ig { fill: #348A36; }
+.dz-sd .mound { fill: #A8683A; stroke: rgba(0,0,0,.12); stroke-width: 1; }
+.dz-sd .deck { fill: #9C6238; stroke: rgba(255,255,255,.85); stroke-width: 1.5; }
+.dz-sd .pool { mix-blend-mode: screen; }
+.dz-sd .wall .cap { fill: none; stroke: var(--gold); stroke-width: 3; }
+.dz-sd .wall .dist { fill: #fff; font-family: var(--font-display); font-weight: 800; text-anchor: middle; opacity: .9; }
+.dz-sd .wall .pole { stroke: #F5D63A; stroke-width: 3.5; stroke-linecap: round; filter: drop-shadow(0 0 3px rgba(245,214,58,.6)); }
+/* chalk and bases: the lines run out from home as the lights come on */
+.dz-sd .chalk .ln { fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: square; stroke-linejoin: miter; opacity: .95; stroke-dasharray: 1400; stroke-dashoffset: 1400; transition: stroke-dashoffset 1.1s cubic-bezier(.4,0,.2,1) .55s; }
+.dz-sd .chalk .ln.bx { stroke-width: 2; stroke-dasharray: 80; stroke-dashoffset: 80; transition-duration: .45s; transition-delay: .45s; }
+.dz-sd .bases path { fill: #fff; opacity: 0; transition: opacity .3s .9s; }
+.dz-sd[data-st="2"] .chalk .ln, .dz-sd[data-st="3"] .chalk .ln { stroke-dashoffset: 0; }
+.dz-sd[data-st="2"] .bases path, .dz-sd[data-st="3"] .bases path { opacity: 1; }
+/* night: the park starts dark and the lights bring it up */
+.dz-sd .night { position: absolute; inset: 0; background: #01030a; opacity: .82; transition: opacity 1s .35s; pointer-events: none; }
+.dz-sd[data-st="2"] .night, .dz-sd[data-st="3"] .night { opacity: 0; }
+/* the light towers: lamps off, then each bank flickers on (one after another) */
+.dz-sd .tw .mast { fill: none; stroke: #2a3242; stroke-width: 1.4; stroke-linejoin: round; }
+.dz-sd .tw .frame { fill: #151a24; stroke: #313a4b; stroke-width: 1.2; }
+.dz-sd .tw .walk { stroke: #3a4458; stroke-width: 1.6; }
+.dz-sd .tw .lamp { fill: #2b313d; stroke: #0c0f15; stroke-width: .8; }
+.dz-sd .tw .hood { fill: none; stroke: #46506a; stroke-width: 1.1; }
+.dz-sd .tw .hot { opacity: 0; }
+.dz-sd[data-st="2"] .tw .hot, .dz-sd[data-st="3"] .tw .hot { opacity: 1; }
+.dz-sd[data-st="2"] .bank .hot { animation: sdFlick .5s steps(1) both; animation-delay: var(--d); }
+.dz-sd .gl, .dz-sd .beam { opacity: 0; }
+  .dz-sd .beam { mix-blend-mode: screen; }
+.dz-sd[data-st="2"] .tw .lamp, .dz-sd[data-st="3"] .tw .lamp { fill: #ffe7a6; filter: drop-shadow(0 0 3px #ffe39a); }
+.dz-sd[data-st="2"] .gl, .dz-sd[data-st="3"] .gl { opacity: 1; }
+.dz-sd[data-st="2"] .gl { animation: sdGlow .7s ease-out both; animation-delay: var(--d); }
+.dz-sd[data-st="2"] .beam, .dz-sd[data-st="3"] .beam { opacity: 1; transition: opacity .9s; transition-delay: calc(var(--d) + .25s); }
+@keyframes sdFlick { 0% { opacity: 0; } 18% { opacity: 1; } 30% { opacity: .2; } 46% { opacity: 1; } 58% { opacity: .5; } 70%, 100% { opacity: 1; } }
+@keyframes sdGlow { 0% { opacity: 0; } 18% { opacity: .8; } 30% { opacity: .15; } 46% { opacity: .9; } 58% { opacity: .5; } 100% { opacity: 1; } }
+/* a slow breath in the glare while it holds */
+.dz-sd[data-st="3"] .gl { animation: sdBreathe 4.5s ease-in-out infinite alternate; animation-delay: var(--d); }
+@keyframes sdBreathe { from { opacity: 1; } to { opacity: .82; } }
+.dz-sd .vig { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(95% 85% at 50% 60%, transparent 55%, rgba(0,0,0,.5)); }
+/* a player: a card standing on the spot, with a shadow on the grass and a ring when it lands */
+.dz-sd .pl { position: absolute; width: 0; height: 0; --s: 1; }
+.dz-sd .pl .gshadow { position: absolute; left: -64px; top: -14px; width: 128px; height: 28px; border-radius: 50%; background: radial-gradient(rgba(0,0,0,.6), transparent 70%);
+                   transform: scale(calc(var(--s) * .2)); opacity: 0; transition: transform .45s var(--ease), opacity .3s; transition-delay: calc(var(--i) * 110ms + 120ms); }
+.dz-sd .pl .ring { position: absolute; left: -58px; top: -13px; width: 116px; height: 26px; border-radius: 50%; border: 3px solid var(--gold-hi); opacity: 0; transform: scale(calc(var(--s) * .4)); }
+.dz-sd .pl .card { position: absolute; left: -75px; bottom: 6px; width: 150px; transform-origin: 50% 100%; transform: translateY(-300px) scale(var(--s)); opacity: 0;
+                transition: transform .6s var(--pop), opacity .2s; transition-delay: calc(var(--i) * 110ms); }
+.dz-sd .pl .ph { position: relative; height: 150px; border-radius: 10px 10px 0 0; overflow: hidden; border: 3px solid var(--gold); border-bottom: 0;
+              background: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--c) 65%, #fff), var(--c) 75%); box-shadow: var(--hl); display: grid; place-items: center; }
+.dz-sd .pl .ph::after { content: ''; position: absolute; inset: 0; background: linear-gradient(160deg, rgba(255,255,255,.22), transparent 40%); pointer-events: none; }
+.dz-sd .pl .ph img.pic { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 15%; }
+.dz-sd .pl .ph .crest { width: 112px; height: 92px; } .dz-sd .pl .ph .crest .ini { font-size: 40px; }
+.dz-sd .pl .pos { position: absolute; left: 6px; top: 6px; min-width: 50px; padding: 1px 8px; border-radius: 6px; background: var(--gold); color: #03260A; font-size: 30px; font-weight: 800; text-align: center; box-shadow: 0 3px 8px rgba(0,0,0,.45); z-index: 2; }
+.dz-sd .pl .nm { height: 44px; border-radius: 0 0 10px 10px; background: linear-gradient(#26282D, #060707); border: 3px solid var(--gold); border-top: 2px solid var(--gold-hi);
+              display: flex; align-items: center; justify-content: center; padding: 0 8px; font-size: 28px; font-weight: 800; white-space: nowrap; overflow: hidden; box-shadow: 0 10px 20px rgba(0,0,0,.55); }
+.dz-sd .pl .nm i { font-style: normal; color: var(--gold-hi); }
+.dz-sd .pl .nm .fit { transform-origin: center; }
+.dz-sd .pl .tag { position: absolute; left: 0; right: 0; top: -34px; text-align: center; font-size: 24px; font-weight: 700; letter-spacing: .3em; color: var(--gold-hi); text-shadow: 0 2px 6px #000; }
+.dz-sd[data-st="3"] .pl .card { transform: scale(var(--s)); opacity: 1; }
+.dz-sd[data-st="3"] .pl .gshadow { transform: scale(var(--s)); opacity: 1; }
+.dz-sd[data-st="3"] .pl .ring { animation: sdRing .7s ease-out both; animation-delay: calc(var(--i) * 110ms + 380ms); }
+@keyframes sdRing { 0% { opacity: .9; transform: scale(calc(var(--s) * .4)); } 100% { opacity: 0; transform: scale(calc(var(--s) * 1.7)); } }
+.dz-sd .pl.dh .card { transform: translateX(-260px) scale(var(--s)); }
+.dz-sd[data-st="3"] .pl.dh .card { transform: scale(var(--s)); }
+.dz-sd .pl.dh .gshadow, .dz-sd .pl.dh .ring { display: none; }
+/* the title: a slab that drops over the top edge, the team's logo on the left, EOTA's on the right */
+.dz-sd .hd { position: absolute; left: 50%; top: -40px; height: 110px; width: 760px; margin-left: -380px; z-index: 900; display: grid; grid-template-columns: 130px 1fr 130px; align-items: center;
+          background: linear-gradient(color-mix(in srgb, var(--c) 82%, #fff), var(--c) 60%, color-mix(in srgb, var(--c) 80%, #000)); border-radius: 0 0 18px 18px; box-shadow: 0 14px 30px rgba(0,0,0,.55), var(--hl);
+          clip-path: inset(0 50% 0 50%); transition: clip-path .5s var(--ease); }
+.dz-sd .hd::before { content: ''; position: absolute; inset: 0; border-radius: inherit; background: repeating-linear-gradient(115deg, rgba(255,255,255,.05) 0 7px, transparent 7px 14px); }
+.dz-sd .hd::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 5px; background: linear-gradient(90deg, transparent, var(--gold) 15%, var(--gold-hi) 50%, var(--gold) 85%, transparent); border-radius: 0 0 18px 18px; }
+.dz-sd .hd .crest { height: 80px; padding: 0 12px; position: relative; } .dz-sd .hd .crest .ini { font-size: 36px; }
+.dz-sd .hd .t { text-align: center; line-height: .9; position: relative; }
+.dz-sd .hd .k { display: block; font-size: 26px; font-weight: 700; letter-spacing: .3em; color: var(--f); opacity: .95; }
+.dz-sd .hd .b { display: inline-block; font-size: 66px; font-weight: 800; letter-spacing: .04em; white-space: nowrap; }
+.dz-sd .hd .eota { width: 100px; margin: 0 auto; position: relative; }
+.dz-sd .ft { position: absolute; left: 50%; bottom: -24px; width: 640px; margin-left: -320px; height: 56px; z-index: 900; display: grid; place-items: center; border-radius: 12px;
+          background: linear-gradient(#24262B, #060707); border: 2px solid var(--gold); box-shadow: 0 10px 24px rgba(0,0,0,.6); font-size: 34px; font-weight: 700; letter-spacing: .08em; color: var(--gold-hi);
+          clip-path: inset(0 50% 0 50%); transition: clip-path .45s var(--ease) .1s; white-space: nowrap; }
+.dz-sd[data-st="1"] .hd, .dz-sd[data-st="2"] .hd, .dz-sd[data-st="3"] .hd { clip-path: inset(-40px 0 -40px 0); }
+.dz-sd[data-st="2"] .win, .dz-sd[data-st="3"] .win { clip-path: inset(0 0 0 0 round 16px); }
+.dz-sd[data-st="3"] .ft { clip-path: inset(-20px 0 -20px 0); }
+.dz-sd[data-dir="out"] .pl .card { transition: transform .3s ease-in, opacity .25s; transition-delay: calc(var(--i) * 20ms); }
+.dz-sd[data-dir="out"] .win { transition: clip-path .45s cubic-bezier(.6,0,.4,1) .15s; }
+.dz-sd[data-dir="out"] .hd { transition: clip-path .3s ease-in .35s; }
+.dz-sd[data-dir="out"] .night { transition: opacity .3s; }
+
+/* ===================================================================
+   2. CALLOUTS: a glowing diagram of the field in the middle, the players called out on both sides
+      like a telestrator: a dot lights on the spot, a gold line runs out, the name plate slides in.
+   =================================================================== */
+.dz-co { position: absolute; left: 140px; top: 90px; width: 1640px; height: 900px; }
+.dz-co .bg { position: absolute; inset: 0; border-radius: 16px; overflow: hidden; clip-path: inset(0 0 100% 0 round 16px); transition: clip-path .55s var(--ease);
+          background: radial-gradient(70% 80% at 50% 55%, color-mix(in srgb, var(--c) 55%, #000), #050607 85%); box-shadow: 0 20px 60px rgba(0,0,0,.6), inset 0 0 0 2px rgba(255,255,255,.08); }
+.dz-co .bg::before { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(115deg, rgba(255,255,255,.03) 0 8px, transparent 8px 16px); }
+.dz-co .bg::after { content: ''; position: absolute; inset: 0; background: linear-gradient(rgba(255,255,255,.07), transparent 30%); }
+.dz-co .wm { position: absolute; left: 50%; top: 52%; width: 900px; height: 520px; margin: -260px 0 0 -450px; opacity: 0; filter: grayscale(1) brightness(2.2); transition: opacity 1s .3s; }
+.dz-co .wm > * { width: 100%; height: 100%; } .dz-co .wm .ini { font-size: 260px; color: #fff; }
+.dz-co[data-st="2"] .wm, .dz-co[data-st="3"] .wm { opacity: .07; }
+.dz-co[data-st="3"] .wm { animation: coDrift 18s ease-in-out infinite alternate; }
+@keyframes coDrift { from { transform: scale(1) rotate(-2deg); } to { transform: scale(1.12) rotate(2deg); } }
+.dz-co svg.dia { position: absolute; left: 470px; top: 170px; width: 700px; height: 640px; overflow: visible; }
+.dz-co .turf { fill: color-mix(in srgb, var(--c) 40%, #0a0a0a); opacity: 0; transition: opacity .6s .2s; }
+.dz-co .dirt { fill: rgba(0,0,0,.35); opacity: 0; transition: opacity .6s .35s; }
+.dz-co .gl { fill: none; stroke: var(--gold); stroke-width: 4; stroke-linejoin: round; filter: drop-shadow(0 0 6px rgba(242,213,76,.75)); stroke-dasharray: 2600; stroke-dashoffset: 2600; transition: stroke-dashoffset 1.2s cubic-bezier(.4,0,.2,1); }
+.dz-co .gb { fill: var(--gold-hi); opacity: 0; transition: opacity .3s .7s; filter: drop-shadow(0 0 5px rgba(242,213,76,.9)); }
+.dz-co[data-st="2"] .turf, .dz-co[data-st="3"] .turf, .dz-co[data-st="2"] .dirt, .dz-co[data-st="3"] .dirt { opacity: 1; }
+.dz-co[data-st="2"] .gl, .dz-co[data-st="3"] .gl { stroke-dashoffset: 0; }
+.dz-co[data-st="2"] .gb, .dz-co[data-st="3"] .gb { opacity: 1; }
+.dz-co svg.lead { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.dz-co .ln { fill: none; stroke: var(--gold); stroke-width: 3; stroke-dasharray: var(--len); stroke-dashoffset: var(--len); opacity: .9;
+          transition: stroke-dashoffset .4s cubic-bezier(.4,0,.2,1); transition-delay: calc(var(--i) * 130ms + 140ms); }
+.dz-co .dot { fill: #fff; stroke: var(--gold); stroke-width: 4; transform-box: fill-box; transform-origin: center; transform: scale(0); transition: transform .35s var(--pop); transition-delay: calc(var(--i) * 130ms); }
+.dz-co .rip { fill: none; stroke: var(--gold-hi); stroke-width: 3; transform-box: fill-box; transform-origin: center; opacity: 0; }
+.dz-co[data-st="3"] .ln { stroke-dashoffset: 0; }
+.dz-co[data-st="3"] .dot { transform: scale(1); }
+.dz-co[data-st="3"] .rip { animation: coRip .8s ease-out both; animation-delay: calc(var(--i) * 130ms + 60ms); }
+@keyframes coRip { 0% { opacity: 1; transform: scale(.5); } 100% { opacity: 0; transform: scale(3); } }
+.dz-co .pl { position: absolute; width: 430px; height: 74px; display: grid; grid-template-columns: 74px 64px 1fr; align-items: center; opacity: 0;
+          transition: opacity .25s, transform .45s var(--ease); transition-delay: calc(var(--i) * 130ms + 380ms); }
+.dz-co .pl.L { transform: translateX(-60px); } .dz-co .pl.R { transform: translateX(60px); grid-template-columns: 1fr 64px 74px; text-align: right; }
+.dz-co .pl .ph { width: 74px; height: 74px; border-radius: 50%; overflow: hidden; border: 3px solid var(--gold); background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--c) 65%, #fff), var(--c) 75%);
+              display: grid; place-items: center; box-shadow: 0 4px 12px rgba(0,0,0,.5); position: relative; z-index: 1; }
+.dz-co .pl .ph img.pic { width: 100%; height: 100%; object-fit: cover; object-position: center 15%; }
+.dz-co .pl .ph .crest { width: 56px; height: 56px; } .dz-co .pl .ph .crest .ini { font-size: 20px; }
+.dz-co .pl .pos { height: 52px; display: grid; place-items: center; background: var(--gold); color: #03260A; font-size: 30px; font-weight: 800; }
+.dz-co .pl.L .pos { margin-left: -10px; padding-left: 10px; } .dz-co .pl.R .pos { margin-right: -10px; padding-right: 10px; }
+.dz-co .pl .nm { height: 52px; display: flex; align-items: center; gap: 10px; padding: 0 18px; background: linear-gradient(#26282D, #060707); box-shadow: var(--hl), 0 6px 14px rgba(0,0,0,.5);
+              font-size: 34px; font-weight: 800; white-space: nowrap; overflow: hidden; }
+.dz-co .pl.L .nm { border-radius: 0 10px 10px 0; } .dz-co .pl.R .nm { border-radius: 10px 0 0 10px; justify-content: flex-end; }
+.dz-co .pl .nm i { font-style: normal; color: var(--gold-hi); }
+.dz-co .pl.R .ph { order: 3; } .dz-co .pl.R .pos { order: 2; } .dz-co .pl.R .nm { order: 1; }
+.dz-co[data-st="3"] .pl { opacity: 1; transform: none; }
+.dz-co .hd { position: absolute; left: 50%; top: 26px; transform: translateX(-50%); text-align: center; line-height: .9; z-index: 5; }
+.dz-co .hd .k { display: flex; align-items: center; justify-content: center; gap: 14px; font-size: 30px; font-weight: 700; letter-spacing: .3em; color: var(--gold-hi); clip-path: inset(0 50% 0 50%); transition: clip-path .5s var(--ease) .1s; }
+.dz-co .hd .k .crest { width: 66px; height: 40px; } .dz-co .hd .k .crest .ini { font-size: 22px; }
+.dz-co .hd .b { font-size: 92px; font-weight: 800; letter-spacing: .04em; white-space: nowrap; clip-path: inset(0 0 100% 0); transform: translateY(20px); transition: clip-path .5s var(--ease), transform .5s var(--ease); }
+.dz-co .ey { position: absolute; right: 34px; top: 30px; width: 120px; opacity: 0; transition: opacity .4s .3s; }
+.dz-co .ft { position: absolute; left: 0; right: 0; bottom: 0; height: 62px; border-radius: 0 0 16px 16px; display: grid; place-items: center; background: linear-gradient(rgba(0,0,0,.2), rgba(0,0,0,.65));
+          border-top: 2px solid rgba(234,175,15,.6); font-size: 34px; font-weight: 700; letter-spacing: .08em; color: var(--gold-hi); clip-path: inset(100% 0 0 0); transition: clip-path .4s var(--ease) .3s; }
+.dz-co[data-st="1"] .hd .k, .dz-co[data-st="2"] .hd .k, .dz-co[data-st="3"] .hd .k { clip-path: inset(0 0 0 0); }
+.dz-co[data-st="1"] .hd .b, .dz-co[data-st="2"] .hd .b, .dz-co[data-st="3"] .hd .b { clip-path: inset(-10px 0 -10px 0); transform: none; }
+.dz-co[data-st="2"] .bg, .dz-co[data-st="3"] .bg { clip-path: inset(0 0 0 0 round 16px); }
+.dz-co[data-st="2"] .ey, .dz-co[data-st="3"] .ey { opacity: 1; }
+.dz-co[data-st="3"] .ft { clip-path: inset(0 0 0 0); }
+.dz-co[data-dir="out"] .pl { transition: opacity .2s, transform .25s ease-in; transition-delay: calc(var(--i) * 15ms); }
+.dz-co[data-dir="out"] .ln { transition-delay: 0s; transition-duration: .2s; }
+.dz-co[data-dir="out"] .bg { transition: clip-path .45s cubic-bezier(.6,0,.4,1) .2s; }
+
+/* ===================================================================
+   3. CARD FORMATION: big player cards in their positions on a team-color stage under the lights.
+      They flip in from the pitcher outward; a gold sheen crosses all of them together, then again
+      every few seconds while it holds.
+   =================================================================== */
+.dz-cf { position: absolute; left: 120px; top: 60px; width: 1680px; height: 960px; }
+.dz-cf .bg { position: absolute; inset: 0; border-radius: 18px; overflow: hidden; clip-path: inset(50% 0 50% 0 round 18px); transition: clip-path .55s var(--ease);
+          background: linear-gradient(color-mix(in srgb, var(--c) 70%, #000), #040505 92%); box-shadow: 0 24px 70px rgba(0,0,0,.65), inset 0 0 0 2px rgba(255,255,255,.08); }
+/* light rays from the top */
+.dz-cf .rays { position: absolute; left: 50%; top: -200px; width: 2200px; height: 1300px; margin-left: -1100px; opacity: 0; transition: opacity 1.2s .2s;
+            background: repeating-conic-gradient(from 160deg at 50% 0%, rgba(255,255,255,.06) 0deg 4deg, transparent 4deg 10deg);
+            -webkit-mask: radial-gradient(60% 70% at 50% 0%, #000, transparent 75%); }
+.dz-cf[data-st="2"] .rays, .dz-cf[data-st="3"] .rays { opacity: 1; }
+.dz-cf[data-st="3"] .rays { animation: cfRays 30s linear infinite; }
+@keyframes cfRays { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
+.dz-cf svg.lines { position: absolute; left: 90px; top: 200px; width: 1500px; height: 760px; }
+.dz-cf svg.lines path { fill: none; stroke: rgba(255,255,255,.16); stroke-width: 4; stroke-dasharray: 3000; stroke-dashoffset: 3000; transition: stroke-dashoffset 1.3s .2s; }
+.dz-cf[data-st="2"] svg.lines path, .dz-cf[data-st="3"] svg.lines path { stroke-dashoffset: 0; }
+.dz-cf .wm { position: absolute; left: 50%; top: 48%; width: 1000px; height: 560px; margin: -280px 0 0 -500px; opacity: 0; filter: grayscale(1) brightness(2.2); transition: opacity 1s .3s; }
+.dz-cf .wm > * { width: 100%; height: 100%; } .dz-cf .wm .ini { font-size: 280px; color: #fff; }
+.dz-cf[data-st="2"] .wm, .dz-cf[data-st="3"] .wm { opacity: .06; }
+.dz-cf .pl { position: absolute; width: 150px; margin-left: -75px; perspective: 900px; }
+.dz-cf .pl .card { position: relative; border-radius: 12px; padding: 4px; background: linear-gradient(135deg, #8a6a12, var(--gold-hi) 30%, #fff3b0 45%, var(--gold) 60%, #7a5c0e);
+                box-shadow: 0 14px 28px rgba(0,0,0,.6); transform: rotateY(-95deg) translateZ(0); opacity: 0; transform-origin: 50% 50%;
+                transition: transform .7s var(--ease), opacity .15s; transition-delay: calc(var(--i) * 95ms); overflow: hidden; }
+.dz-cf .pl .in { position: relative; border-radius: 9px; overflow: hidden; background: #0b0c0d; }
+.dz-cf .pl .ph { position: relative; height: 132px; display: grid; place-items: center; overflow: hidden;
+              background: repeating-linear-gradient(115deg, rgba(255,255,255,.05) 0 6px, transparent 6px 12px), radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--c) 60%, #fff), var(--c) 75%); }
+.dz-cf .pl .ph img.pic { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 15%; }
+.dz-cf .pl .ph .crest { width: 120px; height: 96px; } .dz-cf .pl .ph .crest .ini { font-size: 42px; }
+.dz-cf .pl .num { position: absolute; right: 8px; top: 2px; font-size: 48px; font-weight: 800; line-height: 1; color: #fff; text-shadow: 0 3px 10px rgba(0,0,0,.7); }
+.dz-cf .pl .pos { position: absolute; left: 0; bottom: 0; padding: 2px 12px 0 8px; font-size: 30px; font-weight: 800; color: #03260A; background: var(--gold); border-radius: 0 10px 0 0; line-height: 1.05; }
+.dz-cf .pl .nm { height: 42px; display: grid; place-items: center; font-size: 28px; font-weight: 800; white-space: nowrap; overflow: hidden; background: linear-gradient(#26282D, #060707); padding: 0 8px; }
+.dz-cf .pl .sheen { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(105deg, transparent 35%, rgba(255,255,255,.55) 50%, transparent 65%); transform: translateX(-120%); }
+.dz-cf .pl.dh .tag { position: absolute; left: -60px; right: -60px; top: -34px; text-align: center; font-size: 22px; font-weight: 700; letter-spacing: .18em; white-space: nowrap; color: var(--gold-hi); opacity: 0; transition: opacity .3s 1.2s; }
+.dz-cf[data-st="3"] .pl.dh .tag { opacity: 1; }
+.dz-cf[data-st="3"] .pl .card { transform: none; opacity: 1; }
+.dz-cf[data-st="3"] .pl .sheen { animation: cfSheen 6s ease-in-out 1.5s infinite; }
+@keyframes cfSheen { 0% { transform: translateX(-120%); } 16%, 100% { transform: translateX(120%); } }
+.dz-cf .hd { position: absolute; left: 0; right: 0; top: 26px; display: grid; grid-template-columns: 220px 1fr 220px; align-items: center; z-index: 5; }
+.dz-cf .hd .crest { height: 92px; padding: 0 40px; opacity: 0; transform: translateX(-30px); transition: opacity .4s .25s, transform .6s var(--ease) .25s; } .dz-cf .hd .crest .ini { font-size: 40px; }
+.dz-cf .hd .t { text-align: center; line-height: .88; }
+.dz-cf .hd .k { display: block; font-size: 30px; font-weight: 700; letter-spacing: .32em; color: var(--gold-hi); opacity: 0; transition: opacity .4s .15s; }
+.dz-cf .hd .b { display: block; font-size: 96px; font-weight: 800; letter-spacing: .03em; white-space: nowrap; clip-path: inset(0 50% 0 50%); transition: clip-path .55s var(--ease); }
+.dz-cf .hd .eota { width: 128px; margin: 0 auto; opacity: 0; transform: translateX(30px); transition: opacity .4s .25s, transform .6s var(--ease) .25s; }
+.dz-cf .ft { position: absolute; left: 50%; bottom: 20px; transform: translateX(-50%); padding: 6px 28px; border-radius: 999px; background: rgba(0,0,0,.55); border: 2px solid rgba(234,175,15,.7);
+          font-size: 32px; font-weight: 700; letter-spacing: .1em; color: var(--gold-hi); white-space: nowrap; opacity: 0; transition: opacity .4s .5s; }
+.dz-cf[data-st="1"] .hd .b, .dz-cf[data-st="2"] .hd .b, .dz-cf[data-st="3"] .hd .b { clip-path: inset(-10px 0 -10px 0); }
+.dz-cf[data-st="2"] .hd .k, .dz-cf[data-st="3"] .hd .k, .dz-cf[data-st="2"] .hd .crest, .dz-cf[data-st="3"] .hd .crest, .dz-cf[data-st="2"] .hd .eota, .dz-cf[data-st="3"] .hd .eota { opacity: 1; transform: none; }
+.dz-cf[data-st="1"] .bg, .dz-cf[data-st="2"] .bg, .dz-cf[data-st="3"] .bg { clip-path: inset(0 0 0 0 round 18px); }
+.dz-cf[data-st="3"] .ft { opacity: 1; }
+.dz-cf[data-dir="out"] .pl .card { transition: transform .35s ease-in, opacity .2s .15s; transition-delay: calc(var(--i) * 20ms); }
+.dz-cf[data-dir="out"] .bg { transition: clip-path .45s cubic-bezier(.6,0,.4,1) .25s; }
+
+/* ===================================================================
+   4. SCOREBOOK: the nine in scorebook order (1 pitcher, 2 catcher ... 9 right field) on the left,
+      the diamond on the right with the same numbers on each spot. As each name comes in, its number
+      lights on the field. While it holds, the spotlight moves from player to player.
+   =================================================================== */
+.dz-sb { position: absolute; left: 150px; top: 100px; width: 1620px; height: 880px; }
+.dz-sb .bg { position: absolute; inset: 0; border-radius: 16px; overflow: hidden; clip-path: inset(0 100% 0 0 round 16px); transition: clip-path .6s var(--ease);
+          background: linear-gradient(90deg, #0b0c0d 0 760px, color-mix(in srgb, var(--c) 75%, #000) 760px); box-shadow: 0 20px 60px rgba(0,0,0,.6), inset 0 0 0 2px rgba(255,255,255,.08); }
+.dz-sb .bg::after { content: ''; position: absolute; left: 760px; top: 0; bottom: 0; width: 6px; background: linear-gradient(var(--gold-hi), var(--gold)); box-shadow: 0 0 16px rgba(234,175,15,.6); }
+.dz-sb .rt { position: absolute; left: 766px; right: 0; top: 0; bottom: 0; overflow: hidden; border-radius: 0 16px 16px 0;
+          background: repeating-linear-gradient(115deg, rgba(255,255,255,.045) 0 7px, transparent 7px 14px); }
+.dz-sb .wm { position: absolute; left: 50%; top: 50%; width: 760px; height: 460px; margin: -230px 0 0 -380px; opacity: 0; filter: grayscale(1) brightness(2.2); transition: opacity 1s .4s; }
+.dz-sb .wm > * { width: 100%; height: 100%; } .dz-sb .wm .ini { font-size: 240px; color: #fff; }
+.dz-sb[data-st="2"] .wm, .dz-sb[data-st="3"] .wm { opacity: .08; }
+.dz-sb svg.dia { position: absolute; left: 0; top: 70px; width: 854px; height: 740px; }
+.dz-sb .g1 { fill: #2E7D32; } .dz-sb .g2 { fill: #388E3C; } .dz-sb .cl { fill: #B5713A; } .dz-sb .ck { fill: none; stroke: #fff; stroke-width: 4; }
+.dz-sb .diaw { opacity: 0; transform: scale(.85) translateY(30px); transform-origin: 50% 80%; transition: opacity .5s .15s, transform .8s var(--ease) .15s; }
+.dz-sb[data-st="2"] .diaw, .dz-sb[data-st="3"] .diaw { opacity: 1; transform: none; }
+.dz-sb .mk { position: absolute; width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 50%; display: grid; place-items: center; background: #0b0c0d; border: 4px solid var(--gold);
+          font-size: 36px; font-weight: 800; color: var(--gold-hi); box-shadow: 0 6px 14px rgba(0,0,0,.55); transform: scale(0); transition: transform .35s var(--pop), background .25s, color .25s, box-shadow .25s;
+          transition-delay: calc(var(--i) * 120ms + 300ms), 0s, 0s, 0s; }
+.dz-sb .mk.on { background: var(--gold); color: #03260A; box-shadow: 0 0 0 8px rgba(242,213,76,.35), 0 0 30px rgba(242,213,76,.9); }
+.dz-sb[data-st="3"] .mk { transform: scale(1); }
+.dz-sb .mk .tg { position: absolute; top: 66px; left: 50%; transform: translateX(-50%); padding: 2px 10px; border-radius: 6px; background: rgba(0,0,0,.75); font-size: 26px; color: #fff; white-space: nowrap;
+              opacity: 0; transition: opacity .25s; }
+.dz-sb .mk.on .tg { opacity: 1; }
+.dz-sb .lt { position: absolute; left: 0; top: 0; width: 760px; bottom: 0; padding: 196px 36px 72px; display: flex; flex-direction: column; }
+.dz-sb .r { position: relative; flex: 1; display: grid; grid-template-columns: 52px 50px 64px 1fr; align-items: center; gap: 0 16px; opacity: 0; transform: translateX(-50px);
+         transition: opacity .25s, transform .45s var(--ease); transition-delay: calc(var(--i) * 120ms + 260ms); }
+.dz-sb .r + .r { border-top: 2px solid rgba(255,255,255,.1); }
+.dz-sb .r .no { width: 50px; height: 50px; border-radius: 50%; display: grid; place-items: center; border: 3px solid var(--gold); color: var(--gold-hi); font-size: 30px; font-weight: 800; transition: background .25s, color .25s; }
+.dz-sb .r .ph { width: 50px; height: 50px; border-radius: 8px; overflow: hidden; display: grid; place-items: center; background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--c) 65%, #fff), var(--c) 75%); }
+.dz-sb .r .ph img.pic { width: 100%; height: 100%; object-fit: cover; object-position: center 15%; }
+.dz-sb .r .ph .crest { width: 48px; height: 48px; } .dz-sb .r .ph .crest .ini { font-size: 16px; }
+.dz-sb .r .p { font-size: 30px; font-weight: 700; color: rgba(255,255,255,.6); letter-spacing: .04em; }
+.dz-sb .r .nm { font-size: 42px; font-weight: 800; white-space: nowrap; overflow: hidden; }
+.dz-sb .r .nm i { font-style: normal; color: var(--gold-hi); margin-right: 10px; }
+.dz-sb .r .hl { position: absolute; left: -16px; right: -16px; top: 3px; bottom: 3px; border-radius: 8px; background: linear-gradient(90deg, rgba(234,175,15,.28), rgba(234,175,15,.05)); border-left: 5px solid var(--gold);
+             opacity: 0; transition: opacity .25s; pointer-events: none; }
+.dz-sb .r.on .hl { opacity: 1; } .dz-sb .r.on .no { background: var(--gold); color: #03260A; }
+.dz-sb .r.dh .no { font-size: 22px; }
+.dz-sb[data-st="3"] .r { opacity: 1; transform: none; }
+.dz-sb .hd { position: absolute; left: 36px; top: 30px; width: 700px; line-height: .9; }
+.dz-sb .hd .k { display: flex; align-items: center; gap: 12px; font-size: 28px; font-weight: 700; letter-spacing: .3em; color: var(--gold-hi); opacity: 0; transition: opacity .4s .2s; }
+.dz-sb .hd .k .crest { width: 60px; height: 36px; } .dz-sb .hd .k .crest .ini { font-size: 20px; }
+.dz-sb .hd .b { font-size: 92px; font-weight: 800; letter-spacing: .03em; white-space: nowrap; clip-path: inset(0 100% 0 0); transition: clip-path .5s var(--ease) .1s; }
+.dz-sb .ey { position: absolute; right: 30px; top: 26px; width: 116px; z-index: 3; opacity: 0; transition: opacity .4s .4s; }
+.dz-sb .ft { position: absolute; left: 36px; bottom: 20px; font-size: 32px; font-weight: 700; letter-spacing: .08em; color: var(--gold-hi); opacity: 0; transition: opacity .4s .5s; white-space: nowrap; }
+.dz-sb[data-st="1"] .bg, .dz-sb[data-st="2"] .bg, .dz-sb[data-st="3"] .bg { clip-path: inset(0 0 0 0 round 16px); }
+.dz-sb[data-st="2"] .hd .k, .dz-sb[data-st="3"] .hd .k, .dz-sb[data-st="2"] .ey, .dz-sb[data-st="3"] .ey, .dz-sb[data-st="3"] .ft { opacity: 1; }
+.dz-sb[data-st="2"] .hd .b, .dz-sb[data-st="3"] .hd .b { clip-path: inset(-10px 0 -10px 0); }
+.dz-sb[data-dir="out"] .r { transition: opacity .2s, transform .25s ease-in; transition-delay: calc(var(--i) * 15ms); }
+.dz-sb[data-dir="out"] .mk { transition-delay: 0s; }
+.dz-sb[data-dir="out"] .bg { transition: clip-path .45s cubic-bezier(.6,0,.4,1) .2s; }
