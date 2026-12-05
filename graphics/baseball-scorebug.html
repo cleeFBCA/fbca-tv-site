@@ -1880,7 +1880,22 @@
     const q = t ? t.pit : BB.zero(BB.PIT_KEYS); return [['IP', BB.ip(q.outs)], ['ERA', BB.era(q, kg.meta.innings || 7)], ['BB', q.BB], ['K', q.SO], ['W-L', q.W + '-' + q.L]];
   };
   const lsLine = k => s.ls[k].set === 'text' ? (s.ls[k].line || '').trim() : '';
-  const lsCap = (k, auto, tonight, season) => { const c = s.ls[k].cap; return c === 'none' ? '' : c === 'typed' ? (s.ls[k].txt || '').trim() : c === 'tonight' ? tonight : c === 'season' ? season : auto; };
+  // Whose numbers the stats are: season or tonight ('' when they're typed, a text line, none, or a mix of the two).
+  const lsPeriod = k => {
+    const set = s.ls[k].set;
+    if (set === 'season') return 'season';
+    if (set === 'tonight' || set === 'hit' || set === 'field') return 'tonight';
+    if (set === 'keeper') { const pk = (s.ls[k].pk || []).filter(Boolean);
+      return pk.length && pk.every(x => x.startsWith('t.')) ? 'tonight' : pk.length && pk.every(x => x.startsWith('s.')) ? 'season' : ''; }
+    return '';
+  };
+  // Automatic is the other half of the story: tonight's line over season stats, the season line over tonight's stats,
+  // so the line above never repeats the numbers under it. Stats that aren't one or the other keep the old pick.
+  const lsCap = (k, auto, tonight, season) => {
+    const c = s.ls[k].cap, per = lsPeriod(k);
+    if (c === 'auto' && per) auto = per === 'season' ? tonight : season;
+    return c === 'none' ? '' : c === 'typed' ? (s.ls[k].txt || '').trim() : c === 'tonight' ? tonight : c === 'season' ? season : auto;
+  };
   const batterGp = (side, id) => {
     const p = playerOf(side, id); if (!p) return null;
     const t = BB.seasonFor(seasonMap(side), p.name), b = t ? t.bat : BB.zero(BB.BAT_KEYS), today = stats.bat[side][id], slot = slotOf(side, id);
@@ -2382,10 +2397,11 @@
   // The stats and the line-above pickers on the Batter stats and Pitcher stats tiles
   const renderLs = (k, pre) => {
     const L = s.ls[k], [, id] = $(pre + 'Who').value.split('|');
-    const chips = (node, list, cur, fn) => { const sig = list.map(x => x[0]).join() + cur; if (node.dataset.sig === sig) return; node.dataset.sig = sig;
+    const chips = (node, list, cur, fn) => { const sig = list.map(x => x.join(':')).join() + cur; if (node.dataset.sig === sig) return; node.dataset.sig = sig;
       node.replaceChildren(...list.map(([v, l]) => { const b = el('button', 'sm' + (v === cur ? ' active' : ''), l); b.type = 'button'; b.onclick = () => fn(v); return b; })); };
     chips($(pre + 'Sets'), LS_SETS[k], L.set, v => { L.set = v; save(); renderShell(); if (v === 'text') $(pre + 'Line').focus(); });
-    chips($(pre + 'Caps'), LS_CAPS, L.cap, v => { L.cap = v; save(); renderShell(); if (v === 'typed') $(pre + 'Cap').focus(); });
+    const per = lsPeriod(k), caps = LS_CAPS.map(([v, l]) => [v, v === 'auto' && per ? l + (per === 'season' ? ': tonight' : ': season') : l]);
+    chips($(pre + 'Caps'), caps, L.cap, v => { L.cap = v; save(); renderShell(); if (v === 'typed') $(pre + 'Cap').focus(); });
     setField($(pre + 'Cap'), L.txt || ''); $(pre + 'Cap').hidden = L.cap !== 'typed';
     setField($(pre + 'Line'), L.line || ''); $(pre + 'Line').hidden = L.set !== 'text';
     // Typed stats: PO / A / E for fielding, or up to four of your own; the numbers are kept for each player
