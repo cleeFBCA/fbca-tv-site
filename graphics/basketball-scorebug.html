@@ -260,6 +260,9 @@
   .sp-name { font-size: 104px; font-weight: 800; line-height: .95; margin-top: 10px; white-space: nowrap; text-transform: uppercase; }
   .sp-name span { display: inline-block; transform-origin: left center; }
   .sp-meta { font-size: 34px; font-weight: 700; letter-spacing: .08em; color: rgba(255,255,255,.75); margin-top: 12px; text-transform: uppercase; }
+  .sp-meta .sp-team { white-space: nowrap; }
+  .sp-meta.sp-wrap .sp-dot { display: none; }
+  .sp-meta.sp-wrap .sp-team { display: block; }
   .sp-statwrap { margin-top: auto; }
   /* TONIGHT or SEASON over the numbers, as picked in the spotlight's panel */
   .sp-when { display: inline-block; margin-bottom: 14px; padding: 4px 12px 3px; border-radius: 3px; background: var(--gold); color: #17181b;
@@ -2365,12 +2368,19 @@
         const when = spWhenOf(p);
         if (when && stats.childElementCount) statWrap.append(el('div', 'sp-when', when === 'season' ? 'Season' : 'Tonight'));
         statWrap.append(stats);
-        const parts = [el('div', 'sp-kicker', 'Player spotlight'), name, el('div', 'sp-meta', [p.num && '#' + p.num, p.pos, p.year, t.name].filter(Boolean).join(' · ')), statWrap];
+        // Number, position and class, then the team: the team name never splits, and when it doesn't fit on the line
+        // it goes whole to a second line (no dot before it)
+        const meta = el('div', 'sp-meta'), lead = [p.num && '#' + p.num, p.pos, p.year].filter(Boolean).join(' · ');
+        const metaTeam = el('span', 'sp-team', t.name);
+        if (lead) meta.append(el('span', null, lead), el('span', 'sp-dot', ' · '));
+        meta.append(metaTeam);
+        const parts = [el('div', 'sp-kicker', 'Player spotlight'), name, meta, statWrap];
         parts.forEach((n, i) => n.style.setProperty('--d', i));
         // The big outlined number behind, when the photo side isn't already showing it
         const ghost = (p.photo || crest) && p.num ? [el('div', 'sp-ghost', p.num)] : [];
         $('spInfo').replaceChildren(...ghost, mark, ...parts);
-        const fit = () => fitWidth(nameText, 760);
+        const fit = () => { fitWidth(nameText, 760);
+          meta.classList.remove('sp-wrap'); if (lead && metaTeam.offsetTop > meta.firstChild.offsetTop + 4) meta.classList.add('sp-wrap'); };
         requestAnimationFrame(fit); document.fonts.ready.then(fit);
       }
       if (on !== box.classList.contains('on')) box.classList.toggle('on', on);
