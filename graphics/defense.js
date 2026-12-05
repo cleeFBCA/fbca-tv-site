@@ -182,6 +182,17 @@
         for (let k = -32; k < 32; k += 2) mow.append(S('path', { class: 'm', d: quad(at(k * st, -2), at((k + 1) * st, -2), at((k + 1) * st, 400), at(k * st, 400)) }));
       }
       field.append(mow);
+      // the team's logo, large and faint, mown into center field (laid flat on the grass, in perspective)
+      {
+        const cx = 0, cy = 240, w = 250, dp = 175, k = [P(cx - w / 2, cy + dp / 2), P(cx + w / 2, cy + dp / 2), P(cx - w / 2, cy - dp / 2), P(cx + w / 2, cy - dp / 2)]; // far left, far right, near left, near right
+        const ax = [(k[1][0] - k[0][0] + k[3][0] - k[2][0]) / 2, (k[1][1] - k[0][1] + k[3][1] - k[2][1]) / 2];
+        const ay = [(k[2][0] - k[0][0] + k[3][0] - k[1][0]) / 2, (k[2][1] - k[0][1] + k[3][1] - k[1][1]) / 2];
+        const c = k.reduce((m, q) => [m[0] + q[0] / 4, m[1] + q[1] / 4], [0, 0]);
+        const g = S('g', { class: 'cflogo', transform: `matrix(${[ax[0], ax[1], ay[0], ay[1], c[0] - (ax[0] + ay[0]) / 2, c[1] - (ax[1] + ay[1]) / 2].map(v => v.toFixed(3)).join(' ')})` });
+        if (t.logo) g.append(S('image', { href: t.logo, x: 0, y: 0, width: 1, height: 1, preserveAspectRatio: 'xMidYMid meet' }));
+        else { const tx = S('text', { x: .5, y: .72, 'font-size': .62, 'text-anchor': 'middle', textLength: .96, lengthAdjust: 'spacingAndGlyphs' }); tx.textContent = t.abbr || t.name || ''; g.append(tx); }
+        const wrap = S('g', { 'clip-path': `url(#${uid}fair)` }); wrap.append(g); field.append(wrap);
+      }
       // warning track inside the fence, and the base of the wall
       field.append(S('path', { class: 'track', d: dPoly([...pts(fence(0)), ...pts(fence(-15)).reverse()]) }));
       // the infield: skin, then the grass square, then the dirt circles and the mound
@@ -201,11 +212,6 @@
       const f0 = pts(fence(0)), f8 = pts(fence(0), 8);
       wall.append(S('path', { d: dPoly([...f0, ...f8.slice().reverse()]), fill: `url(#${uid}wall)` }));
       wall.append(S('path', { class: 'cap', d: dLine(f8) }));
-      // distance markers
-      for (const [phi, txt] of [[41, '320'], [-41, '320'], [0, '380'], [22, '355'], [-22, '355']]) {
-        const [x, y] = fencePt(phi), p = P(x, y, 4), k = 1191 / depth(x, y);
-        const tx = S('text', { x: p[0].toFixed(1), y: (p[1] + 5 * k).toFixed(1), 'font-size': (11 * k).toFixed(1), class: 'dist' }); tx.textContent = txt; wall.append(tx);
-      }
       // the wall carries on past each pole into foul ground
       for (const sx of [-1, 1]) {
         const pl = fencePt(sx * 45), far = [pl[0] + Math.sign(pl[0]) * 220 / R2, pl[1] - 220 / R2];

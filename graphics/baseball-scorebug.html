@@ -15,6 +15,8 @@
 <link rel="preload" href="fonts/barlow-700-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="fonts/fonts.css">
 <script src="ready.js"></script>
+<link rel="stylesheet" href="defense.css">
+<script src="defense.js"></script>
 <!--
   Baseball / softball scorebug for Eagles on the Air. Same page, three ways:
     baseball-scorebug.html        the control page (laptop screen)
@@ -894,6 +896,8 @@
     </div>
     <div class="ft"><span id="fdFt"></span></div>
   </div>
+  <!-- On the field in one of the designs (defense.js): built each time it's shown, in place of this -->
+  <div id="fx" data-st="0"></div>
 
   <div class="lu shadow" id="lu" data-st="0">
     <div class="hd"><div class="crest" id="luCr"></div><span id="luHd"></span><i class="logo"></i></div>
@@ -1082,10 +1086,11 @@
           </div>
           <div data-pane="field">
             <label>Team</label><div class="chips"><button data-fd="away">Visitors</button><button data-fd="home">Home</button></div>
+            <label>Look</label><div class="chips" id="fdStyles"></div>
             <label for="fdHead">Top line (blank = automatic)</label><input id="fdHead" placeholder="">
             <label for="fdFoot">Bottom line (blank = Today vs the other team)</label><input id="fdFoot" placeholder="">
             <div class="sum" id="fdSum"></div>
-            <p class="hint">Full screen: the starting nine at their positions on a field, with the DH in the corner, from the stat keeper's Lineups tab (the position beside each name). The starting pitcher picked there takes the mound. Each player's photo from Game setup, or the team logo. Picking the other team while it's up waits for Update.</p>
+            <p class="hint">Full screen: the starting nine at their positions on a field, with the DH in the corner, from the stat keeper's Lineups tab (the position beside each name). The starting pitcher picked there takes the mound. Each player's photo from Game setup, or the team logo. Looks: Stadium (the ballpark in perspective, lights coming on), Callouts (a field diagram with the names called out), Cards (big player cards in formation), Scorebook (the nine in scorebook order, a spotlight walking them), or Original. Picking the other team or another look while it's up waits for Update.</p>
           </div>
           <div data-pane="lineup">
             <label>Team</label><div class="chips"><button data-lu="away" id="luAway">Visitors</button><button data-lu="home" id="luHome">Home</button></div>
@@ -1188,7 +1193,7 @@
     teams: { away: team('', '', '', '#1F3A93', '#FFFFFF'), home: team('Fort Bend Christian', 'Eagles', 'FBCA', FBCA.bg, FBCA.fg) },
     venue: '', when: '', mtTitle: '', mtSub: '', keyMode: 'alpha', keyColor: '#FF00FF', stn: { on: false, op: 70, color: 'white', size: 100, pos: 'right' },
     live: null, man: manSit(), flash: null, pitch: null, exit: null,
-    gfx: '', gp: null, gAt: 0, l3: { name: '', title: '', logo: 'eota' }, bxDue: true, bxHead: '', lu: { side: 'home', hi: '', cap: '' }, fd: { side: 'home' }, ann: { names: ['', '', ''], label: 'On the call', secs: 8 },
+    gfx: '', gp: null, gAt: 0, l3: { name: '', title: '', logo: 'eota' }, bxDue: true, bxHead: '', lu: { side: 'home', hi: '', cap: '' }, fd: { side: 'home', style: 'sd' }, ann: { names: ['', '', ''], label: 'On the call', secs: 8 },
     // Batter and pitcher stats: which stats (set), which line above (cap), the typed line, typed labels, typed values by player
     hrSet: 'season', hrLine: '',
     ls: { capV: 1, b: { set: 'season', cap: 'none', txt: '', lab: ['', '', '', '', ''], v: {}, line: '', pk: ['', '', '', '', ''] }, p: { set: 'season', cap: 'none', txt: '', lab: ['', '', '', '', ''], v: {}, line: '', pk: ['', '', '', '', ''] } }
@@ -1242,6 +1247,14 @@
       open.onsuccess = () => { const d = open.result, out = {}; try { const tx = d.transaction('spot', 'readonly'), st = tx.objectStore('spot');
         keys.forEach(k => { const r = st.get(k); r.onsuccess = () => { if (r.result) out[k] = r.result; }; }); tx.oncomplete = () => { d.close(); ok(out); }; tx.onerror = () => { d.close(); ok(out); }; } catch (e) { d.close(); ok({}); } };
     });
+    // Every saved photo, read once now (only if this computer has the database: opening it would make it empty)
+    (async () => {
+      try { if (!indexedDB.databases || !(await indexedDB.databases()).some(x => x.name === 'eota-baseball-media')) return; } catch (e) { return; }
+      const open = indexedDB.open('eota-baseball-media', 1);
+      open.onupgradeneeded = () => { for (const n of ['spot', 'logos']) if (!open.result.objectStoreNames.contains(n)) open.result.createObjectStore(n); };
+      open.onsuccess = () => { const d = open.result; try { const st = d.transaction('spot', 'readonly').objectStore('spot'), ks = st.getAllKeys(), vs = st.getAll();
+        vs.onsuccess = () => { ks.result.forEach((k, i) => { if (!photoCache.has(k) && vs.result[i]) photoCache.set(k, vs.result[i]); }); d.close(); }; } catch (e) { d.close(); } };
+    })();
     const stage = $('stage');
     const fitStage = () => stage.style.transform = `scale(${Math.min(innerWidth / 1920, innerHeight / 1080)})`;
     addEventListener('resize', fitStage); fitStage();
@@ -1348,6 +1361,27 @@
       // Photos: the logo shows until (unless) the saved photo is read
       const keys = pls.map(x => x[0].querySelector('.pic')).filter(Boolean).map(n => n.dataset.key);
       if (keys.length) readPhotos(keys).then(ph => document.querySelectorAll('#fdPl .pic').forEach(n => { if (ph[n.dataset.key]) { n.style.backgroundImage = `url("${ph[n.dataset.key]}")`; n.previousSibling.style.visibility = 'hidden'; } }));
+    };
+    // On the field in one of the designs (defense.js): built new each time, in place of #fx. The photos are read
+    // (and decoded) before it's built; enter waits for that.
+    const DZ = window.EOTA_DEFENSE;
+    const fxOn = g => !!(DZ && g && g.style && g.style !== 'orig' && DZ.DESIGNS.some(x => x.id === g.style));
+    const fxPhotos = g => {
+      const keys = (g.players || []).map(p => p.photo).filter(Boolean);
+      return readPhotos(keys).then(ph => Promise.race([Promise.all(R.warm(Object.values(ph))), new Promise(ok => setTimeout(ok, 800))]));
+    };
+    const fillFx = g => {
+      const t = s.teams[g.side] || s.teams.home, des = DZ.DESIGNS.find(x => x.id === g.style);
+      const team = { name: t.name || t.school || '', full: t.school || t.name || '', abbr: t.abbr || '', bg: hex(t.bg, '#333333'), fg: hex(t.fg, '#ffffff'), logo: t.logo || '' };
+      const players = (g.players || []).map(p => ({ ...p, photo: (p.photo && photoCache.get(p.photo)) || '' }));
+      const root = DZ.build(des.id, { team, kicker: (t.school || t.name || '').toUpperCase(), title: g.title || 'Starting Defense', foot: g.foot || '', players }, {
+        crest: tm => { const c = el('div', 'crest'); crest(c, { ...t, ...tm, logo: tm.logo }); return c; },
+        logo: cls => el('i', 'logo eota ' + (cls || ''))
+      });
+      const old = $('fx'); if (old.hold) old.hold(false);
+      root.id = 'fx'; root.dataset.st = 0; root.dataset.dir = 'in';
+      old.replaceWith(root);
+      IN.fx = des.inAt; fillFx.des = des;
     };
     const fillHr = g => {
       const t = s.teams[g.side] || s.teams.home;
@@ -1489,19 +1523,34 @@
     // Steps in and out: [ms, stage]
     // Each step starts while the one before it is still moving, so nothing stops partway.
     const IN = { nx: [[0, 1], [450, 2], [1100, 3]], fd: [[0, 1], [380, 2], [1200, 3]], fb: [[0, 1], [170, 2], [520, 3]], ln: [[0, 1], [170, 2], [330, 3]], tc: [[0, 1], [230, 2]], bx: [[0, 1], [160, 2], [380, 3]], lu: [[0, 1], [260, 2], [1000, 3]], mt: [[0, 1], [420, 2], [1250, 3]] };
-    const OUT = { nx: [[0, 1], [260, 0], [760]], fd: [[0, 2], [300, 0], [800]], fb: [[0, 2], [140, 0], [600]], ln: [[0, 2], [180, 0], [600]], tc: [[0, 1], [170, 0], [620]], bx: [[0, 2], [130, 0], [560]], lu: [[0, 1], [260, 0], [760]], mt: [[0, 1], [260, 0], [760]], hr: [[0, 6], [300, 7], [500, 0], [520]] };
+    const OUT = { fx: [[0, 2], [300, 0], [900]], nx: [[0, 1], [260, 0], [760]], fd: [[0, 2], [300, 0], [800]], fb: [[0, 2], [140, 0], [600]], ln: [[0, 2], [180, 0], [600]], tc: [[0, 1], [170, 0], [620]], bx: [[0, 2], [130, 0], [560]], lu: [[0, 1], [260, 0], [760]], mt: [[0, 1], [260, 0], [760]], hr: [[0, 6], [300, 7], [500, 0], [520]] };
     const HR_LITE = [[0, 1], [190, 2], [4200, 6], [4520, 7], [4750, 0]];
     const HR_STEPS = [[0, 1], [190, 2], [3900, 3], [4500, 4], [4900, 5], [10600, 6], [10920, 7], [11150, 0]];
     const run = (node, steps, done) => { for (const [ms, st] of steps) later(ms, () => { if (st != null) $(node).dataset.st = st; else if (done) done(); }); };
 
+    let shownNode = '';
     const enter = name => {
-      const node = NODE[name]; shownGfx = name; $(node).dataset.dir = 'in';
-      FILL[name](s.gp || {}); enter.gp = s.gp || {};
+      const gp = s.gp || {};
+      // On the field in a design: read its photos, then build it and bring it in (unless it was taken down meanwhile)
+      if (name === 'fd' && fxOn(gp)) {
+        shownGfx = name; shownNode = 'fx'; enter.gp = gp; const tok = enter.tok = {}, at = s.gAt || Date.now();
+        fxPhotos(gp).then(() => {
+          if (enter.tok !== tok || shownGfx !== name) return;
+          fillFx(gp); const root = $('fx');
+          requestAnimationFrame(() => { if (enter.tok !== tok) return; run('fx', IN.fx);
+            if (root.hold) later(fillFx.des.holdAt, () => root.hold(true, at + fillFx.des.holdAt)); });
+        });
+        return;
+      }
+      enter.tok = null;
+      const node = NODE[name]; shownGfx = name; shownNode = node; $(node).dataset.dir = 'in';
+      FILL[name](gp); enter.gp = gp;
       // No home run recorded: just HOME RUN (no runs tag, no name or stats after), then it goes
       if (name === 'hr') { const past = Date.now() - (s.gAt || Date.now()); for (const [ms, st] of ((s.gp || {}).lite ? HR_LITE : HR_STEPS)) { if (ms >= past) later(ms - past, () => $('hr').dataset.st = st); else $('hr').dataset.st = st; } return; }
       run(node, IN[node]);
     };
-    const leave = (name, done) => { const node = NODE[name]; shownGfx = ''; clearTimers(); // drop any steps of the way in still waiting
+    const leave = (name, done) => { const node = name === shownGfx && shownNode ? shownNode : NODE[name]; shownGfx = ''; shownNode = ''; enter.tok = null; clearTimers(); // drop any steps of the way in still waiting
+      if ($(node).hold) $(node).hold(false);
       // Already off (the home run takes itself off at the end): nothing to play
       if (['0', '7', undefined].includes($(node).dataset.st)) { $(node).dataset.st = 0; later(0, done); return; }
       $(node).dataset.dir = 'out'; run(node, OUT[node], done); };
@@ -1556,6 +1605,12 @@
       } else if (want && s.gAt !== enter.at) { // the same graphic again, with new content
         enter.at = s.gAt;
         if (want === 'hr') { clearTimers(); enter(want); }
+        else if (want === 'fd' && enter.gp && (fxOn(enter.gp) || fxOn(s.gp)) && JSON.stringify(enter.gp) === JSON.stringify(s.gp || {})) { /* sent again unchanged: nothing to animate */ }
+        else if (want === 'fd' && enter.gp && (fxOn(enter.gp) || fxOn(s.gp))) {
+          // A design with new content (or another look): it goes out, and comes back in with the new one
+          busy = 'swap';
+          leave('fd', () => { busy = null; if (s.gfx === 'fd') { enter('fd'); enter.at = s.gAt; } sync(); });
+        }
         else if (want === 'fd' && enter.gp && (s.gp || {}).side !== enter.gp.side) {
           // The other team: the players go, the field folds away, it recolors with the new team, opens again and the players come in
           clearTimers(); busy = 'swap'; const fd = $('fd'); fd.dataset.dir = 'out'; fd.dataset.st = 2;
@@ -2058,6 +2113,8 @@
   };
   // ---- On the field: the starting nine (and the DH) where they play, from the stat keeper's lineup ----
   const FD_POS = ['P', 'C', '1B', '2B', '3B', 'SS', 'LF', 'CF', 'RF', 'DH'];
+  // The looks: the designs in defense.js, then the original
+  const FD_STYLES = [...((window.EOTA_DEFENSE || {}).DESIGNS || []).map(x => ({ id: x.id, name: x.name })), { id: 'orig', name: 'Original' }];
   const fdGp = () => {
     if (!kg || !stats) return null;
     const side = s.fd.side, opp = BB.other(side), ord = BB.orderOf(kg.meta, side);
@@ -2067,7 +2124,9 @@
     if (luSp(side)) at.P = luSp(side); // the starting pitcher picked on the stat keeper pitches, batting or not
     const players = FD_POS.filter(pos => at[pos]).map(pos => { const p = playerOf(side, at[pos]) || {}; return { pos, num: p.num || '', name: lastName(p.name).toUpperCase(), photo: photos[photoKey(side, p.name)] ? photoKey(side, p.name) : '' }; });
     const missing = FD_POS.slice(0, 9).filter(pos => !at[pos]);
-    return { side, head: ($('fdHead').value.trim() || ((tn.name || kg.meta.names[side] || '') + ' Starting Defense')).toUpperCase(),
+    const style = FD_STYLES.some(x => x.id === s.fd.style) ? s.fd.style : 'orig';
+    return { side, style, title: ($('fdHead').value.trim() || 'Starting Defense').toUpperCase(),
+             head: ($('fdHead').value.trim() || ((tn.name || kg.meta.names[side] || '') + ' Starting Defense')).toUpperCase(),
              foot: ($('fdFoot').value.trim() || ('Today vs ' + (on.name || kg.meta.names[opp] || ''))).toUpperCase(), players, missing };
   };
   const showFd = () => { const g = fdGp(); if (!g) { note('Needs the stat keeper (Connections).'); return; } if (g.err) { note(g.err); return; } show('fd', g); };
@@ -2244,6 +2303,7 @@
   $('l3Title').addEventListener('input', e => { s.l3.title = e.target.value; save(); });
   $('l3Logo').addEventListener('change', e => { s.l3.logo = e.target.value; save(); });
   document.querySelectorAll('[data-fd]').forEach(b => b.onclick = () => { s.fd.side = b.dataset.fd; save(); renderShell(); });
+  $('fdStyles').replaceChildren(...FD_STYLES.map(x => { const b = el('button', 'sm', x.name); b.dataset.fds = x.id; b.onclick = () => { s.fd.style = x.id; save(); renderShell(); }; return b; }));
   document.querySelectorAll('[data-lu]').forEach(b => b.onclick = () => { s.lu.side = b.dataset.lu; s.lu.hi = ''; save(); renderShell(); });
   $('luWho').onchange = () => { s.lu.hi = $('luWho').value; save(); if (luLive()) showLu(); else renderShell(); };
   $('luCap').addEventListener('input', e => { s.lu.cap = e.target.value; });
@@ -2490,9 +2550,10 @@
     } else { $('bsSum').textContent = $('psSum').textContent = $('hrSum').textContent = 'Needs the stat keeper (Connections).'; }
     if (pick === 'ann') $('annNow').textContent = s.gfx === 'ann' ? 'On air: ' + annNames() + ((s.ann.secs ?? 8) ? ' (goes down by itself after ' + s.ann.secs + ' seconds)' : '') : annNames() ? 'Shows: ' + annNames() : '';
     if (pick === 'fd') {
+      document.querySelectorAll('[data-fds]').forEach(b => b.className = 'sm' + (b.dataset.fds === (FD_STYLES.some(x => x.id === s.fd.style) ? s.fd.style : 'orig') ? ' active' : ''));
       document.querySelectorAll('[data-fd]').forEach(b => { b.className = 'sm' + (b.dataset.fd === s.fd.side ? ' active' : ''); b.textContent = (kg && kg.meta.names[b.dataset.fd]) || (b.dataset.fd === 'home' ? 'Home' : 'Visitors'); });
       const g = fdGp();
-      $('fdSum').replaceChildren(...(!g ? ['Needs the stat keeper (Connections).'] : g.err ? [g.err] : [el('b', null, g.head), el('br'), g.players.map(p => p.pos + ' ' + p.name + (p.photo ? ' (photo)' : '')).join(' · '),
+      $('fdSum').replaceChildren(...(!g ? ['Needs the stat keeper (Connections).'] : g.err ? [g.err] : [el('b', null, g.style === 'orig' ? g.head : g.title), el('br'), g.players.map(p => p.pos + ' ' + p.name + (p.photo ? ' (photo)' : '')).join(' · '),
         ...(g.missing.length ? [el('br'), 'No one at ' + g.missing.join(', ') + ' (set positions on the stat keeper\'s Lineups tab)'] : [])]));
     }
     if (pick === 'lu') {
