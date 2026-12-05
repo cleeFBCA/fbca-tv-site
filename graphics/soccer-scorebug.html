@@ -5000,6 +5000,13 @@
 
   $('preview').src = freshUrl('#bug');
   startSheet(); // picks the sync back up after a reload
+  // FBCA's eagle (fbca-eagle.png) is FBCA's logo. It goes in once, the same way an upload would, on whichever side is
+  // FBCA, and is remembered under FBCA's name; a logo picked here afterward stays. (fbcaLogoV: which eagle went in.)
+  const FBCA_RE = /^(fbca|fort bend christian( academy)?)$/i;
+  if (s.fbcaLogoV !== 1) fetch('fbca-eagle.png').then(r => r.blob()).then(cleanLogo).then(url => {
+    for (const side of ['home', 'away']) if (FBCA_RE.test(String(teamName(side) || '').trim())) { s[side + 'Logo'] = url; rememberLogo(teamName(side), url); }
+    s.fbcaLogoV = 1; save(); renderCtl();
+  }).catch(() => {});
   addEventListener('storage', e => { if (e.key === STORE && e.newValue) { s = merge(JSON.parse(e.newValue)); renderCtl(); } });
   renderCtl();
 })();

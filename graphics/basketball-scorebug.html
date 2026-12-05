@@ -4901,6 +4901,18 @@
   // Set up last: it draws the data sources table, which is built in the scoreboard section above.
   sheetHook = () => { renderSrc(); renderSheetStatus(); renderSheetPlayers(); renderStatsTab(); };
   startSheet(); // picks the sync back up after a reload
+  // FBCA's eagle (fbca-eagle.png) is FBCA's logo. It goes in once, the same way an upload would, on whichever side is
+  // FBCA, and is remembered under FBCA's name; a logo picked here afterward stays. (fbcaLogoV: which eagle went in.)
+  const FBCA_RE = /^(fbca|fort bend christian( academy)?)$/i;
+  if (s.fbcaLogoV !== 1) {
+    const img = new Image();
+    img.onload = () => {
+      const r = logoSource(img, false), url = renderLogo(r.src, r.box, 1, 0, 0).toDataURL('image/webp', .92);
+      for (const side of SIDES) if (FBCA_RE.test(String(s[side].name || '').trim())) { s[side].logo = url; rememberLogo(s[side].name, url); }
+      s.fbcaLogoV = 1; save(); renderCtl();
+    };
+    img.src = 'fbca-eagle.png';
+  }
   addEventListener('storage', e => { if (e.key === STORE && e.newValue) { s = merge(JSON.parse(e.newValue)); renderCtl(); } });
   renderCtl(); ctlTick();
 })();
