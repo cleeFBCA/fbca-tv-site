@@ -1725,7 +1725,7 @@
     goals: [],
     stats: { home: blankStats(), away: blankStats() },
     scoreLabel: 'auto',
-    tcl: false, tcStyle: 'full', // the title card as a lower third, and which style its tile shows
+    tcl: false, tclAt: 0, tcStyle: 'full', // the title card as a lower third (and when it was shown), and which style its tile shows
     // homeFull / awayFull: full school names for the pregame card (the bug keeps the short names).
     match: { title: '', sub: '', homeFull: '', awayFull: '', homeRec: '', awayRec: '', when: '', venue: '' },
     spot: blankSpot(), spotList: [],
@@ -2006,6 +2006,23 @@
         $('dText').textContent = d.text;
       }
       $('dText').hidden = !d.text && !d.out;
+      // Long names shrink so the drop-down is never wider than the bug above it
+      const dtx = $('dText');
+      if (dtx.hidden) dtx.style.fontSize = '';
+      else fitTo(dtx, $('sb').querySelector('.row').offsetWidth - [dt, $('dLabel'), $('dMin')].reduce((w, n) => w + (n.hidden ? 0 : n.offsetWidth), 0));
+    };
+
+    // A line too long for its space gets a smaller font (to 45% at least), measured at its own width
+    const fitTo = (node, max) => {
+      node.style.fontSize = '';
+      if (max <= 0) return;
+      const keep = node.style.width; node.style.width = 'max-content';
+      const base = parseFloat(getComputedStyle(node).fontSize);
+      for (let i = 0; i < 3; i++) {
+        const w = node.offsetWidth; if (w <= max) break;
+        node.style.fontSize = Math.max(base * .45, parseFloat(getComputedStyle(node).fontSize) * max / w) + 'px';
+      }
+      node.style.width = keep;
     };
 
     const renderL3 = () => {
@@ -2021,6 +2038,9 @@
       const logo = l.team === 'home' ? s.homeLogo : l.team === 'away' ? s.awayLogo : '';
       ph.style.setProperty('--wm', logo ? `url("${logo}")` : 'none');
       if ((l.photo || '') !== cur) ph.replaceChildren(...(l.photo ? [Object.assign(el('img'), { src: l.photo, alt: '' })] : []));
+      // Kept inside the frame (it starts 96 px in; the same margin on the right), past the gold edge and the photo
+      const room = 1920 - 96 * 2 - 14 - (l.photo ? 124 : 0);
+      fitTo($('l3Name'), room); fitTo($('l3Stat'), room);
     };
 
     const renderFanVote = () => {
@@ -2594,9 +2614,11 @@
       const d = { L: team(Ls), R: team(Rs), when: s.match.when, venue: s.match.venue };
       const sig = JSON.stringify(d, (k, v) => k === 'logo' && v ? v.length + v.slice(-40) : v);
       if (sig !== tclSig) { tclSig = sig; EOTA_TITLEBAR.fill(tclNode, d); }
-      EOTA_TITLEBAR.set(tclNode, !!s.tcl && !s.panel);
+      EOTA_TITLEBAR.set(tclNode, !!s.tcl && !s.panel, s.tclAt);
     };
-    const render = () => { applyKey(); renderBug(); renderDrop(); renderL3(); renderFanVote(); renderXI(); renderPanels(); renderStn(); renderTcl(); };
+    // Each part on its own: one that fails to draw leaves the rest (and the clock) running
+    const PARTS = [applyKey, renderBug, renderDrop, renderL3, renderFanVote, renderXI, renderPanels, renderStn, renderTcl];
+    const render = () => { for (const part of PARTS) try { part(); } catch (e) { console.error(e); } };
     // The bar's height depends on the fonts: align again once they've loaded.
     if (document.fonts) document.fonts.ready.then(() => renderStn());
     // Each change waits for the fonts (the first time) and for any picture it brings that isn't decoded yet.
@@ -2616,11 +2638,11 @@
       node.replaceChildren(w);
     };
     const tick = () => {
+      requestAnimationFrame(tick);
       const t = clockText(s, Date.now());
       if (t !== last) { setClock($('sbClock'), t); last = t; }
-      requestAnimationFrame(tick);
     };
-    R.fonts.then(() => { render(); tick(); }); // first draw with the real fonts, so text is fitted to them
+    R.fonts.then(() => { tick(); render(); }); // first draw with the real fonts, so text is fitted to them
     // The bug's widths change once the web fonts arrive; re-measure so the shootout strip lines up.
     document.fonts.ready.then(renderShootout);
     return;
@@ -2738,11 +2760,14 @@
   let logoGame = '';
   setInterval(() => { const g = skGame || rosterGame, id = g && g.meta && g.meta.gameId; if (id && id !== logoGame) { logoGame = id; queueLogoShare(); } }, 5000);
 
+  // The state goes out first; the control page's own redraw (and the logo sharing) failing mustn't stop it, or cut short
+  // the button that called save()
+  const quietly = fn => { try { fn(); } catch (e) { console.error(e); } };
   const save = () => {
-    queueLogoShare();
+    quietly(queueLogoShare);
     store();
     if (bc) bc.postMessage(s);
-    renderCtl();
+    quietly(renderCtl);
   };
 
   const startStop = () => {
@@ -2775,6 +2800,8 @@
   };
 
   const setPeriod = p => {
+    // The scoreboard's last reading belongs to the old period: show this one's clock until the board's next reading
+    s.sbText = ''; try { sbLastText = ''; } catch (e) {}
     if (s.running) { s.base = elapsed(s, Date.now()); s.running = false; }
     s.period = p;
     s.added = 0;
@@ -2914,8 +2941,8 @@
     $('btnSpShow').textContent = s.panel === 'spot' ? 'Take down spotlight' : 'Show spotlight';
     $('btnDropShow').textContent = s.drop.on ? 'Update drop-down' : 'Show drop-down';
     // One button: Show lower third, then Hide lower third while it's on air (also after it auto-hides).
-    $('btnL3Show').textContent = s.l3.on ? 'Hide lower third' : 'Show lower third';
-    $('btnL3Show').classList.toggle('active', s.l3.on);
+    $('btnL3Show').textContent = s.l3.on && !s.l3.ann ? 'Hide lower third' : 'Show lower third';
+    $('btnL3Show').classList.toggle('active', s.l3.on && !s.l3.ann);
 
     for (const side of ['home', 'away']) {
       const cap = side === 'home' ? 'Home' : 'Away', cfg = s.xi[side];
@@ -3066,7 +3093,7 @@
     setDisplayed(ms); $('setClock').value = '';
   };
   $('setClock').addEventListener('keydown', e => { if (e.key === 'Enter') $('btnSet').click(); });
-  document.querySelectorAll('#periods button').forEach(b => b.onclick = () => setPeriod(b.dataset.p));
+  document.querySelectorAll('#periods button').forEach(b => b.onclick = () => { if (b.dataset.p !== s.period) setPeriod(b.dataset.p); }); // the one on already: nothing (it would reset the clock)
 
   // Pre-fill the drop-down form so a goal or card is one name away from air.
   const prefillDrop = (side, type) => {
@@ -3128,20 +3155,20 @@
   };
   // Something that rides on the bug (the bug itself, a drop-down, the shootout strip): any full-screen graphic goes first.
   const bugThen = fn => {
-    if (!s.panel) { clearTimeout(seqTimer); seqTimer = 0; s.bugOut = false; fn(); save(); return; }
+    if (!s.panel) { clearTimeout(seqTimer); seqTimer = 0; s.bugOut = false; s.visible = true; fn(); save(); return; }
     clearTimeout(seqTimer); seqTimer = 0;
     s.panel = ''; s.bugOut = true; save();
-    after(OUT_FULL, () => { s.bugOut = false; fn(); });
+    after(OUT_FULL, () => { s.bugOut = false; s.visible = true; fn(); });
   };
   // A lower third: any full-screen graphic, and the other lower third, go out first.
   const showLower = (kind, fn) => {
     clearTimeout(seqTimer); seqTimer = 0;
     let wait = 0;
     if (s.panel) { s.panel = ''; s.bugOut = true; wait = OUT_FULL; }
-    if (kind !== 'l3' && s.l3.on) { s.l3.on = false; wait = Math.max(wait, OUT_SMALL); }
+    if (s.l3.on) { s.l3.on = false; wait = Math.max(wait, OUT_SMALL); } // another lower third too: out, then the new one in
     if (kind !== 'qr' && s.fv.l3) { s.fv.l3 = false; wait = Math.max(wait, OUT_SMALL); }
     if (kind !== 'tcl' && s.tcl) { s.tcl = false; wait = Math.max(wait, OUT_SMALL); }
-    if (!wait) { fn(); save(); return; }
+    if (!wait) { s.bugOut = false; fn(); save(); return; } // (a take down's wait for the bug may have just been cut short)
     save();
     after(wait, () => { s.bugOut = false; fn(); });
   };
@@ -3612,7 +3639,7 @@
   const rosterRead = async () => {
     if (skGame) return;
     let got = null;
-    try { const r = await fetch(SK_API + '/state?game=soccer', { cache: 'no-store' }); if (r.ok) got = await r.json(); } catch (e) { /* offline: the lineups still work */ }
+    try { const r = await fetch(SK_API + '/state?game=soccer', { cache: 'no-store', signal: AbortSignal.timeout(8000) }); if (r.ok) got = await r.json(); } catch (e) { /* offline: the lineups still work */ }
     if (got) { rosterGame = got; renderCtl(); }
   };
   rosterRead(); setInterval(rosterRead, 60000);
@@ -3955,7 +3982,7 @@
     shareBusy = true;
     try {
       const r = await fetch(SK_API + '/meta?game=soccer', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
-        body: JSON.stringify({ gameId: g.meta.gameId, meta }) });
+        body: JSON.stringify({ gameId: g.meta.gameId, meta }), signal: AbortSignal.timeout(8000) });
       const d = await r.json().catch(() => ({}));
       if (r.status === 401) shareMsg = 'badkey';
       else if (r.status === 409) { if (d.state) { if (skGame) skGame = { rev: d.state.rev, meta: d.state.meta, events: d.state.events }; else rosterGame = d.state; } shareMsg = 'The stat keeper started a new game; sharing with it now.'; }
@@ -4115,7 +4142,7 @@
   // --- Output ---
   // While a full-screen graphic is up, this sets whether the bug comes back when the graphic goes down
   // (the graphic stays up); Take down clears the graphic.
-  const toggleBug = () => { s.visible = !s.visible; save(); };
+  const toggleBug = () => { s.visible = !s.visible; if (!seqTimer) s.bugOut = false; save(); };
   $('btnShow').onclick = toggleBug;
   // Control page status colors: green while a graphic is on air, amber while the bug waits under a full-screen graphic.
   const tally = () => {
@@ -4130,8 +4157,16 @@
   // The preview and output windows load this page fresh (a version stamp in the address), so the browser
   // can't hand them an older cached copy than the control page itself.
   const freshUrl = hash => { const q = new URLSearchParams(location.search); q.set('v', Date.now()); return location.pathname + '?' + q + hash; };
-  $('btnOpen').onclick = () => window.open(freshUrl('#bug'), 'eota-soccer-bug', 'width=1280,height=720');
-  $('btnOpenKey').onclick = () => window.open(freshUrl('#key'), 'eota-soccer-key', 'width=1280,height=720');
+  // An output that's already open is only brought forward: loading it again would replay every graphic on air in that
+  // window alone, out of step with the other. (To reload one on purpose, reload that window itself.)
+  const openOut = (hash, name) => {
+    const w = window.open('', name, 'width=1280,height=720');
+    if (!w) return;
+    let blank = true; try { blank = w.location.href === 'about:blank'; } catch (e) {}
+    if (blank) w.location.href = freshUrl(hash); else w.focus();
+  };
+  $('btnOpen').onclick = () => openOut('#bug', 'eota-soccer-bug');
+  $('btnOpenKey').onclick = () => openOut('#key', 'eota-soccer-key');
   $('alphaKey').addEventListener('change', e => {
     // A slip here changes the signal on air, so it asks first.
     const on = e.target.checked;
@@ -4189,7 +4224,7 @@
     return it;
   };
   $('btnL3Show').onclick = async () => {
-    if (s.l3.on) return hideL3();
+    if (s.l3.on && !s.l3.ann) return hideL3();
     if (l3FormIsPick()) await freshStats();
     const it = l3FromForm(); if (it.name) showL3(it); else $('lName').focus();
   };
@@ -4290,7 +4325,7 @@
     fvBusy = true; renderFv();
     try {
       const r = await fetch(FV_API + '/admin', { method: 'POST', body: JSON.stringify(body),
-        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key } });
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key }, signal: AbortSignal.timeout(10000) });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) { fvMsg = d.error || 'The vote server answered ' + r.status + '.'; return null; }
       fvMsg = ''; fvApply(d); return d;
@@ -4694,12 +4729,13 @@
   const applyScore = (side, raw) => {
     const v = parseInt(raw, 10), key = side + 'Score';
     if (isNaN(v) || v < 0) return;
-    const first = !(side in sbSeen), was = +sbSeen[side];
+    const first = !(side in sbSeen);
     sbSeen[side] = raw;
     if (first) { s[key] = v; return; } // match the board without adding goals to the list
-    // Each goal the board adds works like pressing +: it joins the goal list and fills in the drop-down.
-    for (let d = v - was; d > 0; d--) bump(side, 1);
-    for (let d = v - was; d < 0; d++) bump(side, -1);
+    // The bug follows the board's number. Each goal the bug doesn't show yet works like pressing +: it joins the goal
+    // list and fills in the drop-down. A goal already put up (by hand, or by the stat keeper) isn't counted again.
+    for (let d = v - s[key]; d > 0; d--) bump(side, 1);
+    for (let d = v - s[key]; d < 0; d++) bump(side, -1);
   };
   // One reading of the file: apply whatever the tick boxes ask for.
   let sbRaw = '';
@@ -4746,8 +4782,15 @@
   // the values in it change, over the last 40 of each. This is the delay the page can't go below.
   let sbMod = 0, sbChangeAt = 0, sbPrevText = null, sbWrites = [], sbChanges = [];
   const sbPush = (list, v) => { if (v > 0 && v < 10000) { list.push(v); if (list.length > 40) list.shift(); } };
+  // sbModAt: when the file was last rewritten. sbSame: rewrites that didn't change it, which show Scorebridge rewrites
+  // the file on its own schedule; then a file that stops being rewritten means Scorebridge has stopped (see sbStale).
+  let sbModAt = 0, sbSame = 0;
   const sbNote = (mod, text) => {
-    if (mod && mod !== sbMod) { if (sbMod) sbPush(sbWrites, mod - sbMod); sbMod = mod; }
+    if (mod && mod !== sbMod) {
+      if (sbMod) sbPush(sbWrites, mod - sbMod);
+      sbMod = mod; sbModAt = Date.now();
+      if (text == null || text === sbPrevText) sbSame++;
+    }
     if (text != null && text !== sbPrevText) {
       const now = performance.now();
       if (sbPrevText !== null) sbPush(sbChanges, now - sbChangeAt);
@@ -4819,7 +4862,7 @@
     });
   });
   const sbStart = h => {
-    sbMod = 0; sbChangeAt = 0; sbPrevText = null; sbWrites = []; sbChanges = [];
+    sbMod = 0; sbChangeAt = 0; sbPrevText = null; sbWrites = []; sbChanges = []; sbModAt = 0; sbSame = 0;
     sbHandle = h; sbLastText = ''; sbLastMs = null; sbReadAt = 0; sbFailSince = 0; sbSeen = {}; sbLatest = {}; sbBoardMs = null; sbRaw = '';
     $('sbUse').hidden = false;
     clearInterval(sbTimer); if (sbWorker) sbWorker.terminate();
@@ -4872,13 +4915,13 @@
 
   // Keyboard shortcuts (ignored while typing in a field).
   document.addEventListener('keydown', e => {
-    if (e.target.closest('input, select, textarea') || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.target.closest('input, select, textarea') || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
     const map = {
       // Q/A and P/L follow the screen, so they stay under the operator's hands after a swap.
       ' ': startStop, q: () => bump(leftSide(), 1), a: () => bump(leftSide(), -1),
       p: () => bump(rightSide(), 1), l: () => bump(rightSide(), -1), h: toggleBug,
       d: () => s.drop.on ? hideDrop() : showDrop(),
-      t: () => s.l3.on ? hideL3() : $('btnL3Show').click(),
+      t: () => s.l3.on && !s.l3.ann ? hideL3() : $('btnL3Show').click(),
       escape: () => setPanel('')
     };
     const fn = map[e.key.toLowerCase()];
@@ -4897,7 +4940,7 @@
   };
   fetch('../schedule.json', { cache: 'no-store' }).then(r => r.json()).then(data => {
     allGames = (data.games || []).slice().sort((a, b) => a.start.localeCompare(b.start));
-    if (!s.next.length) loadNext();
+    if (!s.next.length || s.next.some(g => new Date(g.start).getTime() < Date.now())) loadNext(); // empty, or from an earlier day
     const games = allGames.filter(g => /soccer/i.test(g.sport));
     if (!games.length) return;
     const sel = $('game');
@@ -4946,7 +4989,7 @@
     { id: 'pre', pane: 'pre', kind: () => s.tcStyle === 'lower' ? 'low' : 'full', name: () => 'Title card', on: () => s.panel === 'match' || !!s.tcl,
       again: () => (s.tcStyle === 'lower' ? !!s.tcl : s.panel === 'match') ? '' : 'Show this instead',
       showText: () => s.tcStyle === 'lower' ? 'Show title lower third' : 'Show matchup',
-      show: () => { if (s.tcStyle === 'lower') showLower('tcl', () => { s.tcl = true; }); else setPanel('match'); },
+      show: () => { if (s.tcStyle === 'lower') showLower('tcl', () => { s.tcl = true; s.tclAt = Date.now(); }); else setPanel('match'); },
       take: () => { if (s.panel === 'match') setPanel(''); if (s.tcl) { s.tcl = false; save(); } } },
     { id: 'ann', pane: 'ann', kind: 'low', name: () => 'Announcers', on: () => s.l3.on && !!s.l3.ann, show: () => $('btnAnnShow').click(), take: () => $('btnAnnHide').click() },
     { id: 'drop', pane: 'drop', kind: 'drop', key: 'D', name: () => 'Drop-down', on: () => !!s.drop.on,
@@ -5007,10 +5050,18 @@
 
   // Status lights (top bar) and the scoreboard feed: what the scoreboard file says right now, before any change here.
   const setLight = (node, cls, text, tip) => { node.className = 'light' + (cls ? ' ' + cls : ''); if (text != null) node.textContent = text; node.title = tip || ''; };
+  // Scorebridge rewrites the file on a schedule even when nothing changes: once it's seen doing that, a file not
+  // rewritten for several of its usual gaps (3 s at least) means it has stopped
+  const sbStale = now => {
+    if (sbSame < 3 || !sbModAt || sbWrites.length < 3) return false;
+    const gaps = [...sbWrites].sort((a, b) => a - b), mid = gaps[gaps.length >> 1];
+    return now - sbModAt > Math.max(3000, mid * 4);
+  };
   const renderFeed = () => {
     const now = Date.now();
     const sb = !sbHandle ? ['', 'Not connected', 'Not connected: the buttons on this page run the clock and score (Connections → Scoreboard).']
       : sbFailSince && now - sbFailSince > 3000 ? ['bad', "Can't read the file", "Can't read the scoreboard file. Is Scorebridge running?"]
+      : sbStale(now) ? ['wait', 'Not updating for ' + Math.round((now - sbModAt) / 1000) + ' s', "Scorebridge has stopped writing the file: the clock and score on the bug aren't following the scoreboard. Is Scorebridge still running?"]
       : sbReadAt && now - sbReadAt < 2000 ? ['ok', 'Live', 'Reading the scoreboard file.']
       : ['wait', sbReadAt ? 'No new data for ' + Math.round((now - sbReadAt) / 1000) + ' s' : 'Waiting for data', 'Connected, but the file has not been read lately.'];
     setLight($('ltSb'), sb[0], null, 'Scoreboard: ' + sb[2]);

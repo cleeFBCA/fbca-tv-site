@@ -1,0 +1,81 @@
+// Service worker for the graphics at /graphics. It keeps a copy of the scorebugs and everything they load
+// (scripts, fonts, the eagle, the schedule) on this computer, so an output window that reloads while the
+// venue's internet is down still opens: without it, Chrome's error page would go to air through the key.
+// Scope is /graphics only; the rest of fbca.tv is untouched. ready.js registers it.
+//
+// Every file is fetched network-first, so with internet the pages are always the latest, and the saved copy
+// is refreshed each time. If the network fails, or doesn't answer within a few seconds, the saved copy is
+// used instead. Other sites (the stat keeper, fan vote and relay workers) never go through here.
+
+const CACHE = 'eota-graphics-v1';
+const PRECACHE = [
+  'basketball-scorebug.html', 'soccer-scorebug.html', 'baseball-scorebug.html',
+  'basketball-stats.html', 'soccer-stats.html', 'baseball-stats.html',
+  'basketball-announcers.html', 'soccer-announcers.html', 'baseball-announcers.html',
+  'ready.js', 'titlebar.js', 'titlebar.css', 'defense.js', 'defense.css', 'baseball.js', 'fbca-eagle.png',
+  'fonts/fonts.css',
+  'fonts/big-shoulders-display-latin.woff2', 'fonts/big-shoulders-display-latin-ext.woff2',
+  'fonts/barlow-400-latin.woff2', 'fonts/barlow-400-latin-ext.woff2', 'fonts/barlow-500-latin.woff2', 'fonts/barlow-500-latin-ext.woff2',
+  'fonts/barlow-600-latin.woff2', 'fonts/barlow-600-latin-ext.woff2', 'fonts/barlow-700-latin.woff2', 'fonts/barlow-700-latin-ext.woff2',
+  '../schedule.json'
+];
+const NETWORK_TIMEOUT_MS = 3000;
+// Once the network has failed or stalled, the next files come straight from the saved copy for a while (the network
+// is still asked, to refresh it), so a page and its scripts and fonts don't each wait out the timeout in turn
+const DOWN_MS = 15000;
+let downUntil = 0;
+
+self.addEventListener('install', event => {
+  // One file that can't be fetched mustn't keep the rest from being saved
+  event.waitUntil(
+    caches.open(CACHE)
+      .then(cache => Promise.all(PRECACHE.map(path => {
+        const url = new URL(path, self.registration.scope).href;
+        return fetch(url, { cache: 'no-cache' }).then(res => keep(res) ? cache.put(url, res) : null).catch(() => null);
+      })))
+      .then(() => self.skipWaiting())
+  );
+});
+
+self.addEventListener('activate', event => {
+  event.waitUntil(
+    caches.keys()
+      .then(keys => Promise.all(keys.filter(k => k.startsWith('eota-graphics-') && k !== CACHE).map(k => caches.delete(k))))
+      .then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener('fetch', event => {
+  const req = event.request;
+  if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
+  event.respondWith(networkFirst(req));
+});
+
+// Only whole, ordinary answers are worth keeping (not an error page, a redirect or part of a file)
+const keep = res => res && res.status === 200 && res.type === 'basic';
+
+async function networkFirst(req) {
+  const cache = await caches.open(CACHE);
+  const key = req.url.split('#')[0];
+  const net = fetch(req).then(res => {
+    if (keep(res)) cache.put(key, res.clone()).catch(() => {});
+    return res;
+  });
+  const saved = cache.match(key);
+  if (Date.now() < downUntil) { const res = await saved; if (res) { net.catch(() => {}); return res; } }
+  // Whichever comes first: the network's answer, or (after a few seconds, or as soon as the network fails) the saved copy
+  return new Promise(resolve => {
+    let done = false;
+    const use = res => { if (!done && res) { done = true; resolve(res); } };
+    const fallback = () => saved.then(res => {
+      downUntil = Date.now() + DOWN_MS;
+      if (res) use(res);
+      else net.then(use, () => use(Response.error())); // nothing saved: the network's answer, however long it takes
+    });
+    const timer = setTimeout(fallback, NETWORK_TIMEOUT_MS);
+    net.then(res => {
+      if (res.ok || res.status === 304 || res.type === 'opaqueredirect') { clearTimeout(timer); use(res); }
+      else { clearTimeout(timer); saved.then(s => use(s || res)); } // a server error: the saved copy if there is one
+    }, () => { clearTimeout(timer); fallback(); });
+  });
+}

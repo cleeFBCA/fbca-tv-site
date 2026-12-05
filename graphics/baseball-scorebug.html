@@ -951,6 +951,8 @@
         </div>
         <div class="two"><div><label for="hBat">Batter</label><input id="hBat" placeholder="9. MCLAIN"></div><div><label for="hPit">Pitcher</label><input id="hPit" placeholder="DIAZ"></div></div>
         <div class="row"><button data-h="np+">+1 pitch (<span id="hNp">0</span>)</button><button data-h="np0">Pitches to 0</button><button data-h="final" id="hFinal">Mark final</button></div>
+        <div class="row"><button data-h="undo">Undo last button</button><button data-h="newgame">New game</button></div>
+        <p class="hint">Ball four and strike three start the count over (strike three adds an out). Next half brings back the other team's pitcher and pitch count.</p>
       </div>
       <div class="panel lm" id="lmPanel" hidden>
         <h2><span id="lmHead">Lineup</span> <small id="lmHalf"></small></h2>
@@ -1448,7 +1450,7 @@
     // Switching teams while it's up: the header and footer stay; the matchup line and the two panels fold away, the
     // header's team name cross-fades, and everything opens again in the new team's colors and order.
     const flipLu = g => {
-      clearTimers();
+      clearTimers(); busy = 'swap';
       const lu = $('lu'), hd = $('luHd'), cr = $('luCr');
       lu.dataset.dir = 'out'; lu.dataset.st = 1; lu.classList.add('flip');
       for (const n of [hd, cr]) n.animate([{ opacity: 1, filter: 'blur(0)' }, { opacity: 0, filter: 'blur(6px)' }], { duration: 300, easing: 'ease-in', fill: 'forwards' });
@@ -1457,10 +1459,12 @@
         for (const n of [hd, cr]) { n.getAnimations().forEach(a => a.cancel()); n.animate([{ opacity: 0, filter: 'blur(6px)' }, { opacity: 1, filter: 'blur(0)' }], { duration: 420, easing: 'cubic-bezier(.22,1,.36,1)' }); }
         lu.classList.remove('flip'); lu.dataset.dir = 'in'; lu.dataset.st = 2;
       });
-      later(1220, () => { lu.dataset.st = 3; });
+      later(1220, () => { lu.dataset.st = 3; busy = null; sync(); });
     };
     const fillLu = g => {
       const t = s.teams[g.side] || s.teams.home, lu = $('lu');
+      // Whatever a team switch left behind (folded, faded) never carries over into the next one
+      lu.classList.remove('flip'); for (const n of [$('luHd'), $('luCr')]) n.getAnimations().forEach(a => a.cancel());
       stripe(paint(lu, t), g.side);
       $('luHd').textContent = g.head || ''; fit($('luHd'), 1200);
       $('luVs').textContent = g.vs || '';
@@ -1588,11 +1592,19 @@
     // While the lower-third title card is up, the lightning strikes again every 12 seconds. The times count from when it
     // was shown (shared through the saved state), so the fill and key windows strike together.
     let zapN = 0;
-    setInterval(() => {
-      const tc = $('tc'); if (shownGfx !== 'title' || tc.dataset.st !== '2' || !s.gAt) { zapN = 0; return; }
-      const n = Math.floor((Date.now() - s.gAt - 1500) / 12000); if (n < 1 || n === zapN) return; zapN = n;
-      tc.getAnimations({ subtree: true }).filter(a => ['tcBurst', 'tcWash', 'tcLand'].includes(a.animationName)).forEach(a => { a.currentTime = 0; a.play(); });
-    }, 200);
+    const zapLoop = () => {
+      const tc = $('tc'), on = shownGfx === 'title' && tc.dataset.st === '2' && !!s.gAt;
+      const k = on ? Math.floor((Date.now() - s.gAt - 1500) / 12000) : 0;
+      if (!on) zapN = 0;
+      else if (k >= 1 && k !== zapN) {
+        zapN = k;
+        tc.getAnimations({ subtree: true }).filter(a => ['tcBurst', 'tcWash', 'tcLand'].includes(a.animationName)).forEach(a => { a.currentTime = 0; a.play(); });
+      }
+      // Checked once a second, and right at the next strike (the same moment in both windows)
+      const next = on ? s.gAt + 1500 + 12000 * (k + 1) - Date.now() + 2 : 1000;
+      setTimeout(zapLoop, Math.max(20, Math.min(next, 1000)));
+    };
+    zapLoop();
     // One graphic at a time; the bug steps aside for each and comes back after.
     const sync = () => {
       const want = s.gfx || '';
@@ -1659,7 +1671,7 @@
       $('tabEx').classList.toggle('on', !!(show && s.exit && now < s.exit.until));
     };
 
-    const render = () => {
+    const drawAll = () => {
       applyKey();
       // The station bug steps aside while a full-screen graphic is up (they share the top of the screen)
       $('stn').style.opacity = s.stn.on && !['match', 'lu', 'fd', 'next'].includes(s.gfx) ? s.stn.op / 100 : 0;
@@ -1700,11 +1712,23 @@
         if (f) { const fl = $('fl'); fl.className = 'fl' + (f.txt === 'KL' ? ' mirror' : '') + (f.txt.length > 2 ? ' k3' : ''); fl.replaceChildren(el('b', null, f.txt === 'KL' ? 'K' : f.txt)); }
         $('bug').classList.toggle('flashing', !!f);
       }
-      sync();
+    };
+    // The bug, then the graphics: one failing to draw mustn't stop the other
+    const render = () => {
+      try { drawAll(); } catch (e) { console.error(e); }
+      try { sync(); } catch (e) { console.error(e); }
+    };
+    // The flash, pitch speed and exit velo end at a set time (in the saved state): both windows redraw right then,
+    // so the fill and the key change together (the 250 ms redraw alone could leave them apart for a moment)
+    let endT = 0;
+    const atEnds = () => {
+      clearTimeout(endT);
+      const now = Date.now(), ends = [s.flash, s.pitch, s.exit].map(x => x && x.until).filter(u => u > now);
+      if (ends.length) endT = setTimeout(() => { render(); atEnds(); }, Math.min(...ends) - now + 1);
     };
     let lastText = '';
     // Each change waits for the fonts (the first time) and for any picture it brings that isn't decoded yet.
-    const accept = next => R.gate(next, () => { s = merge(next); render(); });
+    const accept = next => R.gate(next, () => { s = merge(next); render(); atEnds(); });
     if (bc) bc.onmessage = e => accept(e.data);
     addEventListener('storage', e => { if (e.key === STORE && e.newValue && e.newValue !== lastText) { lastText = e.newValue; accept(JSON.parse(e.newValue)); } });
     // First draw with the real fonts, so text is fitted to them
@@ -1717,12 +1741,25 @@
   // =====================================================================
   document.body.className = 'ctl';
   $('control').hidden = false;
+  // Storage full: changes still go to air (BroadcastChannel), but a reload would bring back older settings. Say so.
+  const storeWarn = ok => {
+    let bar = $('storeWarn');
+    if (ok && !bar) return;
+    if (!bar) {
+      bar = el('div'); bar.id = 'storeWarn'; bar.setAttribute('role', 'alert');
+      bar.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:9999;padding:10px 16px;background:#8B1A1A;color:#fff;font:600 14px/1.35 system-ui,sans-serif;text-align:center';
+      bar.textContent = "This browser's storage is full, so changes aren't being saved. They still go to air, but a reload or a new output window will bring back older settings. Use smaller logos, or clear old saved graphics on the other scorebugs.";
+      document.body.append(bar);
+    }
+    bar.hidden = ok;
+  };
   const save = () => {
     const text = JSON.stringify(s);
-    try { localStorage.setItem(STORE, text); } catch (e) {}
+    try { localStorage.setItem(STORE, text); storeWarn(true); } catch (e) { storeWarn(false); }
     if (bc) bc.postMessage(s);
-    renderCtl();
-    queueLogoShare();
+    // The control page's own redraw (and the logo sharing) failing mustn't cut short the button that called save()
+    try { renderCtl(); } catch (e) { console.error(e); }
+    try { queueLogoShare(); } catch (e) { console.error(e); }
   };
   const SPORT = () => s.game === 'softball' ? 'Softball' : 'Baseball';
   const lastName = n => { const w = String(n || '').trim().split(/\s+/); return w.length > 1 ? w[w.length - 1] : w[0] || ''; };
@@ -1732,8 +1769,9 @@
   const SK_API = (new URLSearchParams(location.search).get('skapi') || 'https://eota-stat-keeper.clee-625.workers.dev').replace(/\/$/, '');
   let kg = null, kws = null, kOpen = false, kPong = 0, kGame = '', stats = null, seasons = null, seaErr = '', flashSeen = '';
   const keeperStop = () => { if (kws) { kws.onclose = null; try { kws.close(); } catch (e) {} } kws = null; kOpen = false; };
+  let kStartAt = 0, kErr = '';
   const keeperStart = () => {
-    keeperStop(); kGame = s.game;
+    keeperStop(); kGame = s.game; kStartAt = Date.now();
     try { kws = new WebSocket(SK_API.replace(/^http/, 'ws') + '/ws?game=' + s.game); } catch (e) { setTimeout(keeperStart, 3000); return; }
     kws.onopen = () => { kOpen = true; kPong = Date.now(); renderCtl(); };
     kws.onclose = () => { kOpen = false; renderCtl(); setTimeout(() => { if (kGame === s.game) keeperStart(); }, 2000); }; // by hand too: the batting order and stats still come from it
@@ -1754,10 +1792,15 @@
       onKeeper(m.t === 'add' ? m.events : []);
     };
   };
-  setInterval(() => { if (kws && kws.readyState === 1) { if (Date.now() - kPong > 40000) kws.close(); else kws.send('ping'); } }, 15000);
+  setInterval(() => {
+    if (kws && kws.readyState === 1) { if (Date.now() - kPong > 40000) kws.close(); else kws.send('ping'); }
+    else if (kws && kws.readyState === 0 && Date.now() - kStartAt > 10000) keeperStart(); // stuck connecting: start over
+  }, 15000);
+  let seaRetry = 0;
   const loadSeasons = async () => {
-    try { const r = await fetch(SK_API + '/season?game=' + s.game, { cache: 'no-store' }); const d = await r.json(); if (!r.ok) throw new Error(d.error || r.status); seasons = d.teams || []; seaErr = ''; }
-    catch (e) { seaErr = e.message || 'offline'; }
+    clearTimeout(seaRetry);
+    try { const r = await fetch(SK_API + '/season?game=' + s.game, { cache: 'no-store', signal: AbortSignal.timeout(10000) }); const d = await r.json(); if (!r.ok) throw new Error(d.error || r.status); seasons = d.teams || []; seaErr = ''; }
+    catch (e) { seaErr = e.message || 'offline'; seaRetry = setTimeout(loadSeasons, 20000); } // the venue's internet may not be up yet: keep trying
     if (kg) onKeeper([]); else renderCtl();
   };
   const seasonName = side => kg ? ((kg.meta.saved || {})[side] || kg.meta.names[side]) : '';
@@ -1797,12 +1840,18 @@
     // The third out: the box goes away still showing who was up then (it comes back with the new half's batter and pitcher)
     let prev = null;
     if (between && last.type === 'pa') { const d = BB.dataOf(last) || {}; prev = { bat: batRow(last.side, last.player), pit: pitRow(BB.other(last.side), d.pit) }; }
-    return { inn: sit.inn, top: sit.top, b: sit.b, s: sit.s, o: sit.o, bases: sit.bases.map(Boolean), score: { ...sit.score }, innings: meta.innings || 7,
+    const endP = meta.status === 'final' && between ? /^([TB])(\d+)$/.exec(last.period || '') : null;
+    return { inn: endP ? +endP[2] : sit.inn, top: endP ? endP[1] === 'T' : sit.top, b: sit.b, s: sit.s, o: sit.o, bases: sit.bases.map(Boolean), score: { ...sit.score }, innings: meta.innings || 7,
              final: meta.status === 'final', between, prev,
              bat: batRow(bat, bid), pit: pitRow(fld, pid) };
   };
   const FLASH = { BB: 'BB', IBB: 'IBB', K: 'K', KL: 'KL', KD: 'K', HBP: 'HBP', BK: 'BK' };
+  // A play that can't be read is reported (the stat keeper light goes red) and the bug keeps what it had
   const onKeeper = added => {
+    try { onKeeperIn(added); kErr = ''; }
+    catch (e) { console.error(e); kErr = e.message || 'error'; renderCtl(); }
+  };
+  const onKeeperIn = added => {
     stats = BB.compute(kg.meta, kg.events);
     const now = Date.now();
     for (const e of added) {
@@ -1945,11 +1994,13 @@
     if (set === 'field' || set === 'typed') return lsTyped(k, id);
     if (k === 'b') {
       if (set === 'tonight') return [['H-AB', bt.H + '-' + bt.AB], ['R', bt.R], ['RBI', bt.RBI], ['BB', bt.BB], ['K', bt.SO]];
-      const b = t ? t.bat : BB.zero(BB.BAT_KEYS); return [['AVG', BB.avg(b)], ['HR', b.HR], ['RBI', b.RBI], ['OPS', opsOf(b)]];
+      if (!t) return [['AVG', '-'], ['HR', '-'], ['RBI', '-'], ['OPS', '-']]; // no season record (not loaded, or the name doesn't match)
+      const b = t.bat; return [['AVG', BB.avg(b)], ['HR', b.HR], ['RBI', b.RBI], ['OPS', opsOf(b)]];
     }
     const pt = stats.pit[side][id] || BB.zero(BB.PIT_KEYS);
     if (set === 'tonight') return [['IP', BB.ip(pt.outs)], ['H', pt.H], ['ER', pt.ER], ['K', pt.SO], ['PC', (stats.sit.np || {})[id] || pt.NP || 0]];
-    const q = t ? t.pit : BB.zero(BB.PIT_KEYS); return [['IP', BB.ip(q.outs)], ['ERA', BB.era(q, kg.meta.innings || 7)], ['BB', q.BB], ['K', q.SO], ['W-L', q.W + '-' + q.L]];
+    if (!t) return [['IP', '-'], ['ERA', '-'], ['BB', '-'], ['K', '-'], ['W-L', '-']];
+    const q = t.pit; return [['IP', BB.ip(q.outs)], ['ERA', BB.era(q, kg.meta.innings || 7)], ['BB', q.BB], ['K', q.SO], ['W-L', q.W + '-' + q.L]];
   };
   const lsLine = k => s.ls[k].set === 'text' ? (s.ls[k].line || '').trim() : '';
   // Whose numbers the stats are: season or tonight ('' when they're typed, a text line, none, or a mix of the two).
@@ -1987,7 +2038,9 @@
     return { side, num: p.num, first: firstName(p.name), last: lastName(p.name),
              stats: lsStats('p', side, id), line: lsLine('p'), cap: lsCap('p', auto, tonight, season) };
   };
-  const lastHr = () => { if (!kg) return null; for (let i = kg.events.length - 1; i >= 0; i--) { const e = kg.events[i], d = BB.dataOf(e); if (e.type === 'pa' && d && d.r === 'HR') return { e, d }; } return null; };
+  // The stat keeper's home run, only when it's the latest pitch or play: fired as the ball leaves the park, before the
+  // stat crew has it, an earlier home run would name the wrong hitter (the graphic then plays without a name)
+  const lastHr = () => { if (!kg) return null; for (let i = kg.events.length - 1; i >= 0; i--) { const e = kg.events[i], d = BB.dataOf(e); if (e.type !== 'pa' && e.type !== 'pitch') continue; return e.type === 'pa' && d && d.r === 'HR' ? { e, d } : null; } return null; };
   const hrGp = () => {
     const h = lastHr(); if (!h) return null;
     const side = h.e.side, p = playerOf(side, h.e.player); if (!p) return null;
@@ -2024,8 +2077,12 @@
       rows[side] = keeper ? stats.team[side] : { R: L.score[side], H: '-', E: '-', LOB: '-' };
       cells[side] = keeper ? stats.line[side].slice() : [];
     }
-    // Final with the home team ahead after the top of the last inning: X where they didn't bat
-    if (keeper && L.final && cells.home.length < cells.away.length && rows.home.R > rows.away.R) cells.home.push('X');
+    // Final: only the innings played (no column for a half the game never reached), and X where the home team,
+    // ahead after the top of the last inning, didn't need to bat
+    if (keeper && L.final) {
+      for (const side of SIDES) cells[side] = cells[side].slice(0, L.inn);
+      if (L.top) { cells.home = cells.home.slice(0, L.inn - 1); if (rows.home.R > rows.away.R) cells.home.push('X'); }
+    }
     const now = !L.final && !L.between ? { side: L.top ? 'away' : 'home', inn: L.inn } : null;
     return { head: $('fbHead').value.trim() || boxHead(L), rows, cells, now };
   };
@@ -2324,10 +2381,10 @@
   const HR_PICKS = [[0, 'From the stat keeper'], [1, 'Solo'], [2, '2-Run'], [3, '3-Run'], [4, 'Grand Slam']];
   const renderHrRuns = () => $('hrRuns').replaceChildren(...HR_PICKS.map(([n, l]) => { const b = el('button', 'sm' + (hrRuns === n ? ' active' : ''), l); b.type = 'button'; b.onclick = () => { hrRuns = n; renderHrRuns(); }; return b; }));
   renderHrRuns();
-  // Batter: "Last home run" (whatever the stat keeper recorded last) first, then both rosters, whoever's up now first
+  // Batter: the stat keeper's home run first (when it's the latest play), then both rosters, whoever's up now first
   const fillHrWho = () => {
     const sel = $('hrWho'), h = kg && stats ? hrGp() : null;
-    const top = !kg ? 'Last home run (needs the stat keeper for rosters)' : h ? `Last home run: ${h.first} ${h.last} (${kg.meta.names[h.side]})` : 'Last home run (none recorded yet)';
+    const top = !kg ? 'Home run (needs the stat keeper for rosters)' : h ? `Just recorded: ${h.first} ${h.last} (${kg.meta.names[h.side]})` : 'Not recorded yet: plays without a name';
     const opts = kg && stats ? batterOpts() : [];
     const sig = top + '|' + opts.map(o => o.side + o.id + o.label).join('|');
     if (sel.dataset.sig !== sig) { sel.dataset.sig = sig; sel.replaceChildren(new Option(top, ''), ...opts.map(o => new Option(o.label, o.side + '|' + o.id))); }
@@ -2353,14 +2410,36 @@
   $('btnFlashAuto').onclick = () => { s.autoFlash = !s.autoFlash; save(); };
 
   // ---- By hand ----
+  // A new half: the other team bats, so the pitcher (and pitch count) is the other team's, kept from their last half;
+  // the batter's name clears for the new half's batter
+  const turnHalf = (m, back) => {
+    const was = m.top ? 'home' : 'away', inn = m.inn, top = m.top;
+    if (back) { if (m.top) m.inn = Math.max(1, m.inn - 1); if (!(m.inn === 1 && m.top)) m.top = !m.top; }
+    else { if (!m.top) m.inn++; m.top = !m.top; }
+    if (m.inn === inn && m.top === top) return;
+    m.pits = { ...(m.pits || {}), [was]: { pit: m.pit, np: m.np } };
+    const got = m.pits[m.top ? 'home' : 'away'] || { pit: '', np: 0 };
+    m.pit = got.pit; m.np = got.np; m.bat = '';
+  };
+  let manUndo = [];
   document.querySelectorAll('[data-h]').forEach(b => b.onclick = () => {
     const m = s.man, h = b.dataset.h;
+    if (h === 'undo') { if (manUndo.length) { s.man = JSON.parse(manUndo.pop()); s.live = buildLive(); save(); } return; }
+    if (h === 'newgame') {
+      if (!confirm('Start a new game by hand? The score, inning, count, runners and names go back to the start.')) return;
+      manUndo.push(JSON.stringify(m)); s.man = manSit(); s.live = buildLive(); save(); return;
+    }
+    manUndo.push(JSON.stringify(m)); if (manUndo.length > 30) manUndo.shift();
+    const out = () => { m.o++; m.b = m.s = 0; if (m.o >= 3) { m.o = 0; turnHalf(m); m.bases = [false, false, false]; } };
     if (h === 'away+' || h === 'home+') m.score[h.slice(0, 4)]++;
     if (h === 'away-' || h === 'home-') m.score[h.slice(0, 4)] = Math.max(0, m.score[h.slice(0, 4)] - 1);
-    if (h === 'half+') { if (!m.top) m.inn++; m.top = !m.top; m.b = m.s = m.o = 0; m.bases = [false, false, false]; }
-    if (h === 'half-') { if (m.top) m.inn = Math.max(1, m.inn - 1); if (!(m.inn === 1 && m.top)) m.top = !m.top; }
-    if (h === 'b+') m.b = (m.b + 1) % 4; if (h === 's+') m.s = (m.s + 1) % 3; if (h === 'cnt0') { m.b = 0; m.s = 0; }
-    if (h === 'o+') { m.o++; m.b = m.s = 0; if (m.o >= 3) { m.o = 0; if (!m.top) m.inn++; m.top = !m.top; m.bases = [false, false, false]; } }
+    if (h === 'half+') { turnHalf(m); m.b = m.s = m.o = 0; m.bases = [false, false, false]; }
+    if (h === 'half-') turnHalf(m, true);
+    // Ball four is a walk and strike three an out: the count starts over (move the runners with the base buttons)
+    if (h === 'b+') { if (m.b >= 3) m.b = m.s = 0; else m.b++; }
+    if (h === 's+') { if (m.s >= 2) out(); else m.s++; }
+    if (h === 'cnt0') { m.b = 0; m.s = 0; }
+    if (h === 'o+') out();
     if (h === 'o-') m.o = Math.max(0, m.o - 1);
     if (/^r\d$/.test(h)) { const i = +h[1] - 1; m.bases[i] = !m.bases[i]; }
     if (h === 'np+') m.np++; if (h === 'np0') m.np = 0;
@@ -2441,6 +2520,13 @@
   $('batShow').onchange = e => { s.batShow = e.target.value; if (kg) onKeeper([]); else save(); };
   document.querySelectorAll('[data-dock]').forEach(b => b.onclick = () => { s.bpDock = b.dataset.dock; save(); renderShell(); });
   document.querySelectorAll('[data-src]').forEach(b => b.onclick = () => {
+    // Taking over by hand mid-game: the buttons start from what's on the bug now, not from an old game by hand
+    if (b.dataset.src === 'hand' && s.src !== 'hand' && s.live && kg) {
+      const L = s.live;
+      s.man = { ...s.man, inn: L.inn, top: L.top, b: L.b, s: L.s, o: L.o, bases: L.bases.slice(), score: { ...L.score }, final: !!L.final,
+                bat: (L.bat && L.bat.name) || '', pit: (L.pit && L.pit.name) || '', np: (L.pit && L.pit.np) || 0, pits: {} };
+      manUndo = [];
+    }
     s.src = b.dataset.src;
     // The stat keeper stays connected by hand too: the batting order panel and the stats graphics still use it,
     // only the score, inning, count, outs and runners on the bug come from the buttons
@@ -2455,8 +2541,16 @@
   $('stnSz').oninput = e => { s.stn.size = +e.target.value; $('stnSzPct').textContent = s.stn.size + '%'; save(); };
   $('stnOp').oninput = e => { s.stn.op = +e.target.value; $('stnOpPct').textContent = s.stn.op + '%'; save(); };
   const freshUrl = hash => { const q = new URLSearchParams(location.search); q.set('v', Date.now()); return location.pathname + '?' + q + hash; };
-  $('btnOpen').onclick = () => window.open(freshUrl('#bug'), 'eota-baseball-bug', 'width=1280,height=720');
-  $('btnOpenKey').onclick = () => window.open(freshUrl('#key'), 'eota-baseball-key', 'width=1280,height=720');
+  // An output that's already open is only brought forward: loading it again would replay every graphic on air in that
+  // window alone, out of step with the other. (To reload one on purpose, reload that window itself.)
+  const openOut = (hash, name) => {
+    const w = window.open('', name, 'width=1280,height=720');
+    if (!w) return;
+    let blank = true; try { blank = w.location.href === 'about:blank'; } catch (e) {}
+    if (blank) w.location.href = freshUrl(hash); else w.focus();
+  };
+  $('btnOpen').onclick = () => openOut('#bug', 'eota-baseball-bug');
+  $('btnOpenKey').onclick = () => openOut('#key', 'eota-baseball-key');
   document.querySelectorAll('#views button').forEach(b => b.onclick = () => {
     document.querySelectorAll('#views button').forEach(x => x.classList.toggle('cur', x === b));
     document.querySelectorAll('[data-vpane]').forEach(p => p.hidden = p.dataset.vpane !== b.dataset.vp);
@@ -2548,7 +2642,7 @@
       if (pick === 'bstat') { renderLs('b', 'bs'); const [sd, id] = $('bsWho').value.split('|'); sumLines($('bsSum'), id ? batterGp(sd, id) : null); }
       if (pick === 'pstat') { renderLs('p', 'ps'); const [sd, id] = $('psWho').value.split('|'); sumLines($('psSum'), id ? pitcherGp(sd, id) : null); }
       if (pick === 'hr' && pickedHr()) { const h = pickedHr(); $('hrSum').replaceChildren('Shows: ', el('b', null, h.first + ' ' + h.last), ' (' + kg.meta.names[h.side] + (h.tag ? ', ' + h.tag.toLowerCase() : '') + ')', el('br'), h.line || h.stats.map(([v, k]) => v + ' ' + k).join(' · ') || 'Name only'); }
-      else if (pick === 'hr') { const h = hrGp(), e = lastHr(); $('hrSum').replaceChildren(...(h ? ['Last home run: ', el('b', null, h.first + ' ' + h.last), ' (' + kg.meta.names[h.side] + ', ' + (h.tag || '').toLowerCase() + ', ' + e.e.period.replace('T', 'top ').replace('B', 'bottom ') + ')', el('br'), h.stats.map(([v, k]) => v + ' ' + k).join(' · ')] : ['No home run recorded yet this game.'])); }
+      else if (pick === 'hr') { const h = hrGp(), e = lastHr(); $('hrSum').replaceChildren(...(h ? ['Just recorded: ', el('b', null, h.first + ' ' + h.last), ' (' + kg.meta.names[h.side] + ', ' + (h.tag || '').toLowerCase() + ', ' + e.e.period.replace('T', 'top ').replace('B', 'bottom ') + ')', el('br'), h.stats.map(([v, k]) => v + ' ' + k).join(' · ')] : ['The latest play isn\'t a home run yet, so it plays without a name. To name the hitter, pick them under Batter.'])); }
     } else { $('bsSum').textContent = $('psSum').textContent = $('hrSum').textContent = 'Needs the stat keeper (Connections).'; }
     if (pick === 'ann') $('annNow').textContent = s.gfx === 'ann' ? 'On air: ' + annNames() + ((s.ann.secs ?? 8) ? ' (goes down by itself after ' + s.ann.secs + ' seconds)' : '') : annNames() ? 'Shows: ' + annNames() : '';
     if (pick === 'fd') {
@@ -2642,6 +2736,7 @@
     setField($('hBat'), s.man.bat); setField($('hPit'), s.man.pit);
     // Lights
     if (s.src === 'hand') setLight($('ltSk'), 'wait', 'By hand');
+    else if (kErr) setLight($('ltSk'), 'bad', "Stat keeper: can't read the last play");
     else setLight($('ltSk'), kOpen && kg ? 'ok' : kOpen ? 'wait' : 'bad', kOpen && kg ? 'Stat keeper' : 'Stat keeper offline');
     const recs = SIDES.map(sd => (seasons || []).find(t => kg && t.name.toLowerCase() === String(seasonName(sd)).toLowerCase())).filter(Boolean);
     setLight($('ltSea'), seaErr ? 'bad' : !seasons ? 'wait' : recs.length ? 'ok' : 'wait', 'Season stats' + (seasons && !seaErr ? ' (' + recs.length + '/2)' : ''));

@@ -221,6 +221,9 @@
   .pg.on .pg-team.L > * { animation: pgFromL .6s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(.35s + var(--d, 0) * .08s); }
   .pg.on .pg-team.R > * { animation: pgFromR .6s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(.35s + var(--d, 0) * .08s); }
   .pg.on .pg-vs { animation: pgVs .55s .55s cubic-bezier(.2,.9,.25,1.3) both; }
+  /* Once it has come in (.live, set by the page), a team's logo, name and record redrawn while it's up (a name or the
+     venue edited) appear in place instead of sliding in again. */
+  .pg.on.live .pg-team.L > *, .pg.on.live .pg-team.R > * { animation: none; opacity: 1; }
   @keyframes pgVs { from { opacity: 0; transform: scale(1.6); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
   .pg-team::before { opacity: 1; }
   @keyframes pgUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
@@ -397,6 +400,11 @@
   .lu.on .lu-np > * { animation: pgFromL .5s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(.85s + var(--i) * .13s + var(--d, 0) * .06s); }
   .lu.on .lu-card::after { animation: luGlint 7s ease-in-out infinite both; animation-delay: calc(2.2s + var(--i) * .22s); }
   .lu.on .lu-foot > * { animation: pgUp .5s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(1.35s + var(--d, 0) * .1s); }
+  /* Once it has come in (.live, set by the page), the board redrawn while it's up (a starter or position edited, a
+     headshot added, the stat crew's starters) shows the change in place instead of replaying the entrance. */
+  .lu.on.live .lu-tm, .lu.on.live .lu-tm > *, .lu.on.live .lu-title > *, .lu.on.live .lu-card, .lu.on.live .lu-ph img,
+  .lu.on.live .lu-num, .lu.on.live .lu-np > *, .lu.on.live .lu-foot > * { animation: none; opacity: 1; }
+  .lu.on.live .lu-np::before { animation: none; }
   @keyframes luRise { from { opacity: 0; transform: translateY(70px) scale(.96); } to { opacity: 1; transform: none; } }
   @keyframes luSettle { from { transform: scale(1.18); filter: brightness(1.6) saturate(.6); } to { transform: none; filter: none; } }
   @keyframes luPop { from { opacity: 0; transform: scale(1.7); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
@@ -448,6 +456,8 @@
   .lul.on .lul-team > * { animation: pgUp .45s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(.3s + var(--d, 0) * .08s); }
   .lul.on .lul-p { animation: luPip .5s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(.45s + var(--i) * .11s); }
   .lul.on .lul-p .hs img { animation: luSettle 1.2s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(.45s + var(--i) * .11s); }
+  /* As on the full screen: once it's in, a redraw while it's up changes in place */
+  .lul.on.live .lul-team > *, .lul.on.live .lul-p, .lul.on.live .lul-p .hs img { animation: none; opacity: 1; }
   @keyframes luPip { from { opacity: 0; transform: translateY(26px); } to { opacity: 1; transform: none; } }
 
   /* ---------- Station bug: the EOTA logo, semi-transparent, in a top corner (inside the title-safe area) ---------- */
@@ -1274,6 +1284,7 @@
         <div class="row"><button class="primary" id="btnRun">Start clock</button></div>
         <div class="row"><button class="sm" data-adj="-1000">&minus;1 sec</button><button class="sm" data-adj="-100">&minus;0.1</button><button class="sm" data-adj="100">+0.1</button><button class="sm" data-adj="1000">+1 sec</button></div>
         <div class="set-row setclk"><input id="setClock" placeholder="Set clock, e.g. 5:41 or 12.4" inputmode="decimal"><button class="sm" id="btnSet">Set</button></div>
+        <p class="warn" id="clkBoard" hidden>The scoreboard runs the clock, so Start, the nudges and Set clock are off here. To run it from this page, untick Game clock in Connections → Data sources.</p>
         <div id="shotCtl">
           <div class="row"><button class="sm" id="btnShotFull">Reset <span id="shotFullLbl">35</span></button><button class="sm" id="btnShotShort">Reset <span id="shotShortLbl">25</span></button><button class="sm" id="btnShotOff">Hide</button></div>
         </div>
@@ -1664,6 +1675,7 @@
   const defaults = () => ({
     home: team('FBCA', '#063E0C', '#EAAF0F'), away: team('AWAY', '#1F3A93', '#FFFFFF'), // FBCA: RGB(6,62,12) on RGB(234,175,15)
     swap: false, // false: away on the left, home on the right (the broadcast convention)
+    sidesFor: '', // the schedule's game the sides were last set for (see openingSides)
     // NFHS: four 8-minute quarters, 4-minute overtimes; 3 sixty-second + 2 thirty-second timeouts
     // (plus one per overtime, unused ones carry); two shots on the 5th team foul of each quarter.
     period: '1Q', qMin: 8, otMin: 4, toMax: 5, bonusAt: 5, foulReset: 'quarter',
@@ -2029,7 +2041,8 @@
       const cap = $('cap' + pos), want = t.logo || 'ini:' + t.name;
       if (cap.dataset.v !== want) {
         cap.dataset.v = want;
-        cap.replaceChildren(t.logo ? Object.assign(el('img'), { src: t.logo, alt: '' }) : el('span', 'ini', t.name.slice(0, 4)));
+        // No logo: the school's initials (THE EMERY WEINER SCHOOL is EWS), as on every other graphic
+        cap.replaceChildren(t.logo ? Object.assign(el('img'), { src: t.logo, alt: '' }) : el('span', 'ini', initials(t.name).slice(0, 4)));
       }
       const info = $('info' + pos);
       info.querySelector('.bonus').classList.toggle('on', inBonus(side));
@@ -2300,6 +2313,9 @@
       $('pPreDrop').classList.toggle('on', on && !!(s.match.when || s.match.venue));
       if (on !== box.classList.contains('on')) {
         box.classList.toggle('on', on);
+        // .live once the entrance is over (about 1.1 s), so an edit while it's up doesn't replay it; each showing starts without it
+        clearTimeout(box._live); box.classList.remove('live');
+        if (on) box._live = setTimeout(() => box.classList.add('live'), 1500);
         if (on) { box.querySelectorAll('.pg-team .nm span').forEach(n => fitWidth(n, 560)); fitDrop(); } // measure with the real font, as shown
       }
     };
@@ -2548,7 +2564,17 @@
       const side = s.lu.show === 'away' ? 'away' : 'home', t = s[side];
       const sig = JSON.stringify([side, s.lu[side], t.name, t.bg, t.fg, t.logo.length, t.logo.slice(-40), s.match.title, s.match.when, s.match.homeFull, s.match.awayFull, s.squad, s.phRev || 0]);
       $('pLu').classList.toggle('nobug', !bugUp()); $('luL3').classList.toggle('nobug', !bugUp());
-      const show = () => { $('pLu').classList.toggle('on', full); $('luL3').classList.toggle('on', l3); };
+      // Each comes in, then turns .live once its entrance is over, so an edit while it's up (a position, a headshot, the
+      // stat crew's starters) doesn't replay the entrance. Switching to the other team plays it again, as a new showing.
+      const setOn = (box, want, ms) => {
+        const was = box.classList.contains('on');
+        if (want && (!was || box._liveSide !== side)) {
+          clearTimeout(box._live); box.classList.remove('live'); box._liveSide = side;
+          box._live = setTimeout(() => box.classList.add('live'), ms);
+        } else if (!want && was) { clearTimeout(box._live); box.classList.remove('live'); }
+        box.classList.toggle('on', want);
+      };
+      const show = () => { setOn($('pLu'), full, 2800); setOn($('luL3'), l3, 2200); };
       // Coming on air: re-read the photo library first (photos may have been added since), then build and show.
       if (on && !luWasOn) {
         luWasOn = true; luSig = sig;
@@ -2582,19 +2608,15 @@
       at($('pnWatch'), .6 + s.next.length * .1);
     };
     const renderFanVote = () => {
-      renderLineup();
-      $('fvl').classList.toggle('nobug', !bugUp());
-      fxShow($('fvl'), s.fv.l3 && !s.panel && !s.lu.l3);
+      safe('lineup', renderLineup);
+      safe('fan vote QR', () => { $('fvl').classList.toggle('nobug', !bugUp()); fxShow($('fvl'), s.fv.l3 && !s.panel && !s.lu.l3); });
       // One full-screen panel at a time; the old content stays while a panel goes out. The bug retracts while one
       // is up, so the panels sit in the middle of the frame.
       for (const id of ['pVote', 'pStats', 'pNext']) $(id).classList.toggle('nobug', !bugUp());
-      if (s.panel === 'next') renderNextPanel();
-      fxShow($('pNext'), s.panel === 'next');
-      if (s.panel === 'vote') renderVotePanel();
-      fxShow($('pVote'), s.panel === 'vote');
-      if (s.panel === 'stats') renderStatsPanel();
-      fxShow($('pStats'), s.panel === 'stats' && sheetLive());
-      renderPregame(); renderSpot(); renderTcl();
+      safe('up next', () => { if (s.panel === 'next') renderNextPanel(); fxShow($('pNext'), s.panel === 'next'); });
+      safe('vote results', () => { if (s.panel === 'vote') renderVotePanel(); fxShow($('pVote'), s.panel === 'vote'); });
+      safe('team stats', () => { if (s.panel === 'stats') renderStatsPanel(); fxShow($('pStats'), s.panel === 'stats' && sheetLive()); });
+      safe('title card', renderPregame); safe('spotlight', renderSpot); safe('title card lower third', renderTcl);
     };
     // The title card as a lower third: the left team on the left, as on the bug; the names, date and venue as on the
     // full-screen title card
@@ -2607,34 +2629,50 @@
       const d = { L: team(leftSide()), R: team(rightSide()), when: s.match.when, venue: s.match.venue };
       const sig = JSON.stringify(d, (k, v) => k === 'logo' && v ? v.length + v.slice(-40) : v);
       if (sig !== tclSig) { tclSig = sig; EOTA_TITLEBAR.fill(tclNode, d); }
-      EOTA_TITLEBAR.set(tclNode, tclLow());
+      EOTA_TITLEBAR.set(tclNode, tclLow(), s.tclAt);
+    };
+    // Each part of the output is drawn on its own: a part that fails (bad data, say) is logged and skipped, and the
+    // rest, the bug and the score above all, still draw. The same error is logged once, not on every redraw.
+    const failed = {};
+    const safe = (part, fn) => {
+      try { fn(); failed[part] = ''; }
+      catch (e) { const msg = String(e && e.stack || e); if (failed[part] !== msg) { failed[part] = msg; console.error('Scorebug: drawing the ' + part + ' failed.', e); } }
     };
     const render = () => {
-      if (hadPanel && !s.panel) { bugHoldUntil = panelHoldUntil = Date.now() + BUG_HOLD; setTimeout(render, BUG_HOLD + 20); }
-      hadPanel = !!s.panel;
-      if (hadAnnLow && !annLow()) { bugHoldUntil = Math.max(bugHoldUntil, Date.now() + 450); setTimeout(render, 470); } // its wipe out, then the bug
-      hadAnnLow = annLow();
-      if (hadLuLow && !luLow()) { bugHoldUntil = Math.max(bugHoldUntil, Date.now() + 600); setTimeout(render, 620); } // the lineup's wipe out, then the bug
-      hadLuLow = luLow();
-      if (hadTclLow && !tclLow()) { bugHoldUntil = Math.max(bugHoldUntil, Date.now() + 650); setTimeout(render, 670); } // the title bar's wipe out, then the bug
-      hadTclLow = tclLow();
-      if (bugOutLeft()) { clearTimeout(render._out); render._out = setTimeout(render, bugOutLeft() + 20); }
-      applyKey(); renderL3(); renderFanVote(); renderPop();
-      const stn = $('stn');
-      // The station bug is off while a full-screen graphic is up, and back with the bug after it goes out.
-      stn.classList.toggle('on', s.stn.on && !s.panel && Date.now() >= panelHoldUntil); stn.classList.toggle('tr', s.stn.corner !== 'tl'); stn.classList.toggle('tl', s.stn.corner === 'tl');
-      stn.style.setProperty('--o', Math.min(100, Math.max(10, s.stn.opacity)) / 100);
-      // The station bug's color: FBCA gold (like every EOTA logo on the graphics), white or black.
-      stn.style.background = { white: '#FFFFFF', black: '#000000' }[s.stn.color] || '#EAAF0F';
-      stn.style.width = Math.round(150 * (s.stn.size || 100) / 100) + 'px'; // grows from its corner
-      $('bb').classList.toggle('hidden', !bugUp());
-      paintSide('L', leftSide()); paintSide('R', rightSide());
-      paintTimeout('L', leftSide()); paintTimeout('R', rightSide());
+      safe('holds', () => {
+        if (hadPanel && !s.panel) { bugHoldUntil = panelHoldUntil = Date.now() + BUG_HOLD; setTimeout(render, BUG_HOLD + 20); }
+        hadPanel = !!s.panel;
+        if (hadAnnLow && !annLow()) { bugHoldUntil = Math.max(bugHoldUntil, Date.now() + 450); setTimeout(render, 470); } // its wipe out, then the bug
+        hadAnnLow = annLow();
+        if (hadLuLow && !luLow()) { bugHoldUntil = Math.max(bugHoldUntil, Date.now() + 600); setTimeout(render, 620); } // the lineup's wipe out, then the bug
+        hadLuLow = luLow();
+        if (hadTclLow && !tclLow()) { bugHoldUntil = Math.max(bugHoldUntil, Date.now() + 650); setTimeout(render, 670); } // the title bar's wipe out, then the bug
+        hadTclLow = tclLow();
+        if (bugOutLeft()) { clearTimeout(render._out); render._out = setTimeout(render, bugOutLeft() + 20); }
+      });
+      safe('key', applyKey); safe('lower third', renderL3); safe('graphics', renderFanVote); safe('pop-up', renderPop);
+      safe('station bug', () => {
+        const stn = $('stn');
+        // The station bug is off while a full-screen graphic is up, and back with the bug after it goes out.
+        stn.classList.toggle('on', s.stn.on && !s.panel && Date.now() >= panelHoldUntil); stn.classList.toggle('tr', s.stn.corner !== 'tl'); stn.classList.toggle('tl', s.stn.corner === 'tl');
+        stn.style.setProperty('--o', Math.min(100, Math.max(10, s.stn.opacity)) / 100);
+        // The station bug's color: FBCA gold (like every EOTA logo on the graphics), white or black.
+        stn.style.background = { white: '#FFFFFF', black: '#000000' }[s.stn.color] || '#EAAF0F';
+        stn.style.width = Math.round(150 * (s.stn.size || 100) / 100) + 'px'; // grows from its corner
+      });
+      safe('bug', () => $('bb').classList.toggle('hidden', !bugUp()));
+      safe('left team', () => paintSide('L', leftSide())); safe('right team', () => paintSide('R', rightSide()));
+      safe('left timeout', () => paintTimeout('L', leftSide())); safe('right timeout', () => paintTimeout('R', rightSide()));
       pillSig = '';
     };
-    // The pill is redrawn every frame the text changes (tenths need it).
+    // The pill is redrawn every frame the text changes (tenths need it). The next frame is asked for first, so a
+    // frame that fails (logged) never stops the clock.
     let pillSig = '';
     const tick = () => {
+      requestAnimationFrame(tick);
+      safe('clock', drawClock);
+    };
+    const drawClock = () => {
       const now = Date.now();
       let sig, parts;
       if (clockOff()) { sig = s.period; parts = [['word', s.period === 'HALF' ? 'HALFTIME' : 'FINAL']]; }
@@ -2660,14 +2698,15 @@
         else if (t >= TO_HOLD + TO_TEXT) { if (node.classList.contains('on')) { node.classList.remove('on', 'out'); node.classList.add('back'); } }
         else if (t >= TO_HOLD) node.classList.add('out');
       }
-      requestAnimationFrame(tick);
     };
     // Each change waits for the fonts (the first time) and for any picture it brings that isn't decoded yet.
     const accept = next => R.gate(next, () => { s = merge(next); render(); });
     picsHook = () => R.gate(null, render);
     if (bc) bc.onmessage = e => accept(e.data);
     addEventListener('storage', e => { if (e.key === STORE && e.newValue) accept(JSON.parse(e.newValue)); });
-    R.fonts.then(() => { render(); tick(); }); // first draw with the real fonts, so text is fitted to them
+    // First draw with the real fonts, so text is fitted to them. The clock starts on its own, whatever the first draw does.
+    R.fonts.then(() => { tick(); });
+    R.fonts.then(() => { render(); });
     return;
   }
 
@@ -2699,6 +2738,9 @@
   const store = () => {
     try { localStorage.setItem(STORE, JSON.stringify(forStorage(s))); storeWarn(true); } catch (e) { storeWarn(false); }
   };
+  // Requests to the stat keeper and the vote server give up after a while, so one that never answers on a bad
+  // connection doesn't hold up the next try (the clock share waits for each one to finish before sending again).
+  const giveUp = ms => window.AbortSignal && AbortSignal.timeout ? AbortSignal.timeout(ms) : undefined;
   // ---- Team logos for the app and box scores: shared through the stat keeper ----
   // Whenever a team's logo (or its name) changes here, a trimmed copy up to 320x160 goes to the stat keeper, which
   // the iOS app (box score, Lock Screen banner) and fbca.tv/boxscore read. Sent only when it changed (remembered on
@@ -2761,7 +2803,7 @@
       const png = src ? await logoForShare(src) : '';
       if (src && !png) { logoWarn('The ' + side + ' logo (' + name + ') couldn\'t be shared with the app and box score: try a smaller or simpler PNG.'); continue; }
       try {
-        const r = await fetch(SK_API + '/logo?game=basketball', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
+        const r = await fetch(SK_API + '/logo?game=basketball', { method: 'POST', signal: giveUp(15000), headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
           body: JSON.stringify({ side, name, png }) });
         if (r.ok) { sent[side] = sig; logoWarn(''); if (!src) logoCleared[side] = false; try { localStorage.setItem(LOGO_SENT_LS, JSON.stringify(sent)); } catch (e) {} }
         else logoWarn(r.status === 401 ? 'Logos can\'t be shared: the stat keeper key on this computer is wrong.' : 'The ' + side + ' logo (' + name + ') was turned down by the stat keeper (error ' + r.status + '). It will try again on the next change or reload.');
@@ -2773,13 +2815,16 @@
   let logoGame = '';
   setInterval(async () => { const g = await shareTarget(), id = g && g.meta && g.meta.gameId; if (id && id !== logoGame) { logoGame = id; queueLogoShare(); } }, 15000);
 
+  // The state goes out first; the control page's own redraw (and the logo sharing) failing mustn't stop it, or cut short
+  // the button that called save()
+  const quietly = fn => { try { fn(); } catch (e) { console.error(e); } };
   const save = () => {
-    queueLogoShare();
+    quietly(queueLogoShare);
     const log = s.scoreLog || (s.scoreLog = []), last = log[log.length - 1] || [0, 0];
     if (last[0] !== s.home.score || last[1] !== s.away.score) { log.push([s.home.score, s.away.score]); if (log.length > 80) log.splice(0, log.length - 80); }
     store();
     if (bc) bc.postMessage(s);
-    renderCtl();
+    quietly(renderCtl);
   };
 
   const startStop = () => {
@@ -2843,7 +2888,7 @@
                  note: Math.max(0, left) + ' left' };
     toSent[side] = { id, at: now, gameId: g.meta.gameId };
     try {
-      await fetch(SK_API + '/events?game=basketball', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
+      await fetch(SK_API + '/events?game=basketball', { method: 'POST', signal: giveUp(8000), headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
         body: JSON.stringify({ gameId: g.meta.gameId, events: [ev] }) });
     } catch (e) { /* offline: the timeout still shows on the bug */ }
   };
@@ -2852,13 +2897,21 @@
     toSent[side] = null;
     const key = skKey(); if (!key) return;
     try {
-      await fetch(SK_API + '/undo?game=basketball', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
+      await fetch(SK_API + '/undo?game=basketball', { method: 'POST', signal: giveUp(8000), headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
         body: JSON.stringify({ gameId: last.gameId, ids: [last.id] }) });
     } catch (e) { /* offline */ }
   };
+  // The timeout graphic, once per timeout: the Timeout button and the scoreboard's timeouts-left dropping are usually
+  // the same timeout, so a second call for a team within a minute of the first doesn't play it again.
+  const toFlashAt = { home: 0, away: 0 };
+  const flashTimeout = side => {
+    const now = Date.now();
+    if (now - toFlashAt[side] < 60000) return;
+    toFlashAt[side] = now; s.toCall = { side, at: now };
+  };
   const timeout = (side, n) => {
     s[side].to = Math.min(s.toMax + 3, Math.max(0, s[side].to + n)); save();
-    if (n > 0) takeBackTimeoutPlay(side); // a timeout given back (pressed by mistake)
+    if (n > 0) { takeBackTimeoutPlay(side); toFlashAt[side] = 0; } // a timeout given back (pressed by mistake)
   };
   // Call a timeout: takes one off (unless the scoreboard keeps the count), stops our clock, and
   // flashes the timeout graphic on the bug.
@@ -2866,7 +2919,7 @@
     if (s.src.tos !== 'board') s[side].to = Math.max(0, s[side].to - 1);
     sendTimeoutPlay(side, s.src.tos === 'board' ? s[side].to - 1 : s[side].to);
     if (s.running && !(s.src.clock === 'board' && sbHandle)) startStop(); // a connected scoreboard stops its own clock
-    s.toCall = { side, at: Date.now() };
+    flashTimeout(side);
     save();
   };
   const flipPoss = () => { s.poss = s.poss === 'home' ? 'away' : s.poss === 'away' ? 'home' : leftSide(); save(); };
@@ -2901,11 +2954,15 @@
   };
   const togglePanel = (name, prep) => setPanel(s.panel === name ? '' : name, prep);
   // A lower third (or the QR, lineup lower third, pop-up): any full-screen graphic and the other lower ones go first.
-  const showLower = (kind, fn) => {
+  // replace: the same kind is up with something else in it (the announcers or another player for a lower third, the
+  // other team's lineup). That one goes out first and the new one comes in, rather than changing in place, where it
+  // would jump to the other side of the screen or swap its text with no wipe.
+  const showLower = (kind, fn, replace) => {
     clearTimeout(seqTimer); seqTimer = 0;
     let wait = 0;
     if (s.panel) { s.panel = ''; wait = OUT_FULL; }
     for (const k of Object.keys(LOWERS)) if (k !== kind && LOWERS[k]()) { lowerOff(k); wait = Math.max(wait, OUT_SMALL); }
+    if (replace && LOWERS[kind]()) { lowerOff(kind); wait = Math.max(wait, OUT_SMALL); }
     // The lineup lower third sits where the bug is: the bug goes out first (and comes back after the lineup goes down).
     if (kind === 'lul' && s.visible && !s.lu.l3) { s.bugOutAt = Date.now(); wait = Math.max(wait, BUG_OUT); }
     if (kind === 'tcl' && s.visible && !s.tcl) { s.bugOutAt = Date.now(); wait = Math.max(wait, BUG_OUT); } // the title bar too
@@ -3137,7 +3194,9 @@
     if (k >= .7) return `Long: letters narrowed to ${Math.round(k * 100)}% to fit.`;
     return `Very long: letters narrowed and shrunk to ${Math.round(k / .7 * 100)}% size. A shorter name will read better.`;
   };
-  const bugWaits = () => s.visible && (!!s.panel || (s.l3.on && !!s.l3.ann));
+  // The bug steps aside (and comes back after) for a full-screen graphic and for the lower thirds that sit in its spot:
+  // the announcers, the starting lineup and the title card.
+  const bugWaits = () => s.visible && (!!s.panel || (s.l3.on && !!s.l3.ann) || !!s.lu.l3 || !!s.tcl);
   const bugText = () => !s.visible ? 'Show score bug' : bugWaits() ? 'Score bug returns after' : 'Hide score bug';
   const renderCtl = () => {
     if (shellHook) shellHook();
@@ -3221,21 +3280,29 @@
   };
 
   // --- Wiring ---
-  $('btnRun').onclick = startStop;
-  document.querySelectorAll('[data-adj]').forEach(b => b.onclick = () => { setRemaining(remaining(Date.now()) + +b.dataset.adj); save(); });
+  // While the scoreboard runs the clock, its readings set the clock and nothing else does: Start (and Space), the
+  // nudges and Set clock are off. A clock started here would run on air while the gym clock is stopped, until the
+  // file next changed. The note under the clock says so (see renderFeed).
+  const boardClock = () => s.src.clock === 'board' && !!sbHandle;
+  const clockHere = () => { if (!boardClock()) return true; $('clkBoard').hidden = false; return false; };
+  $('btnRun').onclick = () => { if (clockHere()) startStop(); };
+  document.querySelectorAll('[data-adj]').forEach(b => b.onclick = () => { if (!clockHere()) return; setRemaining(remaining(Date.now()) + +b.dataset.adj); save(); });
   const parseClock = v => {
     const t = String(v ?? '').replace(/[^0-9:.]/g, '');
     if (!/\d/.test(t)) return null;
     const parts = t.split(':'), sec = parseFloat(parts.pop()) || 0, min = parseInt(parts.pop() || '0', 10) || 0;
     return Math.round((min * 60 + sec) * 1000);
   };
-  const doSet = () => { const ms = parseClock($('setClock').value); if (ms !== null) { setRemaining(ms); $('setClock').value = ''; save(); } };
+  const doSet = () => { if (!clockHere()) return false; const ms = parseClock($('setClock').value); if (ms !== null) { setRemaining(ms); $('setClock').value = ''; save(); return true; } return false; };
   $('btnSet').onclick = doSet;
-  $('setClock').addEventListener('keydown', e => { if (e.key === 'Enter') doSet(); });
+  // Enter sets it and leaves the box, so the next Space starts the clock instead of typing a space
+  $('setClock').addEventListener('keydown', e => { if (e.key === 'Enter' && doSet()) $('setClock').blur(); });
   $('btnShotFull').onclick = () => resetShot(s.shotFull);
   $('btnShotShort').onclick = () => resetShot(s.shotShort);
   $('btnShotOff').onclick = () => { s.shot = { ...s.shot, show: !s.shot.show }; save(); };
-  document.querySelectorAll('[data-p]').forEach(b => b.onclick = () => setPeriod(b.dataset.p));
+  // The period that's already lit does nothing: picking a period resets the clock, and a click on the current one
+  // (to check it, or a slip) would put the full quarter back on the clock.
+  document.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { if (b.dataset.p !== s.period) setPeriod(b.dataset.p); });
   $('btnShow').onclick = toggleBug;
   // Control page status colors: green while a graphic is on air, amber while the bug waits under a full-screen graphic
   // or the announcers lower third.
@@ -3254,8 +3321,15 @@
   // The preview and output windows load this page fresh (a version stamp in the address), so the browser
   // can't hand them an older cached copy than the control page itself.
   const freshUrl = hash => { const q = new URLSearchParams(location.search); q.set('v', Date.now()); return location.pathname + '?' + q + hash; };
-  $('btnOpen').onclick = () => window.open(freshUrl('#bug'), 'eota-bball-bug', 'width=1280,height=720');
-  $('btnOpenKey').onclick = () => window.open(freshUrl('#key'), 'eota-bball-key', 'width=1280,height=720');
+  // An output already open is only brought forward, never reloaded: a reload on air blanks the fill while the key
+  // window still keys it (black shapes over the picture) and replays whatever is up.
+  const openOut = (hash, name) => {
+    const w = window.open('', name, 'width=1280,height=720'); if (!w) return;
+    let blank = true; try { blank = w.location.href === 'about:blank'; } catch (e) {}
+    if (blank) w.location.href = freshUrl(hash); else w.focus();
+  };
+  $('btnOpen').onclick = () => openOut('#bug', 'eota-bball-bug');
+  $('btnOpenKey').onclick = () => openOut('#key', 'eota-bball-key');
   $('alphaKey').addEventListener('change', e => {
     // A slip here changes the signal on air, so it asks first.
     const on = e.target.checked;
@@ -3285,7 +3359,7 @@
   document.addEventListener('keydown', e => {
     if (e.target.closest('input, select, textarea') || e.metaKey || e.ctrlKey || e.altKey) return;
     const map = {
-      ' ': startStop,
+      ' ': () => { if (clockHere()) startStop(); },
       q: () => bump(leftSide(), 1), w: () => bump(leftSide(), 2), e: () => bump(leftSide(), 3), a: () => bump(leftSide(), -1),
       i: () => bump(rightSide(), 1), o: () => bump(rightSide(), 2), p: () => bump(rightSide(), 3), l: () => bump(rightSide(), -1),
       s: () => foul(leftSide(), 1), k: () => foul(rightSide(), 1),
@@ -3295,10 +3369,17 @@
       r: () => s.shotOn && resetShot(s.shotFull), t: () => s.shotOn && resetShot(s.shotShort), x: flipPoss, h: toggleBug
     };
     const fn = map[e.key.toLowerCase()];
-    if (fn) { e.preventDefault(); fn(); }
+    // A key held down repeats: only the first press counts (a held Space would start, stop, start... the clock).
+    if (fn) { e.preventDefault(); if (!e.repeat) fn(); }
   });
   // Keep Space from also "clicking" whichever button was last pressed.
   document.addEventListener('click', e => { const b = e.target.closest('button'); if (b) b.blur(); });
+  // A menu, tick box or slider lets go of the keyboard once it's been changed. Left focused, it would take the next
+  // shortcut for itself: E (left team +3) picking a menu item that starts with E, Space ticking the box.
+  document.addEventListener('change', e => {
+    const t = e.target;
+    if (t.matches && t.matches('select, input[type=checkbox], input[type=radio], input[type=range], input[type=color]')) t.blur();
+  });
 
   // --- Station bug ---
   $('stnOn').addEventListener('change', e => { s.stn = { ...s.stn, on: e.target.checked }; save(); });
@@ -3797,14 +3878,20 @@
   $('btnLuL3').onclick = () => {
     const side = s.lu.edit;
     if (s.lu.l3 && s.lu.show === side) { s.lu.l3 = false; save(); }
-    else showLower('lul', () => { s.lu.show = side; s.lu.l3 = true; });
+    else showLower('lul', () => { s.lu.show = side; s.lu.l3 = true; }, !!s.lu.l3); // the other team's, if one is up, goes out first
   };
   // Output card: every graphic insert on air (the bug and station bug stay), and one button to take them all down.
   const PANEL_NAMES = { match: 'Title card', spot: 'Player spotlight', stats: 'Team stats', vote: 'Fan vote results', lu: 'Starting lineup', next: 'Up next' };
+  // A pop-up rises above the bug, so with the bug hidden it waits (it comes up when the bug does, if its time isn't up).
+  // The fan vote QR can go up with no vote open; it's said here, since fans who scan it can't vote.
   function renderOnAir() {
-    const onAir = [s.panel && (PANEL_NAMES[s.panel] || 'Full-screen graphic'), s.l3.on && (s.l3.ann ? 'Announcers lower third' : 'Lower third'), s.pop.on && 'Pop-up', s.fv.l3 && 'Fan vote QR', s.lu.l3 && 'Lineup lower third', s.tcl && 'Title card lower third'].filter(Boolean);
-    $('panelNote').replaceChildren(...(onAir.length ? [el('b', null, 'ON AIR: '), onAir.join(', ')] : ['No graphic inserts on air']));
-    $('btnPanelHide').disabled = !onAir.length;
+    const popWaits = s.pop.on && !s.visible;
+    const onAir = [s.panel && (PANEL_NAMES[s.panel] || 'Full-screen graphic'), s.l3.on && (s.l3.ann ? 'Announcers lower third' : 'Lower third'), s.pop.on && !popWaits && 'Pop-up',
+      s.fv.l3 && (s.fv.open ? 'Fan vote QR' : 'Fan vote QR (no vote open)'), s.lu.l3 && 'Lineup lower third', s.tcl && 'Title card lower third'].filter(Boolean);
+    const notes = [...(onAir.length ? [el('b', null, 'ON AIR: '), onAir.join(', ')] : ['No graphic inserts on air']), ...(popWaits ? ['. Pop-up waiting for the score bug'] : [])];
+    $('panelNote').replaceChildren(...notes);
+    $('panelNote').title = $('panelNote').textContent;
+    $('btnPanelHide').disabled = !onAir.length && !s.pop.on;
   }
   $('btnPanelHide').onclick = () => { s.panel = ''; s.l3.on = false; s.pop.on = false; s.fv.l3 = false; s.lu.l3 = false; s.tcl = false; save(); };
 
@@ -3823,7 +3910,8 @@
     if (!text) { $('popText').focus(); return; }
     showPop({ kind: 'text', text, team: $('popTeam').value });
   };
-  $('popText').addEventListener('keydown', e => { if (e.key === 'Enter') $('btnPopText').click(); });
+  // Enter shows it and leaves the box, so the next shortcut (Space, a score) isn't typed into it
+  $('popText').addEventListener('keydown', e => { if (e.key === 'Enter') { $('btnPopText').click(); if ($('popText').value.trim()) e.target.blur(); } });
   $('btnPopRun').onclick = () => { const run = currentRun(); if (run) showPop({ kind: 'run', run }); };
   // Scoring drought: "EWS SCORELESS FOR LAST 3:24", one button per team, one above the other (left team first, as on the bug)
   const dryBtn = pos => $(pos === 'L' ? 'btnPopDryL' : 'btnPopDryR');
@@ -3871,7 +3959,7 @@
     renderDry();
     const p = s.pop, up = p.on && (!p.until || Date.now() < p.until);
     $('btnPopHide').disabled = !up;
-    $('popNow').textContent = up ? 'On air: ' + (p.kind === 'stat' ? p.stat : p.kind === 'run' ? 'the run' : p.kind === 'drought' ? (s[p.team] ? s[p.team].name : '') + ' scoreless' : p.kind === 'ann' ? 'the announcers' : '"' + p.text + '"') + (p.until ? ', down in ' + Math.ceil((p.until - Date.now()) / 1000) + ' s' : '') + '.' : '';
+    $('popNow').textContent = up ? (s.visible ? 'On air: ' : 'Waiting for the score bug (hidden now): ') + (p.kind === 'stat' ? p.stat : p.kind === 'run' ? 'the run' : p.kind === 'drought' ? (s[p.team] ? s[p.team].name : '') + ' scoreless' : p.kind === 'ann' ? 'the announcers' : '"' + p.text + '"') + (p.until ? ', down in ' + Math.ceil((p.until - Date.now()) / 1000) + ' s' : '') + '.' : '';
   };
   popHook = renderPopTab;
 
@@ -3902,7 +3990,8 @@
     if (s.l3.on && s.l3.ann) { s.l3.on = false; save(); }
     if (s.pop.on && s.pop.kind === 'ann') hidePop();
   };
-  annIds.forEach(id => $(id).addEventListener('keydown', e => { if (e.key === 'Enter') $('btnAnnShow').click(); }));
+  // Enter shows them and leaves the box (with no names, Show puts the cursor in the first one instead)
+  annIds.forEach(id => $(id).addEventListener('keydown', e => { if (e.key === 'Enter') { $('btnAnnShow').click(); if (annNames()) e.target.blur(); } }));
   const renderAnnTab = () => {
     const p = s.pop, popUp = p.on && p.kind === 'ann' && (!p.until || Date.now() < p.until), low = s.l3.on && !!s.l3.ann;
     const up = popUp || low, until = low ? s.l3.until : p.until;
@@ -3915,9 +4004,11 @@
 
   // --- Lower third ---
   const untilFrom = id => { const sec = Math.max(0, parseInt($(id).value, 10) || 0); return sec ? Date.now() + sec * 1000 : 0; };
+  // The same player again (Update lower third: a fresh stat line, a fixed typo in it) changes in place. The announcers
+  // or a different player go out first.
   const showL3 = item => showLower('l3', () => {
     s.l3 = { on: true, name: item.name, stat: item.stat, team: item.team, until: untilFrom('lSecs'), photo: $('lPhoto').checked ? photoForLine(item.team, item.name) : '' };
-  });
+  }, s.l3.on && (!!s.l3.ann || s.l3.name !== item.name || s.l3.team !== item.team));
   const hideL3 = () => { s.l3.on = false; save(); };
   const l3FromForm = () => ({ name: $('lName').value.trim(), stat: $('lStat').value.trim(), team: $('lTeam').value });
   $('btnL3Show').onclick = () => { const it = l3FromForm(); if (it.name) showL3(it); else $('lName').focus(); };
@@ -3928,7 +4019,8 @@
     s.l3List.push(it); save();
     $('lName').value = ''; $('lStat').value = '';
   };
-  ['lName', 'lStat'].forEach(id => $(id).addEventListener('keydown', e => { if (e.key === 'Enter') $('btnL3Show').click(); }));
+  // Enter shows it and leaves the box, so the next shortcut (Space, a score) isn't typed into the name
+  ['lName', 'lStat'].forEach(id => $(id).addEventListener('keydown', e => { if (e.key === 'Enter') { $('btnL3Show').click(); if ($('lName').value.trim()) e.target.blur(); } }));
   const renderL3List = () => {
     if (!listChanged('l3List', JSON.stringify([s.l3.on, s.l3.name, s.l3.stat, s.l3List.map(itemSig)]))) return;
     $('l3List').replaceChildren(...s.l3List.map((item, i) => {
@@ -3987,7 +4079,7 @@
     if (!key) { fvSay('Enter the admin key in Graphics setup → Fan vote first.'); return null; }
     fvBusy = true; renderFv();
     try {
-      const r = await fetch(FV_API + '/admin', { method: 'POST', body: JSON.stringify(body),
+      const r = await fetch(FV_API + '/admin', { method: 'POST', signal: giveUp(15000), body: JSON.stringify(body),
         headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key } });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) { fvMsg = d.error || 'The vote server answered ' + r.status + '.'; return null; }
@@ -3999,7 +4091,7 @@
   const fvRefresh = async () => {
     try {
       const key = fvKey();
-      const r = await fetch(FV_API + '/poll', { cache: 'no-store', headers: key ? { Authorization: 'Bearer ' + key } : {} });
+      const r = await fetch(FV_API + '/poll', { cache: 'no-store', signal: giveUp(8000), headers: key ? { Authorization: 'Bearer ' + key } : {} });
       if (r.ok) fvApply(await r.json());
     } catch (e) { /* try again on the next round */ }
   };
@@ -4045,7 +4137,7 @@
     const stats = s.fv.nominees.map(fvStat), sig = s.fv.poll + JSON.stringify(stats);
     if (sig === fvStatsSent || JSON.stringify(stats) === JSON.stringify(s.fv.nominees.map(n => n.stat || ''))) { fvStatsSent = sig; return; }
     try {
-      const r = await fetch(FV_API + '/admin', { method: 'POST', body: JSON.stringify({ action: 'stats', poll: s.fv.poll, stats }),
+      const r = await fetch(FV_API + '/admin', { method: 'POST', signal: giveUp(8000), body: JSON.stringify({ action: 'stats', poll: s.fv.poll, stats }),
         headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key } });
       if (r.ok) { fvStatsSent = sig; fvApply(await r.json()); }
     } catch (e) { /* try again next time */ }
@@ -4169,8 +4261,11 @@
     $('fvShowRes').textContent = s.panel === 'vote' ? 'Take down results' : 'Show results';
     const base = !v.poll ? 'No vote yet.' : (v.open ? 'Voting is open. ' : 'Voting is closed. ')
       + (v.totals.length ? total.toLocaleString('en-US') + (total === 1 ? ' vote' : ' votes') + ' (only you see the count).' : '');
-    $('fvStatus').textContent = fvMsg || base + (fvKey() ? '' : ' Enter the admin key in Graphics setup → Fan vote to run a vote.');
-    $('fvStatus').classList.toggle('warn', !!fvMsg);
+    // The QR on air with no vote open is allowed (to tease it, say), but said plainly: fans who scan it can't vote yet.
+    const qrIdle = !!v.l3 && !v.open;
+    $('fvStatus').textContent = (qrIdle ? 'The QR lower third is on air, but no vote is open, so fans who scan it can\'t vote. ' : '')
+      + (fvMsg || base + (fvKey() ? '' : ' Enter the admin key in Graphics setup → Fan vote to run a vote.'));
+    $('fvStatus').classList.toggle('warn', !!fvMsg || qrIdle);
     $('fvTally').replaceChildren(...(v.nominees || []).map((n, i) => {
       const pct = (v.pct || [])[i] || 0, count = v.totals.length ? v.totals[i] + ' · ' : '';
       const li = el('li'); const t = el('div', 't'), f = el('div', 'f'); f.style.width = pct + '%'; t.append(f);
@@ -4365,7 +4460,7 @@
     if (skGame) return skGame;
     if (!shareGame || Date.now() - shareGameAt > 60000) {
       shareGameAt = Date.now();
-      try { const r = await fetch(SK_API + '/state?game=basketball', { cache: 'no-store' }); if (r.ok) shareGame = await r.json(); } catch (e) { /* try again */ }
+      try { const r = await fetch(SK_API + '/state?game=basketball', { cache: 'no-store', signal: giveUp(8000) }); if (r.ok) shareGame = await r.json(); } catch (e) { /* try again */ }
     }
     return shareGame;
   };
@@ -4398,7 +4493,7 @@
       const sig = JSON.stringify([meta.period, s.qMin, s.otMin, s.len, status, run, g.meta.gameId, timeouts]);
       const drifted = shareAnchor !== null && Math.abs(anchor - shareAnchor) > 1500 && (!boardRunning || now - boardMovedAt < 300);
       if (sig === shareSig && shareAnchor !== null && !drifted && now - shareAt < 60000) return;
-      const r = await fetch(SK_API + '/meta?game=basketball', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
+      const r = await fetch(SK_API + '/meta?game=basketball', { method: 'POST', signal: giveUp(8000), headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
         body: JSON.stringify({ gameId: g.meta.gameId, meta }) });
       const d = await r.json().catch(() => ({}));
       if (r.status === 401) shareMsg = 'badkey';
@@ -4426,7 +4521,7 @@
   $('clockShare').addEventListener('change', e => {
     s.clockShare = e.target.checked; shareSig = ''; shareAnchor = null;
     // Turning it off stops sharing: the stat pages stop showing a clock once it stops checking in.
-    if (!s.clockShare) { const g = skGame || shareGame, key = skKey(); if (g && key) fetch(SK_API + '/meta?game=basketball', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key }, body: JSON.stringify({ gameId: g.meta.gameId, meta: { clockSrc: '' } }) }).catch(() => {}); }
+    if (!s.clockShare) { const g = skGame || shareGame, key = skKey(); if (g && key) fetch(SK_API + '/meta?game=basketball', { method: 'POST', signal: giveUp(8000), headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key }, body: JSON.stringify({ gameId: g.meta.gameId, meta: { clockSrc: '' } }) }).catch(() => {}); }
     save(); renderShare();
   });
   $('skKeySave').onclick = () => { const k = $('skKey').value.trim(); if (!k) return; try { localStorage.setItem(SK_KEY_LS, JSON.stringify(k)); } catch (e) {} $('skKey').value = ''; shareSig = ''; shareAnchor = null; shareMsg = ''; shareClock(); };
@@ -4458,7 +4553,7 @@
     let changed = false;
     try {
       await loadSheetJS();
-      const r = await fetch(RELAY + '?url=' + encodeURIComponent(url), { cache: 'no-store' });
+      const r = await fetch(RELAY + '?url=' + encodeURIComponent(url), { cache: 'no-store', signal: giveUp(20000) });
       if (!r.ok) throw new Error(await r.text());
       const data = readSheet(XLSX.read(await r.arrayBuffer(), { type: 'array' }));
       if (!s.sheetOn || s.sheetUrl !== url) throw null; // disconnected while reading
@@ -4473,7 +4568,7 @@
         sheetToBug(); changed = true;
       } else s.sheet.at = sheetCheckedAt;
     } catch (e) {
-      if (e && s.sheetOn) { sheetFails++; s.sheet.err = e.message || 'Could not read the stat sheet'; changed = true; }
+      if (e && s.sheetOn) { sheetFails++; s.sheet.err = e.name === 'TimeoutError' ? 'The stat sheet took too long to answer' : e.message || 'Could not read the stat sheet'; changed = true; }
     }
     sheetBusy = false;
     if (changed) save(); else renderSheetStatus();
@@ -4606,18 +4701,22 @@
     save();
   };
   $('btnNextLoad').onclick = loadNext;
+  // The list is saved with the game, so one from an earlier day would still show games already played: it's read
+  // again from the schedule when it's empty or has a game that has started.
+  const nextStale = () => !s.next.length || s.next.some(g => !(new Date(g.start).getTime() > Date.now()));
   const renderNextTab = () => $('nextPreview').replaceChildren(...s.next.map(g => el('li', null,
     fmtGame(g.start, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' · ' + g.sport + (g.homeAway === 'away' ? ' at ' : ' vs ') + g.opponent)));
   nextHook = renderNextTab;
-  // Sides when the control page opens: FBCA (home) on the right, as we're usually the home team, unless today's or the
-  // next basketball game on the schedule is an away game. A swap left from an earlier away game or a stray press of
-  // "Swap sides" doesn't carry over to the next time the page is opened.
-  const openingSides = game => { const want = !!game && game.homeAway === 'away'; if (s.swap !== want) { s.swap = want; save(); } };
+  // Sides for a game, set once when the control page first opens for it: FBCA (home) on the right, as we're usually the
+  // home team, unless today's or the next basketball game on the schedule is an away game. A swap left from an earlier
+  // game doesn't carry over to the next one. Opened again for the same game (a reload mid-game), the sides stay as
+  // they are, so a Swap sides pressed for this game sticks. Without a schedule nothing changes.
+  const openingSides = game => { if (!game || s.sidesFor === game.id) return; s.sidesFor = game.id; s.swap = game.homeAway === 'away'; save(); };
   fetch('../schedule.json', { cache: 'no-store' }).then(r => r.json()).then(data => {
     allGames = (data.games || []).slice().sort((a, b) => a.start.localeCompare(b.start));
-    if (!s.next.length) loadNext();
+    if (nextStale()) loadNext();
     const games = (data.games || []).filter(g => /basketball/i.test(g.sport)).sort((a, b) => a.start.localeCompare(b.start));
-    if (!games.length) return openingSides(null);
+    if (!games.length) return;
     const sel = $('game');
     sel.innerHTML = '<option value="">Pick a game…</option>';
     const today = new Date(); today.setHours(0, 0, 0, 0);
@@ -4629,7 +4728,7 @@
       if (!next && d >= today) next = g.id;
     }
     const apply = () => { const g = games.find(x => x.id === sel.value); if (!g) return; s.away.name = shortName(g.opponent); s.away.logo = knownLogo(s.away.name);
-      s.swap = g.homeAway === 'away'; // the home team sits on the right
+      s.swap = g.homeAway === 'away'; s.sidesFor = g.id; // the home team sits on the right
       s.squad = /girls/i.test(g.sport) ? 'girls' : /boys/i.test(g.sport) ? 'boys' : '';
       const d = new Date(g.start);
       s.match = { ...s.match, title: g.sport, venue: g.location || '',
@@ -4639,7 +4738,7 @@
     sel.addEventListener('change', apply);
     if (next) { sel.value = next; if (s.away.name === 'AWAY') apply(); }
     openingSides(games.find(g => g.id === next));
-  }).catch(() => openingSides(null));
+  }).catch(() => {});
 
   // ---------- Scoreboard (Scorebridge file) ----------
   // Scorebridge's Local File output rewrites a small JSON file with scoreboard values. Chrome lets
@@ -4721,7 +4820,7 @@
       const v = parseInt(f[side + 'TO'], 10);
       if (isNaN(v)) continue;
       // A timeout taken on the console: flash the graphic.
-      if (!c.first && s.toAuto && v < s[side].to) s.toCall = { side, at: Date.now() };
+      if (!c.first && s.toAuto && v < s[side].to) flashTimeout(side);
       if (!c.first && v < s[side].to) sendTimeoutPlay(side, v); // also a play in the stat keeper
       s[side].to = Math.min(v, s.toMax);
     }
@@ -4751,9 +4850,27 @@
   // Update-rate readout: how often Scorebridge rewrites the file, and how often its values change.
   let sbMod = 0, sbChangeAt = 0, sbPrevText = null, sbWrites = [], sbChanges = [];
   const sbPush = (list, v) => { if (v > 0 && v < 10000) { list.push(v); if (list.length > 40) list.shift(); } };
+  // Is Scorebridge still writing? The file being readable isn't enough: if Scorebridge stops (or loses the console),
+  // the file stays there with the last values and the clock and score freeze on air. Scorebridge can be seen
+  // rewriting the file when nothing has changed (a new modified time, the same values); the longest it waits between
+  // those rewrites is measured, and a file not rewritten for three times that (at least 3 s) means it stopped. Until
+  // it has been seen doing that a few times there's no check, since a Scorebridge that wrote only on a change couldn't
+  // be told apart from a clock stopped for a timeout.
+  let sbModAt = 0, sbIdleGaps = [];
   const sbNote = (mod, text) => {
-    if (mod && mod !== sbMod) { if (sbMod) sbPush(sbWrites, mod - sbMod); sbMod = mod; }
+    if (mod && mod !== sbMod) {
+      const at = Date.now();
+      if (sbMod) sbPush(sbWrites, mod - sbMod);
+      if (sbModAt && (text == null || text === sbPrevText)) sbPush(sbIdleGaps, at - sbModAt); // rewritten, nothing changed
+      sbMod = mod; sbModAt = at;
+    }
     if (text != null && text !== sbPrevText) { const now = performance.now(); if (sbPrevText !== null) sbPush(sbChanges, now - sbChangeAt); sbChangeAt = now; sbPrevText = text; }
+  };
+  // How long since Scorebridge last rewrote the file, once that's far past its usual wait; 0 while all's well (or not known).
+  const sbStalled = () => {
+    if (!sbHandle || !sbModAt || sbIdleGaps.length < 5) return 0;
+    const quiet = Date.now() - sbModAt;
+    return quiet > Math.max(3000, 3 * Math.max(...sbIdleGaps)) ? quiet : 0;
   };
   const sbRateText = () => {
     const stat = l => { const v = [...l].sort((a, b) => a - b); return { mid: Math.round(v[v.length >> 1]), lo: Math.round(v[0]), hi: Math.round(v[v.length - 1]) }; };
@@ -4772,7 +4889,7 @@
     if (text !== null) sbProcess(text);
   };
   const sbStart = h => {
-    sbMod = 0; sbChangeAt = 0; sbPrevText = null; sbWrites = []; sbChanges = [];
+    sbMod = 0; sbChangeAt = 0; sbPrevText = null; sbWrites = []; sbChanges = []; sbModAt = 0; sbIdleGaps = [];
     sbHandle = h; sbLastText = ''; sbReadAt = 0; sbFailSince = 0; sbSeen = {}; sbLatest = {}; sbRaw = '';
     $('btnSb').textContent = 'Disconnect scoreboard';
     clearInterval(sbTimer); if (sbWorker) sbWorker.terminate(); sbWorker = null;
@@ -4844,7 +4961,9 @@
   setInterval(() => {
     if (!sbHandle) return;
     $('sbRate').hidden = false; $('sbRate').textContent = sbRateText();
+    const quiet = sbStalled();
     if (sbFailSince && Date.now() - sbFailSince > 3000) sbStatus(`Can't read ${sbHandle.name} (${sbErr}). Still trying. Is Scorebridge running?`, true);
+    else if (quiet) sbStatus(`Scorebridge hasn't rewritten ${sbHandle.name} for ${Math.round(quiet / 1000)} s, so what the scoreboard runs isn't updating on air. Is Scorebridge running and connected to the scoreboard?`, true);
     else if (sbReadAt) {
       const using = SRC_ITEMS.filter(([k]) => s.src[k] === 'board').map(([, label]) => label.toLowerCase());
       sbStatus('Connected to ' + sbHandle.name + '. ' + (using.length ? 'The scoreboard runs the ' + using.join(', ').replace(/, (?=[^,]*$)/, ' and ') + '.' : 'Tick what the scoreboard should run.'));
@@ -4887,7 +5006,7 @@
     on: luUp,
     again: () => luPicked() ? '' : 'Show this instead',
     show: () => { const side = luSide();
-      if (luLow()) showLower('lul', () => { s.lu.show = side; s.lu.l3 = true; });
+      if (luLow()) showLower('lul', () => { s.lu.show = side; s.lu.l3 = true; }, !!s.lu.l3 && s.lu.show !== side);
       else setPanel('lu', () => { s.lu.show = side; s.lu.l3 = false; }); },
     take: () => { if (s.panel === 'lu') setPanel(''); if (s.lu.l3) { s.lu.l3 = false; save(); } }
   };
@@ -4896,7 +5015,7 @@
     // The title card: full screen, or a lower third (the style picked in its panel)
     { id: 'pre', pane: 'pre', kind: () => s.tcStyle === 'lower' ? 'low' : 'full', name: () => 'Title card', on: () => s.panel === 'match' || !!s.tcl,
       again: () => (s.tcStyle === 'lower' ? !!s.tcl : s.panel === 'match') ? '' : 'Show this instead',
-      show: () => { if (s.tcStyle === 'lower') showLower('tcl', () => { s.tcl = true; }); else setPanel('match'); },
+      show: () => { if (s.tcStyle === 'lower') showLower('tcl', () => { s.tcl = true; s.tclAt = Date.now(); }); else setPanel('match'); },
       take: () => { if (s.panel === 'match') setPanel(''); if (s.tcl) { s.tcl = false; save(); } } },
     { id: 'ann', pane: 'ann', kind: 'low', name: () => 'Announcers', on: () => (s.pop.on && s.pop.kind === 'ann') || (s.l3.on && !!s.l3.ann),
       show: () => $('btnAnnShow').click(), take: () => $('btnAnnHide').click() },
@@ -4907,7 +5026,8 @@
     lineup,
     { id: 'spot', pane: 'spot', kind: 'full', name: () => 'Player spotlight', showText: () => 'Show spotlight', on: () => s.panel === 'spot', show: () => $('btnSpShow').click(), take: takeFull },
     { id: 'stats', pane: 'stats', kind: 'full', name: () => 'Team stats', on: () => s.panel === 'stats', show: () => $('btnStats').click(), take: takeFull, off: () => $('btnStats').disabled },
-    { id: 'next', pane: 'next', kind: 'full', name: () => 'Up next', on: () => s.panel === 'next', show: () => setPanel('next'), take: takeFull },
+    { id: 'next', pane: 'next', kind: 'full', name: () => 'Up next', on: () => s.panel === 'next', take: takeFull,
+      show: () => { if (allGames.length && nextStale()) loadNext(); setPanel('next'); } }, // never an old list on air
     { id: 'qr', pane: 'fv', kind: 'low', key: 'V', name: () => 'Fan vote QR', showText: () => 'Show QR lower third', on: () => !!s.fv.l3,
       show: () => $('fvShowQr').click(), take: () => { s.fv.l3 = false; save(); } },
     { id: 'vote', pane: 'fv', kind: 'full', name: () => 'Vote results', on: () => s.panel === 'vote', show: () => $('fvShowRes').click(), take: takeFull },
@@ -4954,9 +5074,11 @@
   // Status lights (top bar) and the scoreboard feed: what the scoreboard file says right now, before any change here.
   const setLight = (node, cls, text, tip) => { node.className = 'light' + (cls ? ' ' + cls : ''); if (text != null) node.textContent = text; node.title = tip || ''; };
   const renderFeed = () => {
-    const now = Date.now();
+    const now = Date.now(), quiet = sbStalled();
     const sb = !sbHandle ? ['', 'Not connected', 'Not connected: the buttons on this page run the clock and score (Connections → Data sources).']
       : sbFailSince && now - sbFailSince > 3000 ? ['bad', "Can't read the file", "Can't read the scoreboard file. Is Scorebridge running?"]
+      : quiet ? ['wait', 'No update for ' + Math.round(quiet / 1000) + ' s', "Scorebridge hasn't rewritten the scoreboard file for " + Math.round(quiet / 1000)
+                 + " s, though it usually does even when nothing changes. The clock and score on air aren't updating. Is Scorebridge running and connected to the scoreboard?"]
       : sbReadAt && now - sbReadAt < 2000 ? ['ok', 'Live', 'Reading the scoreboard file.']
       : ['wait', sbReadAt ? 'No new data for ' + Math.round((now - sbReadAt) / 1000) + ' s' : 'Waiting for data', 'Connected, but the file has not been read lately.'];
     setLight($('ltSb'), sb[0], null, 'Scoreboard: ' + sb[2]);
@@ -4971,6 +5093,10 @@
       `<tr><td>${who} · <b></b></td><td>${v(f[side])}</td><td>${v(f[side + 'TO'])}</td><td>${v(f[side + 'Fouls'])}</td></tr>`).join('');
     if ($('fdTeams').dataset.shown !== rows) { $('fdTeams').dataset.shown = rows; $('fdTeams').innerHTML = rows; }
     $('fdTeams').querySelectorAll('b').forEach((b, i) => b.textContent = s[i ? 'home' : 'away'].name);
+    // The clock's own controls rest while the scoreboard runs the clock (see clockHere)
+    const board = boardClock();
+    $('clkBoard').hidden = !board;
+    for (const b of [$('btnRun'), $('btnSet'), $('setClock'), ...document.querySelectorAll('[data-adj]')]) b.disabled = board;
   };
   setInterval(() => { renderShell(); renderFeed(); }, 250);
   renderFeed();

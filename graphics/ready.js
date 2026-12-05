@@ -12,6 +12,8 @@
   3. The output windows (#bug, #key, and the preview, which is #bug) stay blank until the fonts and saved
      pictures are ready, at most a few seconds after opening. Later, a change that brings a picture not yet
      decoded waits for it (never more than 0.8 s) so the graphic comes in whole.
+  4. Offline. It registers graphics-sw.js, which keeps a copy of the pages, scripts and fonts on this computer,
+     so an output that reloads while the internet is down still opens (see that file).
 
   The page uses it as window.EOTA_READY:
     gate(state, apply)  run apply() now, or once the fonts are in and the pictures in state are decoded
@@ -70,10 +72,12 @@
   const gate = (state, apply) => {
     const srcs = [...find(state)], cold = srcs.filter(s => !has(s));
     cold.forEach(one);
-    if (!cold.length && !waiting) { apply(); return; }
+    // A change that fails to draw is logged and passed over: it must never hold up the changes after it
+    const run = () => { try { apply(); } catch (e) { console.error(e); } };
+    if (!cold.length && !waiting) { run(); return; }
     waiting++;
     const ready = later(Promise.all(cold.map(s => one(s).done)), 800);
-    queue = queue.then(() => ready).then(() => { waiting--; apply(); });
+    queue = queue.then(() => ready).then(() => { waiting--; run(); });
   };
 
   // Every picture saved in these databases. A database this computer doesn't have yet is left alone (opening it
@@ -116,4 +120,10 @@
     fonts, gate, warm, has,
     warmDbs: names => (dbWarm = warmDbs(names).catch(() => {}))
   };
+
+  // 4. A copy on this computer (graphics-sw.js), so a window that reloads with no internet still opens
+  const me = document.currentScript;
+  if (me && 'serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+    addEventListener('load', () => navigator.serviceWorker.register(new URL('graphics-sw.js', me.src)).catch(() => {}));
+  }
 })();

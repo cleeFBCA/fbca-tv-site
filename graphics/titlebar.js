@@ -8,7 +8,9 @@
     EOTA_TITLEBAR.fill(node, d)       d: { L: team, R: team, when, venue }
                                       team: { bg, fg, logo, abbr, small, big, rec }: small is the line above the big
                                       name (a full school name, say), rec the line under it
-    EOTA_TITLEBAR.set(node, on)       bring it in or take it out (each only once: calling it again changes nothing)
+    EOTA_TITLEBAR.set(node, on, at)   bring it in or take it out (each only once: calling it again changes nothing).
+                                      at: when it was shown (saved in the page's state), so the fill and key windows
+                                      strike the lightning at the same moment
 */
 (() => {
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -54,21 +56,26 @@
   };
 
   // In: the halves open and EOTA's box pops (1), then the logos, names and the box under it (2). Out: the reverse.
-  const set = (node, on) => {
+  const set = (node, on, shownAt) => {
     const st = node.dataset.st;
     if (on ? st !== '0' && node.dataset.dir !== 'out' : st === '0' || node.dataset.dir === 'out') return;
-    (node._t || []).forEach(clearTimeout); node._t = [];
+    (node._t || []).forEach(clearTimeout); node._t = []; clearTimeout(node._zt); node._zap = 0;
     const at = (ms, fn) => node._t.push(setTimeout(fn, ms));
-    if (on) { node.dataset.dir = 'in'; node._at = Date.now(); at(20, () => node.dataset.st = 1); at(250, () => node.dataset.st = 2); }
+    if (on) { node.dataset.dir = 'in'; node._at = shownAt || Date.now(); at(20, () => node.dataset.st = 1); at(250, () => { node.dataset.st = 2; zap(node); }); }
     else { node.dataset.dir = 'out'; node.dataset.st = 1; at(170, () => node.dataset.st = 0); }
   };
-  // While it's up, the lightning strikes again every 12 seconds
-  setInterval(() => {
-    for (const node of document.querySelectorAll('.tcl')) {
-      if (node.dataset.st !== '2' || node.dataset.dir === 'out') { node._zap = 0; continue; }
-      const n = Math.floor((Date.now() - node._at - 1500) / 12000); if (n < 1 || n === node._zap) continue; node._zap = n;
+  // While it's up, the lightning strikes again every 12 seconds, counted from when it was shown. Each window times the
+  // next strike to that exact moment (not a regular check, which could leave the fill and key apart by a frame or more).
+  const zap = node => {
+    clearTimeout(node._zt);
+    if (node.dataset.st !== '2' || node.dataset.dir === 'out') return; // set() starts it again next time
+    const k = Math.floor((Date.now() - node._at - 1500) / 12000);
+    if (k >= 1 && k !== node._zap) {
+      node._zap = k;
       node.getAnimations({ subtree: true }).filter(a => ['tclLand', 'tclBurst', 'tclWash'].includes(a.animationName)).forEach(a => { a.currentTime = 0; a.play(); });
     }
-  }, 200);
+    const next = node._at + 1500 + 12000 * (k + 1) - Date.now() + 2;
+    node._zt = setTimeout(() => zap(node), Math.max(20, Math.min(next, 1000)));
+  };
   window.EOTA_TITLEBAR = { create, fill, set };
 })();
