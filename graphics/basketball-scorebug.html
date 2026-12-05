@@ -1452,7 +1452,9 @@
           </div>
 
           <div data-pane="lu" hidden>
-            <p class="hint" style="margin-top:0">The starters fill in from the stat keeper page when its keeper sets them (with stats from the stat keeper). Or pick each one from the roster or type one like <b>#3 Jordan Lee</b>. Headshots come from Game setup → Player photos (a number shows where there isn't one).</p>
+            <label>Team</label><div class="row" id="luTeamPick"></div>
+            <label>Style</label><div class="row" id="luStylePick"><button class="sm" data-lus="full">Full screen</button><button class="sm" data-lus="low">Lower third</button></div>
+            <p class="hint">The starters fill in from the stat keeper page when its keeper sets them (with stats from the stat keeper). Or pick each one from the roster or type one like <b>#3 Jordan Lee</b>. Headshots come from Game setup → Player photos (a number shows where there isn't one).</p>
             <div id="luRows"></div>
             <label for="luCoach">Head coach</label><input id="luCoach" maxlength="40" placeholder="Coach Smith">
             <datalist id="luRoster"></datalist>
@@ -1686,7 +1688,7 @@
     spot: blankSpot(), spotList: [],
     // Starting lineup: five starters per team ("#3 Jordan Lee" and a position line) and the head coach.
     // edit = the team being edited in the tab, show = the team on air; full screen is s.panel === 'lu', l3 the lower third.
-    lu: { edit: 'home', show: 'home', l3: false, home: blankLu(), away: blankLu() },
+    lu: { edit: 'home', show: 'home', l3: false, style: 'full', home: blankLu(), away: blankLu() },
     pop: { on: false, kind: 'text', text: '', team: '', stat: 'FG', run: null, until: 0, at: 0 },
     // Announcers (shown as a pop-up): up to three names and the label before them, remembered between games.
     ann: { names: ['', '', ''], label: 'On the call' },
@@ -3709,6 +3711,11 @@
       b.onclick = () => { s.lu.edit = sd; save(); };
       return b;
     }));
+    // The lineup panel's pickers: which team, and full screen or lower third (Show at the top shows that one)
+    const tsig = JSON.stringify([side, s[leftSide()].name, s[rightSide()].name]);
+    if ($('luTeamPick').dataset.sig !== tsig) { $('luTeamPick').dataset.sig = tsig;
+      $('luTeamPick').replaceChildren(...[leftSide(), rightSide()].map(sd => { const b = el('button', 'sm' + (sd === side ? ' active' : ''), s[sd].name); b.onclick = () => { s.lu.edit = sd; save(); }; return b; })); }
+    document.querySelectorAll('[data-lus]').forEach(b => b.classList.toggle('active', b.dataset.lus === (s.lu.style === 'low' ? 'low' : 'full')));
     const roster = (s.sheet[side] && s.sheet[side].players) || [];
     const rsig = JSON.stringify([side, roster.map(pl => pl.num + pl.name)]);
     if (rsig !== luRosterSig) { luRosterSig = rsig; $('luRoster').replaceChildren(...roster.map(pl => new Option((pl.num ? '#' + pl.num + ' ' : '') + pl.name))); }
@@ -3723,6 +3730,7 @@
     $('btnLuL3').textContent = liveL3 ? 'Take down lower third' : 'Show lower third';
     $('btnLuFull').classList.toggle('active', liveFull); $('btnLuL3').classList.toggle('active', liveL3);
   };
+  document.querySelectorAll('[data-lus]').forEach(b => b.onclick = () => { s.lu.style = b.dataset.lus; save(); });
   $('btnLuFull').onclick = () => {
     const side = s.lu.edit;
     if (s.panel === 'lu' && s.lu.show === side) setPanel('');
@@ -4809,15 +4817,22 @@
 
   // The graphics, four to a row: openers and quick inserts / lineups (full screen, then lower third) / the rest.
   // Each tile opens its panel on the right; Show and Take down at the top of that panel press the graphic's own buttons.
-  const lineupOn = (side, l3) => l3 ? s.lu.l3 && s.lu.show === side : s.panel === 'lu' && s.lu.show === side;
-  const lineup = (side, l3) => ({
-    id: (l3 ? 'luL3' : 'lu') + side, pane: 'lu', side, kind: l3 ? 'low' : 'full',
-    name: () => 'Lineup: ' + s[side].name, short: () => 'Lineup: ' + initials(s[side].name), title: () => (l3 ? 'Lineup lower third: ' : 'Lineup: ') + s[side].name,
-    showText: () => (l3 ? 'Show lineup lower third: ' : 'Show lineup: ') + s[side].name,
-    on: () => lineupOn(side, l3),
-    show: () => { s.lu.edit = side; $(l3 ? 'btnLuL3' : 'btnLuFull').click(); },
-    take: () => { if (l3) { s.lu.l3 = false; save(); } else setPanel(''); }
-  });
+  // The starting lineup: one tile. Its panel picks the team and the style (full screen or lower third); Show shows that.
+  // While one is up, picking another team or style turns Show into "Show this instead".
+  const luLow = () => s.lu.style === 'low', luSide = () => s.lu.edit === 'away' ? 'away' : 'home';
+  const luUp = () => s.panel === 'lu' || !!s.lu.l3;
+  const luPicked = () => s.lu.show === luSide() && (luLow() ? !!s.lu.l3 : s.panel === 'lu');
+  const lineup = {
+    id: 'lu', pane: 'lu', kind: () => luLow() ? 'low' : 'full',
+    name: () => 'Starting lineup', title: () => 'Starting lineup: ' + s[luSide()].name,
+    showText: () => 'Show lineup',
+    on: luUp,
+    again: () => luPicked() ? '' : 'Show this instead',
+    show: () => { const side = luSide();
+      if (luLow()) showLower('lul', () => { s.lu.show = side; s.lu.l3 = true; });
+      else setPanel('lu', () => { s.lu.show = side; s.lu.l3 = false; }); },
+    take: () => { if (s.panel === 'lu') setPanel(''); if (s.lu.l3) { s.lu.l3 = false; save(); } }
+  };
   const takeFull = () => setPanel('');
   const GFX = [
     { id: 'pre', pane: 'pre', kind: 'full', name: () => 'Title card', on: () => s.panel === 'match', show: () => $('btnPre').click(), take: takeFull },
@@ -4827,7 +4842,7 @@
       show: () => $('btnL3Show').click(), take: () => $('btnL3Hide').click(), again: 'Update lower third' },
     { id: 'pop', pane: 'pop', kind: 'pop', key: 'U', name: () => 'Pop-up', showText: () => 'Show pop-up text', on: () => s.pop.on && s.pop.kind !== 'ann',
       show: () => $('btnPopText').click(), take: () => $('btnPopHide').click(), again: 'Show this text instead' },
-    lineup('home', false), lineup('away', false), lineup('home', true), lineup('away', true),
+    lineup,
     { id: 'spot', pane: 'spot', kind: 'full', name: () => 'Player spotlight', showText: () => 'Show spotlight', on: () => s.panel === 'spot', show: () => $('btnSpShow').click(), take: takeFull },
     { id: 'stats', pane: 'stats', kind: 'full', name: () => 'Team stats', on: () => s.panel === 'stats', show: () => $('btnStats').click(), take: takeFull, off: () => $('btnStats').disabled },
     { id: 'next', pane: 'next', kind: 'full', name: () => 'Up next', on: () => s.panel === 'next', show: () => setPanel('next'), take: takeFull },
@@ -4837,14 +4852,15 @@
   ];
   const KIND = { full: 'Full screen', low: 'Lower third', pop: 'Pop-up' };
   const gTitle = g => g.title ? g.title() : g.name();
-  const gShow = g => { if (g.on() && !g.again) return; if (g.off && g.off()) return; g.show(); };
+  const val = v => typeof v === 'function' ? v() : v; // kind and again can depend on what's picked
+  const gShow = g => { if (g.on() && !val(g.again)) return; if (g.off && g.off()) return; g.show(); };
   let pick = 'l3';
   const tileEls = {};
   $('tiles').replaceChildren(...GFX.map(g => {
     const b = el('button', 'tile'), top = el('b'), name = document.createTextNode(''), small = el('small');
     top.append(name); if (g.key) top.append(' ', el('kbd', null, g.key));
     b.append(top, small); b.dataset.g = g.id;
-    b.onclick = () => { pick = g.id; if (g.side && s.lu.edit !== g.side) { s.lu.edit = g.side; save(); } else renderShell(); };
+    b.onclick = () => { pick = g.id; renderShell(); };
     b.ondblclick = () => { if (g.on()) g.take(); else gShow(g); };
     tileEls[g.id] = { b, name, small };
     return b;
@@ -4858,14 +4874,14 @@
       // A team name too long for the tile drops to its initials (EMERY WEINER -> EW); the panel title keeps the full name.
       name.textContent = g.name();
       if (g.short && name.parentNode.scrollWidth > name.parentNode.clientWidth) name.textContent = g.short();
-      small.textContent = on ? 'On air' : KIND[g.kind];
+      small.textContent = on ? 'On air' : KIND[val(g.kind)];
       b.classList.toggle('onair', on); b.classList.toggle('pick', g.id === pick);
     }
     const g = GFX.find(x => x.id === pick), on = g.on();
     $('detTitle').textContent = gTitle(g);
     document.querySelectorAll('#detBody > [data-pane]').forEach(p => p.hidden = p.dataset.pane !== g.pane);
     const sh = $('detShow');
-    sh.textContent = on ? (g.again || 'On air') : g.showText ? g.showText() : 'Show ' + gTitle(g).replace(/^[A-Z]/, c => c.toLowerCase());
+    sh.textContent = on ? (val(g.again) || 'On air') : g.showText ? g.showText() : 'Show ' + gTitle(g).replace(/^[A-Z]/, c => c.toLowerCase());
     sh.className = on ? 'onair' : 'primary';
     sh.disabled = !on && !!(g.off && g.off());
     $('detTake').disabled = !on;
