@@ -748,7 +748,7 @@
       const top = games.find(sbSport) || games[0], sp = sbSport(top), [cls, txt] = badge(top.d);
       const card = sbEl('div', 'sb-next'), when = sbEl('div', 'sb-when');
       when.append(sbEl('span', 'sb-badge ' + cls, txt), sbEl('span', 'sb-sport', top.sport));
-      card.append(when, sbEl('div', 'sb-opp', (top.homeAway === 'away' ? 'at ' : 'vs ') + top.opponent),
+      card.append(when, sbEl('div', 'sb-opp', (top.homeAway === 'away' ? 'at ' : top.homeAway === 'home' ? 'vs ' : '') + top.opponent),
         sbEl('div', 'sb-det', fmt(top.d, { weekday: 'short', month: 'short', day: 'numeric' }) + ' · ' + fmt(top.d, { hour: 'numeric', minute: '2-digit' }) + (top.location ? ' · ' + top.location : '')));
       if (sp) { const roles = sbEl('div', 'sb-roles'); SB_ROLES.forEach(([key, label]) => roles.append(sbRole(sp, key, label, true))); card.append(roles); }
       else card.append(sbEl('p', 'sb-det', 'There are no graphics pages for ' + top.sport + ' yet.'));
@@ -758,7 +758,7 @@
       $('sbLater').replaceChildren(...rest.map((g) => {
         const li = sbEl('li'), s = sbSport(g);
         const d = sbEl('div', 'd'); d.append(sbEl('b', null, fmt(g.d, { month: 'short', day: 'numeric' })), fmt(g.d, { weekday: 'short' }) + ' ' + fmt(g.d, { hour: 'numeric', minute: '2-digit' }));
-        const gg = sbEl('div', 'g'); gg.append(sbEl('small', null, g.sport), sbEl('span', null, (g.homeAway === 'away' ? 'at ' : 'vs ') + g.opponent));
+        const gg = sbEl('div', 'g'); gg.append(sbEl('small', null, g.sport), sbEl('span', null, (g.homeAway === 'away' ? 'at ' : g.homeAway === 'home' ? 'vs ' : '') + g.opponent));
         const btns = sbEl('div', 'btns');
         if (s) for (const [key, label, short] of SB_ROLES) {
           const r = s.roles[key]; if (!r || r.off) continue;

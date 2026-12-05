@@ -1528,7 +1528,7 @@
       $('nxRows').replaceChildren(...(g.games || []).map((x, i) => {
         const row = el('div', 'row'); row.style.setProperty('--i', i);
         const dt = el('div', 'dt'); dt.append(el('small', null, x.dow), el('b', null, x.md));
-        const wh = el('div', 'wh'), vs = el('b'); vs.append(el('em', null, x.away ? 'at' : 'vs'), x.opp); wh.append(el('small', null, x.sport), vs);
+        const wh = el('div', 'wh'), vs = el('b'); if (!x.ev) vs.append(el('em', null, x.away ? 'at' : 'vs')); vs.append(x.opp); wh.append(el('small', null, x.sport), vs); // a special event: its name alone
         const wr = el('div', 'wr'); wr.append(el('div', 'pill', x.time), el('span', null, x.loc || ''));
         row.append(dt, wh, wr); return row;
       }));
@@ -2230,7 +2230,7 @@
   const nextGames = () => { const soon = Date.now() + 60 * 60000;
     return (schedGames || []).filter(g => Date.parse(g.start) > soon).sort((a, b) => Date.parse(a.start) - Date.parse(b.start)).slice(0, 5)
       .map(g => ({ dow: fmtCT(g.start, { weekday: 'short' }).toUpperCase(), md: fmtCT(g.start, { month: 'short', day: 'numeric' }).toUpperCase(), time: fmtCT(g.start, { hour: 'numeric', minute: '2-digit' }),
-        sport: g.sport || '', opp: g.opponent || '', away: g.homeAway === 'away', loc: g.location || '' })); };
+        sport: g.sport || '', opp: g.opponent || '', away: g.homeAway === 'away', ev: g.homeAway !== 'home' && g.homeAway !== 'away', loc: g.location || '' })); }; // ev: a special event
   const tcWhen = () => { if ((s.when || '').trim()) return s.when.trim(); const g = schedToday();
     return g ? fmtCT(g.start, { weekday: 'long', month: 'short', day: 'numeric' }) + ' · ' + fmtCT(g.start, { hour: 'numeric', minute: '2-digit' }) : fmtCT(Date.now(), { weekday: 'long', month: 'short', day: 'numeric' }); };
   const PITCH_TYPES = () => s.game === 'softball' ? ['Fastball', 'Changeup', 'Drop', 'Rise', 'Curve', 'Screwball'] : ['Fastball', '4-Seam FB', 'Sinker', 'Cutter', 'Slider', 'Curveball', 'Changeup', 'Splitter'];
@@ -2728,7 +2728,7 @@
       const g = luGp();
       $('luSum').replaceChildren(...(!g ? ['Needs the stat keeper (Connections).'] : g.err ? [g.err] : [el('b', null, g.head), el('br'), g.vs, el('br'), (g.sp ? 'Starting pitcher: ' + g.sp.name : 'No starting pitcher picked (stat keeper, Lineups)'), el('br'), g.hi ? 'Featuring ' + g.hi.first + ' ' + g.hi.last + (g.photo ? ' (with photo)' : ' (no photo: shows the team logo)') : 'No featured player: the team logo fills the left side', el('br'), 'Bottom: ' + g.cap]));
     }
-    if (pick === 'next') { const gs = nextGames(); $('nxSum').replaceChildren(...(gs.length ? gs.map(x => el('li', null, x.dow + ' ' + x.md + ' · ' + x.time + ' · ' + x.sport + (x.away ? ' at ' : ' vs ') + x.opp)) : [schedGames ? 'No upcoming games on the schedule.' : 'Loading the schedule…'])); }
+    if (pick === 'next') { const gs = nextGames(); $('nxSum').replaceChildren(...(gs.length ? gs.map(x => el('li', null, x.dow + ' ' + x.md + ' · ' + x.time + ' · ' + x.sport + (x.ev ? ': ' : x.away ? ' at ' : ' vs ') + x.opp)) : [schedGames ? 'No upcoming games on the schedule.' : 'Loading the schedule…'])); }
     if (pick === 'brk') { const full = s.bxStyle === 'full'; document.querySelectorAll('[data-bxs]').forEach(b => b.className = 'sm' + (b.dataset.bxs === (full ? 'full' : 'due') ? ' active' : '')); $('bxDueWrap').hidden = full; $('bxFullWrap').hidden = !full; }
     if (pick === 'brk' && s.bxStyle === 'full') { const b = fullGp(); $('fbSum').replaceChildren(...(b ? [el('b', null, b.head), ...SIDES.flatMap(sd => [el('br'), (s.teams[sd].abbr || sd) + '  ' + (b.cells[sd].join(' ') || '–') + '  ·  ' + b.rows[sd].R + ' R ' + b.rows[sd].H + ' H ' + b.rows[sd].E + ' E ' + b.rows[sd].LOB + ' LOB'])] : ['No game yet.'])); }
     if (pick === 'brk' && s.bxStyle !== 'full') { const b = breakGp(); $('bxSum').replaceChildren(...(b ? [el('b', null, b.head), el('br'), SIDES.map(sd => (s.teams[sd].abbr || sd) + ' ' + b.rows[sd].R + ' R ' + b.rows[sd].H + ' H ' + b.rows[sd].E + ' E').join(' · '), ...(b.due ? [el('br'), b.due.head + ': ' + b.due.list.map(d => d.name).join(', ')] : [])] : ['No game yet.'])); }

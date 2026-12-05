@@ -2603,8 +2603,8 @@
         const row = at(el('div', 'nx-row a-l'), .45 + i * .1);
         const date = el('div', 'nx-date slab');
         date.append(el('small', null, fmtGame(g.start, { weekday: 'short' })), el('b', null, fmtGame(g.start, { month: 'short', day: 'numeric' })));
-        const what = el('div', 'nx-what'), vs = el('b');
-        vs.append(el('em', null, g.homeAway === 'away' ? 'at' : 'vs'), g.opponent);
+        const what = el('div', 'nx-what'), vs = el('b'), w = g.homeAway === 'away' ? 'at' : g.homeAway === 'home' ? 'vs' : ''; // a special event: its name alone
+        if (w) vs.append(el('em', null, w)); vs.append(g.opponent);
         what.append(el('small', null, g.sport), vs);
         const where = el('div', 'nx-where');
         where.append(el('div', 'pg-pill', fmtGame(g.start, { hour: 'numeric', minute: '2-digit' })), el('span', null, g.location || ''));
@@ -4756,7 +4756,7 @@
   // again from the schedule when it's empty or has a game that has started.
   const nextStale = () => !s.next.length || s.next.some(g => !(new Date(g.start).getTime() > Date.now()));
   const renderNextTab = () => $('nextPreview').replaceChildren(...s.next.map(g => el('li', null,
-    fmtGame(g.start, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' · ' + g.sport + (g.homeAway === 'away' ? ' at ' : ' vs ') + g.opponent)));
+    fmtGame(g.start, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' · ' + g.sport + (g.homeAway === 'away' ? ' at ' : g.homeAway === 'home' ? ' vs ' : ': ') + g.opponent)));
   nextHook = renderNextTab;
   // Sides for a game, set once when the control page first opens for it: FBCA (home) on the right, as we're usually the
   // home team, unless today's or the next basketball game on the schedule is an away game. A swap left from an earlier
