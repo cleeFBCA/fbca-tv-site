@@ -86,7 +86,9 @@
 .dz-sd .pl .gshadow { position: absolute; left: -64px; top: -14px; width: 128px; height: 28px; border-radius: 50%; background: radial-gradient(rgba(0,0,0,.6), transparent 70%);
                    transform: scale(calc(var(--s) * .2)); opacity: 0; transition: transform .45s var(--ease), opacity .3s; transition-delay: calc(var(--i) * 110ms + 120ms); }
 .dz-sd .pl .ring { position: absolute; left: -58px; top: -13px; width: 116px; height: 26px; border-radius: 50%; border: 3px solid var(--gold-hi); opacity: 0; transform: scale(calc(var(--s) * .4)); }
-.dz-sd .pl .card { position: absolute; left: -75px; bottom: 6px; width: 150px; transform-origin: 50% 100%; transform: translateY(-300px) scale(var(--s)); opacity: 0;
+/* the card is laid out at its size (zoom), not drawn full size and shrunk (scale): shrunk, its thin gold border shimmered as it
+   moved. Under zoom a move is in the card's own pixels, so each is divided by --s to travel the same distance on screen. */
+.dz-sd .pl .card { position: absolute; left: -75px; bottom: 6px; width: 150px; zoom: var(--s); transform-origin: 50% 100%; transform: translateY(calc(-300px / var(--s))); opacity: 0;
                 transition: transform .6s var(--pop), opacity .2s; transition-delay: calc(var(--i) * 110ms); }
 .dz-sd .pl .ph { position: relative; height: 150px; border-radius: 10px 10px 0 0; overflow: hidden; border: 3px solid var(--gold); border-bottom: 0;
               background: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--c) 65%, #fff), var(--c) 75%); box-shadow: var(--hl); display: grid; place-items: center; }
@@ -99,12 +101,12 @@
 .dz-sd .pl .nm i { font-style: normal; color: var(--gold-hi); }
 .dz-sd .pl .nm .fit { transform-origin: center; }
 .dz-sd .pl .tag { position: absolute; left: 0; right: 0; top: -34px; text-align: center; font-size: 24px; font-weight: 700; letter-spacing: .3em; color: var(--gold-hi); text-shadow: 0 2px 6px #000; }
-.dz-sd[data-st="3"] .pl .card { transform: scale(var(--s)); opacity: 1; }
+.dz-sd[data-st="3"] .pl .card { transform: none; opacity: 1; }
 .dz-sd[data-st="3"] .pl .gshadow { transform: scale(var(--s)); opacity: 1; }
 .dz-sd[data-st="3"] .pl .ring { animation: sdRing .7s ease-out both; animation-delay: calc(var(--i) * 110ms + 380ms); }
 @keyframes sdRing { 0% { opacity: .9; transform: scale(calc(var(--s) * .4)); } 100% { opacity: 0; transform: scale(calc(var(--s) * 1.7)); } }
-.dz-sd .pl.dh .card { transform: translateX(-260px) scale(var(--s)); }
-.dz-sd[data-st="3"] .pl.dh .card { transform: scale(var(--s)); }
+.dz-sd .pl.dh .card { transform: translateX(calc(-260px / var(--s))); }
+.dz-sd[data-st="3"] .pl.dh .card { transform: none; }
 .dz-sd .pl.dh .gshadow, .dz-sd .pl.dh .ring { display: none; }
 /* the title: a slab that drops over the top edge, the team's logo on the left, EOTA's on the right */
 .dz-sd .hd { position: absolute; left: 50%; top: -40px; height: 110px; width: 760px; margin-left: -380px; z-index: 900; display: grid; grid-template-columns: 130px 1fr 130px; align-items: center;
