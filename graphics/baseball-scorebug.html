@@ -705,6 +705,14 @@
   body.ctl .col { display: flex; flex-direction: column; gap: 12px; min-height: 0; min-width: 0; }
   body.ctl #vLive > .col:first-child { overflow-y: auto; }
   body.ctl #vLive > .col > .panel { flex-shrink: 0; }
+  /* Scoreboard feed: look only. The pitch speed exactly as the scoreboard file has it. */
+  body.ctl .feed h2 .light { margin-left: auto; font: 600 11px var(--font-body); letter-spacing: 0; text-transform: none; padding: 2px 8px; }
+  body.ctl .fdp { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+  body.ctl .fdp small { font: 700 10.5px var(--font-body); letter-spacing: .06em; color: var(--chalk-dim); text-transform: uppercase; }
+  body.ctl .fdp b { font: 800 34px/1 var(--font-display); font-variant-numeric: tabular-nums; }
+  body.ctl .fdp b + small { margin-left: 4px; }
+  body.ctl .fdp + .fdp { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--edge-soft); }
+  body.ctl .fdp .k { font: 600 11px var(--font-body); color: var(--chalk-dim); text-align: right; }
   body.ctl .cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; align-items: start; }
   body.ctl .cols .panel { overflow: auto; max-height: calc(100vh - 90px); }
 
@@ -901,7 +909,7 @@
       <button data-vp="gfx">Graphics setup</button>
       <button data-vp="conn">Connections</button>
     </nav>
-    <div class="lights"><span class="light" id="ltSk">Stat keeper</span><span class="light" id="ltSea">Season stats</span><button class="light" id="ltLogo" type="button" title="Team logos on the fbca.tv box score">Box score logos</button></div>
+    <div class="lights"><span class="light" id="ltSb">Scoreboard</span><span class="light" id="ltSk">Stat keeper</span><span class="light" id="ltSea">Season stats</span><button class="light" id="ltLogo" type="button" title="Team logos on the fbca.tv box score">Box score logos</button></div>
     <span class="panel-note" id="panelNote"></span>
     <button class="take" id="btnTakeAll">Take down graphic</button>
   </header>
@@ -921,6 +929,11 @@
         <div class="who" id="gWho"></div>
         <div class="fin" id="gFin" hidden>FINAL</div>
         <p class="hint warn" id="gWarn" hidden></p>
+      </div>
+      <div class="panel feed" title="Exactly what the scoreboard file says, before anything on this page uses it. Look only: nothing here can be changed.">
+        <h2>Scoreboard feed <span class="light" id="fdState">Not connected</span></h2>
+        <div class="fdp"><span><small>Pitch speed</small> <b id="fdPitch">–</b><small>MPH</small></span><span class="k" id="fdKey"></span></div>
+        <div class="fdp"><span><small>Exit velo</small> <b id="fdExit">–</b><small>MPH</small></span><span class="k" id="fdExKey"></span></div>
       </div>
       <div class="panel hand" id="handPanel" hidden>
         <h2>By hand <small>the stat keeper isn't running the bug</small></h2>
@@ -2131,6 +2144,23 @@
   sbIdb('readonly', st => st.get('file')).then(async h => { if (!h) return; try { if ((await h.queryPermission({ mode: 'read' })) === 'granted') sbStart(h); else { sbHandle = null; $('sbStatus').textContent = 'Click Connect scoreboard to read ' + h.name + ' again.'; } } catch (e) {} }).catch(() => {});
   setInterval(() => { if (s.spSrc === 'board' || s.evSrc === 'board') renderSb(); }, 1000);
   renderSb();
+  // Scoreboard feed (Live, left): the pitch speed field exactly as the file has it, as a confidence monitor.
+  const renderFeed = () => {
+    const now = Date.now(), st = $('fdState');
+    const sb = !sbHandle ? ['', 'Not connected', 'Not connected: pitch speeds are typed in (Graphics setup, Pitch speed: Speeds come from).']
+      : sbErr ? ['bad', "Can't read the file", "Can't read " + sbHandle.name + ' (' + sbErr + '). Is Scorebridge running?']
+      : sbReadAt && now - sbReadAt < 2000 ? ['ok', 'Live', 'Reading ' + sbHandle.name + '.']
+      : ['wait', sbReadAt ? 'No new data for ' + Math.round((now - sbReadAt) / 1000) + ' s' : 'Waiting for data', 'Connected, but the file has not been read lately.'];
+    st.className = 'light' + (sb[0] ? ' ' + sb[0] : ''); st.textContent = sb[1]; st.title = sb[2];
+    const lt = $('ltSb'); lt.className = st.className; lt.title = 'Scoreboard: ' + sb[2];
+    // Exit velo is for later, once there's hardware that sends it: until the file has that field, it reads "Not in the feed yet".
+    for (const [kind, val, key, none] of [['pitch', 'fdPitch', 'fdKey', 'No pitch speed field picked'], ['exit', 'fdExit', 'fdExKey', 'Not in the feed yet']]) {
+      const k = sbHandle ? sbKeyFor(kind) : '', raw = k && sbVals[k] != null ? String(sbVals[k]).trim() : '';
+      $(val).textContent = raw || '–';
+      $(key).textContent = !sbHandle ? '' : k ? 'field: ' + k : none;
+    }
+  };
+  setInterval(renderFeed, 250);
   if (new URLSearchParams(location.search).has('sbtest')) window.__sb = { process: sbProcess }; // for testing the reader without a file
   // How long the pitch speed and exit velo stay up (set on the Pitch speed tile; 3 seconds unless changed)
   const speedMs = () => Math.max(1, Math.min(60, Number(s.speedSecs) || 3)) * 1000;

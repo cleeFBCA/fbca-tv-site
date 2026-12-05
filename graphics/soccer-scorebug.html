@@ -1264,7 +1264,7 @@
         <h2>Scoreboard feed <span class="light" id="fdState">Not connected</span></h2>
         <div class="fd">
           <table class="fdt"><thead><tr><th></th><th>Score</th></tr></thead><tbody id="fdTeams"></tbody></table>
-          <div class="fdc"><small>CLOCK</small><b id="fdClock">–</b><span><small>PER</small> <i id="fdPer">–</i></span></div>
+          <div class="fdc"><small>CLOCK</small><b id="fdClock">–</b></div>
         </div>
       </div>
     </div>
@@ -4980,7 +4980,7 @@
     const sk = !s.sheetOn ? ['', 'Not connected (Connections → Stats).'] : s.sheet.err ? ['bad', s.sheet.err] : sheetLive() ? ['ok', 'Connected.'] : ['wait', 'Connecting…'];
     setLight($('ltSk'), sk[0], null, 'Stat keeper: ' + sk[1]);
     const f = sbHandle ? sbLatest : {}, v = x => x == null || x === '' ? '–' : String(x);
-    digits($('fdClock'), v(f.clock)); $('fdPer').textContent = v(f.period);
+    digits($('fdClock'), v(f.clock));
     // The scoreboard's home and away; the names are this page's teams.
     const rows = [['Home', 'home'], ['Away', 'away']].map(([who, side]) => `<tr><td>${who} · <b></b></td><td>${v(f[side])}</td></tr>`).join('');
     if ($('fdTeams').dataset.shown !== rows) { $('fdTeams').dataset.shown = rows; $('fdTeams').innerHTML = rows; }
