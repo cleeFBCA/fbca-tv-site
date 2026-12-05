@@ -70,14 +70,17 @@
     return newSit();
   };
   const orderOf = (meta, side) => ((meta && meta.order && meta.order[side]) || []).filter(o => o && o.id);
+  // Who takes turns at bat: the batting order without a softball FLEX (the FLEX plays the field for the DP, who bats
+  // in their place, so the FLEX never comes up)
+  const battersOf = (meta, side) => orderOf(meta, side).filter(o => o.pos !== 'FLEX');
   // The batter up: picked by hand (sit.bat), else the next one in the batting order.
   const batterOf = (meta, sit) => {
     if (sit.bat) return sit.bat;
-    const ord = orderOf(meta, batting(sit));
+    const ord = battersOf(meta, batting(sit));
     return ord.length ? ord[(sit.up[batting(sit)] || 0) % ord.length].id : '';
   };
   const onDeck = (meta, sit, n = 1) => {
-    const ord = orderOf(meta, batting(sit));
+    const ord = battersOf(meta, batting(sit));
     return ord.length ? ord[((sit.up[batting(sit)] || 0) + n) % ord.length].id : '';
   };
   // The fielding team's pitcher: the last change, else whoever plays P in its lineup.
@@ -153,7 +156,7 @@
       const rbi = act.rbi != null ? act.rbi : defaultRbi(code, moves);
       const err = act.err != null ? act.err : (RESULTS[code] && RESULTS[code].err ? 1 : 0);
       sit.bases = m.bases; sit.o += m.outs; sit.score[bat] += m.runs.length; sit.b = 0; sit.s = 0;
-      if (!sit.bat) { const n = orderOf(meta, bat).length; if (n) sit.up[bat] = ((sit.up[bat] || 0) + 1) % n; }
+      if (!sit.bat) { const n = battersOf(meta, bat).length; if (n) sit.up[bat] = ((sit.up[bat] || 0) + 1) % n; }
       sit.bat = '';
       const data = { r: code, p, pit, outs: m.outs, runs: m.runs, rbi, err };
       let next = sit;
@@ -240,9 +243,14 @@
         if (d.r === 'CS') B(bat, e.player).CS++;
       }
     }
-    // The current half too, even before its first play
-    const cs = out.sit; if (cs.top) maxT = Math.max(maxT, cs.inn); else maxB = Math.max(maxB, cs.inn);
-    if (!cs.top) maxT = Math.max(maxT, cs.inn);
+    // The current half too, even before its first play. Not once the game is final: a game that ended on a third out
+    // has already moved on to the next half, which was never played (so no extra inning, and the home team's X shows
+    // when they didn't need to bat)
+    const cs = out.sit;
+    if (!meta || meta.status !== 'final') {
+      if (cs.top) maxT = Math.max(maxT, cs.inn); else maxB = Math.max(maxB, cs.inn);
+      if (!cs.top) maxT = Math.max(maxT, cs.inn);
+    }
     while (out.line.away.length < maxT) out.line.away.push(0);
     while (out.line.home.length < maxB) out.line.home.push(0);
     for (const side of SIDES) {
@@ -373,7 +381,7 @@
   };
 
   const api = { monitor, SIDES, other, RESULTS, RUNS, PITCHES, POSITIONS, BAT_KEYS, PIT_KEYS, newSit, batting, fielding, period, current,
-    orderOf, batterOf, onDeck, pitcherOf, defaultMoves, runMoves, defaultRbi, apply, compute, dataOf, todayLine, pitchLine,
+    orderOf, battersOf, batterOf, onDeck, pitcherOf, defaultMoves, runMoves, defaultRbi, apply, compute, dataOf, todayLine, pitchLine,
     ip, avg, obp, slg, era, baa, whip, zero, nameKey, gamePlayers, seasonTotals, seasonFor, parseGameChanger, parseCsv, ipToOuts };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.EotaBaseball = api;
 })(typeof window !== 'undefined' ? window : globalThis);

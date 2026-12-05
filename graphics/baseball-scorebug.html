@@ -15,6 +15,7 @@
 <link rel="preload" href="fonts/barlow-700-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="fonts/fonts.css">
 <script src="ready.js"></script>
+<script src="one-control.js"></script>
 <link rel="stylesheet" href="defense.css">
 <script src="defense.js"></script>
 <!--
@@ -1739,6 +1740,10 @@
   // =====================================================================
   //  Control page
   // =====================================================================
+  // One control page at a time (one-control.js): another one opened while this sport's control page is open shows a
+  // notice instead of the controls, so two pages never both write the game
+  const one = window.EOTA_ONE ? EOTA_ONE.claim('eota-baseball-control', 'baseball') : { busy: false, ok: () => true };
+  if (one.busy) return;
   document.body.className = 'ctl';
   $('control').hidden = false;
   // Storage full: changes still go to air (BroadcastChannel), but a reload would bring back older settings. Say so.
@@ -1754,6 +1759,7 @@
     bar.hidden = ok;
   };
   const save = () => {
+    if (!one.ok(save)) return; // not (yet) the control page: see one-control.js
     const text = JSON.stringify(s);
     try { localStorage.setItem(STORE, text); storeWarn(true); } catch (e) { storeWarn(false); }
     if (bc) bc.postMessage(s);
@@ -1846,6 +1852,7 @@
              bat: batRow(bat, bid), pit: pitRow(fld, pid) };
   };
   const FLASH = { BB: 'BB', IBB: 'IBB', K: 'K', KL: 'KL', KD: 'K', HBP: 'HBP', BK: 'BK' };
+  let speedRepeatHook = null; // a pitch the stat keeper recorded: the scoreboard's speed again, if it didn't change (set up below)
   // A play that can't be read is reported (the stat keeper light goes red) and the bug keeps what it had
   const onKeeper = added => {
     try { onKeeperIn(added); kErr = ''; }
@@ -1860,6 +1867,7 @@
       if (s.autoFlash && (e.type === 'pa' || (e.type === 'br' && d.r === 'BK')) && FLASH[d.r] && e.id !== flashSeen && now - (e.at || 0) < 20000) { flashSeen = e.id; s.flash = { id: e.id, txt: FLASH[d.r], until: now + 4000 }; }
       // A new pitch or play ends the last pitch speed (the exit velo stays for the play it belongs to)
       if (e.type === 'pitch' || e.type === 'pa') { if (s.pitch && now - s.pitch.at > 1500) s.pitch = null; }
+      if ((e.type === 'pitch' || e.type === 'pa') && now - (e.at || 0) < 20000 && speedRepeatHook) speedRepeatHook(e, d);
       if (e.type === 'pitch' && s.exit && now - s.exit.at > 1500) s.exit = null;
     }
     if (s.src === 'keeper' && s.flash && !kg.events.some(e => e.id === s.flash.id) && s.flash.id !== 'hand') s.flash = null; // undone
@@ -2243,11 +2251,28 @@
       const first = sbLast[kind] === null; sbLast[kind] = raw;
       if (first || !(v > 10 && v < 140)) continue; // the value already on the board when connecting, or blank, isn't a new pitch
       const now = Date.now();
-      if (kind === 'pitch') s.pitch = { mph: v, type: pitchType, at: now, until: now + speedMs() };
+      if (kind === 'pitch') { s.pitch = { mph: v, type: pitchType, at: now, until: now + speedMs() }; sbSpeed.changedAt = sbSpeed.shownAt = now; sbSpeed.repeats = 0; }
       else s.exit = { mph: v, at: now, until: now + speedMs() };
       save();
     }
     renderSb();
+  };
+  // The same speed twice in a row doesn't change the board's number, so the second pitch can't be seen there. The stat
+  // keeper's next pitch says one was thrown: if no new speed came up from the board since the pitch before it, the
+  // board's number (the same as last time) goes up again, a few seconds late. Only while the radar is plainly working
+  // (a new speed within the last minute), and twice in a row at most, so a radar that has stopped, its last number
+  // left on the board, never repeats on air.
+  let sbSpeed = { changedAt: 0, shownAt: 0, repeats: 0, pitchAt: 0 };
+  speedRepeatHook = (e, d) => {
+    const now = Date.now(), prev = sbSpeed.pitchAt;
+    sbSpeed.pitchAt = now;
+    if (s.spSrc !== 'board' || !sbHandle) return;
+    if (e.type === 'pa' && !d.p) return; // an intentional walk: no pitch thrown
+    const v = parseInt(sbLast.pitch, 10);
+    if (!(v > 10 && v < 140) || sbSpeed.shownAt > prev) return; // no speed on the board, or this pitch's is already up
+    if (now - sbSpeed.changedAt > 60000 || sbSpeed.repeats >= 2) return;
+    sbSpeed.repeats++; sbSpeed.shownAt = now;
+    s.pitch = { mph: v, type: pitchType, at: now, until: now + speedMs() };
   };
   const SB_WORKER = `let h = null, t = 0, last = null;
     onmessage = e => { h = e.data; last = null; clearTimeout(t); if (h) loop(); };
@@ -2613,6 +2638,14 @@
     node.replaceChildren(el('b', null, ((g.num ? '#' + g.num + ' ' : '') + (g.first ? g.first + ' ' : '') + g.last).trim()), el('br'),
       g.line ? 'Text: ' + g.line : (g.stats || []).length ? g.stats.map(([k, v]) => k + ' ' + v).join(' · ') : 'No stats', el('br'), g.cap ? 'Above it: ' + g.cap : 'No line above it');
   };
+  // How long since the stat crew's last pitch or play, once it's been a couple of minutes (a stat crew that has lost
+  // its connection queues its plays on their device: the light is green, but nothing new is arriving)
+  const lastPlayAgo = () => {
+    const ev = kg && kg.events.length ? kg.events[kg.events.length - 1] : null;
+    if (!ev || !ev.at || kg.meta.status === 'final') return '';
+    const min = Math.floor((Date.now() - ev.at) / 60000);
+    return min >= 2 ? ' (last play ' + min + ' min ago)' : '';
+  };
   const setLight = (node, cls, text) => { node.className = 'light' + (cls ? ' ' + cls : ''); node.textContent = text; };
   const renderShell = () => {
     for (const g of GFX) {
@@ -2737,7 +2770,7 @@
     // Lights
     if (s.src === 'hand') setLight($('ltSk'), 'wait', 'By hand');
     else if (kErr) setLight($('ltSk'), 'bad', "Stat keeper: can't read the last play");
-    else setLight($('ltSk'), kOpen && kg ? 'ok' : kOpen ? 'wait' : 'bad', kOpen && kg ? 'Stat keeper' : 'Stat keeper offline');
+    else setLight($('ltSk'), kOpen && kg ? 'ok' : kOpen ? 'wait' : 'bad', kOpen && kg ? 'Stat keeper' + lastPlayAgo() : 'Stat keeper offline');
     const recs = SIDES.map(sd => (seasons || []).find(t => kg && t.name.toLowerCase() === String(seasonName(sd)).toLowerCase())).filter(Boolean);
     setLight($('ltSea'), seaErr ? 'bad' : !seasons ? 'wait' : recs.length ? 'ok' : 'wait', 'Season stats' + (seasons && !seaErr ? ' (' + recs.length + '/2)' : ''));
     $('seaNote').textContent = seaErr ? "Couldn't load season stats: " + seaErr : !kg ? 'Waiting for the stat keeper.' : SIDES.map(sd => seasonName(sd) + ': ' + ((seasons || []).find(t => t.name.toLowerCase() === String(seasonName(sd)).toLowerCase()) ? 'season stats found' : 'no season stats yet (today\'s game only)')).join(' · ');
@@ -2769,6 +2802,8 @@
   // Team names left blank show the stat keeper's
   const nameFill = () => { if (!kg) return; for (const sd of SIDES) if (!s.teams[sd].name && !s.teams[sd].abbr) s.teams[sd].abbr = kg.meta.names[sd].slice(0, 5).toUpperCase(); };
   setInterval(() => { renderShell(); }, 500);
+  // The stat keeper light's "last play" time, kept current between plays
+  setInterval(() => { if (s.src === 'keeper' && kOpen && kg && !kErr) setLight($('ltSk'), 'ok', 'Stat keeper' + lastPlayAgo()); }, 15000);
   // FBCA's eagle (fbca-eagle.png) is FBCA's logo. It goes in once, the same way an upload would, on whichever side is
   // FBCA, and is remembered under FBCA's name; a logo picked here afterward stays. (fbcaLogoV: which eagle went in.)
   const FBCA_RE = /^(fbca|fort bend christian( academy)?)$/i;

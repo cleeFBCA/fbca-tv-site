@@ -1487,6 +1487,7 @@
   </div>
 </div>
 
+<script src="one-control.js"></script>
 <script>
 (() => {
   const STORE = 'eota-soccer-bug-v1';
@@ -2407,6 +2408,10 @@
   }
 
   // ---------- Control mode ----------
+  // One control page at a time (one-control.js), shared with the new layout: opened while a control page for this
+  // sport is open, this one shows a notice instead of the controls
+  const one = window.EOTA_ONE ? EOTA_ONE.claim('eota-soccer-control', 'soccer') : { busy: false, ok: () => true };
+  if (one.busy) return;
   let sbHandle = null; // scoreboard file from Scorebridge, when connected (see below)
   let fvRenderHook = null; // draws the Fan vote tab (set up below)
   let photoHook = null; // draws the Player photos panels (set up below)
@@ -2438,6 +2443,7 @@
     bar.hidden = ok;
   };
   const store = () => {
+    if (!one.ok(store)) return;
     try { localStorage.setItem(STORE, JSON.stringify(forStorage(s))); storeWarn(true); } catch (e) { storeWarn(false); }
   };
   // ---- Team logos for the app and box scores: shared through the stat keeper ----
@@ -2494,6 +2500,7 @@
   setInterval(() => { const g = skGame || rosterGame, id = g && g.meta && g.meta.gameId; if (id && id !== logoGame) { logoGame = id; queueLogoShare(); } }, 5000);
 
   const save = () => {
+    if (!one.ok(save)) return;
     queueLogoShare();
     store();
     if (bc) bc.postMessage(s);
@@ -2882,7 +2889,8 @@
     after(wait, () => { s.bugOut = false; fn(); });
   };
   // A reload in the middle of a change must never leave the bug held off.
-  if (s.bugOut) { s.bugOut = false; try { localStorage.setItem(STORE, JSON.stringify(forStorage(s))); } catch (e) {} }
+  const unstick = () => { if (s.bugOut) { s.bugOut = false; try { localStorage.setItem(STORE, JSON.stringify(forStorage(s))); } catch (e) {} } };
+  if (one.ok(unstick)) unstick();
   document.querySelectorAll('[data-panel]').forEach(b => b.onclick = () => setPanel(s.panel === b.dataset.panel ? '' : b.dataset.panel));
   $('btnPanelHide').onclick = () => { s.drop.on = false; s.l3.on = false; s.fv.l3 = false; s.shoot.on = false; setPanel(''); };
 
@@ -4461,11 +4469,8 @@
     } catch (e) { /* picker closed */ }
   };
   // A reading left over from before this page loaded is stale until the file is connected again.
-  if (s.sbText) {
-    s.sbText = '';
-    store();
-    if (bc) bc.postMessage(s);
-  }
+  const sbForget = () => { if (s.sbText) { s.sbText = ''; store(); if (bc) bc.postMessage(s); } };
+  if (one.ok(sbForget)) sbForget();
   // Pick the remembered file back up without a click when Chrome still allows it.
   sbIdb('readonly', st => st.get('file')).then(async h => {
     if (!h || !h.queryPermission) return;

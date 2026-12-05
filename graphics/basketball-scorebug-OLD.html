@@ -1387,6 +1387,7 @@
   </div>
 </div>
 
+<script src="one-control.js"></script>
 <script>
 (() => {
   const STORE = 'eota-basketball-bug-v1';
@@ -2275,6 +2276,10 @@
   }
 
   // ---------- Control mode ----------
+  // One control page at a time (one-control.js), shared with the new layout: opened while a control page for this
+  // sport is open, this one shows a notice instead of the controls
+  const one = window.EOTA_ONE ? EOTA_ONE.claim('eota-basketball-control', 'basketball') : { busy: false, ok: () => true };
+  if (one.busy) return;
   // Saved photos: redraw once they're read back, then drop any no saved spotlight uses any more.
   picsHook = () => {
     renderCtl();
@@ -2300,6 +2305,7 @@
     bar.hidden = ok;
   };
   const store = () => {
+    if (!one.ok(store)) return;
     try { localStorage.setItem(STORE, JSON.stringify(forStorage(s))); storeWarn(true); } catch (e) { storeWarn(false); }
   };
   // ---- Team logos for the app and box scores: shared through the stat keeper ----
@@ -2355,6 +2361,7 @@
   setInterval(async () => { const g = await shareTarget(), id = g && g.meta && g.meta.gameId; if (id && id !== logoGame) { logoGame = id; queueLogoShare(); } }, 15000);
 
   const save = () => {
+    if (!one.ok(save)) return;
     queueLogoShare();
     const log = s.scoreLog || (s.scoreLog = []), last = log[log.length - 1] || [0, 0];
     if (last[0] !== s.home.score || last[1] !== s.away.score) { log.push([s.home.score, s.away.score]); if (log.length > 80) log.splice(0, log.length - 80); }

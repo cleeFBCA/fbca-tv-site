@@ -15,6 +15,7 @@
 <link rel="preload" href="fonts/barlow-700-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="fonts/fonts.css">
 <script src="ready.js"></script>
+<script src="one-control.js"></script>
 <link rel="stylesheet" href="titlebar.css">
 <script src="titlebar.js"></script>
 <!--
@@ -1238,6 +1239,7 @@
           <button class="sm" data-p="1ST">1st</button><button class="sm" data-p="2ND">2nd</button><button class="sm" data-p="HALF">Half</button>
           <button class="sm" data-p="OT1">OT1</button><button class="sm" data-p="OT2">OT2</button><button class="sm" data-p="FINAL">Final</button>
         </div>
+        <button class="sm" id="btnPerUndo" hidden style="width:100%;margin-top:6px"></button>
         <div class="added"><span>Added time on the bug</span>
           <button class="sm" data-added="-1">&minus;</button><b id="cAdded">+0</b><button class="sm" data-added="1">+</button><button class="sm" data-added="0">Clear</button>
         </div>
@@ -1656,15 +1658,15 @@
       <h2>Keyboard</h2>
       <ul class="keys">
         <li><kbd>Space</kbd> start / stop the clock</li>
-        <li><kbd>Q</kbd> <kbd>A</kbd> left team score + / &minus;</li>
-        <li><kbd>P</kbd> <kbd>L</kbd> right team score + / &minus;</li>
+        <li><kbd>Q</kbd> / <kbd>Shift</kbd>+<kbd>A</kbd> left team score + / &minus;</li>
+        <li><kbd>P</kbd> / <kbd>Shift</kbd>+<kbd>L</kbd> right team score + / &minus;</li>
         <li><kbd>H</kbd> show / hide the score bug</li>
         <li><kbd>D</kbd> show / hide the drop-down</li>
         <li><kbd>T</kbd> show / hide the lower third</li>
         <li><kbd>Esc</kbd> take down the full-screen graphic</li>
       </ul>
       <p class="hint">Left and right follow the screen, so they stay under your hands after a swap.</p>
-      <p class="hint">The old layout is still at <a href="soccer-scorebug-OLD.html">soccer-scorebug-OLD.html</a> as a backup. It runs the same outputs with the same saved game.</p>
+      <p class="hint">The old layout is still at <a href="soccer-scorebug-OLD.html">soccer-scorebug-OLD.html</a> as a backup. It runs the same outputs with the same saved game, so only one of the two can be open at a time.</p>
     </div>
   </section>
 
@@ -2649,6 +2651,10 @@
   }
 
   // ---------- Control mode ----------
+  // One control page at a time (one-control.js): another one opened while this sport's control page is open shows a
+  // notice instead of the controls, so two pages never both write the game
+  const one = window.EOTA_ONE ? EOTA_ONE.claim('eota-soccer-control', 'soccer') : { busy: false, ok: () => true };
+  if (one.busy) return;
   let sbHandle = null; // scoreboard file from Scorebridge, when connected (see below)
   let fvRenderHook = null; // draws the Fan vote tab (set up below)
   let photoHook = null; // draws the Player photos panels (set up below)
@@ -2683,6 +2689,7 @@
     bar.hidden = ok;
   };
   const store = () => {
+    if (!one.ok(store)) return; // not (yet) the control page: see one-control.js
     try { localStorage.setItem(STORE, JSON.stringify(forStorage(s))); storeWarn(true); } catch (e) { storeWarn(false); }
   };
   // ---- Team logos for the app and box scores: shared through the stat keeper ----
@@ -2764,6 +2771,7 @@
   // the button that called save()
   const quietly = fn => { try { fn(); } catch (e) { console.error(e); } };
   const save = () => {
+    if (!one.ok(save)) return; // not (yet) the control page: see one-control.js
     quietly(queueLogoShare);
     store();
     if (bc) bc.postMessage(s);
@@ -3010,7 +3018,7 @@
       const name = el('input'); name.id = 'gn-' + g.id; name.value = g.name; name.placeholder = 'Scorer';
       name.oninput = () => { g.name = name.value; save(); };
       const del = el('button', 'small', '✕'); del.title = 'Remove from list (score stays the same)';
-      del.onclick = () => { s.goals = s.goals.filter(x => x.id !== g.id); save(); };
+      del.onclick = () => { if (confirm('Take this goal' + (g.name ? ' (' + g.name + ')' : '') + ' off the list? The score stays the same.')) { s.goals = s.goals.filter(x => x.id !== g.id); save(); } };
       row.append(team, min, name, del);
       return row;
     }));
@@ -3034,7 +3042,7 @@
       const edit = el('button', 'small', 'Edit');
       edit.onclick = () => spotToForm(item);
       const del = el('button', 'small', '✕'); del.title = 'Remove';
-      del.onclick = () => { s.spotList.splice(i, 1); save(); };
+      del.onclick = () => { if (confirm('Remove ' + (item.name || 'this player') + "'s spotlight from the list? Its photo goes too.")) { s.spotList.splice(i, 1); save(); } };
       li.append(txt, show, edit, del);
       return li;
     }));
@@ -3059,7 +3067,7 @@
       };
       const del = el('button', 'small', '✕');
       del.title = 'Remove';
-      del.onclick = () => { s.l3List.splice(i, 1); save(); };
+      del.onclick = () => { if (confirm('Remove the lower third for ' + (item.name || 'this one') + ' from the list?')) { s.l3List.splice(i, 1); save(); } };
       li.append(txt, show, edit, del);
       return li;
     }));
@@ -3093,10 +3101,32 @@
     setDisplayed(ms); $('setClock').value = '';
   };
   $('setClock').addEventListener('keydown', e => { if (e.key === 'Enter') $('btnSet').click(); });
-  document.querySelectorAll('#periods button').forEach(b => b.onclick = () => { if (b.dataset.p !== s.period) setPeriod(b.dataset.p); }); // the one on already: nothing (it would reset the clock)
+  // The period that's on already does nothing (it would reset the clock). Undo period change: a period picked by
+  // mistake (Final, or Half too soon) goes back the way it was for a minute after, the clock included (still running,
+  // from where it would be) and the added time.
+  let perUndo = null;
+  const perName = p => { const b = document.querySelector(`#periods [data-p="${p}"]`); return b ? b.textContent : p; };
+  document.querySelectorAll('#periods button').forEach(b => b.onclick = () => {
+    if (b.dataset.p === s.period) return;
+    perUndo = { at: Date.now(), snap: { period: s.period, running: s.running, base: s.base, startedAt: s.startedAt, len: s.len, added: s.added } };
+    setPeriod(b.dataset.p);
+  });
+  $('btnPerUndo').onclick = () => { if (!perUndo) return; Object.assign(s, perUndo.snap); perUndo = null; save(); };
+  setInterval(() => {
+    const u = $('btnPerUndo'), on = !!perUndo && Date.now() - perUndo.at < 60000;
+    if (!on) perUndo = null;
+    u.hidden = !on; if (on) u.textContent = 'Undo: back to ' + perName(perUndo.snap.period) + ' as it was';
+  }, 300);
 
   // Pre-fill the drop-down form so a goal or card is one name away from air.
-  const prefillDrop = (side, type) => {
+  // A goal or card fills in the Drop-down and opens it. One that comes from the scoreboard or the stat keeper while
+  // the operator is typing in a field (a scorer's name, a lower third) waits instead of pulling the page away
+  // mid-word: the Drop-down tile says so, and opening it fills it in.
+  let dropWaiting = null;
+  const typingNow = () => { const a = document.activeElement; return !!a && (a.matches('textarea') || (a.matches('input') && !/^(checkbox|radio|range|color|button|submit|file)$/.test(a.type))); };
+  const prefillDrop = (side, type, now) => {
+    if (!now && typingNow()) { dropWaiting = { side, type }; return; }
+    dropWaiting = null;
     $('dTeamSel').value = side; $('dType').value = type;
     syncDropForm(); if (rosterHook) rosterHook(); if (DROP_EVENTS[type]) rosterRead();
     $('dTextIn').value = ''; $('dOutIn').value = ''; $('dMinIn').value = gameMinute(); $('dMinIn').dataset.typed = '';
@@ -3173,7 +3203,8 @@
     after(wait, () => { s.bugOut = false; fn(); });
   };
   // A reload in the middle of a change must never leave the bug held off.
-  if (s.bugOut) { s.bugOut = false; try { localStorage.setItem(STORE, JSON.stringify(forStorage(s))); } catch (e) {} }
+  const unstick = () => { if (s.bugOut) { s.bugOut = false; try { localStorage.setItem(STORE, JSON.stringify(forStorage(s))); } catch (e) {} } };
+  if (one.ok(unstick)) unstick();
   document.querySelectorAll('[data-panel]').forEach(b => b.onclick = () => setPanel(s.panel === b.dataset.panel ? '' : b.dataset.panel));
   $('btnPanelHide').onclick = () => { s.drop.on = false; s.l3.on = false; s.fv.l3 = false; s.tcl = false; s.shoot.on = false; setPanel(''); };
   document.querySelectorAll('[data-tcs]').forEach(b => b.onclick = () => { s.tcStyle = b.dataset.tcs; save(); });
@@ -4897,11 +4928,8 @@
     } catch (e) { /* picker closed */ }
   };
   // A reading left over from before this page loaded is stale until the file is connected again.
-  if (s.sbText) {
-    s.sbText = '';
-    store();
-    if (bc) bc.postMessage(s);
-  }
+  const sbForget = () => { if (s.sbText) { s.sbText = ''; store(); if (bc) bc.postMessage(s); } };
+  if (one.ok(sbForget)) sbForget();
   // Pick the remembered file back up without a click when Chrome still allows it.
   sbIdb('readonly', st => st.get('file')).then(async h => {
     if (!h || !h.queryPermission) return;
@@ -4924,8 +4952,18 @@
       t: () => s.l3.on && !s.l3.ann ? hideL3() : $('btnL3Show').click(),
       escape: () => setPanel('')
     };
-    const fn = map[e.key.toLowerCase()];
+    const k = e.key.toLowerCase();
+    // Taking a goal off needs Shift: it also deletes that goal's line (and its scorer), so a name typed while no
+    // field had the cursor ("Daniel") mustn't do it
+    if ((k === 'a' || k === 'l') && !e.shiftKey) return;
+    const fn = map[k];
     if (fn) { e.preventDefault(); fn(); }
+  });
+  // A menu, tick box or slider lets go of the keyboard once it's been changed. Left focused, it would keep the shortcuts
+  // from working (Space would tick the box instead of starting the clock).
+  document.addEventListener('change', e => {
+    const t = e.target;
+    if (t.matches && t.matches('select, input[type=checkbox], input[type=radio], input[type=range], input[type=color]')) t.blur();
   });
   // Keep Space from also "clicking" whichever button was last pressed.
   document.addEventListener('click', e => { const b = e.target.closest('button'); if (b) b.blur(); });
@@ -5017,7 +5055,7 @@
     const b = el('button', 'tile'), top = el('b'), name = document.createTextNode(''), small = el('small');
     top.append(name); if (g.key) top.append(' ', el('kbd', null, g.key));
     b.append(top, small);
-    b.onclick = () => { pick = g.id; renderShell(); };
+    b.onclick = () => { pick = g.id; if (g.id === 'drop' && dropWaiting) prefillDrop(dropWaiting.side, dropWaiting.type, true); renderShell(); };
     b.ondblclick = () => { if (g.on()) g.take(); else gShow(g); };
     tileEls[g.id] = { b, name, small };
     return b;
@@ -5033,7 +5071,8 @@
       // A team name too long for the tile is shortened there; the panel title keeps the full name.
       name.textContent = g.name();
       if (g.short && name.parentNode.scrollWidth > name.parentNode.clientWidth) name.textContent = g.short();
-      small.textContent = on ? 'On air' : KIND[val(g.kind)];
+      const waits = g.id === 'drop' && dropWaiting ? (dropWaiting.type === 'GOAL' ? 'Goal' : 'Card') + ' waiting: open to fill in' : '';
+      small.textContent = on ? 'On air' + (waits ? ' · ' + waits : '') : waits || KIND[val(g.kind)];
       b.classList.toggle('onair', on); b.classList.toggle('pick', g.id === pick);
     }
     const g = GFX.find(x => x.id === pick), on = g.on();

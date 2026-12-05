@@ -15,6 +15,7 @@
 <link rel="preload" href="fonts/barlow-700-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="fonts/fonts.css">
 <script src="ready.js"></script>
+<script src="one-control.js"></script>
 <link rel="stylesheet" href="titlebar.css">
 <script src="titlebar.js"></script>
 <!--
@@ -1292,6 +1293,7 @@
           <button class="sm" data-p="1Q">1st</button><button class="sm" data-p="2Q">2nd</button><button class="sm" data-p="HALF">Half</button><button class="sm" data-p="3Q">3rd</button><button class="sm" data-p="4Q">4th</button>
           <button class="sm" data-p="OT">OT</button><button class="sm" data-p="2OT">2OT</button><button class="sm" data-p="3OT">3OT</button><button class="sm" data-p="4OT">4OT</button><button class="sm" data-p="FINAL">Final</button>
         </div>
+        <button class="sm" id="btnPerUndo" hidden style="width:100%;margin-top:6px"></button>
       </div>
       <div class="panel">
         <h2>Score <small><button class="sm" id="btnSwap">Swap sides &#8644;</button></small></h2>
@@ -1643,7 +1645,7 @@
         <li><kbd>V</kbd> fan vote QR lower third, <kbd>Esc</kbd> take down the full-screen graphic</li>
       </ul>
       <p class="hint">Left and right follow the screen, so they stay under your hands after a swap.</p>
-      <p class="hint">The old layout is still at <a href="basketball-scorebug-OLD.html">basketball-scorebug-OLD.html</a> as a backup. It runs the same outputs with the same saved game.</p>
+      <p class="hint">The old layout is still at <a href="basketball-scorebug-OLD.html">basketball-scorebug-OLD.html</a> as a backup. It runs the same outputs with the same saved game, so only one of the two can be open at a time.</p>
     </div>
   </section>
 
@@ -2711,6 +2713,10 @@
   }
 
   // ---------- Control mode ----------
+  // One control page at a time (one-control.js): another one opened while this sport's control page is open shows a
+  // notice instead of the controls, so two pages never both write the game
+  const one = window.EOTA_ONE ? EOTA_ONE.claim('eota-basketball-control', 'basketball') : { busy: false, ok: () => true };
+  if (one.busy) return;
   // Saved photos: redraw once they're read back, then drop any no saved spotlight uses any more.
   picsHook = () => {
     renderCtl();
@@ -2736,6 +2742,7 @@
     bar.hidden = ok;
   };
   const store = () => {
+    if (!one.ok(store)) return; // not (yet) the control page: see one-control.js
     try { localStorage.setItem(STORE, JSON.stringify(forStorage(s))); storeWarn(true); } catch (e) { storeWarn(false); }
   };
   // Requests to the stat keeper and the vote server give up after a while, so one that never answers on a bad
@@ -2819,6 +2826,7 @@
   // the button that called save()
   const quietly = fn => { try { fn(); } catch (e) { console.error(e); } };
   const save = () => {
+    if (!one.ok(save)) return; // not (yet) the control page: see one-control.js
     quietly(queueLogoShare);
     const log = s.scoreLog || (s.scoreLog = []), last = log[log.length - 1] || [0, 0];
     if (last[0] !== s.home.score || last[1] !== s.away.score) { log.push([s.home.score, s.away.score]); if (log.length > 80) log.splice(0, log.length - 80); }
@@ -3302,7 +3310,28 @@
   $('btnShotOff').onclick = () => { s.shot = { ...s.shot, show: !s.shot.show }; save(); };
   // The period that's already lit does nothing: picking a period resets the clock, and a click on the current one
   // (to check it, or a slip) would put the full quarter back on the clock.
-  document.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { if (b.dataset.p !== s.period) setPeriod(b.dataset.p); });
+  // Undo period change: a period picked by mistake (Final, or the next quarter too soon) goes back the way it was for a
+  // minute after, the clock included (still running, from where it would be), with the fouls and timeouts it reset
+  let perUndo = null;
+  const perSnap = () => JSON.parse(JSON.stringify({ period: s.period, running: s.running, len: s.len, base: s.base, startedAt: s.startedAt, shot: s.shot,
+    foulBase: s.foulBase, fouls: SIDES.map(x => s[x].fouls), to: SIDES.map(x => s[x].to) }));
+  const perName = p => { const b = document.querySelector(`#periods [data-p="${p}"]`); return b ? b.textContent : p; };
+  document.querySelectorAll('[data-p]').forEach(b => b.onclick = () => {
+    if (b.dataset.p === s.period) return;
+    perUndo = { at: Date.now(), snap: perSnap() };
+    setPeriod(b.dataset.p);
+  });
+  $('btnPerUndo').onclick = () => {
+    if (!perUndo) return;
+    const { fouls, to, ...rest } = perUndo.snap; perUndo = null;
+    Object.assign(s, rest); SIDES.forEach((x, i) => { s[x].fouls = fouls[i]; s[x].to = to[i]; });
+    save();
+  };
+  setInterval(() => {
+    const u = $('btnPerUndo'), on = !!perUndo && Date.now() - perUndo.at < 60000;
+    if (!on) perUndo = null;
+    u.hidden = !on; if (on) u.textContent = 'Undo: back to ' + perName(perUndo.snap.period) + ' as it was';
+  }, 300);
   $('btnShow').onclick = toggleBug;
   // Control page status colors: green while a graphic is on air, amber while the bug waits under a full-screen graphic
   // or the announcers lower third.
@@ -3821,7 +3850,7 @@
       show.onclick = () => { if (live2) setPanel(''); else showSpot(freshSpot(JSON.parse(JSON.stringify(item)))); };
       const edit = el('button', 'small', 'Edit'); edit.onclick = () => spotToForm(item);
       const del = el('button', 'small', '✕'); del.title = 'Remove';
-      del.onclick = () => { s.spotList.splice(i, 1); save(); };
+      del.onclick = () => { if (confirm('Remove ' + (item.name || 'this player') + "'s spotlight from the list? Its photo goes too.")) { s.spotList.splice(i, 1); save(); } };
       li.append(txt, show, edit, del);
       return li;
     }));
@@ -4033,7 +4062,7 @@
       const edit = el('button', 'small', 'Edit');
       edit.onclick = () => { $('lName').value = item.name; $('lStat').value = item.stat; $('lTeam').value = item.team; };
       const del = el('button', 'small', '✕'); del.title = 'Remove';
-      del.onclick = () => { s.l3List.splice(i, 1); save(); };
+      del.onclick = () => { if (confirm('Remove the lower third for ' + (item.name || 'this one') + ' from the list?')) { s.l3List.splice(i, 1); save(); } };
       li.append(txt, show, edit, del);
       return li;
     }));
