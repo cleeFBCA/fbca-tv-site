@@ -37,7 +37,7 @@
   const ORDER = ['P', 'C', '1B', '2B', '3B', 'SS', 'LF', 'CF', 'RF', 'DH'];
   const BOOK = { P: 1, C: 2, '1B': 3, '2B': 4, '3B': 5, SS: 6, LF: 7, CF: 8, RF: 9, DH: 'DH' };
   // Where each position stands, on a flat field drawn 1500 x 654 with home plate at (750, 640)
-  const AT = { CF: [750, 105], LF: [420, 195], RF: [1080, 195], SS: [615, 285], '2B': [885, 285], '3B': [515, 445], '1B': [985, 445], P: [750, 484], C: [750, 625] };
+  const AT = { CF: [750, 105], LF: [420, 195], RF: [1080, 195], SS: [615, 285], '2B': [885, 285], '3B': [628, 432], '1B': [872, 432], P: [750, 484], C: [750, 625] };
   const HOME = [750, 640];
   const arc = (r, a0, a1, n = 40) => { const pts = []; for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * i / n; pts.push([HOME[0] + r * Math.cos(a), HOME[1] - r * Math.sin(a)]); } return pts; };
   const D = Math.PI / 180;
