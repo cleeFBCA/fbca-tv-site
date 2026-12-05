@@ -261,7 +261,7 @@
   .sp-name span { display: inline-block; transform-origin: left center; }
   .sp-meta { font-size: 34px; font-weight: 700; letter-spacing: .08em; color: rgba(255,255,255,.75); margin-top: 12px; text-transform: uppercase; }
   .sp-statwrap { margin-top: auto; }
-  /* TONIGHT over numbers that came from tonight's stats (not shown over typed-in season numbers) */
+  /* TONIGHT or SEASON over the numbers, as picked in the spotlight's panel */
   .sp-when { display: inline-block; margin-bottom: 14px; padding: 4px 12px 3px; border-radius: 3px; background: var(--gold); color: #17181b;
              font-size: 22px; font-weight: 800; letter-spacing: .2em; }
   .sp-stats { display: flex; gap: 28px; }
@@ -1414,6 +1414,9 @@
               <div><label for="spYear">Class</label><select id="spYear"><option value="">—</option><option>Freshman</option><option>Sophomore</option>
                 <option>Junior</option><option>Senior</option></select></div>
             </div>
+            <label>Stats</label>
+            <div class="row" id="spWhen"><button class="sm" data-spw="tonight">Tonight</button><button class="sm" data-spw="season">Season</button></div>
+            <p class="hint" id="spWhenHint"></p>
             <div id="spFromStats" hidden>
               <label for="spPick">From the stats: pick a player to fill in tonight's numbers</label>
               <div class="two">
@@ -1649,6 +1652,8 @@
   document.body.className = isBug ? 'bug' + (isMatte ? ' matte' : '') : 'ctl';
 
   const team = (name, bg, fg) => ({ name, rec: '', bg, fg, logo: '', score: 0, fouls: 0, to: 5 });
+  // Tonight or Season over a spotlight's numbers: as picked, or (saved before the choice) Tonight for numbers from the stats
+  const spWhenOf = p => p.when || (p.live ? 'tonight' : '');
   const blankSpot = () => ({ team: 'home', num: '', name: '', pos: '', year: '', stats: [{ v: '', l: '' }, { v: '', l: '' }, { v: '', l: '' }], photo: '' });
   const defaults = () => ({
     home: team('FBCA', '#063E0C', '#EAAF0F'), away: team('AWAY', '#1F3A93', '#FFFFFF'), // FBCA: RGB(6,62,12) on RGB(234,175,15)
@@ -2338,7 +2343,7 @@
     };
     const renderSpot = () => {
       const on = s.panel === 'spot', box = $('pSpot'), p = s.spot, t = s[p.team] || s.home;
-      const sig = JSON.stringify([p.team, p.num, p.name, p.pos, p.year, p.stats, p.live, p.photo.length, p.photo.slice(-40), t.name, t.bg, t.fg, t.logo.length, t.logo.slice(-40)]);
+      const sig = JSON.stringify([p.team, p.num, p.name, p.pos, p.year, p.stats, p.live, p.when, p.photo.length, p.photo.slice(-40), t.name, t.bg, t.fg, t.logo.length, t.logo.slice(-40)]);
       const changed = sig !== spSig, coming = on && !box.classList.contains('on');
       if (sig !== spSig) {
         spSig = sig;
@@ -2357,7 +2362,8 @@
         const stats = el('div', 'sp-stats');
         p.stats.filter(x => x.v || x.l).forEach((x, i) => { const d = el('div'); d.style.setProperty('--d', i); d.append(el('b', null, x.v), el('span', null, x.l)); stats.append(d); });
         const statWrap = el('div', 'sp-statwrap');
-        if (p.live && stats.childElementCount) statWrap.append(el('div', 'sp-when', 'Tonight'));
+        const when = spWhenOf(p);
+        if (when && stats.childElementCount) statWrap.append(el('div', 'sp-when', when === 'season' ? 'Season' : 'Tonight'));
         statWrap.append(stats);
         const parts = [el('div', 'sp-kicker', 'Player spotlight'), name, el('div', 'sp-meta', [p.num && '#' + p.num, p.pos, p.year, t.name].filter(Boolean).join(' · ')), statWrap];
         parts.forEach((n, i) => n.style.setProperty('--d', i));
@@ -3485,7 +3491,8 @@
     team: $('spTeam').value, num: $('spNum').value.trim(), name: $('spNameIn').value.trim(),
     pos: $('spPos').value.trim(), year: $('spYear').value.trim(),
     stats: [1, 2, 3].map(i => ({ v: $('spV' + i).value.trim(), l: $('spL' + i).value.trim() })),
-    live: spLive, // the stat set when the numbers came from the stats (refreshed on Show)
+    live: spWhen === 'tonight' ? spLive : '', // the stat set when the numbers came from the stats (refreshed on Show)
+    when: spWhen, // Tonight or Season, over the numbers
     // A photo uploaded here, or else the player's headshot from Player photos.
     photo: spotPhoto || findPhoto(s[$('spTeam').value].name, $('spNum').value.trim(), $('spNameIn').value.trim())
   });
@@ -3502,6 +3509,8 @@
     clearPhoto(); spotPhoto = p.photo || '';
     spLive = p.live || '';
     if (spLive) $('spFmt').value = spLive;
+    // Tonight or Season: as saved; saved before the choice, typed numbers were the season's
+    spWhen = p.when || (p.live ? 'tonight' : p.stats.some(x => x.v) ? 'season' : 'tonight');
   };
   // Photos are fitted to the 440x528 frame and stored small (WebP keeps transparency). A cutout is sized
   // from the player's outline: the top of the head sits HEADROOM below the frame top. Others fill the frame.
@@ -3589,6 +3598,19 @@
     return s.sheet[side].players.find(x => num ? String(x.num || '').trim() === num : String(x.name || '').trim().toLowerCase() === name) || null;
   };
   let spLive = ''; // the stat set the boxes were filled with from the stats, '' once anything's typed in them
+  // Tonight (fill from the stats, or type them) or Season (typed in the boxes; the stats are tonight's only)
+  let spWhen = 'tonight';
+  document.querySelectorAll('[data-spw]').forEach(b => b.onclick = () => {
+    if (spWhen === b.dataset.spw) return;
+    spWhen = b.dataset.spw;
+    if (spWhen === 'season') { spLive = ''; [1, 2, 3].forEach(i => $('spV' + i).value = ''); }
+    else { // back to tonight: the player's numbers from the stats, when they're in them
+      const sp = sheetPlayer($('spTeam').value, $('spNum').value.trim(), $('spNameIn').value.trim());
+      if (sp) { spotStats(sp, $('spFmt').value).forEach((x, k) => { $('spV' + (k + 1)).value = x.v; $('spL' + (k + 1)).value = x.l; }); spLive = $('spFmt').value; }
+      else [1, 2, 3].forEach(i => $('spV' + i).value = '');
+    }
+    renderSpotTab();
+  });
   const fillSpotStats = () => {
     const [side, i] = ($('spPick').value || '').split(':'), pl = side && s.sheet[side] && s.sheet[side].players[+i];
     if (!pl) return;
@@ -3628,7 +3650,7 @@
     $('spTeam').value = side; $('spNum').value = pl.num; $('spNameIn').value = pl.name;
     loadSpotHeadshot(pl.num, pl.name, pl.photo);
     // With the player in the stats: line up the stats menu on them and fill in tonight's numbers in the chosen set.
-    const sp = sheetPlayer(side, pl.num, pl.name);
+    const sp = spWhen === 'tonight' && sheetPlayer(side, pl.num, pl.name);
     if (sp) {
       $('spPick').value = side + ':' + s.sheet[side].players.indexOf(sp);
       spotStats(sp, $('spFmt').value).forEach((x, k) => { $('spV' + (k + 1)).value = x.v; $('spL' + (k + 1)).value = x.l; });
@@ -3653,7 +3675,9 @@
       if (!lists.some(([, l]) => l.length)) sel.append(new Option('No players yet: connect the stats (Connections) or add them in Game setup → Player photos', ''));
     }
     const live = sheetLive();
-    $('spFromStats').hidden = !live;
+    $('spFromStats').hidden = !live || spWhen === 'season';
+    document.querySelectorAll('[data-spw]').forEach(b => b.classList.toggle('active', b.dataset.spw === spWhen));
+    $('spWhenHint').textContent = spWhen === 'season' ? 'Type the season numbers below (18.4 PPG, for one). Save to list keeps them for the next game.' : live ? '' : 'Type tonight\'s numbers below, or connect the stats (Connections) to fill them in.';
     // (its own "ago": the shared one is defined further down, after this first runs)
     const sec = Math.round((Date.now() - s.sheet.at) / 1000);
     $('spAge').textContent = live ? 'Stats as of the read ' + (sec < 2 ? 'just now' : sec < 60 ? sec + ' sec ago' : Math.round(sec / 60) + ' min ago') + '. Show takes the newest numbers.' : '';
