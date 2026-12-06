@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EOTA Graphics | Launch</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="fonts/fonts.css">
+<!--
+  fbca.tv/graphics: the launch page for the crew. One card per sport, each with its scorebug (control page, plus the
+  fill and key outputs for the production laptop), the stat keeper and the announcer stats. Today's game on the
+  schedule (schedule.json) lights its sport up. Links open in a new tab so this page stays put as the menu.
+  Baseball and softball share pages: the stat keeper and announcer pages take ?game=softball; the scorebug picks
+  softball in its Game setup.
+-->
+<style>
+  :root { --bg: #0D0F0E; --card: #17191B; --card-hi: #1C1F21; --line: #2A2E31; --chalk: #F1F2F4; --dim: #A3A7AF;
+          --green: #0A5218; --pine: #03260A; --gold: #EAAF0F; --gold-hi: #F2D54C; --red: #E5352B;
+          --font-display: 'Big Shoulders Display', Impact, 'Arial Narrow', sans-serif; --font-body: 'Barlow', system-ui, sans-serif; }
+  * { box-sizing: border-box; }
+  html { color-scheme: dark; }
+  body { margin: 0; min-height: 100vh; background: radial-gradient(1200px 500px at 50% -120px, #123A1B, transparent 70%), var(--bg); color: var(--chalk); font-family: var(--font-body); }
+  main { max-width: 1180px; margin: 0 auto; padding: 28px 20px 56px; }
+
+  header { display: flex; align-items: center; gap: 18px; margin-bottom: 22px; }
+  header img { height: 62px; width: auto; flex: none; }
+  header h1 { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: 40px; letter-spacing: .05em; text-transform: uppercase; line-height: 1; }
+  header h1 span { color: var(--gold); }
+  header p { margin: 4px 0 0; color: var(--dim); font-size: 16px; }
+
+  .today { display: none; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 22px; padding: 14px 18px; border-radius: 12px;
+           background: linear-gradient(90deg, rgba(234,175,15,.16), rgba(234,175,15,.04)); border: 1px solid rgba(234,175,15,.45); }
+  .today.on { display: flex; }
+  .today .tag { font-family: var(--font-display); font-weight: 800; font-size: 18px; letter-spacing: .12em; text-transform: uppercase; color: #1A1300; background: var(--gold); border-radius: 6px; padding: 3px 12px 2px; }
+  .today .what { font-size: 19px; font-weight: 600; }
+  .today .what b { font-weight: 700; color: var(--gold-hi); }
+
+  .sports { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 18px; }
+  .sport { position: relative; background: linear-gradient(var(--card-hi), var(--card)); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; }
+  .sport.live { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold), 0 10px 40px rgba(234,175,15,.12); }
+  .sport .top { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 16px 20px 14px;
+                background: linear-gradient(100deg, var(--green), var(--pine)); border-bottom: 3px solid var(--gold); }
+  .sport h2 { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: 34px; letter-spacing: .06em; text-transform: uppercase; line-height: 1; }
+  .sport .badge { display: none; font-family: var(--font-display); font-weight: 800; font-size: 15px; letter-spacing: .12em; text-transform: uppercase; color: #1A1300; background: var(--gold); border-radius: 999px; padding: 3px 11px 2px; white-space: nowrap; }
+  .sport.live .badge { display: inline-block; }
+  .sport .body { padding: 16px; display: grid; gap: 12px; flex: 1; align-content: start; }
+
+  a.go { display: flex; align-items: center; gap: 14px; min-height: 74px; padding: 12px 16px; border-radius: 10px; text-decoration: none; color: inherit;
+         background: #212427; border: 1px solid #33373B; transition: background .15s, border-color .15s, transform .15s; }
+  a.go:hover { background: #292D30; border-color: #4A5056; transform: translateY(-1px); }
+  a.go:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+  a.go .ic { flex: none; width: 44px; height: 44px; border-radius: 9px; display: grid; place-items: center; background: rgba(234,175,15,.14); color: var(--gold); }
+  a.go .ic svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  a.go b { display: block; font-family: var(--font-display); font-weight: 800; font-size: 24px; letter-spacing: .05em; text-transform: uppercase; line-height: 1.05; }
+  a.go small { display: block; color: var(--dim); font-size: 14px; line-height: 1.35; margin-top: 2px; }
+  a.go.main { background: linear-gradient(#2A2410, #1F1B0D); border-color: rgba(234,175,15,.5); }
+  a.go.main:hover { background: linear-gradient(#352D12, #272110); border-color: var(--gold); }
+  a.go.main .ic { background: var(--gold); color: #1A1300; }
+
+  .outs { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: -4px; padding: 0 2px; color: var(--dim); font-size: 14px; }
+  .outs a { color: var(--chalk); text-decoration: none; font-weight: 700; font-size: 14px; letter-spacing: .04em; padding: 4px 12px; border-radius: 999px; border: 1px solid #3A3F44; background: #1B1E20; }
+  .outs a:hover { border-color: var(--gold); color: var(--gold-hi); }
+
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .pair a.go { min-height: 0; flex-direction: column; align-items: flex-start; gap: 6px; padding: 12px 14px; }
+  .pair a.go b { font-size: 20px; }
+  .label { margin: 4px 2px -4px; font-family: var(--font-display); font-weight: 800; font-size: 15px; letter-spacing: .14em; text-transform: uppercase; color: var(--dim); }
+
+  footer { margin-top: 26px; color: var(--dim); font-size: 14px; line-height: 1.6; }
+  footer b { color: var(--chalk); }
+  @media (max-width: 520px) { header h1 { font-size: 30px; } header img { height: 46px; } .sport h2 { font-size: 28px; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <img src="fbca-eagle.png" alt="">
+    <div>
+      <h1>Eagles on the Air <span>Graphics</span></h1>
+      <p>Scorebugs, stat keepers and announcer stats for every sport. Each opens in a new tab.</p>
+    </div>
+  </header>
+
+  <div class="today" id="today"><span class="tag">Today</span><span class="what" id="todayWhat"></span></div>
+
+  <section class="sports">
+    <article class="sport" data-sport="basketball">
+      <div class="top"><h2>Basketball</h2><span class="badge">Today</span></div>
+      <div class="body">
+        <a class="go main" href="basketball-scorebug.html" target="_blank" rel="noopener">
+          <span class="ic"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 15h5M15 9v6"/></svg></span>
+          <span><b>Scorebug</b><small>The control page for the production laptop</small></span>
+        </a>
+        <div class="outs">Outputs for the switcher: <a href="basketball-scorebug.html#bug" target="_blank" rel="noopener">Fill</a><a href="basketball-scorebug.html#key" target="_blank" rel="noopener">Key</a></div>
+        <a class="go" href="basketball-stats.html" target="_blank" rel="noopener">
+          <span class="ic"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/></svg></span>
+          <span><b>Stat keeper</b><small>Enter the plays during the game</small></span>
+        </a>
+        <a class="go" href="basketball-announcers.html" target="_blank" rel="noopener">
+          <span class="ic"><svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="11" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v4M8 21h8"/></svg></span>
+          <span><b>Announcers</b><small>Live stats for play-by-play and color</small></span>
+        </a>
+      </div>
+    </article>
+
+    <article class="sport" data-sport="soccer">
+      <div class="top"><h2>Soccer</h2><span class="badge">Today</span></div>
+      <div class="body">
+        <a class="go main" href="soccer-scorebug.html" target="_blank" rel="noopener">
+          <span class="ic"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 15h5M15 9v6"/></svg></span>
+          <span><b>Scorebug</b><small>The control page for the production laptop</small></span>
+        </a>
+        <div class="outs">Outputs for the switcher: <a href="soccer-scorebug.html#bug" target="_blank" rel="noopener">Fill</a><a href="soccer-scorebug.html#key" target="_blank" rel="noopener">Key</a></div>
+        <a class="go" href="soccer-stats.html" target="_blank" rel="noopener">
+          <span class="ic"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/></svg></span>
+          <span><b>Stat keeper</b><small>Enter the plays during the game</small></span>
+        </a>
+        <a class="go" href="soccer-announcers.html" target="_blank" rel="noopener">
+          <span class="ic"><svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="11" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v4M8 21h8"/></svg></span>
+          <span><b>Announcers</b><small>Live stats for play-by-play and color</small></span>
+        </a>
+      </div>
+    </article>
+
+    <article class="sport" data-sport="baseball">
+      <div class="top"><h2>Baseball &amp; Softball</h2><span class="badge">Today</span></div>
+      <div class="body">
+        <a class="go main" href="baseball-scorebug.html" target="_blank" rel="noopener">
+          <span class="ic"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 15h5M15 9v6"/></svg></span>
+          <span><b>Scorebug</b><small>One for both: pick baseball or softball in its Game setup</small></span>
+        </a>
+        <div class="outs">Outputs for the switcher: <a href="baseball-scorebug.html#bug" target="_blank" rel="noopener">Fill</a><a href="baseball-scorebug.html#key" target="_blank" rel="noopener">Key</a></div>
+        <div class="label">Stat keeper</div>
+        <div class="pair">
+          <a class="go" href="baseball-stats.html?game=baseball" target="_blank" rel="noopener"><b>Baseball</b><small>Enter the plays</small></a>
+          <a class="go" href="baseball-stats.html?game=softball" target="_blank" rel="noopener"><b>Softball</b><small>Enter the plays</small></a>
+        </div>
+        <div class="label">Announcers</div>
+        <div class="pair">
+          <a class="go" href="baseball-announcers.html?game=baseball" target="_blank" rel="noopener"><b>Baseball</b><small>Live stats</small></a>
+          <a class="go" href="baseball-announcers.html?game=softball" target="_blank" rel="noopener"><b>Softball</b><small>Live stats</small></a>
+        </div>
+      </div>
+    </article>
+  </section>
+
+  <footer>
+    <b>Production laptop:</b> open the sport's Scorebug, then its Fill and Key in their own windows for the switcher.
+    <b>Stat keepers and announcers:</b> open your page on your own laptop or tablet. The stat keeper key goes in once per computer.
+  </footer>
+</main>
+<script>
+  // Today's game on the schedule lights its sport's card (Central time, as on the scorebugs)
+  (() => {
+    const day = d => new Date(d).toLocaleDateString('en-US', { timeZone: 'America/Chicago' });
+    const kind = s => /basketball/i.test(s) ? 'basketball' : /soccer/i.test(s) ? 'soccer' : /baseball|softball/i.test(s) ? 'baseball' : '';
+    fetch('/schedule.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(d => {
+      const today = day(Date.now());
+      const games = ((d && d.games) || []).filter(g => day(g.start) === today && kind(g.sport || '')).sort((a, b) => Date.parse(a.start) - Date.parse(b.start));
+      if (!games.length) return;
+      const lines = games.map(g => {
+        const time = new Date(g.start).toLocaleTimeString('en-US', { timeZone: 'America/Chicago', hour: 'numeric', minute: '2-digit' });
+        const vs = g.homeAway === 'away' ? ' at ' : ' vs ';
+        return '<b>' + esc(g.sport) + '</b>' + (g.opponent ? vs + esc(g.opponent) : '') + ', ' + time;
+      });
+      document.getElementById('todayWhat').innerHTML = lines.join(' · ');
+      document.getElementById('today').classList.add('on');
+      const first = document.querySelector('.sport[data-sport="' + kind(games[0].sport) + '"]');
+      new Set(games.map(g => kind(g.sport))).forEach(k => document.querySelector('.sport[data-sport="' + k + '"]').classList.add('live'));
+      if (first && first !== document.querySelector('.sport')) first.parentNode.prepend(first); // today's sport first
+    }).catch(() => {});
+    function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+  })();
+</script>
+</body>
+</html>
