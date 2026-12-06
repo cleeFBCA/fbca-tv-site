@@ -816,6 +816,11 @@
     const inOrder = new Set(BB.orderOf(v.meta, side).map(o => o.id));
     const who = el('select'), pos = el('select');
     who.append(new Option('Pick the player coming in', ''), ...roster.filter(p => !inOrder.has(p.id)).map(p => new Option((p.num ? '#' + p.num + ' ' : '') + p.name, p.id)));
+    // Softball: the FLEX may bat only in the DP's spot (NFHS 3-3-6). She takes it over, the DP leaves the game, and
+    // her own line at the end of the order goes: the lineup is down to 9.
+    const ordNow = BB.orderOf(v.meta, side), flexAt = ordNow.length > 9 && ordNow[ordNow.length - 1].pos === 'FLEX' ? ordNow[ordNow.length - 1] : null;
+    const flexP = r.pos === 'DP' && flexAt && flexAt.id !== r.id ? roster.find(p => p.id === flexAt.id) : null;
+    if (flexP) who.add(new Option((flexP.num ? '#' + flexP.num + ' ' : '') + flexP.name + ' (the FLEX: bats for the DP, the lineup goes to 9)', flexP.id), 1);
     pos.append(...['PH', 'PR', ...BB.POSITIONS].map(x => new Option(x, x))); pos.value = 'PH';
     $('subBody').replaceChildren(
       el('p', 'hint', v.meta.names[side] + ', batting ' + ordinal(r.slot) + ': ' + (r.num ? '#' + r.num + ' ' : '') + r.name + (r.pos ? ' (' + r.pos + ')' : '') + '. Their stats stay with them.'),
@@ -826,11 +831,14 @@
       const now = view() || v; // the lineup as it stands now (with any change not sent yet)
       const list = BB.orderOf(now.meta, side).map(o => ({ ...o }));
       const i = list.findIndex(o => o.id === r.id); if (i < 0) { toast('That spot changed; try again.'); $('subDlg').close(); return; }
-      list[i] = { id: who.value, pos: pos.value };
-      enqueue('meta', { meta: { order: { [side]: list } } });
+      const flexIn = !!flexP && who.value === flexP.id;
+      // The FLEX keeps playing the field: her spot gets her position if one was picked (never FLEX, so she bats there)
+      list[i] = { id: who.value, pos: flexIn ? (['PH', 'PR', 'DP', 'FLEX'].includes(pos.value) ? '' : pos.value) : pos.value };
+      const out = flexIn ? list.filter((o, j) => j === i || o.id !== who.value) : list;
+      enqueue('meta', { meta: { order: { [side]: out } } });
       orderDraft = null; $('subDlg').close();
       const p = roster.find(x => x.id === who.value);
-      toast((p ? p.name : 'Sub') + ' in for ' + r.name + ', batting ' + ordinal(r.slot));
+      toast((p ? p.name : 'Sub') + ' in for ' + r.name + ', batting ' + ordinal(r.slot) + (flexIn ? '. The lineup is down to 9.' : ''));
     };
     $('subTitle').textContent = 'Sub in the batting order'; $('subOk').textContent = 'Make the change';
     $('subCancel').onclick = () => $('subDlg').close();
@@ -885,7 +893,11 @@
     if (!orderDraft) return;
     const order = { home: orderDraft.home.filter(o => o.id), away: orderDraft.away.filter(o => o.id) };
     enqueue('meta', { meta: { order, sp: { home: orderDraft.sp.home || '', away: orderDraft.sp.away || '' } } });
-    orderDraft = null; $('orderNote').textContent = 'Saved. ' + order.away.length + ' and ' + order.home.length + ' in the batting orders.';
+    // With a DP, the FLEX goes last, after the nine batters (she doesn't bat): listed among them, she'd come up to bat.
+    // (A FLEX among the nine with no DP is one who took over the DP's spot: she does bat.)
+    const flexMid = ['away', 'home'].filter(sd => order[sd].some(o => o.pos === 'DP') && order[sd].some((o, j) => o.pos === 'FLEX' && (j < 9 || order[sd].slice(j + 1).some(x => x.pos !== 'FLEX'))));
+    orderDraft = null; $('orderNote').textContent = 'Saved. ' + order.away.length + ' and ' + order.home.length + ' in the batting orders.'
+      + (flexMid.length ? ' Check ' + flexMid.map(sd => ((view() || {}).meta || { names: {} }).names[sd] || sd).join(' and ') + ": the FLEX goes last, after the nine batters, or she'll come up to bat." : '');
   };
 
   // ---- Box score ----

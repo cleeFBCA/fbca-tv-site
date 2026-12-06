@@ -70,9 +70,16 @@
     return newSit();
   };
   const orderOf = (meta, side) => ((meta && meta.order && meta.order[side]) || []).filter(o => o && o.id);
-  // Who takes turns at bat: the batting order without a softball FLEX (the FLEX plays the field for the DP, who bats
-  // in their place, so the FLEX never comes up)
-  const battersOf = (meta, side) => orderOf(meta, side).filter(o => o.pos !== 'FLEX');
+  // Who takes turns at bat: the batting order without a softball FLEX. The FLEX is listed last, after the nine batters
+  // (NFHS 3-3-6: the 10th spot, or 11th with an EH), and plays the field for the DP, who bats in her place, so she never
+  // comes up. A FLEX who took over the DP's spot is in one of the nine, so she bats there. Someone listed twice bats once,
+  // in her first spot.
+  const battersOf = (meta, side) => {
+    const ord = orderOf(meta, side); let end = ord.length;
+    while (end > 9 && ord[end - 1].pos === 'FLEX') end--;
+    const seen = new Set();
+    return ord.slice(0, end).filter(o => !seen.has(o.id) && seen.add(o.id));
+  };
   // The batter up: picked by hand (sit.bat), else the next one in the batting order.
   const batterOf = (meta, sit) => {
     if (sit.bat) return sit.bat;
