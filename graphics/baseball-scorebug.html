@@ -2382,6 +2382,12 @@
     tileEls[g.id] = b; return b;
   }));
   $('detShow').onclick = () => { const g = GFX.find(x => x.id === pick); g.show(); };
+  // Esc takes down the full-screen graphic (as on the basketball and soccer scorebugs). No other key runs anything.
+  const FULL = ['match', 'lu', 'fd', 'full', 'next'];
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape' || e.repeat || e.target.closest('input, select, textarea')) return;
+    if (FULL.includes(s.gfx)) { e.preventDefault(); take(); }
+  });
   $('detTake').onclick = () => { const g = GFX.find(x => x.id === pick); (g.take || take)(); };
   $('btnTakeAll').onclick = take;
   $('spMph').addEventListener('keydown', e => { if (e.key === 'Enter') showPitch(); });
