@@ -285,11 +285,17 @@
     return { tOf, quarters, series, changes, pNow, scoreAfter, wpAfter, floor, endT, nowT, full, curPer, clock };
   };
   // The plays to list, oldest first: a made basket carries the assist recorded right after it, and a player going out
-  // and one coming in for the same team are one substitution.
+  // and one coming in for the same team are one substitution. The foul that puts a player out of the game (the 5th,
+  // or a 2nd technical: a foul noted T) carries out: 'fouled' or 'ejected'. The same code is in LiveStats.swift.
   const playList = g => {
-    const evs = g.events || [], out = [];
+    const evs = g.events || [], out = [], pf = {}, tf = {};
     for (let i = 0; i < evs.length; i++) {
       const e = evs[i], n = evs[i + 1];
+      if (e.type === 'pf' && e.player && e.player !== 'team') {
+        const k = e.side + ':' + e.player, was = (pf[k] || 0) >= 5 || (tf[k] || 0) >= 2;
+        pf[k] = (pf[k] || 0) + 1; if (e.note === 'T') tf[k] = (tf[k] || 0) + 1;
+        if (!was && (pf[k] >= 5 || tf[k] >= 2)) { out.push({ e, out: tf[k] >= 2 ? 'ejected' : 'fouled' }); continue; }
+      }
       if ((e.type === 'm2' || e.type === 'm3') && n && n.type === 'ast' && n.side === e.side && Math.abs((n.at || 0) - (e.at || 0)) < 30000) { out.push({ e, ast: n }); i++; continue; }
       if ((e.type === 'out' || e.type === 'in') && n && n.side === e.side && n.type === (e.type === 'out' ? 'in' : 'out')) {
         out.push({ e: e.type === 'in' ? e : n, sub: e.type === 'out' ? e : n, id: e.id }); i++; continue;
@@ -795,13 +801,13 @@
   const PERIOD_ORD = { '1Q': '1st', '2Q': '2nd', '3Q': '3rd', '4Q': '4th', OT: 'OT', OT2: '2OT', OT3: '3OT', OT4: '4OT' };
   const TITLE = { m2: '+2 Points', m3: '+3 Points', mft: '+1 Point', x2: 'Missed 2PT', x3: 'Missed 3PT', xft: 'Missed FT', oreb: 'Offensive Rebound',
                   dreb: 'Defensive Rebound', ast: 'Assist', stl: 'Steal', blk: 'Block', to: 'Turnover', pf: 'Foul', timeout: 'Timeout', in: 'Substitution', out: 'Substitution' };
-  const playTitle = e => e.type === 'pf' && e.note === 'T' ? 'Technical Foul' : TITLE[e.type] || e.type;
+  const playTitle = (e, it) => it && it.out ? (it.out === 'ejected' ? 'Ejected' : 'Fouled Out') : e.type === 'pf' && e.note === 'T' ? 'Technical Foul' : TITLE[e.type] || e.type;
   const DESC = { m2: 'makes a 2-pointer', m3: 'makes a 3-pointer', mft: 'makes a free throw', x2: 'misses a 2-pointer', x3: 'misses a 3-pointer',
                  xft: 'misses a free throw', oreb: 'offensive rebound', dreb: 'defensive rebound', ast: 'assist', stl: 'steal', blk: 'block', to: 'turnover' };
   const describe = (g, it) => {
     const e = it.e, who = nameOnly(g, e.side, e.player), team = g.sides[e.side].name;
     if (e.type === 'timeout') return team + ' timeout' + (e.note ? ' (' + e.note + ')' : '');
-    if (e.type === 'pf') return (e.note === 'T' ? 'Technical foul on ' : 'Foul on ') + who;
+    if (e.type === 'pf') return (e.note === 'T' ? 'Technical foul on ' : 'Foul on ') + who + (it.out === 'ejected' ? ' (2nd technical)' : it.out ? ' (5th foul)' : '');
     if (it.sub) return nameOnly(g, e.side, e.player) + ' in for ' + nameOnly(g, e.side, it.sub.player);
     if (e.type === 'in') return who + ' checks in for ' + team;
     if (e.type === 'out') return who + ' checks out for ' + team;
@@ -815,7 +821,7 @@
     row.style.setProperty('--tc', bars[side]);
     const rail = el('div', 'rail'); rail.append(mark(g, side), el('i', scoring ? 'bar' : 'dots')); row.append(rail);
     const body = el('div', 'pb'), top = el('div', 'pt');
-    top.append(el('b', null, playTitle(e)));
+    top.append(el('b', null, playTitle(e, it)));
     const sc = F.scoreAfter.get(e.id) || { home: 0, away: 0 }, nums = el('span', 'ps');
     const an = el('span', null, sc.away), hn = el('span', null, sc.home);
     if (scoring) (side === 'home' ? an : hn).classList.add('dim'); else { an.classList.add('dim'); hn.classList.add('dim'); }
@@ -1067,7 +1073,7 @@
       dots = dotsFor(s).map(([y, c]) => { const d = sv('circle', { cx: x, cy: y, r: 6, class: 'dot', fill: c }); over.append(d); return d; });
       const it = items.get(s.id) || { e: (g.events || []).find(e => e.id === s.id) }, e = it.e; if (!e) return;
       const left = el('div', 'pcl'), right = el('div', 'pcr');
-      left.append(el('b', null, playTitle(e)), el('div', 'pw', [e.min, PERIOD_ORD[e.period] || e.period].filter(Boolean).join(' - ')), el('div', 'pd', describe(g, it)));
+      left.append(el('b', null, playTitle(e, it)), el('div', 'pw', [e.min, PERIOD_ORD[e.period] || e.period].filter(Boolean).join(' - ')), el('div', 'pd', describe(g, it)));
       if (side === 'score') for (const sd of ['away', 'home']) { const c = el('div', 'pcs'); c.append(el('b', null, sd === 'home' ? s.h : s.a), el('small', null, abbr(g.sides[sd].name))); right.append(c); }
       else { const home = s.p >= .5, c = el('div', 'pcs'); c.append(el('b', null, abbr(g.sides[home ? 'home' : 'away'].name) + ' ' + (100 * (home ? s.p : 1 - s.p)).toFixed(1) + '%'), el('small', null, 'Win %')); right.append(c); }
       card.replaceChildren(left, right);
