@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The version: the date of the change, and a letter for each change that day. It goes up with every change (see version.js). -->
-<meta name="eota-version" content="2026.12.05i">
+<meta name="eota-version" content="2026.12.05j">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EOTA Basketball Scorebug</title>
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAEH0lEQVR42u2WS2xVVRSG/3/tc24vbS99UUoFLgq0xYpIkRSkEA3MfATFCDhgYBz4SoxxqImOjBGZiK+ZJkaQmBBifESDTkRTJTyKwYC1xdsCLdzb1r7u49xz9l4OemlT7MDEMOufNVnJ2uvLztrrz2Zi9RLcSgluseYB84D/L+9mIOEUS6p0a7NL1rmKMpC0VscL+GNQfuo2uWKp5j/KlNVWTvUlIQKn6GhyD6+3VQvUNxDCulJpY7W2Jd3wpAxP0ggIkAABgDc6TKVzAHQqFB1NdluzCyKQ6Enz527vbD8H/pa4j/IyBBHuWe4GRjmS5dSRad2UTotTVnH4mQIFAJbVaCwm352Td7/3MhNsaVRrNTPBsTw3rXRv7S4ao9ZhYJTOsaoCRzrNoU6vMo4De4KldXjtqN/VJyIz9y7NYPtakPAMsgVW1+Lgt8xM8MDeYjFCT9osqrSnU+b8FbQsBUBr9c6lUNXyWnalFMCO1ujJDqXhU+noxb7YHEMey6pn8MInsVRGysq0L8NXHyk+ttG+d9zzPY152Lwq6ur3t78ZE+CdfcG6JF4+5HX1m5GsAth1rw2KyBbcjjW6OOGnJzj9EEoACjyDP69Lb7o0qaFJCUMLxWQe1XEsSiAR1wsDAiAIGY/hUkZ+v0qAd9S7+1td3xDT4+y4Sx5abz8+4U0DSntARWRx+Nngx1fyv71RaFvhLg6yPI7qSkQOJChoWAgReAIhoCjzVAQAdrbZ2gb56qzZ/40vBrs2RiKwOtceVFeoc6iuRNzH0CQLRWxYYeOe5ENGlvUL1Tl4nvqm9GCcQzyGRzdEhTGe6JbTKdOdCjc3YUPSnUrJLIASnsHu98u6r4lvdCzHe1bYyHFNox75RQohayu0GIFEw0Isq9EgpGdI4oEW27qc4xP69t5QEVbEVMjd7dGpVGw2QGEVOhWA78ETNtagL4Mn2m1tpV4dwevHYqpoX+kiC3ej+PGNlsRkASJKIFdkNq/bW11dpQ5PcgZQHgOJz54PcgEaqvHSp7HPT5p9H/r79xYB/NojB4/7l0e4arG7vd6NB0hWIB+iPqEPrrdhxKc/il0cNCIw1CPPBVvu5p5N0Qc/+DND7r2O3uvIjMM3yAa4b7VdlNDOXjnXz/NX5Otz5vII1y53O9uss8gV+dcgR3PY0mRHI/PlGZ5OmWyAiTxGczzc6fVfQ/tKN2uTfQOhOuXWZrut2eWKAHBhQBqqdNNqe/Sktziht9VoEGJBDEdPmb5hRo6eqCpDC2LGhVThC4zRQsgZL3IK6+gUqSEpRkzWqRAVcc0VODQhA6Ncl3ShpVV8ccb0pMU66o0j/5ZTRI6zzI4EWTLFyyO8lJHEAiTi2tKozY1qhPkiLgzIsTNeepwiM8ZGzmVwnHFVzv+L5gHzAPwDMNXxTQ6uySIAAAAASUVORK5CYII=">
@@ -157,16 +157,16 @@
      and a center column with the EOTA logo, VS, the date and time in the bug's white pill, and the venue.
      In: it opens from the middle, the halves slide in from the sides, a light passes across. Out: it closes to the middle. */
   .pg {
-    /* Centered on the 1920x1080 frame, together with its drop-down: card 514px + drop-down 74px = 588px tall */
-    position: absolute; left: 50%; top: 246px; width: 1560px; margin-left: -780px; color: #fff;
-    background: linear-gradient(#2e2f33, #17181b); border-radius: 8px; overflow: hidden;
+    /* The size of baseball's title card. Centered on the 1920x1080 frame, together with its drop-down: card 670px + drop-down 78px = 748px tall */
+    position: absolute; left: 50%; top: 166px; width: 1560px; margin-left: -780px; color: #fff;
+    background: linear-gradient(#2e2f33, #17181b); border-radius: 12px; overflow: hidden;
     box-shadow: inset 0 0 0 1px rgba(255,255,255,.16);
-    clip-path: inset(0 50% 0 50% round 8px); transition: clip-path .5s cubic-bezier(.6,0,.3,1);
+    clip-path: inset(0 50% 0 50% round 12px); transition: clip-path .5s cubic-bezier(.6,0,.3,1);
   }
-  .pg.on { clip-path: inset(0 0 0 0 round 8px); }
-  .pg-head { position: relative; height: 74px; display: flex; align-items: center; justify-content: center; gap: 20px; background: rgba(0,0,0,.35); }
-  .pg-title { font-size: 42px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
-  .pg-sub { font-size: 30px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: rgba(255,255,255,.65); }
+  .pg.on { clip-path: inset(0 0 0 0 round 12px); }
+  .pg-head { position: relative; height: 84px; display: flex; align-items: center; justify-content: center; gap: 20px; background: rgba(0,0,0,.35); }
+  .pg-title { font-size: 50px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+  .pg-sub { font-size: 34px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: rgba(255,255,255,.65); }
   .pg-sub:empty { display: none; }
   .pg-split { position: relative; display: grid; grid-template-columns: 1fr 1fr; height: 5px; overflow: hidden; }
   .pg-split::after, .pg-head::after { content: ''; position: absolute; top: 0; bottom: 0; width: 22%; left: 0;
@@ -174,7 +174,7 @@
   .pg-head::after { top: auto; height: 2px; animation-delay: -1.9s; }
   .pg-split:last-child::after { animation-direction: reverse; }
   @keyframes pgRun { from { transform: translateX(-100%); } to { transform: translateX(560%); } }
-  .pg-body { display: grid; grid-template-columns: 1fr 260px 1fr; height: 430px; }
+  .pg-body { display: grid; grid-template-columns: 1fr 260px 1fr; height: 576px; }
   /* Team panels with slanted inner edges (the center becomes a parallelogram), slow-drifting stripes,
      and the team's logo floating large and faint behind everything. */
   .pg-team { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px 30px; overflow: hidden;
@@ -189,9 +189,9 @@
   @keyframes pgDrift { to { transform: translateX(15.45px); } }
   @keyframes pgKen { from { transform: scale(1.05) translateX(-3%) rotate(-3deg); } to { transform: scale(1.25) translateX(3%) rotate(3deg); } }
   .pg-team > * { position: relative; z-index: 1; }
-  .pg-team img { height: 230px; max-width: 360px; object-fit: contain; filter: drop-shadow(0 6px 16px rgba(0,0,0,.35)); }
-  .pg-team .ini { height: 230px; display: flex; align-items: center; font-size: 150px; font-weight: 800; letter-spacing: .02em; color: var(--f); }
-  .pg-team .nm { font-size: 58px; font-weight: 800; letter-spacing: .04em; line-height: 1; white-space: nowrap; text-transform: uppercase; color: #fff; text-shadow: 0 2px 10px rgba(0,0,0,.4); }
+  .pg-team img { height: 360px; max-width: 360px; object-fit: contain; filter: drop-shadow(0 6px 16px rgba(0,0,0,.35)); }
+  .pg-team .ini { height: 360px; display: flex; align-items: center; font-size: 150px; font-weight: 800; letter-spacing: .02em; color: var(--f); }
+  .pg-team .nm { font-size: 72px; font-weight: 800; letter-spacing: .04em; line-height: 1; white-space: nowrap; text-transform: uppercase; color: #fff; text-shadow: 0 2px 10px rgba(0,0,0,.4); }
   .pg-team .nm span { display: inline-block; transform-origin: center; }
   .pg-team .rc { font-size: 30px; font-weight: 700; letter-spacing: .08em; padding: 4px 18px; border-radius: 18px; background: rgba(0,0,0,.3); }
   .pg-team .rc:empty { display: none; }
@@ -203,17 +203,18 @@
   .pg-mid::before { content: ''; position: absolute; left: 50%; top: 50%; width: 420px; height: 420px; margin: -210px 0 0 -210px; border-radius: 50%;
                     background: radial-gradient(circle, rgba(255,255,255,.16), transparent 62%); animation: pgGlow 3.2s ease-in-out infinite alternate; pointer-events: none; }
   @keyframes pgGlow { from { opacity: .35; transform: scale(.9); } to { opacity: 1; transform: scale(1.08); } }
-  .pg-vs { font-size: 110px; font-weight: 800; line-height: .9; letter-spacing: .04em; }
+  .pg-vs { font-size: 120px; font-weight: 800; line-height: .9; letter-spacing: .04em; }
   /* ---- The drop-down under the card: EOTA logo, date and time, venue. Mirrors the title strip. ---- */
   /* Grows with its text, on one line, up to the card's width; a venue too long for that is squeezed (fitDrop). */
-  .pgd { position: absolute; left: 50%; top: 760px; width: max-content; max-width: 1560px; transform: translateX(-50%); overflow: hidden; pointer-events: none; }
+  .pgd { position: absolute; left: 50%; top: 836px; width: max-content; max-width: 1560px; transform: translateX(-50%); overflow: hidden; pointer-events: none; }
   .pgd-in {
-    display: flex; align-items: center; justify-content: center; gap: 26px; height: 74px; padding: 0 40px; color: #fff;
-    background: linear-gradient(#26272b, #17181b); border-radius: 0 0 8px 8px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.12);
+    display: flex; align-items: center; justify-content: center; gap: 26px; height: 78px; padding: 0 40px; color: #fff;
+    background: linear-gradient(#26272b, #17181b); border-radius: 0 0 12px 12px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.12);
     transform: translateY(-100%); transition: transform .35s cubic-bezier(.6,0,.3,1);
   }
   .pgd.on .pgd-in { transform: none; transition: transform .5s cubic-bezier(.2,.8,.2,1) .75s; }
-  .pgd .logo { width: 96px; flex: none; }
+  .pgd .logo { width: 100px; flex: none; }
+  .pgd .pg-pill { font-size: 32px; } .pgd .pg-venue { font-size: 30px; }
   .pgd .sep { width: 2px; height: 34px; background: rgba(255,255,255,.2); flex: none; }
   .pgd .sep:last-child, .pgd .sep:has(+ :empty) { display: none; }
   .pg-pill { padding: 8px 22px; border-radius: 26px; background: linear-gradient(#ffffff, #dcdde0); color: #17181b; font-size: 30px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; }
