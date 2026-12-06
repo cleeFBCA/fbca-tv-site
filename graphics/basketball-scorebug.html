@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The version: the date of the change, and a letter for each change that day. It goes up with every change (see version.js). -->
-<meta name="eota-version" content="2026.12.05d">
+<meta name="eota-version" content="2026.12.05e">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EOTA Basketball Scorebug</title>
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAEH0lEQVR42u2WS2xVVRSG/3/tc24vbS99UUoFLgq0xYpIkRSkEA3MfATFCDhgYBz4SoxxqImOjBGZiK+ZJkaQmBBifESDTkRTJTyKwYC1xdsCLdzb1r7u49xz9l4OemlT7MDEMOufNVnJ2uvLztrrz2Zi9RLcSgluseYB84D/L+9mIOEUS6p0a7NL1rmKMpC0VscL+GNQfuo2uWKp5j/KlNVWTvUlIQKn6GhyD6+3VQvUNxDCulJpY7W2Jd3wpAxP0ggIkAABgDc6TKVzAHQqFB1NdluzCyKQ6Enz527vbD8H/pa4j/IyBBHuWe4GRjmS5dSRad2UTotTVnH4mQIFAJbVaCwm352Td7/3MhNsaVRrNTPBsTw3rXRv7S4ao9ZhYJTOsaoCRzrNoU6vMo4De4KldXjtqN/VJyIz9y7NYPtakPAMsgVW1+Lgt8xM8MDeYjFCT9osqrSnU+b8FbQsBUBr9c6lUNXyWnalFMCO1ujJDqXhU+noxb7YHEMey6pn8MInsVRGysq0L8NXHyk+ttG+d9zzPY152Lwq6ur3t78ZE+CdfcG6JF4+5HX1m5GsAth1rw2KyBbcjjW6OOGnJzj9EEoACjyDP69Lb7o0qaFJCUMLxWQe1XEsSiAR1wsDAiAIGY/hUkZ+v0qAd9S7+1td3xDT4+y4Sx5abz8+4U0DSntARWRx+Nngx1fyv71RaFvhLg6yPI7qSkQOJChoWAgReAIhoCjzVAQAdrbZ2gb56qzZ/40vBrs2RiKwOtceVFeoc6iuRNzH0CQLRWxYYeOe5ENGlvUL1Tl4nvqm9GCcQzyGRzdEhTGe6JbTKdOdCjc3YUPSnUrJLIASnsHu98u6r4lvdCzHe1bYyHFNox75RQohayu0GIFEw0Isq9EgpGdI4oEW27qc4xP69t5QEVbEVMjd7dGpVGw2QGEVOhWA78ETNtagL4Mn2m1tpV4dwevHYqpoX+kiC3ej+PGNlsRkASJKIFdkNq/bW11dpQ5PcgZQHgOJz54PcgEaqvHSp7HPT5p9H/r79xYB/NojB4/7l0e4arG7vd6NB0hWIB+iPqEPrrdhxKc/il0cNCIw1CPPBVvu5p5N0Qc/+DND7r2O3uvIjMM3yAa4b7VdlNDOXjnXz/NX5Otz5vII1y53O9uss8gV+dcgR3PY0mRHI/PlGZ5OmWyAiTxGczzc6fVfQ/tKN2uTfQOhOuXWZrut2eWKAHBhQBqqdNNqe/Sktziht9VoEGJBDEdPmb5hRo6eqCpDC2LGhVThC4zRQsgZL3IK6+gUqSEpRkzWqRAVcc0VODQhA6Ncl3ShpVV8ccb0pMU66o0j/5ZTRI6zzI4EWTLFyyO8lJHEAiTi2tKozY1qhPkiLgzIsTNeepwiM8ZGzmVwnHFVzv+L5gHzAPwDMNXxTQ6uySIAAAAASUVORK5CYII=">
@@ -3101,17 +3101,27 @@
   for (const k in FBCA_LOGOS) fbcaLogo(k).then(() => renderCtl(), () => {});
   const setupFor = {}, setupRedraw = {}, loadSaved = {};
   // teams.js didn't load (offline before it was ever saved): no saved teams, and nothing else changes.
-  const EotaTeams = window.EotaTeams || { list: () => [], find: () => null, logo: () => Promise.reject(new Error('No teams.js')), save() {}, remove: () => Promise.resolve(false),
+  const EotaTeams = window.EotaTeams || { list: () => [], find: () => null, fits: () => true, status: () => ({ text: '', cls: '' }), saveNow() {}, logo: () => Promise.reject(new Error('No teams.js')), save() {}, remove: () => Promise.resolve(false),
     menu: sel => sel.replaceChildren(new Option('Saved teams need fbca.tv (reload when online)', '')), onChange() {} };
   // ---- Saved teams (teams.js): the same list on every scorebug and computer ----
   const fullKey = side => side === 'home' ? 'homeFull' : 'awayFull';
   const PLACEHOLDER = /^(HOME|AWAY)?$/;
   const savedOf = side => EotaTeams.find(s.match[fullKey(side)], s[side].name);
   // Saves this side's team: its names and colors, plus any of fit and logo given (logo '' takes it off).
-  const saveTeam = (side, extra, ...logo) => {
-    const t = s[side]; if (PLACEHOLDER.test(String(t.name || '').trim())) return;
+  // This side's team as Saved teams keeps it (null for a placeholder name like AWAY).
+  const teamFields = side => {
+    const t = s[side]; if (PLACEHOLDER.test(String(t.name || '').trim())) return null;
     const old = savedOf(side);
-    EotaTeams.save({ key: old ? old.key : undefined, name: t.name, school: s.match[fullKey(side)] || undefined, bg: hex(t.bg, ''), fg: hex(t.fg, ''), ...extra }, ...logo);
+    return { key: old ? old.key : undefined, name: t.name, school: s.match[fullKey(side)] || undefined, bg: hex(t.bg, ''), fg: hex(t.fg, '') };
+  };
+  const saveTeam = (side, extra, ...logo) => { const f = teamFields(side); if (f) EotaTeams.save({ ...f, ...extra }, ...logo); };
+  const SAVED_COLORS = { ok: '#5FC48A', wait: '#F2B233', bad: '#FF6B6B' };
+  const renderSaved = (side, d) => {
+    const st = EotaTeams.status(teamFields(side) || {}), n = d.querySelector('.saved-st');
+    if (n.textContent !== st.text) n.textContent = st.text;
+    n.style.color = SAVED_COLORS[st.cls] || '';
+    d.querySelector('.saved-now').disabled = !teamFields(side);
+    d.querySelector('.saved-forget').hidden = !savedOf(side);
   };
   const applySaved = (side, t) => {
     const team = s[side];
@@ -3129,7 +3139,8 @@
     const d = el('div');
     d.innerHTML = `<div class="pane-h">${side === 'home' ? 'Home' : 'Away'}</div>
       <label>Saved teams (name, colors and logo; shared by every scorebug and computer)</label>
-      <div class="set-row"><select class="saved-pick"></select><button class="sm saved-forget" hidden>Forget</button></div>
+      <div class="set-row"><select class="saved-pick"></select><button class="sm saved-now">Save team</button><button class="sm saved-forget" hidden>Forget</button></div>
+      <p class="hint saved-st" style="margin-top:4px"></p>
       <div class="two"><div><label>Name on the bug</label><input data-k="name"><small class="hint fitnote" style="display:block;margin-top:4px"></small></div>
         <div><label>Record (optional, e.g. 8-2)</label><input data-k="rec" maxlength="8"></div></div>
       <div class="two"><div><label>Team color</label><input data-k="bg" type="color"></div>
@@ -3224,6 +3235,14 @@
     d.querySelector('.logo-row button').onclick = () => { rememberLogo(s[side].name, ''); s[side].logo = ''; logoCleared[side] = true; ed = null; fit.hidden = true; save(); };
     // Saved teams: pick one to fill in the name, full name, colors and logo. A new color saves the team again.
     EotaTeams.menu(d.querySelector('.saved-pick'), t => applySaved(side, t));
+    // Save team: right away, with the logo if Saved teams doesn't have this one yet.
+    d.querySelector('.saved-now').onclick = () => {
+      const f = teamFields(side); if (!f) return;
+      const fitNow = ed ? { fit: { z: +fv('z').value, x: +fv('x').value, y: +fv('y').value } } : {}, old = savedOf(side);
+      if (ed && !ed.sent) { ed.sent = true; EotaTeams.saveNow({ ...f, ...fitNow }, sourceUrl()); }
+      else if (s[side].logo && !(old && old.logoV)) EotaTeams.saveNow({ ...f, ...fitNow }, s[side].logo);
+      else EotaTeams.saveNow({ ...f, ...fitNow });
+    };
     d.querySelector('.saved-forget').onclick = () => {
       const t = savedOf(side);
       if (t && confirm('Forget ' + (t.school || t.name) + ' from Saved teams on every scorebug? What\'s on this page now stays.')) EotaTeams.remove(t.key);
@@ -3231,7 +3250,12 @@
     d.querySelectorAll('[data-k="bg"], [data-k="fg"]').forEach(inp => inp.addEventListener('input', () => saveTeam(side, {})));
     // A name typed in that matches a saved team brings its colors and logo.
     // A new name for a team already saved (found by its full name) saves it.
-    d.querySelector('[data-k="name"]').addEventListener('change', () => { const t = EotaTeams.find(s[side].name); if (t) applySaved(side, t); else if (savedOf(side)) saveTeam(side, {}); });
+    d.querySelector('[data-k="name"]').addEventListener('change', () => {
+      const t = EotaTeams.find(s[side].name); if (t) { applySaved(side, t); return; }
+      // A name that can't be the full name's school (another opponent typed over the schedule's): that full name goes
+      if (!EotaTeams.fits(s[side].name, s.match[fullKey(side)])) { s.match[fullKey(side)] = ''; save(); }
+      if (savedOf(side)) saveTeam(side, {});
+    });
     d.querySelectorAll('[data-fbl]').forEach(b => b.onclick = () => fbcaLogo(b.dataset.fbl).then(url => {
       s[side].logo = url; if (s[side].name) rememberLogo(s[side].name, url); ed = null; fit.hidden = true; save();
     }, () => alert("Couldn't load FBCA's logo. Check the internet connection and try again.")));
@@ -3327,7 +3351,7 @@
       d.querySelectorAll('[data-k]').forEach(inp => setField(inp, t[inp.dataset.k]));
       d.querySelector('.fitnote').textContent = nameFitNote(t);
       const fbcaBtn = d.querySelector('.fbca-colors'); if (fbcaBtn) fbcaBtn.disabled = isFbcaColors(t);
-      d.querySelector('.saved-forget').hidden = !savedOf(side);
+      renderSaved(side, d);
       setupRedraw[side]();
       renderPhotos(side);
       const img = d.querySelector('img'), rm = d.querySelector('.logo-row button');

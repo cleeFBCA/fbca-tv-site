@@ -15,9 +15,12 @@
     EotaTeams.list()                 the saved teams, by school name
     EotaTeams.find(...names)         the saved team with that key, school, bug name or short name (case ignored), or null
     EotaTeams.logo(team)             Promise: its logo as a data URL ('' when it has none)
+    EotaTeams.saveNow(fields, logo?) the same, right away (the Save team button)
+    EotaTeams.status(fields)         { text, cls } for the line under the menu: saved (when), saving, not saved and why
     EotaTeams.save(fields, logo?)    add or update one; fields { key?, name, school?, abbr?, mascot?, bg?, fg?, fit? },
                                      logo a data URL, '' to remove it, or left out to keep it. Waits a moment so a
                                      color being dragged saves once.
+    EotaTeams.fits(name, school)     could this bug name be that school (a word in common, or its initials)
     EotaTeams.remove(key)
     EotaTeams.onChange(fn)           called when the list changes
     EotaTeams.menu(select, onPick)   fills a <select> with the saved teams; onPick(team) when one is picked
@@ -29,17 +32,18 @@
   const read = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
   const statKey = () => read(KEY, '');
   let teams = read(CACHE, []);
-  const subs = new Set(), logos = new Map(); // key + version -> Promise<data URL>
+  const subs = new Set(), menus = new Set(), logos = new Map(); // logos: key + version -> Promise<data URL>
+  const notify = () => subs.forEach(fn => { try { fn(teams); } catch (e) {} });
   const norm = v => String(v || '').trim().replace(/\s+/g, ' ').toLowerCase();
   const set = list => {
     teams = Array.isArray(list) ? list : [];
     try { localStorage.setItem(CACHE, JSON.stringify(teams)); } catch (e) {}
-    subs.forEach(fn => { try { fn(teams); } catch (e) {} });
+    menus.forEach(fn => fn()); notify();
   };
   const refresh = () => fetch(API + '/teams', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(d => { if (d && d.teams) set(d.teams); }).catch(() => {});
   if (location.hash !== '#bug' && location.hash !== '#key') { refresh(); setInterval(refresh, 5 * 60000); } // the outputs don't use it
   // Another fbca.tv page on this computer saved one: pick it up.
-  addEventListener('storage', e => { if (e.key === CACHE) { teams = read(CACHE, []); subs.forEach(fn => { try { fn(teams); } catch (err) {} }); } });
+  addEventListener('storage', e => { if (e.key === CACHE) { teams = read(CACHE, []); menus.forEach(fn => fn()); notify(); } });
 
   const find = (...names) => {
     for (const n of names.map(norm).filter(Boolean)) {
@@ -77,34 +81,77 @@
 
   // Saves wait 1.5 s (a color being dragged, a fit being nudged), then go one at a time; a failed one is tried again later.
   const waiting = new Map(); // key -> { fields, logo?, timer }
+  const named = f => !!f && !!(String(f.key || '').trim() || String(f.name || '').trim() || String(f.school || '').trim());
   const keyFor = f => { const t = find(f.key, f.school, f.name); return t ? t.key : norm(f.key || f.school || f.name); };
+  // How each team's saving is going, for the line under the menu: waiting (about to save), saving, saved, nokey,
+  // badkey, error (tries again in 30 s), at (when).
+  const state = new Map();
+  const mark = (key, st, msg) => { state.set(key, { st, msg: msg || '', at: Date.now() }); notify(); };
   const send = async (key, job) => {
-    const k = statKey(); if (!k) return;
+    const k = statKey(); if (!k) { mark(key, 'nokey'); return; }
+    mark(key, 'saving');
     const body = { action: 'save', team: { ...job.fields, key } };
     if ('logo' in job) body.logo = await shrink(job.logo);
     if ('logo' in job && job.logo && !body.logo) delete body.logo; // couldn't make it small enough: keep the old one
     try {
       const r = await fetch(API + '/teams', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + k }, body: JSON.stringify(body) });
       const d = await r.json().catch(() => ({}));
-      if (r.ok && d.teams) { if ('logo' in body && d.team && d.team.logoV && body.logo) logos.set(key + '@' + d.team.logoV, Promise.resolve(body.logo)); set(d.teams); }
+      if (r.ok && d.teams) {
+        if ('logo' in body && d.team && d.team.logoV && body.logo) logos.set(key + '@' + d.team.logoV, Promise.resolve(body.logo));
+        state.set(key, { st: 'saved', at: Date.now() }); set(d.teams);
+        if ('logo' in job && job.logo && !body.logo) mark(key, 'error', "The logo is too big to save; the rest was saved. Try a smaller picture.");
+      }
+      else if (r.status === 401) mark(key, 'badkey');
       else if (r.status >= 500) throw new Error('later');
-    } catch (e) { setTimeout(() => save({ ...job.fields, key }, ...('logo' in job ? [job.logo] : [])), 30000); }
+      else mark(key, 'error', d.error || 'The server turned it down (' + r.status + ').');
+    } catch (e) { mark(key, 'error'); setTimeout(() => save({ ...job.fields, key }, ...('logo' in job ? [job.logo] : [])), 30000); }
   };
   const save = (fields, ...rest) => {
-    if (!fields || !(String(fields.name || '').trim() || String(fields.school || '').trim())) return;
+    if (!fields || !named(fields)) return;
     const key = keyFor(fields), job = waiting.get(key) || { fields: {} };
     clearTimeout(job.timer);
     for (const f in fields) if (fields[f] !== undefined && f !== 'key') job.fields[f] = fields[f];
     if (rest.length) job.logo = rest[0];
     job.timer = setTimeout(() => { waiting.delete(key); send(key, job); }, 1500);
     waiting.set(key, job);
+    if (!statKey()) mark(key, 'nokey'); else mark(key, 'waiting');
+  };
+  // The Save team button: the same, sent right away.
+  const saveNow = (fields, ...rest) => {
+    save(fields, ...rest);
+    if (!fields || !named(fields)) return;
+    const key = keyFor(fields), job = waiting.get(key);
+    if (job) { clearTimeout(job.timer); waiting.delete(key); send(key, job); }
+  };
+  // The line under the menu: { text, cls } (cls: ok, wait or bad), for a side's team as it is now.
+  const ago = at => new Date(at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  const status = fields => {
+    if (!named(fields)) return { text: "Type the team's name to save it.", cls: '' };
+    const key = keyFor(fields), st = state.get(key), t = find(fields.key, fields.school, fields.name);
+    if (st && st.st === 'waiting') return { text: 'Changes not saved yet…', cls: 'wait' };
+    if (st && st.st === 'saving') return { text: 'Saving…', cls: 'wait' };
+    if (st && st.st === 'nokey') return { text: 'Not saved: add the stat keeper key on this computer (Connections), then Save team.', cls: 'bad' };
+    if (st && st.st === 'badkey') return { text: 'Not saved: the stat keeper key on this computer is wrong (Connections).', cls: 'bad' };
+    if (st && st.st === 'error') return { text: st.msg || "Not saved yet: couldn't reach the stats server. Trying again…", cls: 'bad' };
+    if (t) return { text: 'Saved as ' + label(t) + (t.logoV ? ', with its logo' : ', no logo yet') + ' · ' + ago((st && st.at) || t.savedAt), cls: 'ok' };
+    return { text: 'Not in Saved teams yet.', cls: '' };
   };
   const remove = key => {
     const k = statKey(); if (!k || !key) return Promise.resolve(false);
     return fetch(API + '/teams', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + k }, body: JSON.stringify({ action: 'delete', key }) })
       .then(r => r.json()).then(d => { if (d.teams) set(d.teams); return !!d.ok; }).catch(() => false);
   };
-  const label = t => t.school && norm(t.school) !== norm(t.name) ? t.school + (t.name ? ' (' + t.name + ')' : '') : t.name || t.school;
+  // Could this bug name be that school? A word in common (EMERY WEINER, The Emery Weiner School) or its initials (TEWS,
+  // EWS). A name typed in that isn't means the full name (from the schedule, say) is another team's.
+  const fits = (name, full) => {
+    const W = v => String(v || '').toUpperCase().replace(/[^A-Z0-9 ]/g, ' ').split(/\s+/).filter(Boolean);
+    const fw = W(full), nw = W(name), n = nw.join('');
+    if (!fw.length || !nw.length) return true;
+    if (nw.some(w => w.length >= 3 && fw.includes(w))) return true;
+    const all = fw.map(w => w[0]).join(''), core = fw.filter(w => !/^(THE|SCHOOL|HIGH|ACADEMY|OF|PREP|CATHOLIC|CHRISTIAN)$/.test(w)).map(w => w[0]).join('');
+    return n.length >= 2 && (all.includes(n) || core === n);
+  };
+  const label = t => t.school && norm(t.school) !== norm(t.name) ? t.school + (t.name ? ' (' + t.name + ')' : '') : t.school || t.name;
   const menu = (select, onPick) => {
     const draw = () => {
       const first = new Option(teams.length ? 'Pick a saved team…' : statKey() ? 'No saved teams yet' : 'Saved teams (add the stat keeper key to save)', '');
@@ -112,7 +159,7 @@
       select.value = '';
     };
     select.addEventListener('change', () => { const t = teams.find(x => x.key === select.value); select.value = ''; if (t) onPick(t); });
-    subs.add(draw); draw();
+    menus.add(draw); draw();
   };
-  window.EotaTeams = { list: () => teams, find, logo, save, remove, menu, onChange: fn => subs.add(fn), canSave: () => !!statKey(), refresh };
+  window.EotaTeams = { list: () => teams, find, fits, logo, save, saveNow, status, remove, menu, onChange: fn => subs.add(fn), canSave: () => !!statKey(), refresh };
 })();

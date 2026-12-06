@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The version: the date of the change, and a letter for each change that day. It goes up with every change (see version.js). -->
-<meta name="eota-version" content="2026.12.05c">
+<meta name="eota-version" content="2026.12.05d">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EOTA Soccer Scorebug</title>
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAEH0lEQVR42u2WS2xVVRSG/3/tc24vbS99UUoFLgq0xYpIkRSkEA3MfATFCDhgYBz4SoxxqImOjBGZiK+ZJkaQmBBifESDTkRTJTyKwYC1xdsCLdzb1r7u49xz9l4OemlT7MDEMOufNVnJ2uvLztrrz2Zi9RLcSgluseYB84D/L+9mIOEUS6p0a7NL1rmKMpC0VscL+GNQfuo2uWKp5j/KlNVWTvUlIQKn6GhyD6+3VQvUNxDCulJpY7W2Jd3wpAxP0ggIkAABgDc6TKVzAHQqFB1NdluzCyKQ6Enz527vbD8H/pa4j/IyBBHuWe4GRjmS5dSRad2UTotTVnH4mQIFAJbVaCwm352Td7/3MhNsaVRrNTPBsTw3rXRv7S4ao9ZhYJTOsaoCRzrNoU6vMo4De4KldXjtqN/VJyIz9y7NYPtakPAMsgVW1+Lgt8xM8MDeYjFCT9osqrSnU+b8FbQsBUBr9c6lUNXyWnalFMCO1ujJDqXhU+noxb7YHEMey6pn8MInsVRGysq0L8NXHyk+ttG+d9zzPY152Lwq6ur3t78ZE+CdfcG6JF4+5HX1m5GsAth1rw2KyBbcjjW6OOGnJzj9EEoACjyDP69Lb7o0qaFJCUMLxWQe1XEsSiAR1wsDAiAIGY/hUkZ+v0qAd9S7+1td3xDT4+y4Sx5abz8+4U0DSntARWRx+Nngx1fyv71RaFvhLg6yPI7qSkQOJChoWAgReAIhoCjzVAQAdrbZ2gb56qzZ/40vBrs2RiKwOtceVFeoc6iuRNzH0CQLRWxYYeOe5ENGlvUL1Tl4nvqm9GCcQzyGRzdEhTGe6JbTKdOdCjc3YUPSnUrJLIASnsHu98u6r4lvdCzHe1bYyHFNox75RQohayu0GIFEw0Isq9EgpGdI4oEW27qc4xP69t5QEVbEVMjd7dGpVGw2QGEVOhWA78ETNtagL4Mn2m1tpV4dwevHYqpoX+kiC3ej+PGNlsRkASJKIFdkNq/bW11dpQ5PcgZQHgOJz54PcgEaqvHSp7HPT5p9H/r79xYB/NojB4/7l0e4arG7vd6NB0hWIB+iPqEPrrdhxKc/il0cNCIw1CPPBVvu5p5N0Qc/+DND7r2O3uvIjMM3yAa4b7VdlNDOXjnXz/NX5Otz5vII1y53O9uss8gV+dcgR3PY0mRHI/PlGZ5OmWyAiTxGczzc6fVfQ/tKN2uTfQOhOuXWZrut2eWKAHBhQBqqdNNqe/Sktziht9VoEGJBDEdPmb5hRo6eqCpDC2LGhVThC4zRQsgZL3IK6+gUqSEpRkzWqRAVcc0VODQhA6Ncl3ShpVV8ccb0pMU66o0j/5ZTRI6zzI4EWTLFyyO8lJHEAiTi2tKozY1qhPkiLgzIsTNeepwiM8ZGzmVwnHFVzv+L5gHzAPwDMNXxTQ6uySIAAAAASUVORK5CYII=">
@@ -1550,7 +1550,8 @@
     <div class="panel" id="setupAway">
       <div class="pane-h">Away</div>
       <label>Saved teams (name, colors and logo; shared by every scorebug and computer)</label>
-      <div class="set-row"><select class="saved-pick" data-sside="away"></select><button class="sm saved-forget" data-sside="away" hidden>Forget</button></div>
+      <div class="set-row"><select class="saved-pick" data-sside="away"></select><button class="sm saved-now" data-sside="away">Save team</button><button class="sm saved-forget" data-sside="away" hidden>Forget</button></div>
+      <p class="hint saved-st" data-sside="away" style="margin-top:4px"></p>
       <div class="two"><div><label for="awayName">Name on the bug</label><input id="awayName" maxlength="10"></div>
         <div><label for="mAwayRec" id="mAwayRecL">Record (optional, e.g. 8-2-1)</label><input id="mAwayRec" data-match="awayRec" maxlength="10"></div></div>
       <div class="two"><div><label for="awayBg">Team color</label><input id="awayBg" type="color"></div>
@@ -1568,7 +1569,8 @@
     <div class="panel" id="setupHome">
       <div class="pane-h">Home</div>
       <label>Saved teams (name, colors and logo; shared by every scorebug and computer)</label>
-      <div class="set-row"><select class="saved-pick" data-sside="home"></select><button class="sm saved-forget" data-sside="home" hidden>Forget</button></div>
+      <div class="set-row"><select class="saved-pick" data-sside="home"></select><button class="sm saved-now" data-sside="home">Save team</button><button class="sm saved-forget" data-sside="home" hidden>Forget</button></div>
+      <p class="hint saved-st" data-sside="home" style="margin-top:4px"></p>
       <div class="two"><div><label for="homeName">Name on the bug</label><input id="homeName" maxlength="10"></div>
         <div><label for="mHomeRec" id="mHomeRecL">Record (optional, e.g. 8-2-1)</label><input id="mHomeRec" data-match="homeRec" maxlength="10"></div></div>
       <div class="two"><div><label for="homeBg">Team color</label><input id="homeBg" type="color"></div>
@@ -4674,23 +4676,30 @@
     });
     document.querySelectorAll('[data-fbl]').forEach(b => b.classList.toggle('active', !!s.homeLogo && s.homeLogo === fbcaUrl[b.dataset.fbl]));
     document.querySelectorAll('.saved-forget').forEach(b => { b.hidden = !savedOf(b.dataset.sside); });
+    document.querySelectorAll('.saved-now').forEach(b => { b.disabled = !teamFields(b.dataset.sside); });
+    document.querySelectorAll('.saved-st').forEach(n => showSaved(n, EotaTeams.status(teamFields(n.dataset.sside) || {})));
   };
   logoHook = renderLogos;
   // teams.js didn't load (offline before it was ever saved): no saved teams, and nothing else changes.
-  const EotaTeams = window.EotaTeams || { list: () => [], find: () => null, logo: () => Promise.reject(new Error('No teams.js')), save() {}, remove: () => Promise.resolve(false),
+  const EotaTeams = window.EotaTeams || { list: () => [], find: () => null, fits: () => true, status: () => ({ text: '', cls: '' }), saveNow() {}, logo: () => Promise.reject(new Error('No teams.js')), save() {}, remove: () => Promise.resolve(false),
     menu: sel => sel.replaceChildren(new Option('Saved teams need fbca.tv (reload when online)', '')), onChange() {} };
   // ---- Saved teams (teams.js): the same list on every scorebug and computer ----
   // Picking one fills in the name, full name, colors and logo; a new logo or color saves the team again.
   const fullKey = side => side === 'home' ? 'homeFull' : 'awayFull';
   const PLACEHOLDER = /^(HOME|AWAY)?$/;
   const savedOf = side => EotaTeams.find(s.match[fullKey(side)], teamName(side));
-  const saveTeam = (side, ...logo) => {
-    const n = String(teamName(side) || '').trim(); if (PLACEHOLDER.test(n)) return;
+  // This side's team as Saved teams keeps it (null for a placeholder name like AWAY).
+  const teamFields = side => {
+    const n = String(teamName(side) || '').trim(); if (PLACEHOLDER.test(n)) return null;
     const old = savedOf(side), c = colorsFor(side);
     // The bug here takes 10 letters: a longer saved name (from basketball) is kept.
-    EotaTeams.save({ key: old ? old.key : undefined, name: old && old.name && old.name.length > 10 ? undefined : n,
-      school: s.match[fullKey(side)] || undefined, bg: hex(c.bg, ''), fg: hex(c.fg, '') }, ...logo);
+    return { key: old ? old.key : undefined, name: old && old.name && old.name.length > 10 ? undefined : n,
+      school: s.match[fullKey(side)] || undefined, bg: hex(c.bg, ''), fg: hex(c.fg, '') };
   };
+  const saveTeam = (side, ...logo) => { const f = teamFields(side); if (f) EotaTeams.save(f, ...logo); };
+  const SAVED_COLORS = { ok: '#5FC48A', wait: '#F2B233', bad: '#FF6B6B' };
+  const showSaved = (n, st) => { if (n.textContent !== st.text) n.textContent = st.text; n.style.color = SAVED_COLORS[st.cls] || ''; };
+
   const applySaved = (side, t) => {
     const nm = (t.name && t.name.length <= 10 ? t.name : t.abbr || shortName(t.school || t.name || '')).slice(0, 10).toUpperCase();
     s[side] = nm;
@@ -4700,6 +4709,11 @@
     if (t.logoV) EotaTeams.logo(t).then(url => { if (s[side] !== nm) return; s[logoKey(side)] = url; rememberLogo(nm, url); save(); }).catch(() => {});
   };
   document.querySelectorAll('.saved-pick').forEach(sel => EotaTeams.menu(sel, t => applySaved(sel.dataset.sside, t)));
+  // Save team: right away, with the logo if Saved teams doesn't have this one yet.
+  document.querySelectorAll('.saved-now').forEach(b => b.onclick = () => {
+    const side = b.dataset.sside, f = teamFields(side), old = savedOf(side), url = s[logoKey(side)]; if (!f) return;
+    if (url && !(old && old.logoV)) EotaTeams.saveNow(f, url); else EotaTeams.saveNow(f);
+  });
   document.querySelectorAll('.saved-forget').forEach(b => b.onclick = () => {
     const t = savedOf(b.dataset.sside);
     if (t && confirm('Forget ' + (t.school || t.name) + ' from Saved teams on every scorebug? What\'s on this page now stays.')) EotaTeams.remove(t.key);
@@ -4709,7 +4723,12 @@
     $(side + 'Bg').addEventListener('input', () => saveTeam(side)); $(side + 'Fg').addEventListener('input', () => saveTeam(side));
     // A name typed in that matches a saved team brings its colors and logo.
     // A new name for a team already saved (found by its full name) saves it.
-    $(side + 'Name').addEventListener('change', () => { const t = EotaTeams.find(teamName(side)); if (t) applySaved(side, t); else if (savedOf(side)) saveTeam(side); });
+    $(side + 'Name').addEventListener('change', () => {
+      const t = EotaTeams.find(teamName(side)); if (t) { applySaved(side, t); return; }
+      // A name that can't be the full name's school (another opponent typed over the schedule's): that full name goes
+      if (!EotaTeams.fits(teamName(side), s.match[fullKey(side)])) { s.match[fullKey(side)] = ''; save(); }
+      if (savedOf(side)) saveTeam(side);
+    });
   }
   // A new team name brings back that school's remembered logo (or none).
   $('homeName').addEventListener('input', e => { s.home = e.target.value.toUpperCase(); s.homeLogo = knownLogo(s.home); save(); });
