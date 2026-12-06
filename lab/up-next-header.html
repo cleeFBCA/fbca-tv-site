@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Up next: header</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="../graphics/fonts/fonts.css">
+<!--
+  EOTA Lab: ways to make "EAGLES ON THE AIR" stand out in the Up next card's header
+  (the "Next on Eagles on the Air" line on the basketball, soccer and baseball scorebugs).
+  For looks only: sample games, nothing connects to the schedule or the outputs.
+  The card is drawn at the basketball and soccer size (header 74px); baseball's header is a little taller
+  (84px, 46px lettering) and gets the same look scaled up when the picked one moves in.
+-->
+<style>
+  :root {
+    --font-display: 'Big Shoulders Display', Impact, 'Arial Narrow', sans-serif;
+    --font-body: 'Barlow', system-ui, sans-serif;
+    --pine: #03260A; --field: #063E0C; --gold: #EAAF0F; --gold-hi: #F2D54C; --tally: #E5352B;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #0F1012; color: #F1F2F4; font-family: var(--font-body); }
+  body { display: flex; flex-direction: column; overflow: hidden; }
+
+  /* ---------- Lab controls ---------- */
+  .bar { flex: none; display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: #141518; border-bottom: 1px solid #2C2E33; flex-wrap: wrap; }
+  .bar h1 { margin: 0 8px 0 0; font: 800 20px var(--font-display); letter-spacing: .05em; text-transform: uppercase; color: var(--gold); }
+  .bar .grp { display: flex; gap: 4px; flex-wrap: wrap; }
+  .bar button { font: 600 14px var(--font-body); color: #F1F2F4; background: #23252A; border: 1px solid #3A3D44; border-radius: 7px; padding: 6px 12px; cursor: pointer; }
+  .bar button.on { background: var(--gold); color: #03260A; border-color: var(--gold); }
+  .bar .sep { width: 1px; height: 24px; background: #2C2E33; margin: 0 4px; }
+  .view { flex: 1; min-height: 0; display: grid; place-items: center; padding: 12px; }
+  .frame { position: relative; overflow: hidden; border-radius: 6px; box-shadow: 0 10px 40px rgba(0,0,0,.6); }
+  #stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; overflow: hidden;
+           font-family: var(--font-display); text-transform: uppercase; color: #fff;
+           background: radial-gradient(80% 60% at 50% 40%, #2c3a2a, #10140f); }
+  #stage::before { content: 'GAME VIDEO'; position: absolute; left: 30px; bottom: 20px; font: 700 22px var(--font-body); letter-spacing: .2em; color: rgba(255,255,255,.12); }
+  .about { flex: none; padding: 0 14px 12px; color: #A3A7AF; font-size: 14px; line-height: 1.45; text-align: center; min-height: 40px; }
+  .about b { color: #F1F2F4; }
+
+  .eota { display: block; aspect-ratio: 640 / 366; background: var(--gold); -webkit-mask: url(eota-mask.png) center / contain no-repeat; mask: url(eota-mask.png) center / contain no-repeat; }
+
+  /* ---------- The Up next card, as on the scorebugs ---------- */
+  .cp { position: absolute; left: 50%; top: 540px; translate: -50% -50%; width: 1260px; color: #fff;
+        background: linear-gradient(#2e2f33, #17181b); border-radius: 8px; overflow: hidden; box-shadow: inset 0 0 0 1px rgba(255,255,255,.16);
+        clip-path: inset(0 50% 0 50% round 8px); transition: clip-path .5s cubic-bezier(.6,0,.3,1); }
+  .cp.in { clip-path: inset(0 0 0 0 round 8px); }
+  .a-up { opacity: 0; }
+  .cp.in .a-up { animation: pgUp .5s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--t, .3) * 1s); }
+  .a-l { opacity: 0; }
+  .cp.in .a-l { animation: pgFromL .6s cubic-bezier(.22,1,.36,1) both; animation-delay: calc(var(--t, .3) * 1s); }
+  @keyframes pgUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+  @keyframes pgFromL { from { opacity: 0; transform: translateX(-70px); } to { opacity: 1; transform: none; } }
+  @keyframes pgRun { from { transform: translateX(-100%); } to { transform: translateX(560%); } }
+  @keyframes pgDrift { to { transform: translateX(15.45px); } }
+  @keyframes cpLive { 50% { opacity: .25; } }
+
+  .head { position: relative; height: 74px; display: flex; align-items: center; justify-content: center; gap: 20px; padding: 0 150px;
+          background: rgba(0,0,0,.35); white-space: nowrap; }
+  .head::after { content: ''; position: absolute; left: 0; bottom: 0; height: 2px; width: 22%;
+                 background: linear-gradient(90deg, transparent, rgba(255,255,255,.85), transparent); animation: pgRun 3.8s -1.9s linear infinite; }
+  .head .t { font-size: 42px; font-weight: 800; letter-spacing: .1em; display: flex; align-items: center; gap: .3em; }
+  .head .logo { position: absolute; right: 30px; top: 50%; width: 92px; margin-top: -26px; }
+  .edge { position: relative; height: 5px; overflow: hidden; background: linear-gradient(90deg, var(--field), var(--gold) 55%); }
+  .edge::after { content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 22%;
+                 background: linear-gradient(90deg, transparent, rgba(255,255,255,.85), transparent); animation: pgRun 3.8s linear infinite; }
+  .edge.b::after { animation-direction: reverse; animation-delay: -1.9s; }
+
+  .slab { position: relative; overflow: hidden; background: linear-gradient(160deg, color-mix(in srgb, var(--field) 92%, #fff), color-mix(in srgb, var(--field) 64%, #000)); }
+  .slab::before { content: ''; position: absolute; top: 0; bottom: 0; left: -40px; right: -40px;
+                  background: repeating-linear-gradient(115deg, rgba(255,255,255,.06) 0 2px, transparent 2px 14px); animation: pgDrift 2.6s linear infinite; }
+  .slab > * { position: relative; z-index: 1; }
+  .nx-row { display: grid; grid-template-columns: 186px 1fr auto; align-items: center; height: 118px; box-shadow: inset 0 1px 0 rgba(255,255,255,.07); }
+  .nx-date { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; clip-path: polygon(0 0, 100% 0, calc(100% - 22px) 100%, 0 100%); }
+  .nx-date small { font-size: 24px; font-weight: 800; letter-spacing: .2em; color: var(--gold-hi); }
+  .nx-date b { font-size: 48px; font-weight: 800; color: #fff; margin-top: 4px; }
+  .nx-what { padding: 0 24px 0 30px; line-height: 1.05; min-width: 0; }
+  .nx-what small { display: block; font-size: 24px; font-weight: 700; letter-spacing: .14em; color: var(--gold-hi); }
+  .nx-what b { display: block; font-size: 48px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 4px; }
+  .nx-what b em { font-style: normal; color: rgba(255,255,255,.55); margin-right: 12px; }
+  .nx-where { padding-right: 34px; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+  .nx-where span { font-size: 22px; font-weight: 700; letter-spacing: .1em; color: rgba(255,255,255,.6); white-space: nowrap; }
+  .pill-time { padding: 8px 22px; border-radius: 26px; background: linear-gradient(#ffffff, #dcdde0); color: #17181b; font-size: 30px; font-weight: 800; letter-spacing: .04em; white-space: nowrap; }
+  .nx-watch { display: flex; align-items: center; justify-content: center; gap: 22px; height: 76px; background: rgba(0,0,0,.35); font-size: 32px; font-weight: 800; letter-spacing: .14em; }
+  .nx-watch .chip { padding: 5px 16px 3px; border-radius: 4px; background: var(--tally); font-size: 26px; letter-spacing: .16em; }
+  .nx-watch .chip::before { content: ''; display: inline-block; width: 12px; height: 12px; margin: 0 10px 3px 0; border-radius: 50%; background: #fff; animation: cpLive 1.4s ease-in-out infinite; }
+  .nx-watch .pill { padding: 5px 16px 3px; border-radius: 6px; font-size: 26px; letter-spacing: .1em; text-transform: none; color: #fff; }
+  .nx-watch .roku { background: #662D91; font-family: var(--font-body); font-weight: 800; letter-spacing: 0; }
+  .nx-watch .ios { background: #000; box-shadow: inset 0 0 0 2px rgba(255,255,255,.55); }
+
+  /* ================= The header options ================= */
+
+  /* 1 · Gold name: "Next on" steps back, the name goes gold and bigger */
+  .cp[data-v="gold"] .t { align-items: baseline; }
+  .cp[data-v="gold"] .pre { font-size: 32px; color: rgba(255,255,255,.62); }
+  .cp[data-v="gold"] .nm { font-size: 54px; color: var(--gold-hi); text-shadow: 0 0 22px rgba(242,213,76,.35), 0 2px 0 rgba(0,0,0,.5); }
+
+  /* 2 · Gold plate: the name on a slanted gold plate (the date tile's slant) in FBCA green, a light running across it */
+  .cp[data-v="plate"] .pre { font-size: 36px; color: rgba(255,255,255,.8); }
+  .cp[data-v="plate"] .nm { position: relative; overflow: hidden; font-size: 46px; color: var(--pine); line-height: 1; padding: 8px 34px 4px;
+                            background: linear-gradient(#F7DD62, var(--gold)); clip-path: polygon(14px 0, 100% 0, calc(100% - 14px) 100%, 0 100%); }
+  .cp[data-v="plate"] .nm::after { content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 30%;
+                                   background: linear-gradient(100deg, transparent, rgba(255,255,255,.7), transparent); animation: plateShine 4.5s 1.2s ease-in-out infinite both; }
+  @keyframes plateShine { 0% { transform: translateX(-120%); } 30%, 100% { transform: translateX(400%); } }
+
+  /* 3 · Two lines: a small gold "Next on" with rules either side, the name big and white below */
+  .cp[data-v="stack"] .head { height: 112px; }
+  .cp[data-v="stack"] .t { flex-direction: column; gap: 4px; line-height: 1; }
+  .cp[data-v="stack"] .pre { display: flex; align-items: center; gap: 16px; font-size: 24px; letter-spacing: .34em; color: var(--gold-hi); margin-right: -.34em; }
+  .cp[data-v="stack"] .pre::before, .cp[data-v="stack"] .pre::after { content: ''; width: 60px; height: 2px; background: linear-gradient(90deg, transparent, var(--gold)); }
+  .cp[data-v="stack"] .pre::after { background: linear-gradient(270deg, transparent, var(--gold)); }
+  .cp[data-v="stack"] .nm { font-size: 62px; letter-spacing: .08em; text-shadow: 0 3px 14px rgba(0,0,0,.5); }
+  .cp[data-v="stack"] .logo { width: 118px; margin-top: -34px; }
+
+  /* 4 · Lockup: the EOTA logo moves in beside the name, larger, as one unit; the name in gold */
+  .cp[data-v="lock"] .t { display: contents; }
+  .cp[data-v="lock"] .head { gap: 22px; height: 84px; }
+  .cp[data-v="lock"] .pre { order: 1; font-size: 34px; letter-spacing: .1em; color: rgba(255,255,255,.7); }
+  .cp[data-v="lock"] .logo { order: 2; position: static; width: 112px; margin: 0; }
+  .cp[data-v="lock"] .nm { order: 3; font-size: 52px; letter-spacing: .08em; color: var(--gold-hi); }
+
+  /* 5 · Green banner: the header becomes FBCA green with drifting stripes; "Next on" in a white tag, the name gold */
+  .cp[data-v="banner"] .head { height: 84px; background: linear-gradient(160deg, color-mix(in srgb, var(--field) 92%, #fff), color-mix(in srgb, var(--field) 64%, #000)); overflow: hidden; }
+  .cp[data-v="banner"] .head::before { content: ''; position: absolute; top: 0; bottom: 0; left: -40px; right: -40px;
+                                       background: repeating-linear-gradient(115deg, rgba(255,255,255,.06) 0 2px, transparent 2px 14px); animation: pgDrift 2.6s linear infinite; }
+  .cp[data-v="banner"] .t, .cp[data-v="banner"] .logo { z-index: 1; }
+  .cp[data-v="banner"] .t { gap: 20px; }
+  .cp[data-v="banner"] .pre { font-size: 28px; letter-spacing: .14em; line-height: 1; color: var(--pine); background: linear-gradient(#fff, #dcdde0); padding: 8px 16px 5px; border-radius: 4px; }
+  .cp[data-v="banner"] .nm { font-size: 54px; letter-spacing: .08em; color: var(--gold-hi); text-shadow: 0 3px 12px rgba(0,0,0,.45); }
+  .cp[data-v="banner"] .logo { width: 100px; margin-top: -29px; }
+</style>
+</head>
+<body>
+<div class="bar">
+  <h1>Up next header</h1>
+  <div class="grp" id="vs"></div>
+  <span class="sep"></span>
+  <div class="grp"><button id="play">▶ Play in</button></div>
+</div>
+<div class="view" id="view"><div class="frame" id="frame"><div id="stage">
+  <div class="cp" id="card" data-v="now">
+    <div class="head"><span class="t a-up"><span class="pre">Next on</span><span class="nm">Eagles on the Air</span></span><i class="eota logo a-up" style="--t:.4"></i></div>
+    <div class="edge"></div>
+    <div id="rows"></div>
+    <div class="nx-watch a-up" id="watch"><span class="chip">Watch live</span>FBCA.TV<span class="pill roku">Roku</span><span class="pill ios">iOS APP</span></div>
+    <div class="edge b"></div>
+  </div>
+</div></div></div>
+<div class="about" id="about"></div>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const GAMES = [
+    ['Fri', 'Dec 11', 'Varsity Basketball', 'vs', 'Emery Weiner', '7:00 PM', 'FBCA Gym'],
+    ['Sat', 'Dec 12', 'Varsity Soccer', 'at', 'Lutheran South', '1:00 PM', 'Lutheran South Academy'],
+    ['Tue', 'Dec 15', 'Girls Basketball', 'vs', 'Houston Christian', '5:30 PM', 'FBCA Gym']
+  ];
+  const V = [
+    ['now', 'Now', '<b>Now.</b> What is on the scorebugs today: one line, all white, the same size as the rest.'],
+    ['gold', '1 · Gold name', '<b>Gold name.</b> "Next on" steps back (smaller, dimmer) and Eagles on the Air goes gold and bigger, with a soft glow. The smallest change.'],
+    ['plate', '2 · Gold plate', '<b>Gold plate.</b> Eagles on the Air sits on a slanted gold plate in FBCA green, the same slant as the date tiles, with a light passing across it every few seconds.'],
+    ['stack', '3 · Two lines', '<b>Two lines.</b> A small gold "Next on" with rules either side, and Eagles on the Air big and white underneath. The header gets taller; the logo grows with it.'],
+    ['lock', '4 · Lockup', '<b>Lockup.</b> The EOTA logo moves in from the corner and sits between "Next on" and the name, larger, so the logo and the name read as one. The name goes gold.'],
+    ['banner', '5 · Green banner', '<b>Green banner.</b> The whole header turns FBCA green with the date tiles\' drifting stripes; "Next on" goes in a small white tag and the name in big gold letters.']
+  ];
+  const card = $('card');
+  $('rows').replaceChildren(...GAMES.map((g, i) => {
+    const row = el('div', 'nx-row a-l'); row.style.setProperty('--t', .45 + i * .1);
+    const d = el('div', 'nx-date slab'); d.append(el('small', null, g[0]), el('b', null, g[1]));
+    const w = el('div', 'nx-what'), b = el('b'); b.append(el('em', null, g[3]), g[4]); w.append(el('small', null, g[2]), b);
+    const r = el('div', 'nx-where'); r.append(el('div', 'pill-time', g[5]), el('span', null, g[6]));
+    row.append(d, w, r); return row;
+  }));
+  $('watch').style.setProperty('--t', .6 + GAMES.length * .1);
+
+  const stage = $('stage'), frame = $('frame');
+  const size = () => {
+    const v = $('view'), k = Math.min((v.clientWidth - 24) / 1920, (v.clientHeight - 24) / 1080);
+    frame.style.width = 1920 * k + 'px'; frame.style.height = 1080 * k + 'px'; stage.style.transform = `scale(${k})`;
+  };
+  addEventListener('resize', size);
+  const play = () => { card.classList.remove('in'); void card.offsetWidth; requestAnimationFrame(() => card.classList.add('in')); };
+  const pick = id => {
+    card.dataset.v = id;
+    document.querySelectorAll('#vs button').forEach(b => b.classList.toggle('on', b.dataset.v === id));
+    $('about').innerHTML = V.find(x => x[0] === id)[2];
+    play();
+  };
+  $('vs').replaceChildren(...V.map(([id, name]) => { const b = el('button', null, name); b.dataset.v = id; b.onclick = () => pick(id); return b; }));
+  $('play').onclick = play;
+  const q = new URLSearchParams(location.search);
+  document.fonts.ready.then(() => { size(); pick(q.get('v') || 'now'); });
+})();
+</script>
+</body>
+</html>
