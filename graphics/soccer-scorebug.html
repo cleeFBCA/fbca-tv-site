@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The version: the date of the change, and a letter for each change that day. It goes up with every change (see version.js). -->
-<meta name="eota-version" content="2026.12.06c">
+<meta name="eota-version" content="2026.12.06d">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EOTA Soccer Scorebug</title>
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAEH0lEQVR42u2WS2xVVRSG/3/tc24vbS99UUoFLgq0xYpIkRSkEA3MfATFCDhgYBz4SoxxqImOjBGZiK+ZJkaQmBBifESDTkRTJTyKwYC1xdsCLdzb1r7u49xz9l4OemlT7MDEMOufNVnJ2uvLztrrz2Zi9RLcSgluseYB84D/L+9mIOEUS6p0a7NL1rmKMpC0VscL+GNQfuo2uWKp5j/KlNVWTvUlIQKn6GhyD6+3VQvUNxDCulJpY7W2Jd3wpAxP0ggIkAABgDc6TKVzAHQqFB1NdluzCyKQ6Enz527vbD8H/pa4j/IyBBHuWe4GRjmS5dSRad2UTotTVnH4mQIFAJbVaCwm352Td7/3MhNsaVRrNTPBsTw3rXRv7S4ao9ZhYJTOsaoCRzrNoU6vMo4De4KldXjtqN/VJyIz9y7NYPtakPAMsgVW1+Lgt8xM8MDeYjFCT9osqrSnU+b8FbQsBUBr9c6lUNXyWnalFMCO1ujJDqXhU+noxb7YHEMey6pn8MInsVRGysq0L8NXHyk+ttG+d9zzPY152Lwq6ur3t78ZE+CdfcG6JF4+5HX1m5GsAth1rw2KyBbcjjW6OOGnJzj9EEoACjyDP69Lb7o0qaFJCUMLxWQe1XEsSiAR1wsDAiAIGY/hUkZ+v0qAd9S7+1td3xDT4+y4Sx5abz8+4U0DSntARWRx+Nngx1fyv71RaFvhLg6yPI7qSkQOJChoWAgReAIhoCjzVAQAdrbZ2gb56qzZ/40vBrs2RiKwOtceVFeoc6iuRNzH0CQLRWxYYeOe5ENGlvUL1Tl4nvqm9GCcQzyGRzdEhTGe6JbTKdOdCjc3YUPSnUrJLIASnsHu98u6r4lvdCzHe1bYyHFNox75RQohayu0GIFEw0Isq9EgpGdI4oEW27qc4xP69t5QEVbEVMjd7dGpVGw2QGEVOhWA78ETNtagL4Mn2m1tpV4dwevHYqpoX+kiC3ej+PGNlsRkASJKIFdkNq/bW11dpQ5PcgZQHgOJz54PcgEaqvHSp7HPT5p9H/r79xYB/NojB4/7l0e4arG7vd6NB0hWIB+iPqEPrrdhxKc/il0cNCIw1CPPBVvu5p5N0Qc/+DND7r2O3uvIjMM3yAa4b7VdlNDOXjnXz/NX5Otz5vII1y53O9uss8gV+dcgR3PY0mRHI/PlGZ5OmWyAiTxGczzc6fVfQ/tKN2uTfQOhOuXWZrut2eWKAHBhQBqqdNNqe/Sktziht9VoEGJBDEdPmb5hRo6eqCpDC2LGhVThC4zRQsgZL3IK6+gUqSEpRkzWqRAVcc0VODQhA6Ncl3ShpVV8ccb0pMU66o0j/5ZTRI6zzI4EWTLFyyO8lJHEAiTi2tKozY1qhPkiLgzIsTNeepwiM8ZGzmVwnHFVzv+L5gHzAPwDMNXxTQ6uySIAAAAASUVORK5CYII=">
@@ -469,17 +469,21 @@
      and a center column with the EOTA logo, VS, the date and time in the bug's white pill, and the venue.
      In: it opens from the middle, the halves slide in from the sides, a light passes across. Out: it closes to the middle. */
   .pg {
-    /* The size of baseball's title card. Centered on the 1920x1080 frame, together with its drop-down: card 670px + drop-down 78px = 748px tall */
-    position: absolute; left: 50%; top: 166px; width: 1560px; margin-left: -780px; color: #fff;
+    /* The size of baseball's title card. Centered on the 1920x1080 frame, together with its drop-down: card 726px + drop-down 78px = 804px tall */
+    position: absolute; left: 50%; top: 138px; width: 1560px; margin-left: -780px; color: #fff;
     background: linear-gradient(#2e2f33, #17181b); border-radius: 12px; overflow: hidden;
     box-shadow: inset 0 0 0 1px rgba(255,255,255,.16);
     clip-path: inset(0 50% 0 50% round 12px); transition: clip-path .5s cubic-bezier(.6,0,.3,1);
   }
   .pg:not(.hidden) { clip-path: inset(0 0 0 0 round 12px); }
-  .pg-head { position: relative; height: 84px; display: flex; align-items: center; justify-content: center; gap: 20px; background: rgba(0,0,0,.35); }
-  .pg-hin { display: inline-flex; align-items: baseline; gap: 20px; white-space: nowrap; }
-  .pg-title { font-size: 50px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
-  .pg-sub { font-size: 34px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: rgba(255,255,255,.65); }
+  /* The Title big and bold over the Subtitle, which is small and gold between two long rules (as on the Up next card's
+     "Next on" line). With no Subtitle the Title sits alone in the middle of the same header, so the card never changes size. */
+  .pg-head { position: relative; height: 140px; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.35); }
+  .pg-hin { display: inline-flex; flex-direction: column; align-items: center; gap: 6px; white-space: nowrap; }
+  .pg-title { font-size: 78px; font-weight: 800; line-height: 1; letter-spacing: .08em; text-transform: uppercase; text-shadow: 0 3px 14px rgba(0,0,0,.5); }
+  .pg-sub { display: flex; align-items: center; gap: 16px; font-size: 26px; font-weight: 800; line-height: 1; letter-spacing: .34em; margin-right: -.34em; text-transform: uppercase; color: var(--gold-hi); }
+  .pg-sub::before, .pg-sub::after { content: ''; width: 240px; height: 2px; flex: none; background: linear-gradient(90deg, transparent, var(--gold)); }
+  .pg-sub::after { background: linear-gradient(270deg, transparent, var(--gold)); }
   .pg-sub:empty { display: none; }
   .pg-split { position: relative; display: grid; grid-template-columns: 1fr 1fr; height: 5px; overflow: hidden; }
   .pg-split::after, .pg-head::after { content: ''; position: absolute; top: 0; bottom: 0; width: 22%; left: 0;
@@ -519,7 +523,7 @@
   @keyframes pgGlow { from { opacity: .35; transform: scale(.9); } to { opacity: 1; transform: scale(1.08); } }
   .pg-vs { font-size: 120px; font-weight: 800; line-height: .9; letter-spacing: .04em; }
   /* ---- The drop-down under the card: EOTA logo, date and time, venue. Mirrors the title strip. ---- */
-  .pgd { position: absolute; left: 50%; top: 836px; transform: translateX(-50%); overflow: hidden; pointer-events: none; }
+  .pgd { position: absolute; left: 50%; top: 864px; transform: translateX(-50%); overflow: hidden; pointer-events: none; }
   .pgd-in {
     display: flex; align-items: center; justify-content: center; gap: 26px; height: 78px; padding: 0 40px; color: #fff;
     background: linear-gradient(#26272b, #17181b); border-radius: 0 0 12px 12px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.12);

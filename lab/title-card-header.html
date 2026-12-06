@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Title card: header</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="../graphics/fonts/fonts.css">
+<!--
+  EOTA Lab: the full-screen title card (the pregame matchup) with its Title stacked over its Subtitle: the Title big
+  and bold, the Subtitle small and gold between two short rules, as on the Up next card's "Next on" line.
+  For looks only: sample teams, nothing connects to a game or the outputs.
+  Drawn as on the basketball scorebug (soccer and baseball's are the same card). The card keeps its height: the
+  header grows and the team panels give up the same amount, so the card and its drop-down stay where they are.
+-->
+<style>
+  :root {
+    --font-display: 'Big Shoulders Display', Impact, 'Arial Narrow', sans-serif;
+    --font-body: 'Barlow', system-ui, sans-serif;
+    --pine: #03260A; --field: #063E0C; --gold: #EAAF0F; --gold-hi: #F2D54C;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #0F1012; color: #F1F2F4; font-family: var(--font-body); }
+  body { display: flex; flex-direction: column; overflow: hidden; }
+
+  /* ---------- Lab controls ---------- */
+  .bar { flex: none; display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: #141518; border-bottom: 1px solid #2C2E33; flex-wrap: wrap; }
+  .bar h1 { margin: 0 8px 0 0; font: 800 20px var(--font-display); letter-spacing: .05em; text-transform: uppercase; color: var(--gold); }
+  .bar .grp { display: flex; gap: 4px; flex-wrap: wrap; }
+  .bar button { font: 600 14px var(--font-body); color: #F1F2F4; background: #23252A; border: 1px solid #3A3D44; border-radius: 7px; padding: 6px 12px; cursor: pointer; }
+  .bar button.on { background: var(--gold); color: #03260A; border-color: var(--gold); }
+  .bar .sep { width: 1px; height: 24px; background: #2C2E33; margin: 0 4px; }
+  .view { flex: 1; min-height: 0; display: grid; place-items: center; padding: 12px; }
+  .frame { position: relative; overflow: hidden; border-radius: 6px; box-shadow: 0 10px 40px rgba(0,0,0,.6); }
+  #stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; overflow: hidden;
+           font-family: var(--font-display); color: #fff; background: radial-gradient(80% 60% at 50% 40%, #2c3a2a, #10140f); }
+  #stage::before { content: 'GAME VIDEO'; position: absolute; left: 30px; bottom: 20px; font: 700 22px var(--font-body); letter-spacing: .2em; color: rgba(255,255,255,.12); }
+  .about { flex: none; padding: 0 14px 12px; color: #A3A7AF; font-size: 14px; line-height: 1.45; text-align: center; min-height: 40px; }
+  .about b { color: #F1F2F4; }
+  .eota { display: block; aspect-ratio: 640 / 366; background: var(--gold); -webkit-mask: url(eota-mask.png) center / contain no-repeat; mask: url(eota-mask.png) center / contain no-repeat; }
+
+  /* ---------- The title card, as on the basketball scorebug ---------- */
+  .pg { position: absolute; left: 50%; top: 166px; width: 1560px; margin-left: -780px; color: #fff;
+        background: linear-gradient(#2e2f33, #17181b); border-radius: 12px; overflow: hidden; box-shadow: inset 0 0 0 1px rgba(255,255,255,.16);
+        clip-path: inset(0 50% 0 50% round 12px); transition: clip-path .5s cubic-bezier(.6,0,.3,1); }
+  .pg.on { clip-path: inset(0 0 0 0 round 12px); }
+  .pg-head { position: relative; height: var(--hh, 84px); display: flex; align-items: center; justify-content: center; gap: 20px; background: rgba(0,0,0,.35); white-space: nowrap; }
+  .pg-title { font-size: 50px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+  .pg-sub { font-size: 34px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: rgba(255,255,255,.65); }
+  .pg-sub:empty { display: none; }
+  .pg-split { position: relative; display: grid; grid-template-columns: 1fr 1fr; height: 5px; overflow: hidden; }
+  .pg-split::after, .pg-head::after { content: ''; position: absolute; top: 0; bottom: 0; width: 22%; left: 0;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,.85), transparent); animation: pgRun 3.8s linear infinite; }
+  .pg-head::after { top: auto; height: 2px; animation-delay: -1.9s; }
+  .pg-split:last-child::after { animation-direction: reverse; }
+  @keyframes pgRun { from { transform: translateX(-100%); } to { transform: translateX(560%); } }
+  /* The card keeps its height: what the header gains, the team panels give up */
+  .pg-body { display: grid; grid-template-columns: 1fr 260px 1fr; height: calc(576px - (var(--hh, 84px) - 84px)); }
+  .pg-team { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px 30px; overflow: hidden;
+             background: linear-gradient(160deg, color-mix(in srgb, var(--c) 92%, #fff), color-mix(in srgb, var(--c) 64%, #000)); }
+  .pg-team.L { clip-path: polygon(0 0, 100% 0, calc(100% - 70px) 100%, 0 100%); margin-right: -70px; padding-right: 100px; }
+  .pg-team.R { clip-path: polygon(70px 0, 100% 0, 100% 100%, 0 100%); margin-left: -70px; padding-left: 100px; }
+  .pg-team::before { content: ''; position: absolute; top: 0; bottom: 0; left: -40px; right: -40px;
+                     background: repeating-linear-gradient(115deg, rgba(255,255,255,.06) 0 2px, transparent 2px 14px); animation: pgDrift 2.6s linear infinite; }
+  @keyframes pgDrift { to { transform: translateX(15.45px); } }
+  .pg-team > * { position: relative; z-index: 1; }
+  .pg-team img { height: var(--lg, 360px); max-width: 360px; object-fit: contain; filter: drop-shadow(0 6px 16px rgba(0,0,0,.35)); }
+  .pg-team .ini { height: var(--lg, 360px); display: flex; align-items: center; font-size: 150px; font-weight: 800; letter-spacing: .02em; color: var(--f); }
+  .pg-team .nm { font-size: 72px; font-weight: 800; letter-spacing: .04em; line-height: 1; white-space: nowrap; text-transform: uppercase; color: #fff; text-shadow: 0 2px 10px rgba(0,0,0,.4); }
+  .pg-team .rc { font-size: 30px; font-weight: 700; letter-spacing: .08em; padding: 4px 18px; border-radius: 18px; background: rgba(0,0,0,.3); }
+  .pg-mid { position: relative; z-index: 2; display: grid; place-items: center; text-align: center; }
+  .pg-mid::before { content: ''; position: absolute; left: 50%; top: 50%; width: 420px; height: 420px; margin: -210px 0 0 -210px; border-radius: 50%;
+                    background: radial-gradient(circle, rgba(255,255,255,.16), transparent 62%); animation: pgGlow 3.2s ease-in-out infinite alternate; pointer-events: none; }
+  @keyframes pgGlow { from { opacity: .35; transform: scale(.9); } to { opacity: 1; transform: scale(1.08); } }
+  .pg-vs { font-size: 120px; font-weight: 800; line-height: .9; letter-spacing: .04em; }
+  .pgd { position: absolute; left: 50%; top: 836px; width: max-content; max-width: 1560px; transform: translateX(-50%); overflow: hidden; pointer-events: none; }
+  .pgd-in { display: flex; align-items: center; justify-content: center; gap: 26px; height: 78px; padding: 0 40px; color: #fff;
+            background: linear-gradient(#26272b, #17181b); border-radius: 0 0 12px 12px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.12);
+            transform: translateY(-100%); transition: transform .35s cubic-bezier(.6,0,.3,1); }
+  .pgd.on .pgd-in { transform: none; transition: transform .5s cubic-bezier(.2,.8,.2,1) .75s; }
+  .pgd .eota { width: 100px; flex: none; }
+  .pgd .sep { width: 2px; height: 34px; background: rgba(255,255,255,.2); flex: none; }
+  .pg-pill { padding: 8px 22px; border-radius: 26px; background: linear-gradient(#ffffff, #dcdde0); color: #17181b; font-size: 32px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; }
+  .pg-venue { font-size: 30px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: rgba(255,255,255,.7); white-space: nowrap; }
+  .pg-head > *, .pg-team > *, .pg-vs { opacity: 0; }
+  .pg.on .pg-head > * { animation: pgUp .45s .3s cubic-bezier(.2,.8,.2,1) both; }
+  .pg.on .pg-head > .pg-sub { animation-delay: .42s; }
+  .pg.on .pg-team.L { animation: pgPanelL .7s .05s cubic-bezier(.2,.8,.2,1) both; }
+  .pg.on .pg-team.R { animation: pgPanelR .7s .05s cubic-bezier(.2,.8,.2,1) both; }
+  .pg.on .pg-team.L > * { animation: pgFromL .6s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(.35s + var(--d, 0) * .08s); }
+  .pg.on .pg-team.R > * { animation: pgFromR .6s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(.35s + var(--d, 0) * .08s); }
+  .pg.on .pg-vs { animation: pgVs .55s .55s cubic-bezier(.2,.9,.25,1.3) both; }
+  @keyframes pgPanelL { from { transform: translateX(-110%); } to { transform: none; } }
+  @keyframes pgPanelR { from { transform: translateX(110%); } to { transform: none; } }
+  @keyframes pgVs { from { opacity: 0; transform: scale(1.6); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+  @keyframes pgUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+  @keyframes pgFromL { from { opacity: 0; transform: translateX(-70px); } to { opacity: 1; transform: none; } }
+  @keyframes pgFromR { from { opacity: 0; transform: translateX(70px); } to { opacity: 1; transform: none; } }
+
+  /* ================= The stacked header options ================= */
+  /* Shared: Title over Subtitle; the Subtitle small and gold between two rules (Up next's "Next on" line).
+     With no Subtitle the Title sits alone in the middle of the same header, so the card never changes size. */
+  .pg:not([data-v="now"]) .pg-head { flex-direction: column; gap: var(--g, 6px); }
+  .pg:not([data-v="now"]) .pg-title { font-size: var(--ts, 76px); line-height: 1; letter-spacing: .08em; text-shadow: 0 3px 14px rgba(0,0,0,.5); }
+  .pg:not([data-v="now"]) .pg-sub { display: flex; align-items: center; gap: 16px; font-size: var(--ss, 26px); line-height: 1; font-weight: 800;
+                                    letter-spacing: .34em; margin-right: -.34em; color: var(--gold-hi); }
+  .pg:not([data-v="now"]) .pg-sub:empty { display: none; }
+  .pg:not([data-v="now"]) .pg-sub::before, .pg:not([data-v="now"]) .pg-sub::after { content: ''; width: var(--rw, 60px); height: 2px; flex: none; background: linear-gradient(90deg, transparent, var(--gold)); }
+  .pg:not([data-v="now"]) .pg-sub::after { background: linear-gradient(270deg, transparent, var(--gold)); }
+
+  /* 1 · Up next match: the same sizes as the Up next header, scaled to this bigger card */
+  .pg[data-v="match"] { --hh: 140px; --ts: 78px; --ss: 26px; --rw: 60px; --lg: 312px; }
+  /* 2 · Bigger title: the Title as large as the header allows, the Subtitle tucked under it */
+  .pg[data-v="big"] { --hh: 152px; --ts: 92px; --ss: 26px; --rw: 70px; --g: 4px; --lg: 300px; }
+  /* 3 · Long rules: the gold rules reach far out toward the card's edges */
+  .pg[data-v="wide"] { --hh: 140px; --ts: 78px; --ss: 26px; --rw: 240px; --lg: 312px; }
+  /* 3+ · Long rules, full size: the logos keep their 360px; the card grows by the header's extra 56px instead, and
+     moves up half of that so it (and its drop-down) stays centered on the frame */
+  .pg[data-v="wide-full"] { --hh: 140px; --ts: 78px; --ss: 26px; --rw: 240px; top: 138px; }
+  .pg[data-v="wide-full"] .pg-body { height: 576px; }
+  .pg[data-v="wide-full"] + .pgd { top: 864px; }
+  /* 4 · Compact: a smaller step from today's card; the logos stay closer to their size now */
+  .pg[data-v="compact"] { --hh: 120px; --ts: 66px; --ss: 24px; --rw: 56px; --lg: 336px; }
+</style>
+</head>
+<body>
+<div class="bar">
+  <h1>Title card header</h1>
+  <div class="grp" id="vs"></div>
+  <span class="sep"></span>
+  <div class="grp" id="opts">
+    <button data-o="sub" class="on">Subtitle</button>
+    <button data-o="long">Long title</button>
+  </div>
+  <span class="sep"></span>
+  <div class="grp"><button id="play">▶ Play in</button></div>
+</div>
+<div class="view" id="view"><div class="frame" id="frame"><div id="stage">
+  <div class="pg" id="card" data-v="now">
+    <div class="pg-head"><span class="pg-title" id="ttl"></span><span class="pg-sub" id="sub"></span></div>
+    <div class="pg-split"><i style="background:#063E0C"></i><i style="background:#1F3A93"></i></div>
+    <div class="pg-body">
+      <div class="pg-team L" style="--c:#063E0C;--f:#EAAF0F"><img src="../graphics/fbca-eagle.png" alt="" style="--d:0"><div class="nm" style="--d:1">FBCA</div><div class="rc" style="--d:2">12-3 · 4-1 District</div></div>
+      <div class="pg-mid"><div class="pg-vs">VS</div></div>
+      <div class="pg-team R" style="--c:#1F3A93;--f:#FFFFFF"><div class="ini" style="--d:0">EWS</div><div class="nm" style="--d:1">EMERY WEINER</div><div class="rc" style="--d:2">8-6 · 2-3 District</div></div>
+    </div>
+    <div class="pg-split"><i style="background:#063E0C"></i><i style="background:#1F3A93"></i></div>
+  </div>
+  <div class="pgd" id="drop"><div class="pgd-in"><i class="eota"></i><i class="sep"></i><div class="pg-pill">Fri, Dec 11 · 7:00 PM</div><i class="sep"></i><div class="pg-venue">The Nest</div></div></div>
+</div></div></div>
+<div class="about" id="about"></div>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const V = [
+    ['now', 'Now', '<b>Now.</b> Today\'s card: the Title and Subtitle side by side on one line, the Subtitle smaller and dimmer.'],
+    ['match', '1 · Up next match', '<b>Up next match.</b> The Title big and bold, the Subtitle under it small and gold between two short rules, sized like the Up next header for this bigger card. The logos come down a little (360 → 312) so the card stays the same height.'],
+    ['big', '2 · Bigger title', '<b>Bigger title.</b> The Title as large as it can go, with the gold Subtitle tucked tight under it. The tallest header, so the logos give up a bit more (360 → 300).'],
+    ['wide', '3 · Long rules', '<b>Long rules.</b> Same sizes as Up next match, but the gold rules beside the Subtitle reach far out toward the edges of the card, framing it.'],
+    ['wide-full', '3+ · Long rules, full size', '<b>Long rules, full size.</b> Long rules with nothing in the team panels made smaller: the logos stay 360px. The card is 56px taller instead and sits 28px higher, so the card and its drop-down stay centered on the frame.'],
+    ['compact', '4 · Compact', '<b>Compact.</b> The stack at a smaller size: the closest to today\'s card, and the logos stay nearly full size (360 → 336).']
+  ];
+  const card = $('card'), drop = $('drop');
+  const opt = { v: 'now', sub: true, long: false };
+  const fill = () => {
+    $('ttl').textContent = opt.long ? 'Varsity Boys Basketball' : 'Boys Basketball';
+    $('sub').textContent = opt.sub ? 'District game' : '';
+  };
+  const stage = $('stage'), frame = $('frame');
+  const size = () => {
+    const v = $('view'), k = Math.min((v.clientWidth - 24) / 1920, (v.clientHeight - 24) / 1080);
+    frame.style.width = 1920 * k + 'px'; frame.style.height = 1080 * k + 'px'; stage.style.transform = `scale(${k})`;
+  };
+  addEventListener('resize', size);
+  const play = () => { [card, drop].forEach(n => n.classList.remove('on')); void card.offsetWidth; requestAnimationFrame(() => [card, drop].forEach(n => n.classList.add('on'))); };
+  const pick = id => {
+    opt.v = id; card.dataset.v = id;
+    document.querySelectorAll('#vs button').forEach(b => b.classList.toggle('on', b.dataset.v === id));
+    $('about').innerHTML = V.find(x => x[0] === id)[2];
+    play();
+  };
+  $('vs').replaceChildren(...V.map(([id, name]) => { const b = el('button', null, name); b.dataset.v = id; b.onclick = () => pick(id); return b; }));
+  document.querySelectorAll('#opts button').forEach(b => b.onclick = () => { opt[b.dataset.o] = !opt[b.dataset.o]; b.classList.toggle('on', opt[b.dataset.o]); fill(); play(); });
+  $('play').onclick = play;
+  const q = new URLSearchParams(location.search);
+  if (q.get('sub') === '0') { opt.sub = false; document.querySelector('[data-o="sub"]').classList.remove('on'); }
+  if (q.get('long') === '1') { opt.long = true; document.querySelector('[data-o="long"]').classList.add('on'); }
+  fill();
+  document.fonts.ready.then(() => { size(); pick(q.get('v') || 'now'); });
+})();
+</script>
+</body>
+</html>
