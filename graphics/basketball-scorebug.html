@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The version: the date of the change, and a letter for each change that day. It goes up with every change (see version.js). -->
-<meta name="eota-version" content="2026.12.05e">
+<meta name="eota-version" content="2026.12.05f">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EOTA Basketball Scorebug</title>
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAEH0lEQVR42u2WS2xVVRSG/3/tc24vbS99UUoFLgq0xYpIkRSkEA3MfATFCDhgYBz4SoxxqImOjBGZiK+ZJkaQmBBifESDTkRTJTyKwYC1xdsCLdzb1r7u49xz9l4OemlT7MDEMOufNVnJ2uvLztrrz2Zi9RLcSgluseYB84D/L+9mIOEUS6p0a7NL1rmKMpC0VscL+GNQfuo2uWKp5j/KlNVWTvUlIQKn6GhyD6+3VQvUNxDCulJpY7W2Jd3wpAxP0ggIkAABgDc6TKVzAHQqFB1NdluzCyKQ6Enz527vbD8H/pa4j/IyBBHuWe4GRjmS5dSRad2UTotTVnH4mQIFAJbVaCwm352Td7/3MhNsaVRrNTPBsTw3rXRv7S4ao9ZhYJTOsaoCRzrNoU6vMo4De4KldXjtqN/VJyIz9y7NYPtakPAMsgVW1+Lgt8xM8MDeYjFCT9osqrSnU+b8FbQsBUBr9c6lUNXyWnalFMCO1ujJDqXhU+noxb7YHEMey6pn8MInsVRGysq0L8NXHyk+ttG+d9zzPY152Lwq6ur3t78ZE+CdfcG6JF4+5HX1m5GsAth1rw2KyBbcjjW6OOGnJzj9EEoACjyDP69Lb7o0qaFJCUMLxWQe1XEsSiAR1wsDAiAIGY/hUkZ+v0qAd9S7+1td3xDT4+y4Sx5abz8+4U0DSntARWRx+Nngx1fyv71RaFvhLg6yPI7qSkQOJChoWAgReAIhoCjzVAQAdrbZ2gb56qzZ/40vBrs2RiKwOtceVFeoc6iuRNzH0CQLRWxYYeOe5ENGlvUL1Tl4nvqm9GCcQzyGRzdEhTGe6JbTKdOdCjc3YUPSnUrJLIASnsHu98u6r4lvdCzHe1bYyHFNox75RQohayu0GIFEw0Isq9EgpGdI4oEW27qc4xP69t5QEVbEVMjd7dGpVGw2QGEVOhWA78ETNtagL4Mn2m1tpV4dwevHYqpoX+kiC3ej+PGNlsRkASJKIFdkNq/bW11dpQ5PcgZQHgOJz54PcgEaqvHSp7HPT5p9H/r79xYB/NojB4/7l0e4arG7vd6NB0hWIB+iPqEPrrdhxKc/il0cNCIw1CPPBVvu5p5N0Qc/+DND7r2O3uvIjMM3yAa4b7VdlNDOXjnXz/NX5Otz5vII1y53O9uss8gV+dcgR3PY0mRHI/PlGZ5OmWyAiTxGczzc6fVfQ/tKN2uTfQOhOuXWZrut2eWKAHBhQBqqdNNqe/Sktziht9VoEGJBDEdPmb5hRo6eqCpDC2LGhVThC4zRQsgZL3IK6+gUqSEpRkzWqRAVcc0VODQhA6Ncl3ShpVV8ccb0pMU66o0j/5ZTRI6zzI4EWTLFyyO8lJHEAiTi2tKozY1qhPkiLgzIsTNeepwiM8ZGzmVwnHFVzv+L5gHzAPwDMNXxTQ6uySIAAAAASUVORK5CYII=">
@@ -1668,7 +1668,8 @@
   const isBug = location.hash === '#bug' || isMatte;
   document.body.className = isBug ? 'bug' + (isMatte ? ' matte' : '') : 'ctl';
 
-  const team = (name, bg, fg) => ({ name, rec: '', bg, fg, logo: '', score: 0, fouls: 0, to: 5 });
+  // logo: at the bug's end-cap shape; big: the same logo trimmed to its edges (up to 480 px) for the title cards
+  const team = (name, bg, fg) => ({ name, rec: '', bg, fg, logo: '', big: '', score: 0, fouls: 0, to: 5 });
   // Tonight or Season over a spotlight's numbers: as picked, or (saved before the choice) Tonight for numbers from the stats
   const spWhenOf = p => p.when || (p.live ? 'tonight' : '');
   const blankSpot = () => ({ team: 'home', num: '', name: '', pos: '', year: '', stats: [{ v: '', l: '' }, { v: '', l: '' }, { v: '', l: '' }], photo: '' });
@@ -2302,7 +2303,8 @@
     };
     const renderPregame = () => {
       const on = s.panel === 'match', box = $('pPre');
-      const sig = JSON.stringify([s.match, leftSide(), ...SIDES.map(side => [s[side].name, s[side].rec, s[side].bg, s[side].fg, s[side].logo.length, s[side].logo.slice(-40)])]);
+      const big = side => bigLogo(s[side], () => { pgSig = ''; renderPregame(); });
+      const sig = JSON.stringify([s.match, leftSide(), ...SIDES.map(side => [s[side].name, s[side].rec, s[side].bg, s[side].fg, big(side).length, big(side).slice(-40)])]);
       if (sig !== pgSig) {
         pgSig = sig;
         $('pgTitle').textContent = s.match.title || 'Basketball'; $('pgSub').textContent = s.match.sub;
@@ -2312,9 +2314,10 @@
         for (const [pos, side] of [['L', leftSide()], ['R', rightSide()]]) {
           const t = s[side], node = $('pg' + pos), c = hex(t.bg, '#333333');
           node.style.setProperty('--c', c); node.style.setProperty('--f', hex(t.fg, '#FFFFFF'));
-          node.style.setProperty('--wm', t.logo ? `url("${t.logo}")` : 'none');
+          const lg = big(side);
+          node.style.setProperty('--wm', lg ? `url("${lg}")` : 'none');
           $('pgBar' + pos).style.background = $('pgBar' + pos + '2').style.background = c;
-          const mark = t.logo ? Object.assign(el('img'), { src: t.logo, alt: '' }) : el('div', 'ini', initials(t.name));
+          const mark = lg ? Object.assign(el('img'), { src: lg, alt: '' }) : el('div', 'ini', initials(t.name));
           // The name is squeezed on an inner span: the slide-in animation owns the outer one's transform.
           const full = String(s.match[side + 'Full'] || '').trim();
           const nm = el('div', 'nm'), nmText = el('span', null, full || t.name), rc = el('div', 'rc', t.rec);
@@ -2338,7 +2341,15 @@
     // A team logo is stored at the bug's end-cap shape, with whatever size and nudge it was given in Setup, so it
     // can sit small and off-center in its own picture. Where it stands in for a photo, trim the see-through edges
     // so it fills the space. Trimmed copies are kept by logo, made once.
-    const trimCache = new Map();
+    const trimCache = new Map(), trimDone = new Map();
+    // The title cards' logo: the big copy, or (a logo from before there was one) the end-cap logo trimmed, once ready.
+    const bigLogo = (t, redo) => {
+      if (t.big) return t.big;
+      if (!t.logo) return '';
+      if (trimDone.has(t.logo)) return trimDone.get(t.logo);
+      const src = t.logo; trimmedLogo(src).then(u => { if (!trimDone.has(src)) { trimDone.set(src, u); redo(); } });
+      return src;
+    };
     const trimmedLogo = src => {
       if (trimCache.has(src)) return trimCache.get(src);
       const job = new Promise(ok => {
@@ -2640,7 +2651,7 @@
       if (!window.EOTA_TITLEBAR) return;
       if (!tclNode) { tclNode = EOTA_TITLEBAR.create(); $('stage').append(tclNode); }
       const team = side => { const t = s[side], full = String(s.match[side + 'Full'] || '').trim();
-        return { bg: hex(t.bg, '#333333'), fg: hex(t.fg, '#FFFFFF'), logo: t.logo, abbr: initials(t.name), small: full && full.toUpperCase() !== String(t.name).toUpperCase() ? full : '', big: t.name, rec: t.rec }; };
+        return { bg: hex(t.bg, '#333333'), fg: hex(t.fg, '#FFFFFF'), logo: bigLogo(t, () => { tclSig = ''; renderTcl(); }), abbr: initials(t.name), small: full && full.toUpperCase() !== String(t.name).toUpperCase() ? full : '', big: t.name, rec: t.rec }; };
       const d = { L: team(leftSide()), R: team(rightSide()), when: s.match.when, venue: s.match.venue };
       const sig = JSON.stringify(d, (k, v) => k === 'logo' && v ? v.length + v.slice(-40) : v);
       if (sig !== tclSig) { tclSig = sig; EOTA_TITLEBAR.fill(tclNode, d); }
@@ -3089,9 +3100,17 @@
   // FBCA's own logos, ready to put on with one click (Team setup, Home): the eagle, its main logo, and the FB letters,
   // an alternate. Each is made the way the page makes an uploaded one (centered in the end cap), once, as the page opens.
   const FBCA_LOGOS = { eagle: 'fbca-eagle.png', fb: 'fbca-fb.png' }, fbcaMade = {}, fbcaUrl = {};
+  // A logo trimmed to its edges, up to px, from a logo source (logoSource): the title cards' big logo, and Saved teams'.
+  const trimUrl = (src, b, px) => {
+    const k = Math.min(1, px / Math.max(b.w, b.h)), c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(b.w * k)); c.height = Math.max(1, Math.round(b.h * k));
+    const ctx = c.getContext('2d'); ctx.imageSmoothingQuality = 'high'; ctx.drawImage(src, b.x, b.y, b.w, b.h, 0, 0, c.width, c.height);
+    return c.toDataURL('image/webp', .92);
+  };
+  const BIG_PX = 480, fbcaBig = {};
   const fbcaLogo = k => fbcaMade[k] || (fbcaMade[k] = new Promise((ok, fail) => {
     const img = new Image();
-    img.onload = () => { const r = logoSource(img, false); ok(fbcaUrl[k] = renderLogo(r.src, r.box, 1, 0, 0).toDataURL('image/webp', .92)); };
+    img.onload = () => { const r = logoSource(img, false); fbcaBig[k] = trimUrl(r.src, r.box, BIG_PX); ok(fbcaUrl[k] = renderLogo(r.src, r.box, 1, 0, 0).toDataURL('image/webp', .92)); };
     img.onerror = () => { delete fbcaMade[k]; fail(new Error("Couldn't load " + FBCA_LOGOS[k])); };
     img.src = FBCA_LOGOS[k];
   }));
@@ -3128,9 +3147,9 @@
     team.name = (t.name || shortName(t.school || '')).toUpperCase();
     if (t.school) s.match[fullKey(side)] = t.school;
     if (t.bg) team.bg = t.bg; if (t.fg) team.fg = t.fg;
-    if (!t.logoV) { team.logo = knownLogo(team.name); save(); return; }
+    if (!t.logoV) { team.logo = knownLogo(team.name); team.big = ''; save(); return; }
     save();
-    EotaTeams.logo(t).then(url => loadSaved[side](url, t.fit)).catch(() => { if (!team.logo) { team.logo = knownLogo(team.name); save(); } });
+    EotaTeams.logo(t).then(url => loadSaved[side](url, t.fit)).catch(() => { if (!team.logo) { team.logo = knownLogo(team.name); team.big = ''; save(); } });
   };
   EotaTeams.onChange(() => renderCtl());
   const FBCA_COLORS = { bg: '#063E0C', fg: '#EAAF0F' }; // green and gold, as on a fresh setup: what "Restore FBCA colors" puts back
@@ -3172,7 +3191,9 @@
       if (inp.dataset.k === 'name') {
         // Another team's saved logo never sticks to a new name; a logo saved under no other name (just uploaded) stays.
         const known = knownLogo(s[side].name), owner = Object.keys(logoLib()).find(n => logoLib()[n] === s[side].logo);
+        const was = s[side].logo;
         if (known) s[side].logo = known; else if (owner && owner !== s[side].name) s[side].logo = '';
+        if (s[side].logo !== was) s[side].big = ''; // a remembered logo has no big copy: the title cards trim the cap's
       }
       save();
     }));
@@ -3186,12 +3207,7 @@
       ed.src = r.src; ed.box = r.box; ed.sent = false;
     };
     // The logo as kept in Saved teams: trimmed to the logo, background as chosen, up to 600 px (each scorebug fits it).
-    const sourceUrl = () => {
-      const b = ed.box, k = Math.min(1, 600 / Math.max(b.w, b.h)), c = document.createElement('canvas');
-      c.width = Math.max(1, Math.round(b.w * k)); c.height = Math.max(1, Math.round(b.h * k));
-      const ctx = c.getContext('2d'); ctx.imageSmoothingQuality = 'high'; ctx.drawImage(ed.src, b.x, b.y, b.w, b.h, 0, 0, c.width, c.height);
-      return c.toDataURL('image/webp', .92);
-    };
+    const sourceUrl = () => trimUrl(ed.src, ed.box, 600);
     const drawFit = commit => {
       if (!ed) return;
       const cv = fit.querySelector('canvas'), ctx = cv.getContext('2d'), bg = hex(s[side].bg, '#063E0C');
@@ -3202,6 +3218,7 @@
       ctx.fillStyle = bg; ctx.fillRect(0, 0, CAP_W, CAP_H); ctx.fillStyle = g; ctx.fillRect(0, 0, CAP_W, CAP_H);
       ctx.drawImage(out, 0, 0);
       if (commit) {
+        if (ed.bigOf !== ed.src) { ed.bigOf = ed.src; s[side].big = trimUrl(ed.src, ed.box, BIG_PX); } // the title cards' copy
         s[side].logo = out.toDataURL('image/webp', .92); rememberLogo(s[side].name, s[side].logo); save();
         if (commit !== 'quiet') { const fitNow = { z: +fv('z').value, x: +fv('x').value, y: +fv('y').value };
           if (ed.sent) saveTeam(side, { fit: fitNow }); else { ed.sent = true; saveTeam(side, { fit: fitNow }, sourceUrl()); } }
@@ -3232,7 +3249,7 @@
     fv('bg').addEventListener('change', () => { prep(); drawFit(true); });
     fv('reset').onclick = () => { resetFitSliders(); drawFit(true); };
     fv('done').onclick = () => { fit.hidden = true; };
-    d.querySelector('.logo-row button').onclick = () => { rememberLogo(s[side].name, ''); s[side].logo = ''; logoCleared[side] = true; ed = null; fit.hidden = true; save(); };
+    d.querySelector('.logo-row button').onclick = () => { rememberLogo(s[side].name, ''); s[side].logo = ''; s[side].big = ''; logoCleared[side] = true; ed = null; fit.hidden = true; save(); };
     // Saved teams: pick one to fill in the name, full name, colors and logo. A new color saves the team again.
     EotaTeams.menu(d.querySelector('.saved-pick'), t => applySaved(side, t));
     // Save team: right away, with the logo if Saved teams doesn't have this one yet.
@@ -3257,7 +3274,7 @@
       if (savedOf(side)) saveTeam(side, {});
     });
     d.querySelectorAll('[data-fbl]').forEach(b => b.onclick = () => fbcaLogo(b.dataset.fbl).then(url => {
-      s[side].logo = url; if (s[side].name) rememberLogo(s[side].name, url); ed = null; fit.hidden = true; save();
+      s[side].logo = url; s[side].big = fbcaBig[b.dataset.fbl] || ''; if (s[side].name) rememberLogo(s[side].name, url); ed = null; fit.hidden = true; save();
     }, () => alert("Couldn't load FBCA's logo. Check the internet connection and try again.")));
     setupRedraw[side] = () => drawFit(false); // the preview follows the team color
     setupFor[side] = d;
@@ -4894,7 +4911,7 @@
       o.value = g.id; sel.append(o);
       if (!next && d >= today) next = g.id;
     }
-    const apply = () => { const g = games.find(x => x.id === sel.value); if (!g) return; s.away.name = shortName(g.opponent); s.away.logo = knownLogo(s.away.name);
+    const apply = () => { const g = games.find(x => x.id === sel.value); if (!g) return; s.away.name = shortName(g.opponent); s.away.logo = knownLogo(s.away.name); s.away.big = '';
       const known = EotaTeams.find(g.opponent, s.away.name); if (known) { s.match.awayFull = g.opponent; applySaved('away', known); }
       s.swap = g.homeAway === 'away'; s.sidesFor = g.id; // the home team sits on the right
       s.squad = /girls/i.test(g.sport) ? 'girls' : /boys/i.test(g.sport) ? 'boys' : '';
@@ -5280,7 +5297,7 @@
   // the first one on FBCA's side, but not the FB letters if those were picked.)
   const FBCA_RE = /^(fbca|fort bend christian( academy)?)$/i;
   if (s.fbcaLogoV !== 2) Promise.all([fbcaLogo('eagle'), fbcaLogo('fb').catch(() => '')]).then(([url, fb]) => {
-    for (const side of SIDES) if (FBCA_RE.test(String(s[side].name || '').trim()) && (!fb || s[side].logo !== fb)) { s[side].logo = url; rememberLogo(s[side].name, url); }
+    for (const side of SIDES) if (FBCA_RE.test(String(s[side].name || '').trim()) && (!fb || s[side].logo !== fb)) { s[side].logo = url; s[side].big = fbcaBig.eagle || ''; rememberLogo(s[side].name, url); }
     s.fbcaLogoV = 2; save(); renderCtl();
   }).catch(() => {});
   addEventListener('storage', e => { if (e.key === STORE && e.newValue) { s = merge(JSON.parse(e.newValue)); renderCtl(); } });
