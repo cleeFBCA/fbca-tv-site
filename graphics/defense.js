@@ -226,7 +226,11 @@
       // the infield: skin, then the grass square, then the dirt circles and the mound (all the dirt with the clay's grain)
       field.append(...grained(S('path', { class: 'clay', d: dPoly(pts(skinPoly())) }), 'cn'));
       field.append(...grained(S('path', { class: 'ig', d: dPoly(pts(inGrass())) }), 'gn'));
-      for (const c of [B1, B2, B3]) field.append(...grained(S('path', { class: 'clay', d: dPoly(pts(circle(c, 13))) }), 'cn'));
+      // first and third: the circle stops at the base path's outer edge (3 ft into foul ground), a straight line along it
+      const inPath = (list, sgn) => list.map(p => { const o = (sgn * p[0] - p[1]) / R2 - 3; return o > 0 ? [p[0] - o * sgn / R2, p[1] + o / R2] : p; });
+      field.append(...grained(S('path', { class: 'clay', d: dPoly(pts(inPath(circle(B1, 13, 72), 1))) }), 'cn'));
+      field.append(...grained(S('path', { class: 'clay', d: dPoly(pts(circle(B2, 13))) }), 'cn'));
+      field.append(...grained(S('path', { class: 'clay', d: dPoly(pts(inPath(circle(B3, 13, 72), -1))) }), 'cn'));
       field.append(...grained(S('path', { class: 'clay', d: dPoly(pts(circle([0, .7], 13))) }), 'cn'));
       field.append(...grained(S('path', { class: 'mound', d: dPoly(pts(circle([0, 59], 9))) }), 'cn'));
       // on-deck circles, in foul ground toward each dugout
