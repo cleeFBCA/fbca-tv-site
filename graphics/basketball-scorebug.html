@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The version: the date of the change, and a letter for each change that day. It goes up with every change (see version.js). -->
-<meta name="eota-version" content="2026.12.06d">
+<meta name="eota-version" content="2026.12.06f">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EOTA Basketball Scorebug</title>
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAEH0lEQVR42u2WS2xVVRSG/3/tc24vbS99UUoFLgq0xYpIkRSkEA3MfATFCDhgYBz4SoxxqImOjBGZiK+ZJkaQmBBifESDTkRTJTyKwYC1xdsCLdzb1r7u49xz9l4OemlT7MDEMOufNVnJ2uvLztrrz2Zi9RLcSgluseYB84D/L+9mIOEUS6p0a7NL1rmKMpC0VscL+GNQfuo2uWKp5j/KlNVWTvUlIQKn6GhyD6+3VQvUNxDCulJpY7W2Jd3wpAxP0ggIkAABgDc6TKVzAHQqFB1NdluzCyKQ6Enz527vbD8H/pa4j/IyBBHuWe4GRjmS5dSRad2UTotTVnH4mQIFAJbVaCwm352Td7/3MhNsaVRrNTPBsTw3rXRv7S4ao9ZhYJTOsaoCRzrNoU6vMo4De4KldXjtqN/VJyIz9y7NYPtakPAMsgVW1+Lgt8xM8MDeYjFCT9osqrSnU+b8FbQsBUBr9c6lUNXyWnalFMCO1ujJDqXhU+noxb7YHEMey6pn8MInsVRGysq0L8NXHyk+ttG+d9zzPY152Lwq6ur3t78ZE+CdfcG6JF4+5HX1m5GsAth1rw2KyBbcjjW6OOGnJzj9EEoACjyDP69Lb7o0qaFJCUMLxWQe1XEsSiAR1wsDAiAIGY/hUkZ+v0qAd9S7+1td3xDT4+y4Sx5abz8+4U0DSntARWRx+Nngx1fyv71RaFvhLg6yPI7qSkQOJChoWAgReAIhoCjzVAQAdrbZ2gb56qzZ/40vBrs2RiKwOtceVFeoc6iuRNzH0CQLRWxYYeOe5ENGlvUL1Tl4nvqm9GCcQzyGRzdEhTGe6JbTKdOdCjc3YUPSnUrJLIASnsHu98u6r4lvdCzHe1bYyHFNox75RQohayu0GIFEw0Isq9EgpGdI4oEW27qc4xP69t5QEVbEVMjd7dGpVGw2QGEVOhWA78ETNtagL4Mn2m1tpV4dwevHYqpoX+kiC3ej+PGNlsRkASJKIFdkNq/bW11dpQ5PcgZQHgOJz54PcgEaqvHSp7HPT5p9H/r79xYB/NojB4/7l0e4arG7vd6NB0hWIB+iPqEPrrdhxKc/il0cNCIw1CPPBVvu5p5N0Qc/+DND7r2O3uvIjMM3yAa4b7VdlNDOXjnXz/NX5Otz5vII1y53O9uss8gV+dcgR3PY0mRHI/PlGZ5OmWyAiTxGczzc6fVfQ/tKN2uTfQOhOuXWZrut2eWKAHBhQBqqdNNqe/Sktziht9VoEGJBDEdPmb5hRo6eqCpDC2LGhVThC4zRQsgZL3IK6+gUqSEpRkzWqRAVcc0VODQhA6Ncl3ShpVV8ccb0pMU66o0j/5ZTRI6zzI4EWTLFyyO8lJHEAiTi2tKozY1qhPkiLgzIsTNeepwiM8ZGzmVwnHFVzv+L5gHzAPwDMNXxTQ6uySIAAAAASUVORK5CYII=">
@@ -87,7 +87,7 @@
     position: relative; width: 100%; height: 100%;
     display: grid; grid-template-columns: 112px 238px 170px 280px 170px 238px 112px; grid-template-rows: 36px 82px;
     background: linear-gradient(#2e2f33, #17181b); color: #fff; overflow: hidden;
-    border-radius: 5px; outline: 1px solid rgba(255,255,255,.16); outline-offset: -1px;
+    border-radius: 5px;
     transition: clip-path .4s cubic-bezier(.6,0,.3,1); clip-path: inset(0 0 0 0 round 5px);
   }
   .bb.hidden { clip-path: inset(0 50% 0 50% round 5px); }
@@ -160,7 +160,6 @@
     /* The size of baseball's title card. Centered on the 1920x1080 frame, together with its drop-down: card 726px + drop-down 78px = 804px tall */
     position: absolute; left: 50%; top: 138px; width: 1560px; margin-left: -780px; color: #fff;
     background: linear-gradient(#2e2f33, #17181b); border-radius: 12px; overflow: hidden;
-    box-shadow: inset 0 0 0 1px rgba(255,255,255,.16);
     clip-path: inset(0 50% 0 50% round 12px); transition: clip-path .5s cubic-bezier(.6,0,.3,1);
   }
   .pg.on { clip-path: inset(0 0 0 0 round 12px); }
@@ -213,7 +212,7 @@
   .pgd { position: absolute; left: 50%; top: 864px; width: max-content; max-width: 1560px; transform: translateX(-50%); overflow: hidden; pointer-events: none; }
   .pgd-in {
     display: flex; align-items: center; justify-content: center; gap: 26px; height: 78px; padding: 0 40px; color: #fff;
-    background: linear-gradient(#26272b, #17181b); border-radius: 0 0 12px 12px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.12);
+    background: linear-gradient(#26272b, #17181b); border-radius: 0 0 12px 12px;
     transform: translateY(-100%); transition: transform .35s cubic-bezier(.6,0,.3,1);
   }
   .pgd.on .pgd-in { transform: none; transition: transform .5s cubic-bezier(.2,.8,.2,1) .75s; }
@@ -255,7 +254,7 @@
     /* Centered on the 1920x1080 frame: (1080 - 528) / 2 = 276. It still clears the bar (which starts at 916). */
     position: absolute; left: 50%; top: 276px; width: 1360px; margin-left: -680px; height: 528px; color: #fff;
     display: grid; grid-template-columns: 440px 1fr; border-radius: 8px; overflow: hidden;
-    background: linear-gradient(#2e2f33, #17181b); box-shadow: inset 0 0 0 1px rgba(255,255,255,.16);
+    background: linear-gradient(#2e2f33, #17181b);
     clip-path: inset(0 100% 0 0 round 8px); transition: clip-path .55s cubic-bezier(.6,0,.3,1);
   }
   .sp.on { clip-path: inset(0 0 0 0 round 8px); }
@@ -342,7 +341,7 @@
   .lu {
     position: absolute; left: 50%; top: 118px; width: 1680px; margin-left: -840px; height: 780px; color: #fff;
     display: flex; flex-direction: column; border-radius: 8px; overflow: hidden;
-    background: linear-gradient(#2e2f33, #17181b); box-shadow: inset 0 0 0 1px rgba(255,255,255,.16);
+    background: linear-gradient(#2e2f33, #17181b);
     clip-path: inset(0 50% 0 50% round 8px); transition: clip-path .5s cubic-bezier(.6,0,.3,1);
   }
   .lu.on { clip-path: inset(0 0 0 0 round 8px); }
@@ -371,8 +370,7 @@
   .lu-rule::after { content: ''; position: absolute; top: 0; bottom: 0; width: 22%; left: 0;
     background: linear-gradient(90deg, transparent, rgba(255,255,255,.9), transparent); animation: pgRun 3.8s linear infinite; }
   .lu-cards { flex: 1; display: grid; grid-template-columns: repeat(var(--n, 5), 306px); justify-content: center; gap: 18px; padding: 26px 30px 0; min-height: 0; }
-  .lu-card { position: relative; display: flex; flex-direction: column; border-radius: 6px; overflow: hidden; background: #121315;
-             box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); }
+  .lu-card { position: relative; display: flex; flex-direction: column; border-radius: 6px; overflow: hidden; background: #121315; }
   .lu-ph { position: relative; flex: 1; overflow: hidden; display: grid; place-items: center;
            background: linear-gradient(160deg, color-mix(in srgb, var(--c) 92%, #fff), color-mix(in srgb, var(--c) 62%, #000)); }
   .lu-ph::before { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(115deg, rgba(255,255,255,.06) 0 2px, transparent 2px 14px); }
@@ -493,7 +491,6 @@
     display: flex; align-items: stretch; height: 58px; min-width: 520px; max-width: 1240px;
     background: linear-gradient(#34353a, #1f2023); color: #fff; overflow: hidden; white-space: nowrap;
     border-radius: 6px 6px 0 0; border-top: 3px solid var(--pc, var(--gold-hi));
-    box-shadow: inset 0 0 0 1px rgba(255,255,255,.14);
     transform: translateY(100%); transition: transform .42s cubic-bezier(.2,.8,.2,1);
   }
   .pop.on .pop-in { transform: none; }
@@ -652,8 +649,7 @@
   .l3 .lname > span, .l3 .lstat > span { display: inline-block; }
   /* Fan vote: a lower third with the QR code for fbca.tv/vote at its end, just above the bar, in the title
      card's style: charcoal with drifting stripes, a gold edge with a moving highlight, the text arriving in order. */
-  .fvl { position: absolute; left: 300px; bottom: 188px; display: flex; height: 182px; border-radius: 8px; overflow: hidden;
-         box-shadow: inset 0 0 0 1px rgba(255,255,255,.16); }
+  .fvl { position: absolute; left: 300px; bottom: 188px; display: flex; height: 182px; border-radius: 8px; overflow: hidden; }
   .fvl.hidden { clip-path: inset(0 100% 0 0 round 8px); }
   .fvl.wipe:not(.hidden) { clip-path: inset(0 0 0 0 round 8px); transition: clip-path .5s cubic-bezier(.6,0,.3,1), bottom .45s ease; }
   .fvl.nobug { bottom: 46px; } /* no bug: the QR sits where the bug was, not floating above an empty spot */
@@ -682,7 +678,6 @@
   .cp {
     position: absolute; left: 50%; top: 466px; translate: -50% -50%; color: #fff;
     background: linear-gradient(#2e2f33, #17181b); border-radius: 8px; overflow: hidden;
-    box-shadow: inset 0 0 0 1px rgba(255,255,255,.16);
     clip-path: inset(0 50% 0 50% round 8px); transition: clip-path .5s cubic-bezier(.6,0,.3,1);
   }
   .cp.nobug { top: 540px; }
@@ -846,6 +841,14 @@
   .pv-co .tn .tm { margin-top: 6px; font-size: 20px; font-weight: 700; letter-spacing: .12em; color: rgba(255,255,255,.65); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
   /* ---------- Control mode ---------- */
+  /* ---- Depth, as on the baseball scorebug: a white highlight on each graphic's edge (brightest along the top) and a
+     little shade at the bottom. Drawn on a layer over the graphic (::before), so the team slabs and strips inside
+     can't cover it, and it wipes in and out with the graphic. ---- */
+  :root { --hl: inset 0 2px 0 rgba(255,255,255,.5), inset 0 0 0 1.5px rgba(255,255,255,.2), inset 0 -12px 16px -10px rgba(0,0,0,.5); }
+  .pgd-in, .pop-in { position: relative; }
+  .bb::before, .pg::before, .pgd-in::before, .sp::before, .lu::before, .lu-card::before, .lul::before, .pop-in::before, .l3::before, .fvl::before, .cp::before {
+    content: ''; position: absolute; inset: 0; z-index: 7; border-radius: inherit; box-shadow: var(--hl); pointer-events: none; }
+
   body.ctl { background: var(--pine); color: var(--chalk); font-family: var(--font-body); }
   body.ctl #stage { display: none; }
   #control { max-width: 1180px; margin: 0 auto; padding: 20px 16px 48px; }
