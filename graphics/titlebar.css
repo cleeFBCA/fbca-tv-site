@@ -10,6 +10,8 @@
 .tcl .bgL, .tcl .bgR { overflow: hidden;
   background: repeating-linear-gradient(var(--stripe, 115deg), rgba(255,255,255,.045) 0 7px, transparent 7px 14px), linear-gradient(color-mix(in srgb, var(--c) 88%, #fff), var(--c) 45%, color-mix(in srgb, var(--c) 72%, #000)); }
 .tcl .bgL { --stripe: 65deg; }
+/* Depth, as on the baseball scorebug: a white highlight on each piece's edge (brightest along the top), a little shade at the bottom */
+.tcl .bgL, .tcl .bgR, .tcl .mid, .tcl .ven { box-shadow: var(--hl); }
 .tcl .crest { display: grid; place-items: center; grid-template: 100% / 100%; max-width: none; } /* (the pages size their own .crest; not here) */
 .tcl .crest img { width: 100%; height: 100%; object-fit: contain; display: block; } /* fills its box, small logos too */
 .tcl .crest .ini { font-weight: 800; color: var(--f); letter-spacing: .02em; }
