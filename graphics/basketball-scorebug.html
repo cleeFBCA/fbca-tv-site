@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The version: the date of the change, and a letter for each change that day. It goes up with every change (see version.js). -->
-<meta name="eota-version" content="2026.12.05g">
+<meta name="eota-version" content="2026.12.05h">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EOTA Basketball Scorebug</title>
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAEH0lEQVR42u2WS2xVVRSG/3/tc24vbS99UUoFLgq0xYpIkRSkEA3MfATFCDhgYBz4SoxxqImOjBGZiK+ZJkaQmBBifESDTkRTJTyKwYC1xdsCLdzb1r7u49xz9l4OemlT7MDEMOufNVnJ2uvLztrrz2Zi9RLcSgluseYB84D/L+9mIOEUS6p0a7NL1rmKMpC0VscL+GNQfuo2uWKp5j/KlNVWTvUlIQKn6GhyD6+3VQvUNxDCulJpY7W2Jd3wpAxP0ggIkAABgDc6TKVzAHQqFB1NdluzCyKQ6Enz527vbD8H/pa4j/IyBBHuWe4GRjmS5dSRad2UTotTVnH4mQIFAJbVaCwm352Td7/3MhNsaVRrNTPBsTw3rXRv7S4ao9ZhYJTOsaoCRzrNoU6vMo4De4KldXjtqN/VJyIz9y7NYPtakPAMsgVW1+Lgt8xM8MDeYjFCT9osqrSnU+b8FbQsBUBr9c6lUNXyWnalFMCO1ujJDqXhU+noxb7YHEMey6pn8MInsVRGysq0L8NXHyk+ttG+d9zzPY152Lwq6ur3t78ZE+CdfcG6JF4+5HX1m5GsAth1rw2KyBbcjjW6OOGnJzj9EEoACjyDP69Lb7o0qaFJCUMLxWQe1XEsSiAR1wsDAiAIGY/hUkZ+v0qAd9S7+1td3xDT4+y4Sx5abz8+4U0DSntARWRx+Nngx1fyv71RaFvhLg6yPI7qSkQOJChoWAgReAIhoCjzVAQAdrbZ2gb56qzZ/40vBrs2RiKwOtceVFeoc6iuRNzH0CQLRWxYYeOe5ENGlvUL1Tl4nvqm9GCcQzyGRzdEhTGe6JbTKdOdCjc3YUPSnUrJLIASnsHu98u6r4lvdCzHe1bYyHFNox75RQohayu0GIFEw0Isq9EgpGdI4oEW27qc4xP69t5QEVbEVMjd7dGpVGw2QGEVOhWA78ETNtagL4Mn2m1tpV4dwevHYqpoX+kiC3ej+PGNlsRkASJKIFdkNq/bW11dpQ5PcgZQHgOJz54PcgEaqvHSp7HPT5p9H/r79xYB/NojB4/7l0e4arG7vd6NB0hWIB+iPqEPrrdhxKc/il0cNCIw1CPPBVvu5p5N0Qc/+DND7r2O3uvIjMM3yAa4b7VdlNDOXjnXz/NX5Otz5vII1y53O9uss8gV+dcgR3PY0mRHI/PlGZ5OmWyAiTxGczzc6fVfQ/tKN2uTfQOhOuXWZrut2eWKAHBhQBqqdNNqe/Sktziht9VoEGJBDEdPmb5hRo6eqCpDC2LGhVThC4zRQsgZL3IK6+gUqSEpRkzWqRAVcc0VODQhA6Ncl3ShpVV8ccb0pMU66o0j/5ZTRI6zzI4EWTLFyyO8lJHEAiTi2tKozY1qhPkiLgzIsTNeepwiM8ZGzmVwnHFVzv+L5gHzAPwDMNXxTQ6uySIAAAAASUVORK5CYII=">
@@ -195,6 +195,9 @@
   .pg-team .nm span { display: inline-block; transform-origin: center; }
   .pg-team .rc { font-size: 30px; font-weight: 700; letter-spacing: .08em; padding: 4px 18px; border-radius: 18px; background: rgba(0,0,0,.3); }
   .pg-team .rc:empty { display: none; }
+  /* With a mascot, as on baseball's: the school small above it (kept as a blank line on the other side, so both line up) */
+  .pg-team .sc { font-size: 30px; font-weight: 700; letter-spacing: .08em; line-height: 1; white-space: nowrap; text-transform: uppercase; color: var(--f, #fff); opacity: .9; text-shadow: 0 2px 8px rgba(0,0,0,.45); }
+  .pg-team .sc span { display: inline-block; transform-origin: center; }
   .pg-mid { position: relative; z-index: 2; display: grid; place-items: center; text-align: center; }
   /* A soft glow breathing behind VS */
   .pg-mid::before { content: ''; position: absolute; left: 50%; top: 50%; width: 420px; height: 420px; margin: -210px 0 0 -210px; border-radius: 50%;
@@ -2302,10 +2305,14 @@
       fitWidth(sp, room);
       if (sp.style.transform) v.style.width = Math.floor(room) + 'px';
     };
+    const pgLines = side => {
+      const t = s[side], full = String(s.match[side + 'Full'] || '').trim(), masc = String(t.mascot || (s.skMascots || {})[side] || '').trim();
+      return masc ? { sc: full || t.name, big: masc } : { sc: '', big: full || t.name };
+    };
     const renderPregame = () => {
       const on = s.panel === 'match', box = $('pPre');
       const big = side => bigLogo(s[side], () => { pgSig = ''; renderPregame(); });
-      const sig = JSON.stringify([s.match, leftSide(), ...SIDES.map(side => [s[side].name, s[side].rec, s[side].bg, s[side].fg, big(side).length, big(side).slice(-40)])]);
+      const sig = JSON.stringify([s.match, leftSide(), ...SIDES.map(side => [s[side].name, s[side].rec, s[side].bg, s[side].fg, s[side].mascot, big(side).length, big(side).slice(-40)]), s.skMascots]);
       if (sig !== pgSig) {
         pgSig = sig;
         $('pgTitle').textContent = s.match.title || 'Basketball'; $('pgSub').textContent = s.match.sub;
@@ -2320,12 +2327,15 @@
           $('pgBar' + pos).style.background = $('pgBar' + pos + '2').style.background = c;
           const mark = lg ? Object.assign(el('img'), { src: lg, alt: '' }) : el('div', 'ini', initials(t.name));
           // The name is squeezed on an inner span: the slide-in animation owns the outer one's transform.
-          const full = String(s.match[side + 'Full'] || '').trim();
-          const nm = el('div', 'nm'), nmText = el('span', null, full || t.name), rc = el('div', 'rc', t.rec);
+          // With a mascot, as on baseball's: the school small, the mascot big. Without one, the school (or bug name) big.
+          const ln = pgLines(side), anySc = SIDES.some(sd => pgLines(sd).sc);
+          const nm = el('div', 'nm'), nmText = el('span', null, ln.big), rc = el('div', 'rc', t.rec);
+          const sc = el('div', 'sc'), scText = el('span', null, ln.sc || '\u00a0'); sc.append(scText);
           nm.append(nmText);
-          [mark, nm, rc].forEach((n, i) => n.style.setProperty('--d', i));
-          node.replaceChildren(mark, nm, rc);
-          const fit = () => fitWidth(nmText, 560);
+          const parts = anySc ? [mark, sc, nm, rc] : [mark, nm, rc];
+          parts.forEach((n, i) => n.style.setProperty('--d', i));
+          node.replaceChildren(...parts);
+          const fit = () => { fitWidth(nmText, 560); fitWidth(scText, 560); };
           requestAnimationFrame(fit); document.fonts.ready.then(fit);
         }
       }
@@ -2335,7 +2345,7 @@
         // .live once the entrance is over (about 1.1 s), so an edit while it's up doesn't replay it; each showing starts without it
         clearTimeout(box._live); box.classList.remove('live');
         if (on) box._live = setTimeout(() => box.classList.add('live'), 1500);
-        if (on) { box.querySelectorAll('.pg-team .nm span').forEach(n => fitWidth(n, 560)); fitDrop(); } // measure with the real font, as shown
+        if (on) { box.querySelectorAll('.pg-team .nm span, .pg-team .sc span').forEach(n => fitWidth(n, 560)); fitDrop(); } // measure with the real font, as shown
       }
     };
     let spSig = '';
