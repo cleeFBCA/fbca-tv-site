@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The version: the date of the change, and a letter for each change that day. It goes up with every change (see version.js). -->
-<meta name="eota-version" content="2026.12.05a">
+<meta name="eota-version" content="2026.12.05b">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EOTA Basketball Scorebug</title>
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAEH0lEQVR42u2WS2xVVRSG/3/tc24vbS99UUoFLgq0xYpIkRSkEA3MfATFCDhgYBz4SoxxqImOjBGZiK+ZJkaQmBBifESDTkRTJTyKwYC1xdsCLdzb1r7u49xz9l4OemlT7MDEMOufNVnJ2uvLztrrz2Zi9RLcSgluseYB84D/L+9mIOEUS6p0a7NL1rmKMpC0VscL+GNQfuo2uWKp5j/KlNVWTvUlIQKn6GhyD6+3VQvUNxDCulJpY7W2Jd3wpAxP0ggIkAABgDc6TKVzAHQqFB1NdluzCyKQ6Enz527vbD8H/pa4j/IyBBHuWe4GRjmS5dSRad2UTotTVnH4mQIFAJbVaCwm352Td7/3MhNsaVRrNTPBsTw3rXRv7S4ao9ZhYJTOsaoCRzrNoU6vMo4De4KldXjtqN/VJyIz9y7NYPtakPAMsgVW1+Lgt8xM8MDeYjFCT9osqrSnU+b8FbQsBUBr9c6lUNXyWnalFMCO1ujJDqXhU+noxb7YHEMey6pn8MInsVRGysq0L8NXHyk+ttG+d9zzPY152Lwq6ur3t78ZE+CdfcG6JF4+5HX1m5GsAth1rw2KyBbcjjW6OOGnJzj9EEoACjyDP69Lb7o0qaFJCUMLxWQe1XEsSiAR1wsDAiAIGY/hUkZ+v0qAd9S7+1td3xDT4+y4Sx5abz8+4U0DSntARWRx+Nngx1fyv71RaFvhLg6yPI7qSkQOJChoWAgReAIhoCjzVAQAdrbZ2gb56qzZ/40vBrs2RiKwOtceVFeoc6iuRNzH0CQLRWxYYeOe5ENGlvUL1Tl4nvqm9GCcQzyGRzdEhTGe6JbTKdOdCjc3YUPSnUrJLIASnsHu98u6r4lvdCzHe1bYyHFNox75RQohayu0GIFEw0Isq9EgpGdI4oEW27qc4xP69t5QEVbEVMjd7dGpVGw2QGEVOhWA78ETNtagL4Mn2m1tpV4dwevHYqpoX+kiC3ej+PGNlsRkASJKIFdkNq/bW11dpQ5PcgZQHgOJz54PcgEaqvHSp7HPT5p9H/r79xYB/NojB4/7l0e4arG7vd6NB0hWIB+iPqEPrrdhxKc/il0cNCIw1CPPBVvu5p5N0Qc/+DND7r2O3uvIjMM3yAa4b7VdlNDOXjnXz/NX5Otz5vII1y53O9uss8gV+dcgR3PY0mRHI/PlGZ5OmWyAiTxGczzc6fVfQ/tKN2uTfQOhOuXWZrut2eWKAHBhQBqqdNNqe/Sktziht9VoEGJBDEdPmb5hRo6eqCpDC2LGhVThC4zRQsgZL3IK6+gUqSEpRkzWqRAVcc0VODQhA6Ncl3ShpVV8ccb0pMU66o0j/5ZTRI6zzI4EWTLFyyO8lJHEAiTi2tKozY1qhPkiLgzIsTNeepwiM8ZGzmVwnHFVzv+L5gHzAPwDMNXxTQ6uySIAAAAASUVORK5CYII=">
@@ -1385,6 +1385,9 @@
             <div class="row"><button id="btnPopDryL">Scoreless for last</button></div>
             <div class="row"><button id="btnPopDryR">Scoreless for last</button></div>
             <p class="hint" id="popDryNote"></p>
+            <label>Fouled out</label>
+            <div class="row-btns" id="popOuts"></div>
+            <p class="hint" id="popOutNote"></p>
             <label>Team stat (both teams)</label>
             <div class="row-btns popstats" id="popStats"></div>
             <p class="hint" id="popStatsNote"></p>
@@ -1850,6 +1853,15 @@
                          fga: p.m2 + p.x2 + p.m3 + p.x3, tpa: p.m3 + p.x3, fta: p.mft + p.xft });
   const pct = (m, a) => a ? Math.round(100 * m / a) + '%' : '–';
   const sheetLive = () => s.sheetOn && s.sheet.at > 0 && !!s.sheet.home;
+  // Players out of the game, newest first: five fouls, or two technical fouls (an ejection). The stat keeper's plays say
+  // when (outs, from keeperApply); a Google Sheet only has totals, so its players with five fouls have no time.
+  const outsNow = () => {
+    if (!sheetLive()) return [];
+    if (s.sheet.outs) return s.sheet.outs.slice().reverse();
+    return SIDES.flatMap(side => s.sheet[side].players.filter(p => p.pf >= 5).map(p => ({ side, id: p.id || p.num + p.name, why: 'fouled', at: 0 })));
+  };
+  const outPlayer = o => { const p = (sheetLive() && s.sheet[o.side] ? s.sheet[o.side].players : []).find(p => (p.id || p.num + p.name) === o.id); return p && derive(p); };
+  const OUT_FRESH = 120000; // a new one is offered (highlighted) for two minutes
   // Largest lead and percent led, for basketball team stats. The same code is in boxscore/live.js and
   // graphics/basketball-scorebug.html. The scoring plays, in the order entered, give the running score: a team's largest
   // lead is the most it was ahead by at any point. Percent led is the share of the game time played that a team was
@@ -2065,12 +2077,12 @@
     const renderPop = () => {
       const p = s.pop, on = p.on && bugUp() && (!p.until || Date.now() < p.until);
       $('pop').classList.toggle('on', on);
-      const sig = JSON.stringify([p.kind, p.text, p.team, p.stat, p.run, p.at, p.kind === 'ann' ? s.ann : '', leftSide(), s.home.name, s.away.name, s.home.bg, s.away.bg,
+      const sig = JSON.stringify([p.kind, p.text, p.team, p.stat, p.run, p.at, p.kind === 'ann' ? s.ann : '', p.kind === 'out' ? [p.pid, p.why, p.name, p.num, (outPlayer({ side: p.team, id: p.pid }) || {}).pts] : '', leftSide(), s.home.name, s.away.name, s.home.bg, s.away.bg,
         p.kind === 'stat' ? SIDES.map(side => { const r = POP_STATS.find(x => x[0] === p.stat); return r && (!r[2] || sheetLive()) ? r[1](side) : ''; }) : '']);
       if (sig === popSig) return;
       popSig = sig;
       const box = $('popIn'), parts = [];
-      const colorSide = p.kind === 'run' && p.run ? p.run.side : p.kind === 'text' || p.kind === 'drought' ? p.team : '';
+      const colorSide = p.kind === 'run' && p.run ? p.run.side : p.kind === 'text' || p.kind === 'drought' || p.kind === 'out' ? p.team : '';
       box.style.setProperty('--pc', colorSide ? hex(s[colorSide].bg, '#F2D54C') : 'var(--gold-hi)');
       box.classList.toggle('stat', p.kind === 'stat');
       if (p.kind === 'stat') {
@@ -2090,6 +2102,12 @@
         const txt = el('div', 'p-text'); txt.append(initials(s[p.run.side].name) + ' ON A', el('b', null, p.run.pts + '–' + p.run.opp), 'RUN');
         if (s[p.run.side].logo) parts.push(popTag(p.run.side));
         parts.push(txt);
+      } else if (p.kind === 'out' && s[p.team]) {
+        // "#23 SAM LEE FOULED OUT 14 PTS" (or EJECTED, for two technical fouls), after the team's logo or initials
+        const pl = outPlayer({ side: p.team, id: p.pid }), pts = pl ? pl.pts : 0, txt = el('div', 'p-text');
+        txt.append(((p.num ? '#' + p.num + ' ' : '') + (p.name || '')).toUpperCase(), el('b', null, p.why === 'ejected' ? 'EJECTED' : 'FOULED OUT'));
+        if (pts) txt.append(pts + (pts === 1 ? ' PT' : ' PTS'));
+        parts.push(popTag(p.team), txt);
       } else if (p.kind === 'drought' && s[p.team]) {
         // "EWS SCORELESS FOR LAST 3:24", the time ticking with the game clock while it's up (see tick)
         const txt = el('div', 'p-text'), b = el('b', 'p-dry', fmtSpan(droughtOf(p.team) || 0));
@@ -3975,7 +3993,34 @@
     return b;
   });
   $('popStats').replaceChildren(...popStatBtns);
+  // Fouled out: a button for each player out of the game, newest first. A new one is highlighted for two minutes (and
+  // the Pop-up tile says so); nothing goes on air until it's clicked.
+  let outsSig = '';
+  const outsShown = new Set(); // shown once: no longer highlighted
+  const outFresh = o => o.at && Date.now() - o.at < OUT_FRESH && !outsShown.has(o.side + ':' + o.id);
+  const renderOuts = () => {
+    const outs = outsNow();
+    const sig = JSON.stringify([outs, outs.map(o => { const p = outPlayer(o); return p ? [p.num, p.name, p.pts] : 0; }), s.home.name, s.away.name]);
+    if (sig !== outsSig) {
+      outsSig = sig;
+      $('popOuts').replaceChildren(...outs.map(o => {
+        const p = outPlayer(o) || {}, b = el('button');
+        b.textContent = `${s[o.side].name}: ${p.num ? '#' + p.num + ' ' : ''}${p.name || ''} ${o.why === 'ejected' ? 'ejected' : 'fouled out'}` + (p.pts ? ` (${p.pts} pts)` : '');
+        b.dataset.side = o.side; b.dataset.id = o.id; b.dataset.at = o.at;
+        b.onclick = () => outsShown.add(o.side + ':' + o.id) && showPop({ kind: 'out', team: o.side, pid: o.id, why: o.why, name: p.name || '', num: p.num || '' });
+        return b;
+      }));
+      $('popOutNote').textContent = outs.length ? '' : sheetLive() ? 'No one yet. A player with five fouls, or two technical fouls, shows up here.'
+        : 'Needs the stat keeper connected (Connections → Data sources).';
+    }
+    for (const b of $('popOuts').children) {
+      const air = s.pop.on && s.pop.kind === 'out' && s.pop.team === b.dataset.side && s.pop.pid === b.dataset.id;
+      b.classList.toggle('onair', air);
+      b.classList.toggle('queued', !air && !!outFresh({ side: b.dataset.side, id: b.dataset.id, at: +b.dataset.at }));
+    }
+  };
   const renderPopTab = () => {
+    renderOuts();
     for (const side of SIDES) $('popTeam').querySelector(`[value="${side}"]`).textContent = s[side].name + ' tag';
     const live = sheetLive();
     popStatBtns.forEach(b => {
@@ -3990,7 +4035,7 @@
     renderDry();
     const p = s.pop, up = p.on && (!p.until || Date.now() < p.until);
     $('btnPopHide').disabled = !up;
-    $('popNow').textContent = up ? (s.visible ? 'On air: ' : 'Waiting for the score bug (hidden now): ') + (p.kind === 'stat' ? p.stat : p.kind === 'run' ? 'the run' : p.kind === 'drought' ? (s[p.team] ? s[p.team].name : '') + ' scoreless' : p.kind === 'ann' ? 'the announcers' : '"' + p.text + '"') + (p.until ? ', down in ' + Math.ceil((p.until - Date.now()) / 1000) + ' s' : '') + '.' : '';
+    $('popNow').textContent = up ? (s.visible ? 'On air: ' : 'Waiting for the score bug (hidden now): ') + (p.kind === 'stat' ? p.stat : p.kind === 'run' ? 'the run' : p.kind === 'drought' ? (s[p.team] ? s[p.team].name : '') + ' scoreless' : p.kind === 'out' ? p.name + (p.why === 'ejected' ? ' ejected' : ' fouled out') : p.kind === 'ann' ? 'the announcers' : '"' + p.text + '"') + (p.until ? ', down in ' + Math.ceil((p.until - Date.now()) / 1000) + ' s' : '') + '.' : '';
   };
   popHook = renderPopTab;
 
@@ -4453,6 +4498,15 @@
       data[side] = { players, tot };
     }
     data.lead = leadTrack(skGame.events, leadClock(s.qMin, s.otMin));
+    // Who's out of the game, and when: the play that made five fouls, or a second technical (a foul noted T).
+    const outs = [], pf = {}, tf = {};
+    for (const ev of skGame.events) {
+      if (ev.type !== 'pf' || !data[ev.side] || !data[ev.side].players.some(p => p.id === ev.player)) continue;
+      const k = ev.side + ':' + ev.player, was = (pf[k] || 0) >= 5 || (tf[k] || 0) >= 2;
+      pf[k] = (pf[k] || 0) + 1; if (ev.note === 'T') tf[k] = (tf[k] || 0) + 1;
+      if (!was && (pf[k] >= 5 || tf[k] >= 2)) outs.push({ side: ev.side, id: ev.player, why: tf[k] >= 2 ? 'ejected' : 'fouled', at: ev.at || 0 });
+    }
+    data.outs = outs;
     skLastPlay = skGame.events.reduce((a, ev) => Math.max(a, ev.at || 0), 0);
     // Starters set on the stat keeper page fill the starting lineup, each time they change there. A position stays
     // with its player; typed-in lines are left alone until the stat keeper's starters change again.
@@ -5087,8 +5141,9 @@
       // A team name too long for the tile drops to its initials (EMERY WEINER -> EW); the panel title keeps the full name.
       name.textContent = g.name();
       if (g.short && name.parentNode.scrollWidth > name.parentNode.clientWidth) name.textContent = g.short();
-      small.textContent = on ? 'On air' : KIND[val(g.kind)];
-      b.classList.toggle('onair', on); b.classList.toggle('pick', g.id === pick);
+      const cue = g.id === 'pop' && !on && outsNow().some(outFresh);
+      small.textContent = on ? 'On air' : cue ? 'Fouled out' : KIND[val(g.kind)];
+      b.classList.toggle('onair', on); b.classList.toggle('queued', !!cue); b.classList.toggle('pick', g.id === pick);
     }
     const g = GFX.find(x => x.id === pick), on = g.on();
     $('detTitle').textContent = gTitle(g);

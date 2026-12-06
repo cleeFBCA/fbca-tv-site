@@ -312,11 +312,16 @@
   const SHOW = ['away', 'home']; // on the Plays and Setup tabs: the opponent on the left, our team on the right
   const PERIODS = ['1Q', '2Q', '3Q', '4Q', 'OT', 'OT2', 'OT3', 'OT4'];
   const TYPES = { m2: '2 PT made', x2: '2 PT missed', m3: '3 PT made', x3: '3 PT missed', mft: 'Free throw made', xft: 'Free throw missed',
-                  oreb: 'Off. rebound', dreb: 'Def. rebound', ast: 'Assist', stl: 'Steal', blk: 'Block', to: 'Turnover', pf: 'Foul' };
+                  oreb: 'Off. rebound', dreb: 'Def. rebound', ast: 'Assist', stl: 'Steal', blk: 'Block', to: 'Turnover', pf: 'Foul', tf: 'Technical foul' };
+  // A technical foul is a foul (type pf) with the note T: it counts toward the team's fouls and the player's five, and a
+  // second one is an ejection. Tech on TEAM is a bench or coach technical (it counts toward the team's fouls).
+  const isTech = e => e.type === 'pf' && e.note === 'T';
+  const typeText = e => isTech(e) ? TYPES.tf : TYPES[e.type];
+  const isOut = p => p.pf >= 5 || p.tf >= 2;
   // The play buttons, in pad order: [type, label, style]
   const PAD = [['m2', '2 ✓', 'made'], ['m3', '3 ✓', 'made'], ['mft', 'FT ✓', 'made'], ['pf', 'Foul', 'foul'],
                ['x2', '2 ✗', 'miss'], ['x3', '3 ✗', 'miss'], ['xft', 'FT ✗', 'miss'], ['to', 'TO', ''],
-               ['oreb', 'O Reb', ''], ['dreb', 'D Reb', ''], ['ast', 'Ast', ''], ['stl', 'Stl', ''], ['blk', 'Blk', '']];
+               ['oreb', 'O Reb', ''], ['dreb', 'D Reb', ''], ['ast', 'Ast', ''], ['stl', 'Stl', ''], ['blk', 'Blk', ''], ['tf', 'Tech', 'foul']];
   const LS = { key: 'eota-stats-key', side: 'eota-stats-side', pending: 'eota-stats-pending', cache: 'eota-stats-cache' };
   const store = {
     get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
@@ -364,8 +369,9 @@
       const counted = foulPeriods(v.meta.period);
       for (const e of v.events) {
         if (e.side !== side || !(e.type in TYPES)) continue; // subs (in / out) aren't stats
-        tot[e.type]++;
-        (byId.get(e.player) || team)[e.type]++;
+        const t = byId.get(e.player) || team;
+        tot[e.type]++; t[e.type]++;
+        if (isTech(e)) { tot.tf++; t.tf++; }
         if (e.type === 'pf' && counted.includes(e.period)) fouls++;
       }
       out[side] = { players, team, tot, fouls };
@@ -449,7 +455,7 @@
     : inId ? 'Sub: ' + who(v, side, inId) + ' in' : 'Sub: ' + who(v, side, outId) + ' out';
   const playText = (v, e) => {
     if (e.type === 'timeout') return v.meta.names[e.side] + ' · Timeout' + (e.note ? ' (' + e.note + ')' : '');
-    if (!isSub(e)) return who(v, e.side, e.player) + ' · ' + TYPES[e.type];
+    if (!isSub(e)) return who(v, e.side, e.player) + ' · ' + typeText(e);
     const pair = subIds(v, e).map(id => v.events.find(x => x.id === id));
     const o = pair.find(x => x.type === 'out'), i = pair.find(x => x.type === 'in');
     return subText(v, e.side, o && o.player, i && i.player);
@@ -554,7 +560,8 @@
 
   const logPlay = (side, player, type) => {
     const v = view(); if (!v) return;
-    const ev = { id: rid(), side, player, type, period: v.meta.period, at: Date.now() };
+    const ev = { id: rid(), side, player, type: type === 'tf' ? 'pf' : type, period: v.meta.period, at: Date.now() };
+    if (type === 'tf') ev.note = 'T';
     const time = gameTime(v.meta); if (time) ev.min = time; // "3:42" left in the quarter
     enqueue('events', { events: [ev] });
     if (navigator.vibrate) navigator.vibrate(15);
@@ -693,11 +700,11 @@
       const floor = mode && mode.kind === 'starters' ? [...mode.draft, null, null, null, null, null].slice(0, 5) : f.floor;
       const onFloor = new Set(floor.filter(Boolean)), byId = new Map(t[side].players.map(p => [p.id, p]));
       const btn = p => {
-        const cls = (pick.side === side && pick.player === p.id ? ' sel' : '') + (p.pf >= 5 ? ' out' : '')
+        const cls = (pick.side === side && pick.player === p.id ? ' sel' : '') + (isOut(p) ? ' out' : '')
           + (mode && mode.kind === 'sub' && mode.out === p.id ? ' going' : '') + (mode && mode.kind === 'sub' && mode.in === p.id ? ' coming' : '');
         const b = el('button', 'pl' + cls), min = f.secs && onFloor.has(p.id) ? ' · ' + minText(f.secs[p.id] || 0) + ' min' : '';
-        b.append(el('b', null, p.num ? '#' + p.num : '–'), el('span', null, lastName(p.name)), el('small', null, pts(p) + ' pts · ' + p.pf + ' F' + min));
-        b.setAttribute('aria-label', (p.num ? '#' + p.num + ' ' : '') + p.name + ', ' + pts(p) + ' points, ' + p.pf + ' fouls' + (onFloor.has(p.id) ? ', on the floor' : ''));
+        b.append(el('b', null, p.num ? '#' + p.num : '–'), el('span', null, lastName(p.name)), el('small', null, pts(p) + ' pts · ' + p.pf + ' F' + (p.tf ? ' (' + p.tf + ' T)' : '') + min));
+        b.setAttribute('aria-label', (p.num ? '#' + p.num + ' ' : '') + p.name + ', ' + pts(p) + ' points, ' + p.pf + ' fouls' + (p.tf ? ', ' + p.tf + (p.tf === 1 ? ' technical' : ' technicals') : '') + (p.tf >= 2 ? ', ejected' : p.pf >= 5 ? ', fouled out' : '') + (onFloor.has(p.id) ? ', on the floor' : ''));
         b.onclick = () => tapPlayer(side, p.id);
         return b;
       };
@@ -738,7 +745,7 @@
       for (const p of t[side].players) if (!onFloor.has(p.id)) grid.append(btn(p));
       if (!mode) {
         const tb = el('button', 'pl team-pl' + (pick.side === side && pick.player === 'team' ? ' sel' : ''));
-        tb.append(el('b', null, 'TEAM'), el('small', null, 'rebounds, TOs'));
+        tb.append(el('b', null, 'TEAM'), el('small', null, 'rebounds, TOs, bench T'));
         tb.onclick = () => tapPlayer(side, 'team');
         grid.append(tb);
       }

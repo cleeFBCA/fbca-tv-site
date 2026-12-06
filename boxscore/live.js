@@ -795,12 +795,13 @@
   const PERIOD_ORD = { '1Q': '1st', '2Q': '2nd', '3Q': '3rd', '4Q': '4th', OT: 'OT', OT2: '2OT', OT3: '3OT', OT4: '4OT' };
   const TITLE = { m2: '+2 Points', m3: '+3 Points', mft: '+1 Point', x2: 'Missed 2PT', x3: 'Missed 3PT', xft: 'Missed FT', oreb: 'Offensive Rebound',
                   dreb: 'Defensive Rebound', ast: 'Assist', stl: 'Steal', blk: 'Block', to: 'Turnover', pf: 'Foul', timeout: 'Timeout', in: 'Substitution', out: 'Substitution' };
+  const playTitle = e => e.type === 'pf' && e.note === 'T' ? 'Technical Foul' : TITLE[e.type] || e.type;
   const DESC = { m2: 'makes a 2-pointer', m3: 'makes a 3-pointer', mft: 'makes a free throw', x2: 'misses a 2-pointer', x3: 'misses a 3-pointer',
                  xft: 'misses a free throw', oreb: 'offensive rebound', dreb: 'defensive rebound', ast: 'assist', stl: 'steal', blk: 'block', to: 'turnover' };
   const describe = (g, it) => {
     const e = it.e, who = nameOnly(g, e.side, e.player), team = g.sides[e.side].name;
     if (e.type === 'timeout') return team + ' timeout' + (e.note ? ' (' + e.note + ')' : '');
-    if (e.type === 'pf') return 'Foul on ' + who;
+    if (e.type === 'pf') return (e.note === 'T' ? 'Technical foul on ' : 'Foul on ') + who;
     if (it.sub) return nameOnly(g, e.side, e.player) + ' in for ' + nameOnly(g, e.side, it.sub.player);
     if (e.type === 'in') return who + ' checks in for ' + team;
     if (e.type === 'out') return who + ' checks out for ' + team;
@@ -814,7 +815,7 @@
     row.style.setProperty('--tc', bars[side]);
     const rail = el('div', 'rail'); rail.append(mark(g, side), el('i', scoring ? 'bar' : 'dots')); row.append(rail);
     const body = el('div', 'pb'), top = el('div', 'pt');
-    top.append(el('b', null, TITLE[e.type] || e.type));
+    top.append(el('b', null, playTitle(e)));
     const sc = F.scoreAfter.get(e.id) || { home: 0, away: 0 }, nums = el('span', 'ps');
     const an = el('span', null, sc.away), hn = el('span', null, sc.home);
     if (scoring) (side === 'home' ? an : hn).classList.add('dim'); else { an.classList.add('dim'); hn.classList.add('dim'); }
@@ -1066,7 +1067,7 @@
       dots = dotsFor(s).map(([y, c]) => { const d = sv('circle', { cx: x, cy: y, r: 6, class: 'dot', fill: c }); over.append(d); return d; });
       const it = items.get(s.id) || { e: (g.events || []).find(e => e.id === s.id) }, e = it.e; if (!e) return;
       const left = el('div', 'pcl'), right = el('div', 'pcr');
-      left.append(el('b', null, TITLE[e.type] || e.type), el('div', 'pw', [e.min, PERIOD_ORD[e.period] || e.period].filter(Boolean).join(' - ')), el('div', 'pd', describe(g, it)));
+      left.append(el('b', null, playTitle(e)), el('div', 'pw', [e.min, PERIOD_ORD[e.period] || e.period].filter(Boolean).join(' - ')), el('div', 'pd', describe(g, it)));
       if (side === 'score') for (const sd of ['away', 'home']) { const c = el('div', 'pcs'); c.append(el('b', null, sd === 'home' ? s.h : s.a), el('small', null, abbr(g.sides[sd].name))); right.append(c); }
       else { const home = s.p >= .5, c = el('div', 'pcs'); c.append(el('b', null, abbr(g.sides[home ? 'home' : 'away'].name) + ' ' + (100 * (home ? s.p : 1 - s.p)).toFixed(1) + '%'), el('small', null, 'Win %')); right.append(c); }
       card.replaceChildren(left, right);

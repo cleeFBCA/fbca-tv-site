@@ -164,6 +164,8 @@
   const KEYS = ['m2', 'x2', 'm3', 'x3', 'mft', 'xft', 'oreb', 'dreb', 'ast', 'stl', 'blk', 'to', 'pf'];
   const PLAY = { m2: 'made a 2', x2: 'missed a 2', m3: 'made a 3', x3: 'missed a 3', mft: 'made a free throw', xft: 'missed a free throw',
                  oreb: 'offensive rebound', dreb: 'defensive rebound', ast: 'assist', stl: 'steal', blk: 'block', to: 'turnover', pf: 'foul' };
+  // A technical foul is a foul noted T (it counts toward the player's five); a second one is an ejection.
+  const playWord = e => e.type === 'pf' && e.note === 'T' ? 'technical foul' : PLAY[e.type];
   const POINTS = { m2: 2, m3: 3, mft: 1 };
   const BONUS_AT = 5; // NFHS: two shots on the 5th team foul of a quarter; 4th quarter and OT together
   const $ = id => document.getElementById(id);
@@ -227,7 +229,7 @@
     const meta = g.meta, names = meta.names, colors = meta.colors || { home: '#17402B', away: '#1F3A93' };
     const T = {};
     for (const side of SIDES) {
-      const players = (meta.rosters[side] || []).map(p => ({ ...p, side, ...blank(), byPer: {} }));
+      const players = (meta.rosters[side] || []).map(p => ({ ...p, side, ...blank(), tf: 0, byPer: {} }));
       // FBCA ("our team" on the stat keeper) shows in gold here, which reads better than its green on this page.
       T[side] = { side, name: names[side], short: initials(names[side]), color: side === 'home' ? '#F2C14E' : colors[side], players, byId: new Map(players.map(p => [p.id, p])),
                   tot: blank(), perPts: {}, perFouls: {} };
@@ -245,6 +247,7 @@
       const p = t.byId.get(e.player);
       if (p) { p[e.type]++; p.byPer[e.period] = (p.byPer[e.period] || 0) + (POINTS[e.type] || 0); }
       if (e.type === 'pf') t.perFouls[e.period] = (t.perFouls[e.period] || 0) + 1;
+      if (p && e.type === 'pf' && e.note === 'T') p.tf++;
       const pts = POINTS[e.type] || 0;
       if (pts) {
         score[e.side] += pts;
@@ -319,7 +322,7 @@
     mid.append(html('div', 'per', `<span class="conn${open ? ' ok' : ''}"></span>${PER_SHORT[A.period] || A.period}`));
     $('sb').replaceChildren(team(L, 'L'), mid, team(R, 'R'));
     const lp = A.plays[A.plays.length - 1];
-    $('last').innerHTML = lp ? `Last: <b>${esc(lp.who)}</b> (${esc(A.T[lp.side].short)}) ${PLAY[lp.type]}` : 'No plays yet.';
+    $('last').innerHTML = lp ? `Last: <b>${esc(lp.who)}</b> (${esc(A.T[lp.side].short)}) ${playWord(lp)}` : 'No plays yet.';
     if (lp && lp.id !== lastSeenId) { if (lastSeenId) { $('last').classList.remove('flash'); void $('last').offsetWidth; $('last').classList.add('flash'); } lastSeenId = lp.id; }
     if (tab === 'talk') renderTalk(A);
     if (tab === 'players') renderPlayers(A);
@@ -406,8 +409,11 @@
     // Watch list: foul trouble, double-doubles, near ones
     const watch = [];
     for (const side of SIDES) for (const p of T[side].players) {
-      if (p.pf >= 5) watch.push(`${esc(nm(p))} (${esc(T[side].short)}) has <span class="hot">fouled out</span>`);
-      else if (p.pf >= 3) watch.push(`${esc(nm(p))} (${esc(T[side].short)}) has ${p.pf} fouls`);
+      const techs = p.tf ? ` (${p.tf === 1 ? 'one technical' : p.tf + ' technicals'})` : '';
+      if (p.tf >= 2) watch.push(`${esc(nm(p))} (${esc(T[side].short)}) has been <span class="hot">ejected</span>: two technical fouls`);
+      else if (p.pf >= 5) watch.push(`${esc(nm(p))} (${esc(T[side].short)}) has <span class="hot">fouled out</span>${techs}`);
+      else if (p.pf >= 3) watch.push(`${esc(nm(p))} (${esc(T[side].short)}) has ${p.pf} fouls${techs}`);
+      else if (p.tf) watch.push(`${esc(nm(p))} (${esc(T[side].short)}) has a <span class="hot">technical foul</span>: one more is an ejection`);
       const dd = doubleDigits(p);
       if (dd.length >= 2) watch.push(`<span class="hot">${esc(nm(p))}</span> has a ${dd.length >= 3 ? 'triple' : 'double'}-double: ${dd.map(k => p[k] + ' ' + k.toUpperCase()).join(', ')}`);
       else { const nd = nearDouble(p); if (nd.length >= 2) watch.push(`${esc(nm(p))} is close to a double-double: ${nd.map(k => p[k] + ' ' + k.toUpperCase()).join(', ')}`); }
@@ -429,7 +435,8 @@
         const played = KEYS.some(k => p[k]);
         const d = el('div', 'pl' + (played ? '' : ' dnp'));
         const who = el('div', 'who'), b = el('b', null, nm(p));
-        if (p.pf >= 5) b.append(el('span', 'tag', 'FOULED OUT')); else if (p.pf >= 3) b.append(el('span', 'tag', p.pf + ' FOULS'));
+        if (p.tf >= 2) b.append(el('span', 'tag', 'EJECTED')); else if (p.pf >= 5) b.append(el('span', 'tag', 'FOULED OUT')); else if (p.pf >= 3) b.append(el('span', 'tag', p.pf + ' FOULS'));
+        if (p.tf === 1) b.append(el('span', 'tag', 'TECHNICAL'));
         if (doubleDigits(p).length >= 2) b.append(el('span', 'tag dd', doubleDigits(p).length >= 3 ? 'TRIPLE-DOUBLE' : 'DOUBLE-DOUBLE'));
         who.append(b, el('span', null, p.pts));
         d.append(who);
@@ -481,7 +488,7 @@
     c.append(el('h2', null, 'Plays, newest first'));
     for (const p of [...A.plays].reverse().slice(0, 150)) {
       const li = el('li', p.pts ? 'sc' : '');
-      li.append(el('span', 'p', PER_SHORT[p.period] || p.period), html('span', null, `<span class="dot" style="--c:${esc(A.T[p.side].color)}"></span>${esc(p.who)} ${PLAY[p.type]}`),
+      li.append(el('span', 'p', PER_SHORT[p.period] || p.period), html('span', null, `<span class="dot" style="--c:${esc(A.T[p.side].color)}"></span>${esc(p.who)} ${playWord(p)}`),
                 el('span', 's', p.pts ? `${A.T.away.short} ${p.score.away}–${p.score.home} ${A.T.home.short}` : ''));
       ul.append(li);
     }
