@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The version: the date of the change, and a letter for each change that day. It goes up with every change (see version.js). -->
-<meta name="eota-version" content="2026.12.05h">
+<meta name="eota-version" content="2026.12.05i">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EOTA Baseball Scorebug</title>
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAEH0lEQVR42u2WS2xVVRSG/3/tc24vbS99UUoFLgq0xYpIkRSkEA3MfATFCDhgYBz4SoxxqImOjBGZiK+ZJkaQmBBifESDTkRTJTyKwYC1xdsCLdzb1r7u49xz9l4OemlT7MDEMOufNVnJ2uvLztrrz2Zi9RLcSgluseYB84D/L+9mIOEUS6p0a7NL1rmKMpC0VscL+GNQfuo2uWKp5j/KlNVWTvUlIQKn6GhyD6+3VQvUNxDCulJpY7W2Jd3wpAxP0ggIkAABgDc6TKVzAHQqFB1NdluzCyKQ6Enz527vbD8H/pa4j/IyBBHuWe4GRjmS5dSRad2UTotTVnH4mQIFAJbVaCwm352Td7/3MhNsaVRrNTPBsTw3rXRv7S4ao9ZhYJTOsaoCRzrNoU6vMo4De4KldXjtqN/VJyIz9y7NYPtakPAMsgVW1+Lgt8xM8MDeYjFCT9osqrSnU+b8FbQsBUBr9c6lUNXyWnalFMCO1ujJDqXhU+noxb7YHEMey6pn8MInsVRGysq0L8NXHyk+ttG+d9zzPY152Lwq6ur3t78ZE+CdfcG6JF4+5HX1m5GsAth1rw2KyBbcjjW6OOGnJzj9EEoACjyDP69Lb7o0qaFJCUMLxWQe1XEsSiAR1wsDAiAIGY/hUkZ+v0qAd9S7+1td3xDT4+y4Sx5abz8+4U0DSntARWRx+Nngx1fyv71RaFvhLg6yPI7qSkQOJChoWAgReAIhoCjzVAQAdrbZ2gb56qzZ/40vBrs2RiKwOtceVFeoc6iuRNzH0CQLRWxYYeOe5ENGlvUL1Tl4nvqm9GCcQzyGRzdEhTGe6JbTKdOdCjc3YUPSnUrJLIASnsHu98u6r4lvdCzHe1bYyHFNox75RQohayu0GIFEw0Isq9EgpGdI4oEW27qc4xP69t5QEVbEVMjd7dGpVGw2QGEVOhWA78ETNtagL4Mn2m1tpV4dwevHYqpoX+kiC3ej+PGNlsRkASJKIFdkNq/bW11dpQ5PcgZQHgOJz54PcgEaqvHSp7HPT5p9H/r79xYB/NojB4/7l0e4arG7vd6NB0hWIB+iPqEPrrdhxKc/il0cNCIw1CPPBVvu5p5N0Qc/+DND7r2O3uvIjMM3yAa4b7VdlNDOXjnXz/NX5Otz5vII1y53O9uss8gV+dcgR3PY0mRHI/PlGZ5OmWyAiTxGczzc6fVfQ/tKN2uTfQOhOuXWZrut2eWKAHBhQBqqdNNqe/Sktziht9VoEGJBDEdPmb5hRo6eqCpDC2LGhVThC4zRQsgZL3IK6+gUqSEpRkzWqRAVcc0VODQhA6Ncl3ShpVV8ccb0pMU66o0j/5ZTRI6zzI4EWTLFyyO8lJHEAiTi2tKozY1qhPkiLgzIsTNeepwiM8ZGzmVwnHFVzv+L5gHzAPwDMNXxTQ6uySIAAAAASUVORK5CYII=">
@@ -1082,6 +1082,7 @@
           </div>
           <div data-pane="next">
             <p class="hint" style="margin-top:0">The next broadcasts of any sport, from the schedule (up to five). Anything starting within the next hour is skipped, so tonight's game isn't listed. The score bug steps aside while it's up.</p>
+            <div class="row"><button id="btnNextLoad">Refresh from schedule</button></div>
             <ol class="sum" id="nxSum" style="padding-left:22px"></ol>
           </div>
           <div data-pane="l3">
@@ -2225,7 +2226,11 @@
   const showLu = () => { const g = luGp(); if (!g) { note('Needs the stat keeper (Connections).'); return; } if (g.err) { note(g.err); return; } show('lu', g); };
   // ---- The title card's date and time: typed in, or today's game on the schedule, or just today's date ----
   let schedGames = null;
-  fetch('/schedule.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(d => { schedGames = (d && d.games) || []; renderShell(); }).catch(() => {});
+  // Read when the page opens, and again for Up next (Show, or Refresh from schedule), so a schedule edited on fbca.tv
+  // since is used. Offline, the list already read stays.
+  const loadSched = () => fetch('/schedule.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null)
+    .then(d => { if (d) { schedGames = d.games || []; renderShell(); } return !!d; }).catch(() => false);
+  loadSched();
   const fmtCT = (d, o) => new Date(d).toLocaleString('en-US', { timeZone: 'America/Chicago', ...o });
   const dayCT = d => fmtCT(d, { year: 'numeric', month: 'numeric', day: 'numeric' });
   const schedToday = () => { const re = s.game === 'softball' ? /softball/i : /baseball/i, today = dayCT(Date.now());
@@ -2235,6 +2240,8 @@
     return (schedGames || []).filter(g => Date.parse(g.start) > soon).sort((a, b) => Date.parse(a.start) - Date.parse(b.start)).slice(0, 5)
       .map(g => ({ dow: fmtCT(g.start, { weekday: 'short' }).toUpperCase(), md: fmtCT(g.start, { month: 'short', day: 'numeric' }).toUpperCase(), time: fmtCT(g.start, { hour: 'numeric', minute: '2-digit' }),
         sport: g.sport || '', opp: g.opponent || '', away: g.homeAway === 'away', ev: g.homeAway !== 'home' && g.homeAway !== 'away', loc: g.location || '' })); }; // ev: a special event
+  $('btnNextLoad').onclick = async () => { const b = $('btnNextLoad'); b.disabled = true; b.textContent = 'Refreshing…';
+    const ok = await loadSched(); b.disabled = false; b.textContent = ok ? 'Refresh from schedule' : "Couldn't reach fbca.tv: try again"; renderShell(); };
   const tcWhen = () => { if ((s.when || '').trim()) return s.when.trim(); const g = schedToday();
     return g ? fmtCT(g.start, { weekday: 'long', month: 'short', day: 'numeric' }) + ' · ' + fmtCT(g.start, { hour: 'numeric', minute: '2-digit' }) : fmtCT(Date.now(), { weekday: 'long', month: 'short', day: 'numeric' }); };
   const PITCH_TYPES = () => s.game === 'softball' ? ['Fastball', 'Changeup', 'Drop', 'Rise', 'Curve', 'Screwball'] : ['Fastball', '4-Seam FB', 'Sinker', 'Cutter', 'Slider', 'Curveball', 'Changeup', 'Splitter'];
@@ -2373,7 +2380,8 @@
     { id: 'brk', name: 'Box score', kind: () => s.bxStyle === 'full' ? 'Full box score' : 'Due up', on: () => s.gfx === 'brk' || s.gfx === 'full', show: () => { if (s.bxStyle === 'full') { const g = fullGp(); if (g) show('full', g); else note('No game yet.'); } else { const g = breakGp(); if (g) show('brk', g); } } },
     { id: 'ann', name: 'Announcers', kind: 'Lower third', on: () => s.gfx === 'ann', show: showAnn },
     { id: 'l3', name: 'Lower third', kind: 'Name and title', on: () => s.gfx === 'l3', show: () => { const n = $('l3Name').value.trim(); if (!n) { $('l3Name').focus(); return; } show('l3', { side: s.l3.logo === 'eota' ? '' : s.l3.logo, last: n.toUpperCase(), sub: $('l3Title').value.trim() }); } },
-    { id: 'next', name: 'Up next', kind: 'Full screen', on: () => s.gfx === 'next', show: () => { const games = nextGames(); if (games.length) show('next', { games }); else note(schedGames ? 'No upcoming games on the schedule.' : 'The schedule is still loading.'); } }
+    { id: 'next', name: 'Up next', kind: 'Full screen', on: () => s.gfx === 'next', show: async () => { await Promise.race([loadSched(), new Promise(ok => setTimeout(ok, 1500))]); // never an old list on air, never a long wait
+      const games = nextGames(); if (games.length) show('next', { games }); else note(schedGames ? 'No upcoming games on the schedule.' : 'The schedule is still loading.'); } }
   ];
   const PANE = { match: 'match', title: 'title', bstat: 'bstat', pstat: 'pstat', hr: 'hr', pitch: 'pitch', flash: 'flash', brk: 'break', full: 'full', l3: 'l3', lu: 'lineup', fd: 'field', ann: 'ann', next: 'next' };
   let pick = 'bstat', noteText = '', noteAt = 0;
