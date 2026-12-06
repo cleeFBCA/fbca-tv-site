@@ -222,15 +222,15 @@
         const wrap = S('g', { 'clip-path': `url(#${uid}fair)` }); wrap.append(g); field.append(wrap);
       }
       // warning track inside the fence, and the base of the wall
-      field.append(S('path', { class: 'track', d: dPoly([...pts(fence(0)), ...pts(fence(-15)).reverse()]) }));
-      // the infield: skin, then the grass square, then the dirt circles and the mound
+      field.append(...grained(S('path', { class: 'track', d: dPoly([...pts(fence(0)), ...pts(fence(-15)).reverse()]) }), 'cn'));
+      // the infield: skin, then the grass square, then the dirt circles and the mound (all the dirt with the clay's grain)
       field.append(...grained(S('path', { class: 'clay', d: dPoly(pts(skinPoly())) }), 'cn'));
       field.append(...grained(S('path', { class: 'ig', d: dPoly(pts(inGrass())) }), 'gn'));
-      for (const c of [B1, B2, B3]) field.append(S('path', { class: 'clay', d: dPoly(pts(circle(c, 13))) }));
-      field.append(S('path', { class: 'clay', d: dPoly(pts(circle([0, .7], 13))) }));
-      field.append(S('path', { class: 'mound', d: dPoly(pts(circle([0, 59], 9))) }));
+      for (const c of [B1, B2, B3]) field.append(...grained(S('path', { class: 'clay', d: dPoly(pts(circle(c, 13))) }), 'cn'));
+      field.append(...grained(S('path', { class: 'clay', d: dPoly(pts(circle([0, .7], 13))) }), 'cn'));
+      field.append(...grained(S('path', { class: 'mound', d: dPoly(pts(circle([0, 59], 9))) }), 'cn'));
       // on-deck circles, in foul ground toward each dugout
-      for (const sx of [-1, 1]) field.append(S('path', { class: 'deck', d: dPoly(pts(circle([sx * 34, -16], 2.6, 24))) }));
+      for (const sx of [-1, 1]) field.append(...grained(S('path', { class: 'deck', d: dPoly(pts(circle([sx * 34, -16], 2.6, 24))) }), 'cn'));
       // light pools on the grass
       TOWERS.forEach(([x, y]) => { const c = P(x * .35, y * .45), w = 360; field.append(S('ellipse', { class: 'pool', cx: c[0], cy: c[1], rx: w, ry: w * .38, fill: `url(#${uid}pool)` })); });
       svg.append(field);
