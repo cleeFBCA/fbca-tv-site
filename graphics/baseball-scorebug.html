@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The version: the date of the change, and a letter for each change that day. It goes up with every change (see version.js). -->
-<meta name="eota-version" content="2026.12.06d">
+<meta name="eota-version" content="2026.12.06e">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EOTA Baseball Scorebug</title>
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAEH0lEQVR42u2WS2xVVRSG/3/tc24vbS99UUoFLgq0xYpIkRSkEA3MfATFCDhgYBz4SoxxqImOjBGZiK+ZJkaQmBBifESDTkRTJTyKwYC1xdsCLdzb1r7u49xz9l4OemlT7MDEMOufNVnJ2uvLztrrz2Zi9RLcSgluseYB84D/L+9mIOEUS6p0a7NL1rmKMpC0VscL+GNQfuo2uWKp5j/KlNVWTvUlIQKn6GhyD6+3VQvUNxDCulJpY7W2Jd3wpAxP0ggIkAABgDc6TKVzAHQqFB1NdluzCyKQ6Enz527vbD8H/pa4j/IyBBHuWe4GRjmS5dSRad2UTotTVnH4mQIFAJbVaCwm352Td7/3MhNsaVRrNTPBsTw3rXRv7S4ao9ZhYJTOsaoCRzrNoU6vMo4De4KldXjtqN/VJyIz9y7NYPtakPAMsgVW1+Lgt8xM8MDeYjFCT9osqrSnU+b8FbQsBUBr9c6lUNXyWnalFMCO1ujJDqXhU+noxb7YHEMey6pn8MInsVRGysq0L8NXHyk+ttG+d9zzPY152Lwq6ur3t78ZE+CdfcG6JF4+5HX1m5GsAth1rw2KyBbcjjW6OOGnJzj9EEoACjyDP69Lb7o0qaFJCUMLxWQe1XEsSiAR1wsDAiAIGY/hUkZ+v0qAd9S7+1td3xDT4+y4Sx5abz8+4U0DSntARWRx+Nngx1fyv71RaFvhLg6yPI7qSkQOJChoWAgReAIhoCjzVAQAdrbZ2gb56qzZ/40vBrs2RiKwOtceVFeoc6iuRNzH0CQLRWxYYeOe5ENGlvUL1Tl4nvqm9GCcQzyGRzdEhTGe6JbTKdOdCjc3YUPSnUrJLIASnsHu98u6r4lvdCzHe1bYyHFNox75RQohayu0GIFEw0Isq9EgpGdI4oEW27qc4xP69t5QEVbEVMjd7dGpVGw2QGEVOhWA78ETNtagL4Mn2m1tpV4dwevHYqpoX+kiC3ej+PGNlsRkASJKIFdkNq/bW11dpQ5PcgZQHgOJz54PcgEaqvHSp7HPT5p9H/r79xYB/NojB4/7l0e4arG7vd6NB0hWIB+iPqEPrrdhxKc/il0cNCIw1CPPBVvu5p5N0Qc/+DND7r2O3uvIjMM3yAa4b7VdlNDOXjnXz/NX5Otz5vII1y53O9uss8gV+dcgR3PY0mRHI/PlGZ5OmWyAiTxGczzc6fVfQ/tKN2uTfQOhOuXWZrut2eWKAHBhQBqqdNNqe/Sktziht9VoEGJBDEdPmb5hRo6eqCpDC2LGhVThC4zRQsgZL3IK6+gUqSEpRkzWqRAVcc0VODQhA6Ncl3ShpVV8ccb0pMU66o0j/5ZTRI6zzI4EWTLFyyO8lJHEAiTi2tKozY1qhPkiLgzIsTNeepwiM8ZGzmVwnHFVzv+L5gHzAPwDMNXxTQ6uySIAAAAASUVORK5CYII=">
@@ -1150,7 +1150,7 @@
         <h2>Game</h2>
         <label>Sport</label>
         <div class="row" style="margin-top:0"><button data-sport="baseball">Baseball</button><button data-sport="softball">Softball</button></div>
-        <p class="hint">Picks which stat keeper game to follow (baseball and softball are kept apart, with their own season stats).</p>
+        <p class="hint">Picks which stat keeper game to follow (baseball and softball are kept apart, with their own season stats). Each sport also keeps its own teams, title card, announcers and graphics picks on this computer: switching brings back that sport's from its last game.</p>
         <label for="batShow">Batter's number on the score bug</label>
         <select id="batShow"><option value="auto">Season average, then today's line once he's batted</option><option value="avg">Season average</option><option value="today">Today's line (1-2)</option></select>
         <p class="hint" id="gameNote"></p>
@@ -2443,10 +2443,16 @@
     catch (e) { note("Couldn't save that photo."); }
   };
   $('luNoPic').onclick = () => { const fp = luFeatured(); if (!fp) return; const key = photoKey(s.lu.side, fp.name); delete photos[key]; photoDb('readwrite', st => st.delete(key)).catch(() => {}); renderShell(); if (luLive()) showLu(); };
-  ['ann1', 'ann2', 'ann3'].forEach((id, i) => { $(id).value = s.ann.names[i] || ''; $(id).addEventListener('input', () => { s.ann.names[i] = $(id).value; save(); }); $(id).addEventListener('keydown', e => { if (e.key === 'Enter') showAnn(); }); });
-  $('annLabel').value = s.ann.label || '';
+  // The announcer and lower-third boxes aren't redrawn with the rest of the page (typing in them would fight it): they're
+  // filled when the page opens and again when Baseball / Softball brings back the other sport's.
+  const fillTypedBoxes = () => {
+    ['ann1', 'ann2', 'ann3'].forEach((id, i) => $(id).value = s.ann.names[i] || '');
+    $('annLabel').value = s.ann.label || ''; $('annSecs').value = s.ann.secs ?? 8;
+    $('l3Name').value = s.l3.name || ''; $('l3Title').value = s.l3.title || ''; $('l3Logo').value = s.l3.logo || 'eota';
+  };
+  fillTypedBoxes();
+  ['ann1', 'ann2', 'ann3'].forEach((id, i) => { $(id).addEventListener('input', () => { s.ann.names[i] = $(id).value; save(); }); $(id).addEventListener('keydown', e => { if (e.key === 'Enter') showAnn(); }); });
   $('annLabel').addEventListener('input', () => { s.ann.label = $('annLabel').value; save(); });
-  $('annSecs').value = s.ann.secs ?? 8;
   $('annSecs').addEventListener('input', () => { s.ann.secs = Math.max(0, Math.min(120, parseInt($('annSecs').value, 10) || 0)); save(); });
   const HR_PICKS = [[0, 'From the stat keeper'], [1, 'Solo'], [2, '2-Run'], [3, '3-Run'], [4, 'Grand Slam']];
   const renderHrRuns = () => $('hrRuns').replaceChildren(...HR_PICKS.map(([n, l]) => { const b = el('button', 'sm' + (hrRuns === n ? ' active' : ''), l); b.type = 'button'; b.onclick = () => { hrRuns = n; renderHrRuns(); }; return b; }));
@@ -2661,7 +2667,26 @@
       if (force || F.known.dataset.sig !== sig) { F.known.dataset.sig = sig; F.known.replaceChildren(new Option(Object.keys(logoLib).length ? 'Pick a logo you\'ve used before…' : 'No saved logos yet', ''), ...Object.keys(logoLib).sort().map(n => new Option(n, n))); }
     }
   };
-  document.querySelectorAll('[data-sport]').forEach(b => b.onclick = () => { if (s.game === b.dataset.sport) return; s.game = b.dataset.sport; kg = null; stats = null; seasons = null; save(); keeperStart(); loadSeasons(); });
+  // Baseball and softball each keep their own game details on this computer: the teams (names, colors, logos, records),
+  // the title card's lines, venue and date, the announcers, the lower third, the lineup, On the field and stats picks, and
+  // the by-hand score. Switching puts this sport's away (under STORE + ':baseball' or ':softball') and brings back the
+  // other's as its last game left them. The first switch to a sport starts it from a copy of what's here. How the page
+  // looks and runs (key mode, station bug, score bug and box options, scoreboard fields, by hand or stat keeper) is the
+  // computer's, so it stays the same for both.
+  const PER_SPORT = ['teams', 'venue', 'when', 'mtTitle', 'mtSub', 'l3', 'lu', 'fd', 'ann', 'hrSet', 'hrLine', 'ls', 'bxHead', 'man'];
+  const sportStore = g => STORE + ':' + g;
+  const switchSport = g => {
+    if (g === s.game || (g !== 'baseball' && g !== 'softball')) return false;
+    const mine = Object.fromEntries(PER_SPORT.filter(k => k in s).map(k => [k, s[k]]));
+    try { localStorage.setItem(sportStore(s.game), JSON.stringify(mine)); }
+    catch (e) { alert("Couldn't save " + SPORT().toLowerCase() + "'s settings on this computer (its storage is full), so the scorebug stays on " + SPORT() + '.'); return false; }
+    let theirs = null; try { theirs = JSON.parse(localStorage.getItem(sportStore(g)) || 'null'); } catch (e) {}
+    if (theirs) s = merge({ ...s, ...theirs });
+    s.game = g; s.gfx = ''; s.gp = null; // a graphic from the other sport comes down
+    kg = null; stats = null; seasons = null; s.live = buildLive(); fillTypedBoxes();
+    return true;
+  };
+  document.querySelectorAll('[data-sport]').forEach(b => b.onclick = () => { if (!switchSport(b.dataset.sport)) return; save(); keeperStart(); loadSeasons(); });
   $('batShow').onchange = e => { s.batShow = e.target.value; if (kg) onKeeper([]); else save(); };
   document.querySelectorAll('[data-dock]').forEach(b => b.onclick = () => { s.bpDock = b.dataset.dock; save(); renderShell(); });
   document.querySelectorAll('[data-src]').forEach(b => b.onclick = () => {
@@ -2943,7 +2968,7 @@
     if (g === 'baseball' || g === 'softball') {
       if (g !== s.game && confirm('This scorebug is set to ' + name(s.game) + '. Switch it to ' + name(g) + '?\n\n'
         + 'Only switch before the game starts: the scorebug then shows the ' + name(g).toLowerCase() + ' game from the stat keeper. '
-        + 'Cancel keeps ' + name(s.game) + '.')) s.game = g;
+        + 'Cancel keeps ' + name(s.game) + '.')) switchSport(g);
       q.delete('game'); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash);
     } }
   keeperStart(); loadSeasons();
