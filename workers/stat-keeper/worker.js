@@ -34,6 +34,11 @@
 //   GET  /library                      saved teams: { teams: [{ name, team?, color?, roster, savedAt }] }
 //   POST /library { action: 'save', teams: [{ name, team?, mascot?, color, roster }] } | { action: 'delete', name }
 //            name is the saved team's label ("FBCA Girls"); team, when different, is the name the box score shows ("FBCA").
+//   GET  /teams                        the scorebugs' saved teams, every sport: { teams: [{ key, name, school?, abbr?, mascot?,
+//                 bg?, fg?, fit?, logoV?, savedAt }] }. Kept apart from the games, in the object named "teams".
+//   GET  /teams/logo?k=<key>&v=<logoV> a saved team's logo (trimmed, see-through background), cached for good with v
+//   POST /teams   { action: 'save', team: { key?, name, school?, abbr?, mascot?, bg?, fg?, fit? }, logo?: data URL | '' }
+//                 adds or updates one (fields left out are kept; logo '' removes it) | { action: 'delete', key }
 //   POSTs and /library need Authorization: Bearer <STAT_KEY>.
 //
 // Saved teams outlive new games, so FBCA (varsity, JV) and opponents seen before are a pick
@@ -63,6 +68,7 @@ const sportOf = game => /^soccer/.test(game || '') ? 'soccer' : /^(baseball|soft
 const MAX_DATA = 3000; // a baseball play's details and situation, as JSON
 const MAX_SEASON = 400000; // one team's season record (typed or imported totals plus each game's lines)
 const SIDES = ['home', 'away'];
+const MAX_TEAMS = 400, LOGO_RE = /^data:image\/(png|webp|jpeg);base64,[A-Za-z0-9+/=]+$/;
 const MAX_EVENTS = 3000, MAX_ROSTER = 30, MAX_SAVED = 150, MAX_ARCHIVE = 400, MAX_LOGO = 200000; // a logo's data URL, ~150 KB of PNG // ~two seasons of games per sport
 
 const allowedOrigin = origin => SITE_ORIGINS.includes(origin) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
@@ -178,6 +184,7 @@ export class Game extends DurableObject {
       return new Response(null, { status: 101, webSocket: client });
     }
     if (request.method === 'GET' && url.pathname === '/state') return json(this.state());
+    if (url.pathname === '/teams' || url.pathname === '/teams/logo') return this.teams(request, url);
     if (request.method === 'GET' && url.pathname === '/logo') {
       const side = url.searchParams.get('side'), v = url.searchParams.get('v') || '';
       let logo = SIDES.includes(side) ? this.get('logo:' + side) : null;
@@ -396,6 +403,51 @@ export class Game extends DurableObject {
     return json({ error: 'Not found' }, 404);
   }
 
+  // Saved teams for the scorebugs (only in the object named "teams"): a school's bug name, full name, colors and logo,
+  // so an opponent seen before is set up with one pick, on any computer and in any sport. Kept by key: the full school
+  // name when known ("the emery weiner school"), else the bug name, lower case.
+  async teams(request, url) {
+    const list = () => this.sql.exec("SELECT v FROM kv WHERE k LIKE 'team:%'").toArray().map(r => JSON.parse(r.v))
+      .sort((a, b) => (a.school || a.name).localeCompare(b.school || b.name));
+    const keyOf = v => clean(v, 80).toLowerCase();
+    if (request.method === 'GET' && url.pathname === '/teams') return json({ teams: list() });
+    if (request.method === 'GET') {
+      const logo = this.get('tlogo:' + keyOf(url.searchParams.get('k')));
+      if (!logo) return new Response('No logo', { status: 404 });
+      const [head, b64] = logo.url.split(','), bytes = Uint8Array.from(atob(b64 || ''), c => c.charCodeAt(0));
+      return new Response(bytes, { headers: { 'Content-Type': head.slice(5).split(';')[0],
+        'Cache-Control': url.searchParams.get('v') === logo.v ? 'public, max-age=31536000, immutable' : 'public, max-age=60' } });
+    }
+    const body = await request.json().catch(() => null);
+    if (!body || typeof body !== 'object') return json({ error: 'Send JSON' }, 400);
+    if (body.action === 'delete') {
+      const k = keyOf(body.key);
+      this.sql.exec('DELETE FROM kv WHERE k = ? OR k = ?', 'team:' + k, 'tlogo:' + k);
+      return json({ ok: true, teams: list() });
+    }
+    if (body.action !== 'save') return json({ error: 'Unknown action' }, 400);
+    const t = body.team && typeof body.team === 'object' ? body.team : {};
+    const key = keyOf(t.key || t.school || t.name);
+    if (!key) return json({ error: 'Send a team name' }, 400);
+    if ('logo' in body && body.logo && (!LOGO_RE.test(body.logo) || body.logo.length > MAX_LOGO)) return json({ error: 'Send a PNG, WebP or JPEG data URL under 150 KB' }, 400);
+    const rec = this.get('team:' + key, { key });
+    const text = { name: 40, school: 80, abbr: 6, mascot: 40 };
+    for (const f in text) if (typeof t[f] === 'string') { const v = clean(t[f], text[f]); if (v) rec[f] = f === 'name' || f === 'abbr' ? v.toUpperCase() : v; else delete rec[f]; }
+    for (const f of ['bg', 'fg']) if (colorOk(t[f])) rec[f] = t[f].toUpperCase();
+    if (t.fit && typeof t.fit === 'object') rec.fit = { z: Math.min(200, Math.max(50, Number(t.fit.z) || 100)), x: Math.min(50, Math.max(-50, Number(t.fit.x) || 0)), y: Math.min(50, Math.max(-50, Number(t.fit.y) || 0)) };
+    if ('logo' in body) {
+      if (body.logo) { const old = this.get('tlogo:' + key); if (!old || old.url !== body.logo) { rec.logoV = Date.now().toString(36); this.put('tlogo:' + key, { v: rec.logoV, url: body.logo }); } }
+      else { delete rec.logoV; this.sql.exec('DELETE FROM kv WHERE k = ?', 'tlogo:' + key); }
+    }
+    if (!rec.name && !rec.school) return json({ error: 'Send a team name' }, 400);
+    rec.savedAt = Date.now();
+    this.put('team:' + key, rec);
+    // Over the limit: forget the teams saved longest ago.
+    const all = list().sort((a, b) => b.savedAt - a.savedAt);
+    for (const old of all.slice(MAX_TEAMS)) this.sql.exec('DELETE FROM kv WHERE k = ? OR k = ?', 'team:' + old.key, 'tlogo:' + old.key);
+    return json({ ok: true, team: rec, teams: list() });
+  }
+
   // The pages ask for the whole game when they notice they missed a change.
   async webSocketMessage(ws, msg) {
     if (msg === 'sync') ws.send(JSON.stringify({ t: 'state', ...this.state() }));
@@ -408,6 +460,14 @@ export default {
     const url = new URL(request.url), origin = request.headers.get('Origin') || '';
     if (request.method === 'OPTIONS') return new Response(null, { headers: cors(origin) });
     if (origin && !allowedOrigin(origin)) return json({ error: 'Not allowed from this site' }, 403, origin);
+
+    // Saved teams (every sport): GET is open, since they're names, colors and logos that go on air anyway.
+    if (url.pathname === '/teams' || url.pathname === '/teams/logo') {
+      if (request.method === 'POST' && !await keyMatches((request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, ''), env.STAT_KEY))
+        return json({ error: 'Wrong stat keeper key' }, 401, origin);
+      if (request.method !== 'GET' && request.method !== 'POST') return json({ error: 'Not found' }, 404, origin);
+      return withCors(await env.GAME.get(env.GAME.idFromName('teams')).fetch(request), origin);
+    }
 
     const game = clean(url.searchParams.get('game') || 'basketball', 32);
     if (!/^[a-z0-9-]+$/.test(game)) return json({ error: 'Bad game name' }, 400, origin);

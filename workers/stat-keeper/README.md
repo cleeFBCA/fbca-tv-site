@@ -37,6 +37,10 @@ line, a team comparison and the play log. No key needed.
    → **Save teams and rosters**. Every saved roster is kept in Saved teams by team name
    (e.g. "FBCA Varsity", "FBCA JV", each opponent) for next time; **Forget** removes one.
    **Start a new game** clears the last game's plays; leave "Keep the teams and rosters" ticked to reuse them.
+   The scorebugs keep their own **Saved teams** (Game setup, each side): a school's bug name, full
+   name, colors and logo, shared by the basketball, soccer and baseball scorebugs on every computer. Picking a game
+   from the schedule fills a saved opponent in; a new logo or color saves the team again; **Forget** removes one.
+   Saving needs the stat keeper key on that computer.
 3. Scorebug control page: **Data sources** → Stats come from **Stat keeper page** →
    **Connect to the stat keeper**, then tick what the stats should run (score, fouls, players, team stats).
 4. During the game: tap a player, then the play (or the play, then the player).
