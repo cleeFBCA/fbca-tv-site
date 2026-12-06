@@ -1,7 +1,7 @@
 /*
   one-control.js: one control page at a time for a scorebug.
 
-  Two control pages for the same sport (the page opened twice, a tab Chrome restored, the old layout opened as well)
+  Two control pages for the same sport (the page opened twice, or a tab Chrome restored)
   would both write the game: each would undo the other's clicks, and both would read the scoreboard and count its
   goals and points. So the first control page holds a lock (navigator.locks) for as long as it's open, and another one
   opened while it is shows a notice instead of the controls, with a button to use that page instead (the first one
