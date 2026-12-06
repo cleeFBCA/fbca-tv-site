@@ -1661,16 +1661,7 @@
     </div>
     <div class="panel">
       <h2>Keyboard</h2>
-      <ul class="keys">
-        <li><kbd>Space</kbd> start / stop the clock</li>
-        <li><kbd>Q</kbd> / <kbd>Shift</kbd>+<kbd>A</kbd> left team score + / &minus;</li>
-        <li><kbd>P</kbd> / <kbd>Shift</kbd>+<kbd>L</kbd> right team score + / &minus;</li>
-        <li><kbd>H</kbd> show / hide the score bug</li>
-        <li><kbd>D</kbd> show / hide the drop-down</li>
-        <li><kbd>T</kbd> show / hide the lower third</li>
-        <li><kbd>Esc</kbd> take down the full-screen graphic</li>
-      </ul>
-      <p class="hint">Left and right follow the screen, so they stay under your hands after a swap.</p>
+      <p class="hint" style="margin-top:0"><kbd>Esc</kbd> takes down the full-screen graphic. No other key runs anything, so a stray key press can't change the score, the clock or what's on air. In a text box, <kbd>Enter</kbd> finishes what you typed (sets the clock, shows the text).</p>
     </div>
   </section>
 
@@ -4958,31 +4949,19 @@
   $('dir').addEventListener('change', e => { s.dir = e.target.value; save(); });
   $('pos').addEventListener('change', e => { s.pos = e.target.value; save(); });
 
-  // Keyboard shortcuts (ignored while typing in a field).
+  // The keyboard runs nothing but Esc (take down the full-screen graphic), so a stray key press can't change the game or
+  // what's on air. Text boxes still take Enter to finish what was typed.
   document.addEventListener('keydown', e => {
-    if (e.target.closest('input, select, textarea') || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
-    const map = {
-      // Q/A and P/L follow the screen, so they stay under the operator's hands after a swap.
-      ' ': startStop, q: () => bump(leftSide(), 1), a: () => bump(leftSide(), -1),
-      p: () => bump(rightSide(), 1), l: () => bump(rightSide(), -1), h: toggleBug,
-      d: () => s.drop.on ? hideDrop() : showDrop(),
-      t: () => s.l3.on && !s.l3.ann ? hideL3() : $('btnL3Show').click(),
-      escape: () => setPanel('')
-    };
-    const k = e.key.toLowerCase();
-    // Taking a goal off needs Shift: it also deletes that goal's line (and its scorer), so a name typed while no
-    // field had the cursor ("Daniel") mustn't do it
-    if ((k === 'a' || k === 'l') && !e.shiftKey) return;
-    const fn = map[k];
-    if (fn) { e.preventDefault(); fn(); }
+    if (e.key !== 'Escape' || e.repeat || e.target.closest('input, select, textarea')) return;
+    if (s.panel) { e.preventDefault(); setPanel(''); }
   });
-  // A menu, tick box or slider lets go of the keyboard once it's been changed. Left focused, it would keep the shortcuts
-  // from working (Space would tick the box instead of starting the clock).
+  // A menu, tick box or slider lets go of the keyboard once it's been changed, so a stray key can't change it again
+  // (a letter picking another menu item, Space ticking the box).
   document.addEventListener('change', e => {
     const t = e.target;
     if (t.matches && t.matches('select, input[type=checkbox], input[type=radio], input[type=range], input[type=color]')) t.blur();
   });
-  // Keep Space from also "clicking" whichever button was last pressed.
+  // A button keeps no focus once clicked, so Space or Enter can't "click" it again by accident.
   document.addEventListener('click', e => { const b = e.target.closest('button'); if (b) b.blur(); });
 
   // Schedule: list soccer games so the opponent fills in with one pick.
@@ -5047,9 +5026,9 @@
       show: () => { if (s.tcStyle === 'lower') showLower('tcl', () => { s.tcl = true; s.tclAt = Date.now(); }); else setPanel('match'); },
       take: () => { if (s.panel === 'match') setPanel(''); if (s.tcl) { s.tcl = false; save(); } } },
     { id: 'ann', pane: 'ann', kind: 'low', name: () => 'Announcers', on: () => s.l3.on && !!s.l3.ann, show: () => $('btnAnnShow').click(), take: () => $('btnAnnHide').click() },
-    { id: 'drop', pane: 'drop', kind: 'drop', key: 'D', name: () => 'Drop-down', on: () => !!s.drop.on,
+    { id: 'drop', pane: 'drop', kind: 'drop', name: () => 'Drop-down', on: () => !!s.drop.on,
       show: () => $('btnDropShow').click(), take: () => $('btnDropHide').click(), again: 'Update drop-down' },
-    { id: 'l3', pane: 'l3', kind: 'low', key: 'T', name: () => 'Lower third', on: () => s.l3.on && !s.l3.ann,
+    { id: 'l3', pane: 'l3', kind: 'low', name: () => 'Lower third', on: () => s.l3.on && !s.l3.ann,
       show: () => $('btnL3Show').click(), take: () => { s.l3.on = false; save(); } },
     lineup('home'), lineup('away'),
     full('spot', 'Player spotlight', 'spot', 'spot', { showText: () => 'Show spotlight', show: () => $('btnSpShow').click() }),
@@ -5070,7 +5049,7 @@
   const tileEls = {};
   $('tiles').replaceChildren(...GFX.map(g => {
     const b = el('button', 'tile'), top = el('b'), name = document.createTextNode(''), small = el('small');
-    top.append(name); if (g.key) top.append(' ', el('kbd', null, g.key));
+    top.append(name);
     b.append(top, small);
     b.onclick = () => { pick = g.id; if (g.id === 'drop' && dropWaiting) prefillDrop(dropWaiting.side, dropWaiting.type, true); renderShell(); };
     b.ondblclick = () => { if (g.on()) g.take(); else gShow(g); };

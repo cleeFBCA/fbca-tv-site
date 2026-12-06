@@ -1636,19 +1636,7 @@
     </div>
     <div class="panel">
       <h2>Keyboard</h2>
-      <ul class="keys">
-        <li><kbd>Space</kbd> start / stop the clock</li>
-        <li><kbd>Q</kbd> <kbd>W</kbd> <kbd>E</kbd> left team +1 / +2 / +3, <kbd>A</kbd> left &minus;1</li>
-        <li><kbd>I</kbd> <kbd>O</kbd> <kbd>P</kbd> right team +1 / +2 / +3, <kbd>L</kbd> right &minus;1</li>
-        <li><kbd>S</kbd> / <kbd>K</kbd> foul on the left / right team</li>
-        <li><kbd>R</kbd> shot clock full reset, <kbd>T</kbd> short reset (when the shot clock is on)</li>
-        <li><kbd>X</kbd> flip the possession arrow, <kbd>H</kbd> hide / show the score bug</li>
-        <li><kbd>N</kbd> show / hide the lower third in the form</li>
-        <li><kbd>U</kbd> pop-up: show the last one again / take it down</li>
-        <li><kbd>B</kbd> station bug on / off</li>
-        <li><kbd>V</kbd> fan vote QR lower third, <kbd>Esc</kbd> take down the full-screen graphic</li>
-      </ul>
-      <p class="hint">Left and right follow the screen, so they stay under your hands after a swap.</p>
+      <p class="hint" style="margin-top:0"><kbd>Esc</kbd> takes down the full-screen graphic. No other key runs anything, so a stray key press can't change the score, the clock or what's on air. In a text box, <kbd>Enter</kbd> finishes what you typed (sets the clock, shows the text).</p>
     </div>
   </section>
 
@@ -3406,26 +3394,16 @@
   };
   // Tabs (Live / Game setup / Graphics setup / Connections) and the graphics tiles are wired at the end (shellHook).
 
+  // The keyboard runs nothing but Esc (take down the full-screen graphic), so a stray key press can't change the game or
+  // what's on air. Text boxes still take Enter to finish what was typed.
   document.addEventListener('keydown', e => {
-    if (e.target.closest('input, select, textarea') || e.metaKey || e.ctrlKey || e.altKey) return;
-    const map = {
-      ' ': () => { if (clockHere()) startStop(); },
-      q: () => bump(leftSide(), 1), w: () => bump(leftSide(), 2), e: () => bump(leftSide(), 3), a: () => bump(leftSide(), -1),
-      i: () => bump(rightSide(), 1), o: () => bump(rightSide(), 2), p: () => bump(rightSide(), 3), l: () => bump(rightSide(), -1),
-      s: () => foul(leftSide(), 1), k: () => foul(rightSide(), 1),
-      v: () => $('fvShowQr').click(), n: () => s.l3.on ? hideL3() : $('btnL3Show').click(), escape: () => { if (s.panel) setPanel(''); },
-      b: () => { s.stn = { ...s.stn, on: !s.stn.on }; save(); },
-      u: () => { if (s.pop.on) hidePop(); else if (s.pop.text || s.pop.kind !== 'text') showPop({}); },
-      r: () => s.shotOn && resetShot(s.shotFull), t: () => s.shotOn && resetShot(s.shotShort), x: flipPoss, h: toggleBug
-    };
-    const fn = map[e.key.toLowerCase()];
-    // A key held down repeats: only the first press counts (a held Space would start, stop, start... the clock).
-    if (fn) { e.preventDefault(); if (!e.repeat) fn(); }
+    if (e.key !== 'Escape' || e.repeat || e.target.closest('input, select, textarea')) return;
+    if (s.panel) { e.preventDefault(); setPanel(''); }
   });
-  // Keep Space from also "clicking" whichever button was last pressed.
+  // A button keeps no focus once clicked, so Space or Enter can't "click" it again by accident.
   document.addEventListener('click', e => { const b = e.target.closest('button'); if (b) b.blur(); });
-  // A menu, tick box or slider lets go of the keyboard once it's been changed. Left focused, it would take the next
-  // shortcut for itself: E (left team +3) picking a menu item that starts with E, Space ticking the box.
+  // A menu, tick box or slider lets go of the keyboard once it's been changed, so a stray key can't change it again
+  // (a letter picking another menu item, Space ticking the box).
   document.addEventListener('change', e => {
     const t = e.target;
     if (t.matches && t.matches('select, input[type=checkbox], input[type=radio], input[type=range], input[type=color]')) t.blur();
@@ -3960,7 +3938,7 @@
     if (!text) { $('popText').focus(); return; }
     showPop({ kind: 'text', text, team: $('popTeam').value });
   };
-  // Enter shows it and leaves the box, so the next shortcut (Space, a score) isn't typed into it
+  // Enter shows it and leaves the box
   $('popText').addEventListener('keydown', e => { if (e.key === 'Enter') { $('btnPopText').click(); if ($('popText').value.trim()) e.target.blur(); } });
   $('btnPopRun').onclick = () => { const run = currentRun(); if (run) showPop({ kind: 'run', run }); };
   // Scoring drought: "EWS SCORELESS FOR LAST 3:24", one button per team, one above the other (left team first, as on the bug)
@@ -4069,7 +4047,7 @@
     s.l3List.push(it); save();
     $('lName').value = ''; $('lStat').value = '';
   };
-  // Enter shows it and leaves the box, so the next shortcut (Space, a score) isn't typed into the name
+  // Enter shows it and leaves the box
   ['lName', 'lStat'].forEach(id => $(id).addEventListener('keydown', e => { if (e.key === 'Enter') { $('btnL3Show').click(); if ($('lName').value.trim()) e.target.blur(); } }));
   const renderL3List = () => {
     if (!listChanged('l3List', JSON.stringify([s.l3.on, s.l3.name, s.l3.stat, s.l3List.map(itemSig)]))) return;
@@ -5069,16 +5047,16 @@
       take: () => { if (s.panel === 'match') setPanel(''); if (s.tcl) { s.tcl = false; save(); } } },
     { id: 'ann', pane: 'ann', kind: 'low', name: () => 'Announcers', on: () => (s.pop.on && s.pop.kind === 'ann') || (s.l3.on && !!s.l3.ann),
       show: () => $('btnAnnShow').click(), take: () => $('btnAnnHide').click() },
-    { id: 'l3', pane: 'l3', kind: 'low', key: 'N', name: () => 'Lower third', on: () => s.l3.on && !s.l3.ann,
+    { id: 'l3', pane: 'l3', kind: 'low', name: () => 'Lower third', on: () => s.l3.on && !s.l3.ann,
       show: () => $('btnL3Show').click(), take: () => $('btnL3Hide').click(), again: 'Update lower third' },
-    { id: 'pop', pane: 'pop', kind: 'pop', key: 'U', name: () => 'Pop-up', showText: () => 'Show pop-up text', on: () => s.pop.on && s.pop.kind !== 'ann',
+    { id: 'pop', pane: 'pop', kind: 'pop', name: () => 'Pop-up', showText: () => 'Show pop-up text', on: () => s.pop.on && s.pop.kind !== 'ann',
       show: () => $('btnPopText').click(), take: () => $('btnPopHide').click(), again: 'Show this text instead' },
     lineup,
     { id: 'spot', pane: 'spot', kind: 'full', name: () => 'Player spotlight', showText: () => 'Show spotlight', on: () => s.panel === 'spot', show: () => $('btnSpShow').click(), take: takeFull },
     { id: 'stats', pane: 'stats', kind: 'full', name: () => 'Team stats', on: () => s.panel === 'stats', show: () => $('btnStats').click(), take: takeFull, off: () => $('btnStats').disabled },
     { id: 'next', pane: 'next', kind: 'full', name: () => 'Up next', on: () => s.panel === 'next', take: takeFull,
       show: () => { if (allGames.length && nextStale()) loadNext(); setPanel('next'); } }, // never an old list on air
-    { id: 'qr', pane: 'fv', kind: 'low', key: 'V', name: () => 'Fan vote QR', showText: () => 'Show QR lower third', on: () => !!s.fv.l3,
+    { id: 'qr', pane: 'fv', kind: 'low', name: () => 'Fan vote QR', showText: () => 'Show QR lower third', on: () => !!s.fv.l3,
       show: () => $('fvShowQr').click(), take: () => { s.fv.l3 = false; save(); } },
     { id: 'vote', pane: 'fv', kind: 'full', name: () => 'Vote results', on: () => s.panel === 'vote', show: () => $('fvShowRes').click(), take: takeFull },
   ];
@@ -5090,7 +5068,7 @@
   const tileEls = {};
   $('tiles').replaceChildren(...GFX.map(g => {
     const b = el('button', 'tile'), top = el('b'), name = document.createTextNode(''), small = el('small');
-    top.append(name); if (g.key) top.append(' ', el('kbd', null, g.key));
+    top.append(name);
     b.append(top, small); b.dataset.g = g.id;
     b.onclick = () => { pick = g.id; renderShell(); };
     b.ondblclick = () => { if (g.on()) g.take(); else gShow(g); };
