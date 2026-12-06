@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The version: the date of the change, and a letter for each change that day. It goes up with every change (see version.js). -->
-<meta name="eota-version" content="2026.12.05e">
+<meta name="eota-version" content="2026.12.05f">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EOTA Soccer Scorebug</title>
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAEH0lEQVR42u2WS2xVVRSG/3/tc24vbS99UUoFLgq0xYpIkRSkEA3MfATFCDhgYBz4SoxxqImOjBGZiK+ZJkaQmBBifESDTkRTJTyKwYC1xdsCLdzb1r7u49xz9l4OemlT7MDEMOufNVnJ2uvLztrrz2Zi9RLcSgluseYB84D/L+9mIOEUS6p0a7NL1rmKMpC0VscL+GNQfuo2uWKp5j/KlNVWTvUlIQKn6GhyD6+3VQvUNxDCulJpY7W2Jd3wpAxP0ggIkAABgDc6TKVzAHQqFB1NdluzCyKQ6Enz527vbD8H/pa4j/IyBBHuWe4GRjmS5dSRad2UTotTVnH4mQIFAJbVaCwm352Td7/3MhNsaVRrNTPBsTw3rXRv7S4ao9ZhYJTOsaoCRzrNoU6vMo4De4KldXjtqN/VJyIz9y7NYPtakPAMsgVW1+Lgt8xM8MDeYjFCT9osqrSnU+b8FbQsBUBr9c6lUNXyWnalFMCO1ujJDqXhU+noxb7YHEMey6pn8MInsVRGysq0L8NXHyk+ttG+d9zzPY152Lwq6ur3t78ZE+CdfcG6JF4+5HX1m5GsAth1rw2KyBbcjjW6OOGnJzj9EEoACjyDP69Lb7o0qaFJCUMLxWQe1XEsSiAR1wsDAiAIGY/hUkZ+v0qAd9S7+1td3xDT4+y4Sx5abz8+4U0DSntARWRx+Nngx1fyv71RaFvhLg6yPI7qSkQOJChoWAgReAIhoCjzVAQAdrbZ2gb56qzZ/40vBrs2RiKwOtceVFeoc6iuRNzH0CQLRWxYYeOe5ENGlvUL1Tl4nvqm9GCcQzyGRzdEhTGe6JbTKdOdCjc3YUPSnUrJLIASnsHu98u6r4lvdCzHe1bYyHFNox75RQohayu0GIFEw0Isq9EgpGdI4oEW27qc4xP69t5QEVbEVMjd7dGpVGw2QGEVOhWA78ETNtagL4Mn2m1tpV4dwevHYqpoX+kiC3ej+PGNlsRkASJKIFdkNq/bW11dpQ5PcgZQHgOJz54PcgEaqvHSp7HPT5p9H/r79xYB/NojB4/7l0e4arG7vd6NB0hWIB+iPqEPrrdhxKc/il0cNCIw1CPPBVvu5p5N0Qc/+DND7r2O3uvIjMM3yAa4b7VdlNDOXjnXz/NX5Otz5vII1y53O9uss8gV+dcgR3PY0mRHI/PlGZ5OmWyAiTxGczzc6fVfQ/tKN2uTfQOhOuXWZrut2eWKAHBhQBqqdNNqe/Sktziht9VoEGJBDEdPmb5hRo6eqCpDC2LGhVThC4zRQsgZL3IK6+gUqSEpRkzWqRAVcc0VODQhA6Ncl3ShpVV8ccb0pMU66o0j/5ZTRI6zzI4EWTLFyyO8lJHEAiTi2tKozY1qhPkiLgzIsTNeepwiM8ZGzmVwnHFVzv+L5gHzAPwDMNXxTQ6uySIAAAAASUVORK5CYII=">
@@ -1554,6 +1554,7 @@
       <p class="hint saved-st" data-sside="away" style="margin-top:4px"></p>
       <div class="two"><div><label for="awayName">Name on the bug</label><input id="awayName" maxlength="10"></div>
         <div><label for="mAwayRec" id="mAwayRecL">Record (optional, e.g. 8-2-1)</label><input id="mAwayRec" data-match="awayRec" maxlength="10"></div></div>
+      <label for="awayMascot">Mascot (the big line on the title card lower third)</label><input id="awayMascot" maxlength="24">
       <div class="two"><div><label for="awayBg">Team color</label><input id="awayBg" type="color"></div>
         <div><label for="awayFg">Text color</label><input id="awayFg" type="color"></div></div>
       <p class="warn" id="awayWarn"></p>
@@ -1573,6 +1574,7 @@
       <p class="hint saved-st" data-sside="home" style="margin-top:4px"></p>
       <div class="two"><div><label for="homeName">Name on the bug</label><input id="homeName" maxlength="10"></div>
         <div><label for="mHomeRec" id="mHomeRecL">Record (optional, e.g. 8-2-1)</label><input id="mHomeRec" data-match="homeRec" maxlength="10"></div></div>
+      <label for="homeMascot">Mascot (the big line on the title card lower third)</label><input id="homeMascot" maxlength="24">
       <div class="two"><div><label for="homeBg">Team color</label><input id="homeBg" type="color"></div>
         <div><label for="homeFg">Text color</label><input id="homeFg" type="color"></div></div>
       <div class="row"><button id="btnHomeColors">Restore FBCA colors</button></div>
@@ -1709,6 +1711,7 @@
     home: 'FBCA', away: 'AWAY', homeScore: 0, awayScore: 0, homeReds: 0, awayReds: 0, homeYellows: 0, awayYellows: 0,
     homeBg: HOME_COLORS.bg, homeFg: HOME_COLORS.fg,
     awayBg: '#1F3A93', awayFg: '#FFFFFF',
+    homeMascot: '', awayMascot: '', skMascots: {}, // the title card's big line ("Eagles"); empty uses the stat keeper's (skMascots)
     homeLogo: '', awayLogo: '', // school logos (trimmed, transparent background) for the pregame card
     keyColor: '#FF00FF', keyMode: 'alpha', keyV: 2, // 'alpha' = fill + key outputs (the default), 'chroma' = one output on the key color
     stn: { on: false, corner: 'auto', opacity: 60, color: 'gold', size: 100 }, // station bug; corner 'auto' = the top corner opposite the bug
@@ -2609,6 +2612,11 @@
     // The title card as a lower third: the left team on the left, as on the bug; the names, date and venue as on the
     // full-screen title card
     let tclNode = null, tclSig = '';
+    // As on baseball's: the school above, the mascot big (the bug name when there's no mascot)
+    const bigLines = (side, name, full) => {
+      const masc = String(s[side + 'Mascot'] || (s.skMascots || {})[side] || '').trim(), big = masc || name, top = full || (masc ? name : '');
+      return { small: top && top.toUpperCase() !== String(big).toUpperCase() ? top : '', big };
+    };
     const renderTcl = () => {
       if (!window.EOTA_TITLEBAR) return;
       if (!tclNode) { tclNode = EOTA_TITLEBAR.create(); $('stage').append(tclNode); }
@@ -2616,7 +2624,7 @@
       const team = side => {
         const c = colorsFor(side), name = teamName(side), full = String(s.match[side + 'Full'] || '').trim();
         return { bg: hex(c.bg, '#333333'), fg: hex(c.fg, '#FFFFFF'), logo: (side === 'home' ? s.homeLogo : s.awayLogo) || '',
-                 abbr: String(name).slice(0, 4), small: full && full.toUpperCase() !== String(name).toUpperCase() ? full : '', big: name, rec: s.match[side + 'Rec'] || '' };
+                 abbr: String(name).slice(0, 4), ...bigLines(side, name, full), rec: s.match[side + 'Rec'] || '' };
       };
       const d = { L: team(Ls), R: team(Rs), when: s.match.when, venue: s.match.venue };
       const sig = JSON.stringify(d, (k, v) => k === 'logo' && v ? v.length + v.slice(-40) : v);
@@ -2970,7 +2978,11 @@
       $('xi' + cap + 'Count').textContent = n + ' of 11 players' + (n > 11 ? '. Only the first 11 show.' : '');
     }
 
-    const fields = { homeName: s.home, awayName: s.away, homeBg: s.homeBg, homeFg: s.homeFg, awayBg: s.awayBg, awayFg: s.awayFg,
+    for (const side of ['home', 'away']) {
+      const km = (s.skMascots || {})[side] || '', ph = km ? 'From the stat keeper: ' + km : 'e.g. Eagles', mi = $(side + 'Mascot');
+      if (mi.placeholder !== ph) mi.placeholder = ph;
+    }
+    const fields = { homeName: s.home, awayName: s.away, homeMascot: s.homeMascot || '', awayMascot: s.awayMascot || '', homeBg: s.homeBg, homeFg: s.homeFg, awayBg: s.awayBg, awayFg: s.awayFg,
                      halfLen: s.halfMin, otLen: s.otMin, dir: s.dir, pos: s.pos };
     for (const [id, v] of Object.entries(fields)) setField(id, v);
     applyKey();
@@ -4049,6 +4061,8 @@
   $('skKeySave').onclick = () => { const k = $('skKey').value.trim(); if (!k) return; try { localStorage.setItem(SK_KEY_LS, JSON.stringify(k)); } catch (e) {} $('skKey').value = ''; shareSig = ''; shareAnchor = null; shareMsg = ''; shareClock(); };
 
   const keeperApply = () => {
+    const km = skGame.meta.mascots || {};
+    if (JSON.stringify(km) !== JSON.stringify(s.skMascots || {})) { s.skMascots = km; save(); }
     const data = keeperData(skGame), { at, err, ...prev } = s.sheet;
     if (!at || err || JSON.stringify(data) !== JSON.stringify(prev)) {
       s.sheet = { at: Date.now(), err: '', ...data };
@@ -4694,7 +4708,7 @@
     const old = savedOf(side), c = colorsFor(side);
     // The bug here takes 10 letters: a longer saved name (from basketball) is kept.
     return { key: old ? old.key : undefined, name: old && old.name && old.name.length > 10 ? undefined : n,
-      school: s.match[fullKey(side)] || undefined, bg: hex(c.bg, ''), fg: hex(c.fg, '') };
+      school: s.match[fullKey(side)] || undefined, mascot: s[side + 'Mascot'] || undefined, bg: hex(c.bg, ''), fg: hex(c.fg, '') };
   };
   const saveTeam = (side, ...logo) => { const f = teamFields(side); if (f) EotaTeams.save(f, ...logo); };
   const SAVED_COLORS = { ok: '#5FC48A', wait: '#F2B233', bad: '#FF6B6B' };
@@ -4704,6 +4718,7 @@
     const nm = (t.name && t.name.length <= 10 ? t.name : t.abbr || shortName(t.school || t.name || '')).slice(0, 10).toUpperCase();
     s[side] = nm;
     if (t.school) s.match[fullKey(side)] = t.school;
+    s[side + 'Mascot'] = t.mascot || '';
     if (t.bg) s[side + 'Bg'] = t.bg; if (t.fg) s[side + 'Fg'] = t.fg;
     s[logoKey(side)] = knownLogo(nm); save();
     if (t.logoV) EotaTeams.logo(t).then(url => { if (s[side] !== nm) return; s[logoKey(side)] = url; rememberLogo(nm, url); save(); }).catch(() => {});
@@ -4721,6 +4736,8 @@
   EotaTeams.onChange(() => renderLogos());
   for (const side of ['home', 'away']) {
     $(side + 'Bg').addEventListener('input', () => saveTeam(side)); $(side + 'Fg').addEventListener('input', () => saveTeam(side));
+    $(side + 'Mascot').addEventListener('input', e => { s[side + 'Mascot'] = e.target.value; save(); });
+    $(side + 'Mascot').addEventListener('change', () => { if (savedOf(side)) saveTeam(side); });
     // A name typed in that matches a saved team brings its colors and logo.
     // A new name for a team already saved (found by its full name) saves it.
     $(side + 'Name').addEventListener('change', () => {

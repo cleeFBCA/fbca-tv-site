@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The version: the date of the change, and a letter for each change that day. It goes up with every change (see version.js). -->
-<meta name="eota-version" content="2026.12.05f">
+<meta name="eota-version" content="2026.12.05g">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EOTA Baseball Scorebug</title>
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAEH0lEQVR42u2WS2xVVRSG/3/tc24vbS99UUoFLgq0xYpIkRSkEA3MfATFCDhgYBz4SoxxqImOjBGZiK+ZJkaQmBBifESDTkRTJTyKwYC1xdsCLdzb1r7u49xz9l4OemlT7MDEMOufNVnJ2uvLztrrz2Zi9RLcSgluseYB84D/L+9mIOEUS6p0a7NL1rmKMpC0VscL+GNQfuo2uWKp5j/KlNVWTvUlIQKn6GhyD6+3VQvUNxDCulJpY7W2Jd3wpAxP0ggIkAABgDc6TKVzAHQqFB1NdluzCyKQ6Enz527vbD8H/pa4j/IyBBHuWe4GRjmS5dSRad2UTotTVnH4mQIFAJbVaCwm352Td7/3MhNsaVRrNTPBsTw3rXRv7S4ao9ZhYJTOsaoCRzrNoU6vMo4De4KldXjtqN/VJyIz9y7NYPtakPAMsgVW1+Lgt8xM8MDeYjFCT9osqrSnU+b8FbQsBUBr9c6lUNXyWnalFMCO1ujJDqXhU+noxb7YHEMey6pn8MInsVRGysq0L8NXHyk+ttG+d9zzPY152Lwq6ur3t78ZE+CdfcG6JF4+5HX1m5GsAth1rw2KyBbcjjW6OOGnJzj9EEoACjyDP69Lb7o0qaFJCUMLxWQe1XEsSiAR1wsDAiAIGY/hUkZ+v0qAd9S7+1td3xDT4+y4Sx5abz8+4U0DSntARWRx+Nngx1fyv71RaFvhLg6yPI7qSkQOJChoWAgReAIhoCjzVAQAdrbZ2gb56qzZ/40vBrs2RiKwOtceVFeoc6iuRNzH0CQLRWxYYeOe5ENGlvUL1Tl4nvqm9GCcQzyGRzdEhTGe6JbTKdOdCjc3YUPSnUrJLIASnsHu98u6r4lvdCzHe1bYyHFNox75RQohayu0GIFEw0Isq9EgpGdI4oEW27qc4xP69t5QEVbEVMjd7dGpVGw2QGEVOhWA78ETNtagL4Mn2m1tpV4dwevHYqpoX+kiC3ej+PGNlsRkASJKIFdkNq/bW11dpQ5PcgZQHgOJz54PcgEaqvHSp7HPT5p9H/r79xYB/NojB4/7l0e4arG7vd6NB0hWIB+iPqEPrrdhxKc/il0cNCIw1CPPBVvu5p5N0Qc/+DND7r2O3uvIjMM3yAa4b7VdlNDOXjnXz/NX5Otz5vII1y53O9uss8gV+dcgR3PY0mRHI/PlGZ5OmWyAiTxGczzc6fVfQ/tKN2uTfQOhOuXWZrut2eWKAHBhQBqqdNNqe/Sktziht9VoEGJBDEdPmb5hRo6eqCpDC2LGhVThC4zRQsgZL3IK6+gUqSEpRkzWqRAVcc0VODQhA6Ncl3ShpVV8ccb0pMU66o0j/5ZTRI6zzI4EWTLFyyO8lJHEAiTi2tKozY1qhPkiLgzIsTNeepwiM8ZGzmVwnHFVzv+L5gHzAPwDMNXxTQ6uySIAAAAASUVORK5CYII=">
@@ -2357,7 +2357,7 @@
 
   // Tiles: { id, name, kind, on, show, take }
   const GFX = [
-    { id: 'title', name: 'Title card', kind: () => s.tcStyle === 'lower' ? 'Lower third' : 'Full screen', on: () => s.gfx === 'match' || s.gfx === 'title', show: () => { if (s.tcStyle === 'lower') { const sg = schedToday(); show('title', { venue: s.venue.trim() || (sg && sg.location) || '', when: tcWhen(), names: kg ? kg.meta.names : {} }); } else { const sg = schedToday(); show('match', { title: ((s.mtTitle || '').trim() || SPORT()).toUpperCase(), sub: (s.mtSub || '').trim().toUpperCase(), venue: s.venue.trim() || (sg && sg.location) || '', when: tcWhen(), names: kg ? kg.meta.names : {} }); } } },
+    { id: 'title', name: 'Title card', kind: () => s.tcStyle === 'lower' ? 'Lower third' : 'Full screen', on: () => s.gfx === 'match' || s.gfx === 'title', show: () => { if (s.tcStyle === 'lower') { const sg = schedToday(); show('title', { venue: s.venue.trim() || (sg && sg.location) || '', when: tcWhen(), names: tcNames() }); } else { const sg = schedToday(); show('match', { title: ((s.mtTitle || '').trim() || SPORT()).toUpperCase(), sub: (s.mtSub || '').trim().toUpperCase(), venue: s.venue.trim() || (sg && sg.location) || '', when: tcWhen(), names: tcNames() }); } } },
     { id: 'bstat', name: 'Batter stats', kind: 'Lower third', on: () => s.gfx === 'bstat', show: () => { const [side, id] = $('bsWho').value.split('|'); const g = batterGp(side, id); if (g) show('bstat', g); else note('Pick a batter (the stat keeper needs rosters).'); } },
     { id: 'pstat', name: 'Pitcher stats', kind: 'Lower third', on: () => s.gfx === 'pstat', show: () => { const [side, id] = $('psWho').value.split('|'); const g = pitcherGp(side, id); if (g) show('pstat', g); else note('Pick a pitcher (the stat keeper needs rosters).'); } },
     { id: 'hr', name: 'Home run', kind: 'Lower third', on: () => s.gfx === 'hr', show: () => {
@@ -2584,7 +2584,7 @@
     fbcaRow.append(el('span', null, 'FBCA logo:'), ...fbcaBtns);
     const two = (a, b) => { const d = el('div', 'two'); const x = el('div'), y = el('div'); x.append(...a); y.append(...b); d.append(x, y); return d; };
     box.append(el('label', null, 'Saved teams (names, colors and logo; shared by every scorebug and computer)'), savedRow, savedSt,
-      ...lab('School / city (top line on the title card)', school), ...lab('Team name (big line)', name),
+      ...lab('School / city (top line on the title card)', school), ...lab('Mascot (big line on the title card)', name),
       two(lab('Short name (box score)', abbr), lab('Record', rec)), two(lab('Color', bg), lab('Text color', fg)), restore,
       el('label', null, 'Logo'), file, known, logoRow, ...(side === 'home' ? [fbcaRow] : []),
       el('p', 'hint', 'A 360x360 pixel image is the minimum recommended size. 720x720 px is best.'),
@@ -2615,6 +2615,8 @@
     teamForms[side] = { school, name, abbr, rec, bg, fg, known, thumb, pbtn, pph, fbcaBtns, forget, saveNowBtn, savedSt };
   }
   const setField = (node, v) => { if (document.activeElement !== node) node.value = v; };
+  // The title cards' big line when a team's Mascot box is empty: the stat keeper's mascot, else its team name
+  const tcNames = () => kg ? Object.fromEntries(SIDES.map(sd => [sd, (kg.meta.mascots || {})[sd] || kg.meta.names[sd] || ''])) : {};
   let logoSig = '';
   const renderTeams = force => {
     for (const side of SIDES) {
