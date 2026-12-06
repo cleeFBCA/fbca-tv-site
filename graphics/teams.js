@@ -21,7 +21,9 @@
                                      logo a data URL, '' to remove it, or left out to keep it. Waits a moment so a
                                      color being dragged saves once.
     EotaTeams.fits(name, school)     could this bug name be that school (a word in common, or its initials)
-    EotaTeams.remove(key)
+    EotaTeams.remove(key)            Promise: { ok } or { ok: false, why: 'nokey' | 'badkey' | 'error' }
+    EotaTeams.forget(team)           the Forget button: asks first, then removes it, and says why if it couldn't
+                                     (no stat keeper key on this computer, a wrong key, or no answer from the server)
     EotaTeams.onChange(fn)           called when the list changes
     EotaTeams.menu(select, onPick)   fills a <select> with the saved teams; onPick(team) when one is picked
 */
@@ -137,9 +139,29 @@
     return { text: 'Not in Saved teams yet.', cls: '' };
   };
   const remove = key => {
-    const k = statKey(); if (!k || !key) return Promise.resolve(false);
+    const k = statKey(); if (!k) return Promise.resolve({ ok: false, why: 'nokey' });
+    if (!key) return Promise.resolve({ ok: false, why: 'error' });
     return fetch(API + '/teams', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + k }, body: JSON.stringify({ action: 'delete', key }) })
-      .then(r => r.json()).then(d => { if (d.teams) set(d.teams); return !!d.ok; }).catch(() => false);
+      .then(async r => {
+        const d = await r.json().catch(() => ({}));
+        if (r.status === 401) return { ok: false, why: 'badkey' };
+        if (d.teams) set(d.teams);
+        return r.ok && d.ok ? { ok: true } : { ok: false, why: 'error' };
+      }).catch(() => ({ ok: false, why: 'error' }));
+  };
+  // Forget needs the key: without one it says so before asking, rather than asking and then doing nothing.
+  const NOKEY = 'Forget needs the stat keeper key, and it isn\'t saved on this computer.\n\nSave it once (in this scorebug\'s setup, or on the stat keeper page on this computer), then try again.';
+  const forget = async t => {
+    if (!t) return false;
+    const name = t.school || t.name;
+    if (!statKey()) { alert(NOKEY); return false; }
+    if (!confirm('Forget ' + name + ' from Saved teams on every scorebug? What\'s on this page now stays.')) return false;
+    const r = await remove(t.key);
+    if (r.ok) return true;
+    alert(r.why === 'nokey' ? NOKEY
+      : r.why === 'badkey' ? name + ' wasn\'t forgotten: the stat keeper key saved on this computer is wrong. Save the right one, then try again.'
+      : name + ' wasn\'t forgotten: couldn\'t reach the stats server. Check the internet, then try again.');
+    return false;
   };
   // Could this bug name be that school? A word in common (EMERY WEINER, The Emery Weiner School) or its initials (TEWS,
   // EWS). A name typed in that isn't means the full name (from the schedule, say) is another team's.
@@ -161,5 +183,5 @@
     select.addEventListener('change', () => { const t = teams.find(x => x.key === select.value); select.value = ''; if (t) onPick(t); });
     menus.add(draw); draw();
   };
-  window.EotaTeams = { list: () => teams, find, fits, logo, save, saveNow, status, remove, menu, onChange: fn => subs.add(fn), canSave: () => !!statKey(), refresh };
+  window.EotaTeams = { list: () => teams, find, fits, logo, save, saveNow, status, remove, forget, menu, onChange: fn => subs.add(fn), canSave: () => !!statKey(), refresh };
 })();
