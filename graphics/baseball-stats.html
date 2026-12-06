@@ -493,7 +493,9 @@
     }
     if (e.type === 'br') { const runs = (d.runs || []).length; return (BB.RUNS[d.r] || d.r) + (e.player !== 'team' ? ' · ' + who(v, e.side, e.player) : '') + (runs ? ' · ' + runs + (runs === 1 ? ' run' : ' runs') : ''); }
     if (e.type === 'pc') return 'Pitching change: ' + who(v, e.side, e.player);
-    if (e.type === 'fix') return d.what === 'batter' ? 'Batter: ' + who(v, e.side, e.player) : 'Situation fixed by hand';
+    if (e.type === 'fix') return d.what === 'batter' ? 'Batter: ' + who(v, e.side, e.player)
+      : d.what === 'cr' ? 'Courtesy runner: ' + who(v, e.side, e.player) + ' for ' + who(v, e.side, d.from) + ' on ' + ordinal(d.base + 1)
+      : 'Situation fixed by hand';
     return e.type;
   };
   const record = act => {
@@ -822,12 +824,23 @@
     const flexP = r.pos === 'DP' && flexAt && flexAt.id !== r.id ? roster.find(p => p.id === flexAt.id) : null;
     if (flexP) who.add(new Option((flexP.num ? '#' + flexP.num + ' ' : '') + flexP.name + ' (the FLEX: bats for the DP, the lineup goes to 9)', flexP.id), 1);
     pos.append(...['PH', 'PR', ...BB.POSITIONS].map(x => new Option(x, x))); pos.value = 'PH';
+    // A courtesy runner (NFHS: for the pitcher or catcher, any time they're on base): someone not in the game runs for her.
+    // The lineup stays as it is.
+    const sitNow = BB.current((view() || v).events), onBase = sitNow.bases.findIndex(b => b && b.id === r.id);
+    const crOk = onBase >= 0 && (r.pos === 'P' || r.pos === 'C' || r.id === BB.pitcherOf(v.meta, sitNow, side));
+    if (crOk) {
+      pos.add(new Option('CR: courtesy runner', 'CR'), 0); pos.value = 'CR';
+      const busy = new Set([BB.pitcherOf(v.meta, sitNow, side), ...sitNow.bases.filter(Boolean).map(b => b.id)]);
+      [...who.options].forEach(o => { if (busy.has(o.value)) o.remove(); });
+    }
     $('subBody').replaceChildren(
       el('p', 'hint', v.meta.names[side] + ', batting ' + ordinal(r.slot) + ': ' + (r.num ? '#' + r.num + ' ' : '') + r.name + (r.pos ? ' (' + r.pos + ')' : '') + '. Their stats stay with them.'),
       el('label', null, 'Coming in'), who, el('label', null, 'Position'), pos);
+    if (crOk) $('subBody').append(el('p', 'hint', 'On ' + ordinal(onBase + 1) + ' now. A courtesy runner (CR) runs for this player, and the lineup stays as it is. Runs and steals from here count for the courtesy runner.'));
     if (who.options.length < 2) $('subBody').append(el('p', 'hint warn', 'Everyone on the roster is already in the order. Add the player in Setup first.'));
     $('subOk').onclick = () => {
       if (!who.value) { who.focus(); return; }
+      if (crOk && pos.value === 'CR') { $('subDlg').close(); record({ k: 'cr', base: onBase, id: who.value }); return; }
       const now = view() || v; // the lineup as it stands now (with any change not sent yet)
       const list = BB.orderOf(now.meta, side).map(o => ({ ...o }));
       const i = list.findIndex(o => o.id === r.id); if (i < 0) { toast('That spot changed; try again.'); $('subDlg').close(); return; }

@@ -14,6 +14,8 @@
     br     running between pitches (side = batting team, player = the runner)  data { r, pit, outs, runs, err, lob?, sit }
     pc     pitching change (side = fielding team, player = new pitcher)        data { from, sit }
     fix    the keeper corrected the situation by hand                          data { sit }
+           or picked the batter by hand                                         data { what: 'batter', sit }
+           or put in a courtesy runner (player = the runner)                   data { what: 'cr', base, from, sit }
 
   Season stats: a team's totals as of a date (typed in, or imported from GameChanger), plus every
   game recorded here after that date, plus the game being played now.
@@ -143,6 +145,7 @@
 
   // One action from the stat keeper → the event to store (with the situation after it).
   // act: { k: 'pitch', p } | { k: 'pa', code, moves, rbi, err, p } | { k: 'br', code, moves, err, runner } | { k: 'pc', id } | { k: 'fix', sit } | { k: 'bat', id }
+  //      | { k: 'cr', base, id }
   const apply = (meta, sit0, act, idFn, at) => {
     const sit = clone(sit0), bat = batting(sit), fld = fielding(sit), pit = pitcherOf(meta, sit), batter = batterOf(meta, sit);
     const base = { id: idFn(), at: at || Date.now(), period: period(sit0) };
@@ -188,6 +191,13 @@
       sit.pit[side] = act.id;
       // A runner already on base stays charged to the pitcher who let him on.
       return { ...base, side, player: act.id, type: 'pc', data: { from, sit } };
+    }
+    // A courtesy runner for the pitcher or catcher (NFHS): she takes that runner's place on base and the lineup stays as it
+    // is. The runner is still charged to the pitcher who let her on; what she does from here (a run, a steal) is hers.
+    if (act.k === 'cr') {
+      const r = sit.bases[act.base]; if (!r) throw new Error('No runner on that base.');
+      const from = r.id; sit.bases[act.base] = { ...r, id: act.id };
+      return { ...base, side: bat, player: act.id, type: 'fix', data: { what: 'cr', base: act.base, from, sit } };
     }
     if (act.k === 'bat') { sit.bat = act.id; return { ...base, side: bat, player: act.id || 'team', type: 'fix', data: { what: 'batter', sit } }; }
     if (act.k === 'fix') return { ...base, side: bat, player: 'team', type: 'fix', data: { sit: { ...newSit(), ...clone(act.sit) } } };
