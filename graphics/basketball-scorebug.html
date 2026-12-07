@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The version: the date of the change, and a letter for each change that day. It goes up with every change (see version.js). -->
-<meta name="eota-version" content="2026.12.07f">
+<meta name="eota-version" content="2026.12.07g">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EOTA Basketball Scorebug</title>
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAEH0lEQVR42u2WS2xVVRSG/3/tc24vbS99UUoFLgq0xYpIkRSkEA3MfATFCDhgYBz4SoxxqImOjBGZiK+ZJkaQmBBifESDTkRTJTyKwYC1xdsCLdzb1r7u49xz9l4OemlT7MDEMOufNVnJ2uvLztrrz2Zi9RLcSgluseYB84D/L+9mIOEUS6p0a7NL1rmKMpC0VscL+GNQfuo2uWKp5j/KlNVWTvUlIQKn6GhyD6+3VQvUNxDCulJpY7W2Jd3wpAxP0ggIkAABgDc6TKVzAHQqFB1NdluzCyKQ6Enz527vbD8H/pa4j/IyBBHuWe4GRjmS5dSRad2UTotTVnH4mQIFAJbVaCwm352Td7/3MhNsaVRrNTPBsTw3rXRv7S4ao9ZhYJTOsaoCRzrNoU6vMo4De4KldXjtqN/VJyIz9y7NYPtakPAMsgVW1+Lgt8xM8MDeYjFCT9osqrSnU+b8FbQsBUBr9c6lUNXyWnalFMCO1ujJDqXhU+noxb7YHEMey6pn8MInsVRGysq0L8NXHyk+ttG+d9zzPY152Lwq6ur3t78ZE+CdfcG6JF4+5HX1m5GsAth1rw2KyBbcjjW6OOGnJzj9EEoACjyDP69Lb7o0qaFJCUMLxWQe1XEsSiAR1wsDAiAIGY/hUkZ+v0qAd9S7+1td3xDT4+y4Sx5abz8+4U0DSntARWRx+Nngx1fyv71RaFvhLg6yPI7qSkQOJChoWAgReAIhoCjzVAQAdrbZ2gb56qzZ/40vBrs2RiKwOtceVFeoc6iuRNzH0CQLRWxYYeOe5ENGlvUL1Tl4nvqm9GCcQzyGRzdEhTGe6JbTKdOdCjc3YUPSnUrJLIASnsHu98u6r4lvdCzHe1bYyHFNox75RQohayu0GIFEw0Isq9EgpGdI4oEW27qc4xP69t5QEVbEVMjd7dGpVGw2QGEVOhWA78ETNtagL4Mn2m1tpV4dwevHYqpoX+kiC3ej+PGNlsRkASJKIFdkNq/bW11dpQ5PcgZQHgOJz54PcgEaqvHSp7HPT5p9H/r79xYB/NojB4/7l0e4arG7vd6NB0hWIB+iPqEPrrdhxKc/il0cNCIw1CPPBVvu5p5N0Qc/+DND7r2O3uvIjMM3yAa4b7VdlNDOXjnXz/NX5Otz5vII1y53O9uss8gV+dcgR3PY0mRHI/PlGZ5OmWyAiTxGczzc6fVfQ/tKN2uTfQOhOuXWZrut2eWKAHBhQBqqdNNqe/Sktziht9VoEGJBDEdPmb5hRo6eqCpDC2LGhVThC4zRQsgZL3IK6+gUqSEpRkzWqRAVcc0VODQhA6Ncl3ShpVV8ccb0pMU66o0j/5ZTRI6zzI4EWTLFyyO8lJHEAiTi2tKozY1qhPkiLgzIsTNeepwiM8ZGzmVwnHFVzv+L5gHzAPwDMNXxTQ6uySIAAAAASUVORK5CYII=">
@@ -285,7 +285,6 @@
   .sp-photo .bignum { position: relative; font-size: 280px; font-weight: 800; line-height: 1; color: var(--f); text-shadow: 0 8px 24px rgba(0,0,0,.35); }
   .sp-info { position: relative; display: flex; flex-direction: column; padding: 46px 56px 44px; border-left: 5px solid var(--a); }
   .sp-mark { position: absolute; top: 34px; right: 44px; height: 70px; max-width: 160px; object-fit: contain; }
-  .sp-info .logo.sp-mark { width: 120px; height: auto; }
   .sp-kicker { font-size: 26px; font-weight: 800; letter-spacing: .22em; color: rgba(255,255,255,.65); }
   .sp-name { font-size: 104px; font-weight: 800; line-height: .95; margin-top: 10px; white-space: nowrap; text-transform: uppercase; }
   .sp-name span { display: inline-block; transform-origin: left center; }
@@ -332,8 +331,11 @@
   .sp.on .sp-info > .sp-name { animation-name: spName; animation-duration: .7s; }
   @keyframes spName { from { opacity: 0; transform: translateX(-60px); filter: blur(10px); } to { opacity: 1; transform: none; filter: none; } }
   .sp-kicker { display: flex; align-items: center; gap: 16px; }
-  .sp-kicker::before { content: ''; width: 48px; height: 6px; background: var(--gold); transform-origin: left; }
-  .sp.on .sp-kicker::before { animation: luGrow .5s .45s cubic-bezier(.2,.8,.2,1) both; }
+  /* The EOTA logo leads PLAYER SPOTLIGHT, with a thin rule after it (Dec 7, 2026) */
+  .sp-kicker .logo { width: 76px; flex: none; }
+  .sp-kicker .bar { width: 2px; height: 30px; background: rgba(255,255,255,.3); flex: none; }
+  .sp.on .sp-kicker .bar { animation: spBar .4s .6s cubic-bezier(.2,.8,.2,1) both; }
+  @keyframes spBar { from { transform: scaleY(0); } to { transform: none; } }
   .sp.on .sp-info > .sp-mark { animation-name: luPop; animation-duration: .6s; }
   /* The jersey number, huge and outlined, behind the info side (when the photo side shows a headshot or logo) */
   .sp-ghost { position: absolute; right: -24px; bottom: -86px; z-index: 0; font-size: 560px; font-weight: 800; line-height: 1; letter-spacing: -.02em;
@@ -2453,12 +2455,12 @@
         // The rules on the charcoal side use the team color, lightened when it's too dark to see there.
         const bgc = hex(t.bg, '#333333'), n = parseInt(bgc.slice(1), 16), lum = (.2126 * (n >> 16) + .7152 * (n >> 8 & 255) + .0722 * (n & 255)) / 255;
         box.style.setProperty('--a', lum < .3 ? `color-mix(in srgb, ${bgc} 55%, #fff)` : bgc);
-        // No photo: the team's logo stands in (no logo either: the number, big). The corner mark is then the EOTA
-        // logo, so the team's logo isn't on the graphic twice.
+        // No photo: the team's logo stands in (no logo either: the number, big). The team's logo is in the corner
+        // only when the photo side isn't showing it. The EOTA logo is always in the kicker, before PLAYER SPOTLIGHT.
         const crest = !p.photo && !!t.logo;
         $('spPhoto').replaceChildren(p.photo ? Object.assign(el('img'), { src: p.photo, alt: '' })
           : crest ? crestImg(t.logo) : el('div', 'bignum', p.num ? '#' + p.num : ''));
-        const mark = t.logo && !crest ? Object.assign(el('img', 'sp-mark'), { src: t.logo, alt: '' }) : el('i', 'logo sp-mark');
+        const mark = t.logo && !crest ? [Object.assign(el('img', 'sp-mark'), { src: t.logo, alt: '' })] : [];
         const name = el('div', 'sp-name'), nameText = el('span', null, p.name); name.append(nameText);
         const stats = el('div', 'sp-stats');
         p.stats.filter(x => x.v || x.l).forEach((x, i) => { const d = el('div'); d.style.setProperty('--d', i); d.append(el('b', null, x.v), el('span', null, x.l)); stats.append(d); });
@@ -2472,11 +2474,12 @@
         const metaTeam = el('span', 'sp-team', t.name);
         if (lead) meta.append(el('span', null, lead), el('span', 'sp-dot', ' · '));
         meta.append(metaTeam);
-        const parts = [el('div', 'sp-kicker', 'Player spotlight'), name, meta, statWrap];
+        const kicker = el('div', 'sp-kicker'); kicker.append(el('i', 'logo'), el('i', 'bar'), document.createTextNode('Player spotlight'));
+        const parts = [kicker, name, meta, statWrap];
         parts.forEach((n, i) => n.style.setProperty('--d', i));
         // The big outlined number behind, when the photo side isn't already showing it
         const ghost = (p.photo || crest) && p.num ? [el('div', 'sp-ghost', p.num)] : [];
-        $('spInfo').replaceChildren(...ghost, mark, ...parts);
+        $('spInfo').replaceChildren(...ghost, ...mark, ...parts);
         const fit = () => { fitWidth(nameText, 760);
           meta.classList.remove('sp-wrap'); if (lead && metaTeam.offsetTop > meta.firstChild.offsetTop + 4) meta.classList.add('sp-wrap'); };
         requestAnimationFrame(fit); document.fonts.ready.then(fit);
