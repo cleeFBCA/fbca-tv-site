@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The version: the date of the change, and a letter for each change that day. It goes up with every change (see version.js). -->
-<meta name="eota-version" content="2026.12.06f">
+<meta name="eota-version" content="2026.12.06h">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EOTA Baseball Scorebug</title>
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAEH0lEQVR42u2WS2xVVRSG/3/tc24vbS99UUoFLgq0xYpIkRSkEA3MfATFCDhgYBz4SoxxqImOjBGZiK+ZJkaQmBBifESDTkRTJTyKwYC1xdsCLdzb1r7u49xz9l4OemlT7MDEMOufNVnJ2uvLztrrz2Zi9RLcSgluseYB84D/L+9mIOEUS6p0a7NL1rmKMpC0VscL+GNQfuo2uWKp5j/KlNVWTvUlIQKn6GhyD6+3VQvUNxDCulJpY7W2Jd3wpAxP0ggIkAABgDc6TKVzAHQqFB1NdluzCyKQ6Enz527vbD8H/pa4j/IyBBHuWe4GRjmS5dSRad2UTotTVnH4mQIFAJbVaCwm352Td7/3MhNsaVRrNTPBsTw3rXRv7S4ao9ZhYJTOsaoCRzrNoU6vMo4De4KldXjtqN/VJyIz9y7NYPtakPAMsgVW1+Lgt8xM8MDeYjFCT9osqrSnU+b8FbQsBUBr9c6lUNXyWnalFMCO1ujJDqXhU+noxb7YHEMey6pn8MInsVRGysq0L8NXHyk+ttG+d9zzPY152Lwq6ur3t78ZE+CdfcG6JF4+5HX1m5GsAth1rw2KyBbcjjW6OOGnJzj9EEoACjyDP69Lb7o0qaFJCUMLxWQe1XEsSiAR1wsDAiAIGY/hUkZ+v0qAd9S7+1td3xDT4+y4Sx5abz8+4U0DSntARWRx+Nngx1fyv71RaFvhLg6yPI7qSkQOJChoWAgReAIhoCjzVAQAdrbZ2gb56qzZ/40vBrs2RiKwOtceVFeoc6iuRNzH0CQLRWxYYeOe5ENGlvUL1Tl4nvqm9GCcQzyGRzdEhTGe6JbTKdOdCjc3YUPSnUrJLIASnsHu98u6r4lvdCzHe1bYyHFNox75RQohayu0GIFEw0Isq9EgpGdI4oEW27qc4xP69t5QEVbEVMjd7dGpVGw2QGEVOhWA78ETNtagL4Mn2m1tpV4dwevHYqpoX+kiC3ej+PGNlsRkASJKIFdkNq/bW11dpQ5PcgZQHgOJz54PcgEaqvHSp7HPT5p9H/r79xYB/NojB4/7l0e4arG7vd6NB0hWIB+iPqEPrrdhxKc/il0cNCIw1CPPBVvu5p5N0Qc/+DND7r2O3uvIjMM3yAa4b7VdlNDOXjnXz/NX5Otz5vII1y53O9uss8gV+dcgR3PY0mRHI/PlGZ5OmWyAiTxGczzc6fVfQ/tKN2uTfQOhOuXWZrut2eWKAHBhQBqqdNNqe/Sktziht9VoEGJBDEdPmb5hRo6eqCpDC2LGhVThC4zRQsgZL3IK6+gUqSEpRkzWqRAVcc0VODQhA6Ncl3ShpVV8ccb0pMU66o0j/5ZTRI6zzI4EWTLFyyO8lJHEAiTi2tKozY1qhPkiLgzIsTNeepwiM8ZGzmVwnHFVzv+L5gHzAPwDMNXxTQ6uySIAAAAASUVORK5CYII=">
@@ -2598,8 +2598,8 @@
     const box = document.querySelector(`[data-team="${side}"]`);
     const f = n => { const i = el('input'); i.dataset.f = n; return i; };
     const school = f('school'), name = f('name'), abbr = f('abbr'), rec = f('rec'), bg = f('bg'), fg = f('fg');
-    bg.type = fg.type = 'color'; abbr.maxLength = 5;
-    school.placeholder = side === 'home' ? 'Fort Bend Christian' : 'Kinkaid'; name.placeholder = side === 'home' ? 'Eagles' : 'Falcons'; abbr.placeholder = 'FBCA'; rec.placeholder = '12-4';
+    bg.type = fg.type = 'color'; abbr.maxLength = 5; school.maxLength = 40; name.maxLength = 24;
+    school.placeholder = side === 'home' ? 'Fort Bend Christian Academy' : 'The Kinkaid School'; name.placeholder = side === 'home' ? 'Eagles' : 'Falcons'; abbr.placeholder = 'FBCA'; rec.placeholder = '12-4';
     const lab = (t, i) => { const l = el('label', null, t); return [l, i]; };
     const file = el('input'); file.type = 'file'; file.accept = 'image/*';
     const known = el('select'), thumb = el('div', 'thumb'), clear = el('button', 'sm', 'No logo');
@@ -2619,9 +2619,9 @@
     });
     fbcaRow.append(el('span', null, 'FBCA logo:'), ...fbcaBtns);
     const two = (a, b) => { const d = el('div', 'two'); const x = el('div'), y = el('div'); x.append(...a); y.append(...b); d.append(x, y); return d; };
-    box.append(el('label', null, 'Saved teams (names, colors and logo; shared by every scorebug and computer)'), savedRow, savedSt,
-      ...lab('School / city (top line on the title card)', school), ...lab('Mascot (big line on the title card)', name),
-      two(lab('Short name (box score)', abbr), lab('Record', rec)), two(lab('Color', bg), lab('Text color', fg)), restore,
+    box.append(el('label', null, 'Saved teams (names, mascot, colors and logo; shared by every scorebug and computer)'), savedRow, savedSt,
+      ...lab('Full team name (the title cards and lineups)', school), ...lab('Mascot (the big line on the title cards)', name),
+      two(lab('Short name (on the scorebug)', abbr), lab('Record (optional, e.g. 12-4)', rec)), two(lab('Team color', bg), lab('Text color', fg)), restore,
       el('label', null, 'Logo'), file, known, logoRow, ...(side === 'home' ? [fbcaRow] : []),
       el('p', 'hint', 'A 360x360 pixel image is the minimum recommended size. 720x720 px is best.'),
       el('p', 'hint', 'A logo used on any EOTA scorebug on this computer can be picked from the list.'));
@@ -2636,7 +2636,9 @@
     };
     forget.onclick = () => EotaTeams.forget(savedOf(side));
     for (const i of [bg, fg]) i.addEventListener('input', () => saveTeam(side));
-    for (const i of [school, abbr]) i.addEventListener('change', () => { const t = EotaTeams.find(i.value); if (t) applySaved(side, t); else if (savedOf(side)) saveTeam(side); });
+    // A full name that can't be the saved team's (another school typed over it) doesn't rename that team.
+    for (const i of [school, abbr]) i.addEventListener('change', () => { const t = EotaTeams.find(i.value), x = s.teams[side], old = savedOf(side);
+      if (t) applySaved(side, t); else if (old && (EotaTeams.fits(old.name, x.school) || EotaTeams.fits(x.abbr, x.school))) saveTeam(side); });
     name.addEventListener('change', () => { if (savedOf(side)) saveTeam(side); }); // a new team name (mascot) for a saved team
     file.onchange = async () => { const fl = file.files[0]; if (!fl) return; try { s.teams[side].logo = await shrinkLogo(fl); rememberLogo(s.teams[side].name || s.teams[side].school, s.teams[side].logo); save(); saveTeam(side, s.teams[side].logo); } catch (e) { note("Couldn't read that picture."); } file.value = ''; };
     known.onchange = () => { if (known.value && logoLib[known.value]) { s.teams[side].logo = logoLib[known.value]; save(); } known.value = ''; };

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The version: the date of the change, and a letter for each change that day. It goes up with every change (see version.js). -->
-<meta name="eota-version" content="2026.12.06g">
+<meta name="eota-version" content="2026.12.06h">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EOTA Basketball Scorebug</title>
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAEH0lEQVR42u2WS2xVVRSG/3/tc24vbS99UUoFLgq0xYpIkRSkEA3MfATFCDhgYBz4SoxxqImOjBGZiK+ZJkaQmBBifESDTkRTJTyKwYC1xdsCLdzb1r7u49xz9l4OemlT7MDEMOufNVnJ2uvLztrrz2Zi9RLcSgluseYB84D/L+9mIOEUS6p0a7NL1rmKMpC0VscL+GNQfuo2uWKp5j/KlNVWTvUlIQKn6GhyD6+3VQvUNxDCulJpY7W2Jd3wpAxP0ggIkAABgDc6TKVzAHQqFB1NdluzCyKQ6Enz527vbD8H/pa4j/IyBBHuWe4GRjmS5dSRad2UTotTVnH4mQIFAJbVaCwm352Td7/3MhNsaVRrNTPBsTw3rXRv7S4ao9ZhYJTOsaoCRzrNoU6vMo4De4KldXjtqN/VJyIz9y7NYPtakPAMsgVW1+Lgt8xM8MDeYjFCT9osqrSnU+b8FbQsBUBr9c6lUNXyWnalFMCO1ujJDqXhU+noxb7YHEMey6pn8MInsVRGysq0L8NXHyk+ttG+d9zzPY152Lwq6ur3t78ZE+CdfcG6JF4+5HX1m5GsAth1rw2KyBbcjjW6OOGnJzj9EEoACjyDP69Lb7o0qaFJCUMLxWQe1XEsSiAR1wsDAiAIGY/hUkZ+v0qAd9S7+1td3xDT4+y4Sx5abz8+4U0DSntARWRx+Nngx1fyv71RaFvhLg6yPI7qSkQOJChoWAgReAIhoCjzVAQAdrbZ2gb56qzZ/40vBrs2RiKwOtceVFeoc6iuRNzH0CQLRWxYYeOe5ENGlvUL1Tl4nvqm9GCcQzyGRzdEhTGe6JbTKdOdCjc3YUPSnUrJLIASnsHu98u6r4lvdCzHe1bYyHFNox75RQohayu0GIFEw0Isq9EgpGdI4oEW27qc4xP69t5QEVbEVMjd7dGpVGw2QGEVOhWA78ETNtagL4Mn2m1tpV4dwevHYqpoX+kiC3ej+PGNlsRkASJKIFdkNq/bW11dpQ5PcgZQHgOJz54PcgEaqvHSp7HPT5p9H/r79xYB/NojB4/7l0e4arG7vd6NB0hWIB+iPqEPrrdhxKc/il0cNCIw1CPPBVvu5p5N0Qc/+DND7r2O3uvIjMM3yAa4b7VdlNDOXjnXz/NX5Otz5vII1y53O9uss8gV+dcgR3PY0mRHI/PlGZ5OmWyAiTxGczzc6fVfQ/tKN2uTfQOhOuXWZrut2eWKAHBhQBqqdNNqe/Sktziht9VoEGJBDEdPmb5hRo6eqCpDC2LGhVThC4zRQsgZL3IK6+gUqSEpRkzWqRAVcc0VODQhA6Ncl3ShpVV8ccb0pMU66o0j/5ZTRI6zzI4EWTLFyyO8lJHEAiTi2tKozY1qhPkiLgzIsTNeepwiM8ZGzmVwnHFVzv+L5gHzAPwDMNXxTQ6uySIAAAAASUVORK5CYII=">
@@ -1442,11 +1442,6 @@
               <div><label for="mTitle">Title</label><input id="mTitle" data-match="title" placeholder="Boys Basketball"></div>
               <div><label for="mSub">Subtitle (optional)</label><input id="mSub" data-match="sub" placeholder="District game"></div>
             </div>
-            <div class="two">
-              <div><label for="mHomeFull" id="mHomeFullL">FBCA full name</label><input id="mHomeFull" data-match="homeFull" placeholder="Fort Bend Christian Academy"></div>
-              <div><label for="mAwayFull" id="mAwayFullL">AWAY full name</label><input id="mAwayFull" data-match="awayFull" placeholder="The Village School"></div>
-            </div>
-            <p class="hint">Shown on the title card. Leave blank to use the short name from Game setup.</p>
             <div class="two">
               <div><label for="mWhen">Date and time</label><input id="mWhen" data-match="when" placeholder="Thu, Dec 10 · 6:00 PM"></div>
               <div><label for="mVenue">Venue</label><input id="mVenue" data-match="venue" placeholder="The Nest"></div>
@@ -3199,14 +3194,15 @@
   for (const side of SIDES) {
     const d = el('div');
     d.innerHTML = `<div class="pane-h">${side === 'home' ? 'Home' : 'Away'}</div>
-      <label>Saved teams (name, colors and logo; shared by every scorebug and computer)</label>
+      <label>Saved teams (names, mascot, colors and logo; shared by every scorebug and computer)</label>
       <div class="set-row"><select class="saved-pick"></select><button class="sm saved-now">Save team</button><button class="sm saved-forget" hidden>Forget</button></div>
       <p class="hint saved-st" style="margin-top:4px"></p>
-      <div class="two"><div><label>Name on the bug</label><input data-k="name"><small class="hint fitnote" style="display:block;margin-top:4px"></small></div>
-        <div><label>Record (optional, e.g. 8-2)</label><input data-k="rec" maxlength="8"></div></div>
+      <label>Full team name (the title cards and lineups)</label><input class="full-in" data-match="${side}Full" maxlength="40" placeholder="${side === 'home' ? 'Fort Bend Christian Academy' : 'The Village School'}">
       <label>Mascot (the big line on the title card lower third)</label><input data-k="mascot" maxlength="24">
+      <div class="two"><div><label>Short name (on the scorebug)</label><input data-k="name" maxlength="10"><small class="hint fitnote" style="display:block;margin-top:4px"></small></div>
+        <div><label>Record (optional, e.g. 8-2)</label><input data-k="rec" maxlength="8"></div></div>
       <div class="two"><div><label>Team color</label><input data-k="bg" type="color"></div>
-        <div><label>Text color on the logo end</label><input data-k="fg" type="color"></div></div>
+        <div><label>Text color</label><input data-k="fg" type="color"></div></div>
       ${side === 'home' ? '<div class="row-btns" style="margin:8px 0 0"><button class="fbca-colors">Restore FBCA colors</button></div>' : ''}
       <label>Logo (any PNG or JPG; adjust it below. Kept with the team in Saved teams)</label>
       <div class="logo-row"><img alt="" hidden><input type="file" accept="image/*"><button hidden>Remove</button></div>
@@ -3306,6 +3302,11 @@
     d.querySelector('.saved-forget').onclick = () => EotaTeams.forget(savedOf(side));
     d.querySelectorAll('[data-k="bg"], [data-k="fg"]').forEach(inp => inp.addEventListener('input', () => saveTeam(side, {})));
     d.querySelector('[data-k="mascot"]').addEventListener('change', () => { if (savedOf(side)) saveTeam(side, {}); });
+    // A full name typed in that matches a saved team brings it in; otherwise a saved team (found by its short name) gets it.
+    d.querySelector('.full-in').addEventListener('change', () => {
+      const t = EotaTeams.find(s.match[fullKey(side)]); if (t && t !== EotaTeams.find(s[side].name)) { applySaved(side, t); return; }
+      if (savedOf(side) && EotaTeams.fits(s[side].name, s.match[fullKey(side)])) saveTeam(side, {});
+    });
     // A name typed in that matches a saved team brings its colors and logo.
     // A new name for a team already saved (found by its full name) saves it.
     d.querySelector('[data-k="name"]').addEventListener('change', () => {
@@ -3592,7 +3593,6 @@
   document.querySelectorAll('[data-tcs]').forEach(b => b.onclick = () => { s.tcStyle = b.dataset.tcs; save(); });
   preHook = () => {
     document.querySelectorAll('[data-match]').forEach(inp => setField(inp, s.match[inp.dataset.match] || ''));
-    $('mHomeFullL').textContent = s.home.name + ' full name'; $('mAwayFullL').textContent = s.away.name + ' full name';
     $('btnPre').textContent = s.panel === 'match' ? 'Take down title card' : 'Show title card';
     document.querySelectorAll('[data-tcs]').forEach(b => b.classList.toggle('active', b.dataset.tcs === (s.tcStyle === 'lower' ? 'lower' : 'full')));
     $('mRecs').textContent = 'Records: ' + SIDES.map(side => s[side].name + ' ' + (s[side].rec || '(none)')).join(', ') + '. Set them in Game setup.';

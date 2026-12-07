@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The version: the date of the change, and a letter for each change that day. It goes up with every change (see version.js). -->
-<meta name="eota-version" content="2026.12.06g">
+<meta name="eota-version" content="2026.12.06h">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EOTA Soccer Scorebug</title>
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAEH0lEQVR42u2WS2xVVRSG/3/tc24vbS99UUoFLgq0xYpIkRSkEA3MfATFCDhgYBz4SoxxqImOjBGZiK+ZJkaQmBBifESDTkRTJTyKwYC1xdsCLdzb1r7u49xz9l4OemlT7MDEMOufNVnJ2uvLztrrz2Zi9RLcSgluseYB84D/L+9mIOEUS6p0a7NL1rmKMpC0VscL+GNQfuo2uWKp5j/KlNVWTvUlIQKn6GhyD6+3VQvUNxDCulJpY7W2Jd3wpAxP0ggIkAABgDc6TKVzAHQqFB1NdluzCyKQ6Enz527vbD8H/pa4j/IyBBHuWe4GRjmS5dSRad2UTotTVnH4mQIFAJbVaCwm352Td7/3MhNsaVRrNTPBsTw3rXRv7S4ao9ZhYJTOsaoCRzrNoU6vMo4De4KldXjtqN/VJyIz9y7NYPtakPAMsgVW1+Lgt8xM8MDeYjFCT9osqrSnU+b8FbQsBUBr9c6lUNXyWnalFMCO1ujJDqXhU+noxb7YHEMey6pn8MInsVRGysq0L8NXHyk+ttG+d9zzPY152Lwq6ur3t78ZE+CdfcG6JF4+5HX1m5GsAth1rw2KyBbcjjW6OOGnJzj9EEoACjyDP69Lb7o0qaFJCUMLxWQe1XEsSiAR1wsDAiAIGY/hUkZ+v0qAd9S7+1td3xDT4+y4Sx5abz8+4U0DSntARWRx+Nngx1fyv71RaFvhLg6yPI7qSkQOJChoWAgReAIhoCjzVAQAdrbZ2gb56qzZ/40vBrs2RiKwOtceVFeoc6iuRNzH0CQLRWxYYeOe5ENGlvUL1Tl4nvqm9GCcQzyGRzdEhTGe6JbTKdOdCjc3YUPSnUrJLIASnsHu98u6r4lvdCzHe1bYyHFNox75RQohayu0GIFEw0Isq9EgpGdI4oEW27qc4xP69t5QEVbEVMjd7dGpVGw2QGEVOhWA78ETNtagL4Mn2m1tpV4dwevHYqpoX+kiC3ej+PGNlsRkASJKIFdkNq/bW11dpQ5PcgZQHgOJz54PcgEaqvHSp7HPT5p9H/r79xYB/NojB4/7l0e4arG7vd6NB0hWIB+iPqEPrrdhxKc/il0cNCIw1CPPBVvu5p5N0Qc/+DND7r2O3uvIjMM3yAa4b7VdlNDOXjnXz/NX5Otz5vII1y53O9uss8gV+dcgR3PY0mRHI/PlGZ5OmWyAiTxGczzc6fVfQ/tKN2uTfQOhOuXWZrut2eWKAHBhQBqqdNNqe/Sktziht9VoEGJBDEdPmb5hRo6eqCpDC2LGhVThC4zRQsgZL3IK6+gUqSEpRkzWqRAVcc0VODQhA6Ncl3ShpVV8ccb0pMU66o0j/5ZTRI6zzI4EWTLFyyO8lJHEAiTi2tKozY1qhPkiLgzIsTNeepwiM8ZGzmVwnHFVzv+L5gHzAPwDMNXxTQ6uySIAAAAASUVORK5CYII=">
@@ -1418,11 +1418,7 @@
               <div><label for="mTitle">Title</label><input id="mTitle" data-match="title" placeholder="Girls Soccer"></div>
               <div><label for="mSub">Subtitle</label><input id="mSub" data-match="sub" placeholder="District game"></div>
             </div>
-            <div class="two sides">
-              <div><label for="mHomeFull" id="mHomeFullL">FBCA full name</label><input id="mHomeFull" data-match="homeFull" placeholder="Fort Bend Christian Academy"></div>
-              <div><label for="mAwayFull" id="mAwayFullL">AWAY full name</label><input id="mAwayFull" data-match="awayFull" placeholder="The Village School"></div>
-            </div>
-            <p class="hint">Shown on the matchup card. Leave blank to use the short name from Game setup. Picking a game in Game setup fills these in. The records are set in Game setup.</p>
+            <p class="hint">The teams' full names, mascots and records are set in Game setup.</p>
             <div class="two">
               <div><label for="mWhen">Date and time</label><input id="mWhen" data-match="when"></div>
               <div><label for="mVenue">Venue</label><input id="mVenue" data-match="venue"></div>
@@ -1577,12 +1573,13 @@
     </div>
     <div class="panel" id="setupAway">
       <div class="pane-h">Away</div>
-      <label>Saved teams (name, colors and logo; shared by every scorebug and computer)</label>
+      <label>Saved teams (names, mascot, colors and logo; shared by every scorebug and computer)</label>
       <div class="set-row"><select class="saved-pick" data-sside="away"></select><button class="sm saved-now" data-sside="away">Save team</button><button class="sm saved-forget" data-sside="away" hidden>Forget</button></div>
       <p class="hint saved-st" data-sside="away" style="margin-top:4px"></p>
-      <div class="two"><div><label for="awayName">Name on the bug</label><input id="awayName" maxlength="10"></div>
-        <div><label for="mAwayRec" id="mAwayRecL">Record (optional, e.g. 8-2-1)</label><input id="mAwayRec" data-match="awayRec" maxlength="10"></div></div>
+      <label for="awayFull">Full team name (the title cards and lineups)</label><input id="awayFull" data-match="awayFull" maxlength="40" placeholder="The Village School">
       <label for="awayMascot">Mascot (the big line on the title card lower third)</label><input id="awayMascot" maxlength="24">
+      <div class="two"><div><label for="awayName">Short name (on the scorebug)</label><input id="awayName" maxlength="10"></div>
+        <div><label for="mAwayRec" id="mAwayRecL">Record (optional, e.g. 8-2-1)</label><input id="mAwayRec" data-match="awayRec" maxlength="10"></div></div>
       <div class="two"><div><label for="awayBg">Team color</label><input id="awayBg" type="color"></div>
         <div><label for="awayFg">Text color</label><input id="awayFg" type="color"></div></div>
       <p class="warn" id="awayWarn"></p>
@@ -1597,12 +1594,13 @@
     </div>
     <div class="panel" id="setupHome">
       <div class="pane-h">Home</div>
-      <label>Saved teams (name, colors and logo; shared by every scorebug and computer)</label>
+      <label>Saved teams (names, mascot, colors and logo; shared by every scorebug and computer)</label>
       <div class="set-row"><select class="saved-pick" data-sside="home"></select><button class="sm saved-now" data-sside="home">Save team</button><button class="sm saved-forget" data-sside="home" hidden>Forget</button></div>
       <p class="hint saved-st" data-sside="home" style="margin-top:4px"></p>
-      <div class="two"><div><label for="homeName">Name on the bug</label><input id="homeName" maxlength="10"></div>
-        <div><label for="mHomeRec" id="mHomeRecL">Record (optional, e.g. 8-2-1)</label><input id="mHomeRec" data-match="homeRec" maxlength="10"></div></div>
+      <label for="homeFull">Full team name (the title cards and lineups)</label><input id="homeFull" data-match="homeFull" maxlength="40" placeholder="Fort Bend Christian Academy">
       <label for="homeMascot">Mascot (the big line on the title card lower third)</label><input id="homeMascot" maxlength="24">
+      <div class="two"><div><label for="homeName">Short name (on the scorebug)</label><input id="homeName" maxlength="10"></div>
+        <div><label for="mHomeRec" id="mHomeRecL">Record (optional, e.g. 8-2-1)</label><input id="mHomeRec" data-match="homeRec" maxlength="10"></div></div>
       <div class="two"><div><label for="homeBg">Team color</label><input id="homeBg" type="color"></div>
         <div><label for="homeFg">Text color</label><input id="homeFg" type="color"></div></div>
       <div class="row"><button id="btnHomeColors">Restore FBCA colors</button></div>
@@ -2956,7 +2954,6 @@
     $('xiHomeTitle').textContent = s.home; $('xiAwayTitle').textContent = s.away;
     $('pkHomeT').textContent = s.home; $('pkAwayT').textContent = s.away;
     $('stHomeH').textContent = s.swap ? s.away : s.home; $('stAwayH').textContent = s.swap ? s.home : s.away;
-    $('mHomeFullL').textContent = s.home + ' full name'; $('mAwayFullL').textContent = s.away + ' full name';
 
     // Full-screen graphic on air
     document.querySelectorAll('[data-panel]').forEach(b => {
@@ -4779,6 +4776,11 @@
     $(side + 'Bg').addEventListener('input', () => saveTeam(side)); $(side + 'Fg').addEventListener('input', () => saveTeam(side));
     $(side + 'Mascot').addEventListener('input', e => { s[side + 'Mascot'] = e.target.value; save(); });
     $(side + 'Mascot').addEventListener('change', () => { if (savedOf(side)) saveTeam(side); });
+    // A full name typed in that matches a saved team brings it in; otherwise a saved team (found by its short name) gets it.
+    $(side + 'Full').addEventListener('change', () => {
+      const t = EotaTeams.find(s.match[fullKey(side)]); if (t && t !== EotaTeams.find(teamName(side))) { applySaved(side, t); return; }
+      if (savedOf(side) && EotaTeams.fits(teamName(side), s.match[fullKey(side)])) saveTeam(side);
+    });
     // A name typed in that matches a saved team brings its colors and logo.
     // A new name for a team already saved (found by its full name) saves it.
     $(side + 'Name').addEventListener('change', () => {
