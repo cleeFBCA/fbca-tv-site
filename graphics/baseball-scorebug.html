@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The version: the date of the change, and a letter for each change that day. It goes up with every change (see version.js). -->
-<meta name="eota-version" content="2026.12.07f">
+<meta name="eota-version" content="2026.12.07g">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EOTA Baseball Scorebug</title>
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAEH0lEQVR42u2WS2xVVRSG/3/tc24vbS99UUoFLgq0xYpIkRSkEA3MfATFCDhgYBz4SoxxqImOjBGZiK+ZJkaQmBBifESDTkRTJTyKwYC1xdsCLdzb1r7u49xz9l4OemlT7MDEMOufNVnJ2uvLztrrz2Zi9RLcSgluseYB84D/L+9mIOEUS6p0a7NL1rmKMpC0VscL+GNQfuo2uWKp5j/KlNVWTvUlIQKn6GhyD6+3VQvUNxDCulJpY7W2Jd3wpAxP0ggIkAABgDc6TKVzAHQqFB1NdluzCyKQ6Enz527vbD8H/pa4j/IyBBHuWe4GRjmS5dSRad2UTotTVnH4mQIFAJbVaCwm352Td7/3MhNsaVRrNTPBsTw3rXRv7S4ao9ZhYJTOsaoCRzrNoU6vMo4De4KldXjtqN/VJyIz9y7NYPtakPAMsgVW1+Lgt8xM8MDeYjFCT9osqrSnU+b8FbQsBUBr9c6lUNXyWnalFMCO1ujJDqXhU+noxb7YHEMey6pn8MInsVRGysq0L8NXHyk+ttG+d9zzPY152Lwq6ur3t78ZE+CdfcG6JF4+5HX1m5GsAth1rw2KyBbcjjW6OOGnJzj9EEoACjyDP69Lb7o0qaFJCUMLxWQe1XEsSiAR1wsDAiAIGY/hUkZ+v0qAd9S7+1td3xDT4+y4Sx5abz8+4U0DSntARWRx+Nngx1fyv71RaFvhLg6yPI7qSkQOJChoWAgReAIhoCjzVAQAdrbZ2gb56qzZ/40vBrs2RiKwOtceVFeoc6iuRNzH0CQLRWxYYeOe5ENGlvUL1Tl4nvqm9GCcQzyGRzdEhTGe6JbTKdOdCjc3YUPSnUrJLIASnsHu98u6r4lvdCzHe1bYyHFNox75RQohayu0GIFEw0Isq9EgpGdI4oEW27qc4xP69t5QEVbEVMjd7dGpVGw2QGEVOhWA78ETNtagL4Mn2m1tpV4dwevHYqpoX+kiC3ej+PGNlsRkASJKIFdkNq/bW11dpQ5PcgZQHgOJz54PcgEaqvHSp7HPT5p9H/r79xYB/NojB4/7l0e4arG7vd6NB0hWIB+iPqEPrrdhxKc/il0cNCIw1CPPBVvu5p5N0Qc/+DND7r2O3uvIjMM3yAa4b7VdlNDOXjnXz/NX5Otz5vII1y53O9uss8gV+dcgR3PY0mRHI/PlGZ5OmWyAiTxGczzc6fVfQ/tKN2uTfQOhOuXWZrut2eWKAHBhQBqqdNNqe/Sktziht9VoEGJBDEdPmb5hRo6eqCpDC2LGhVThC4zRQsgZL3IK6+gUqSEpRkzWqRAVcc0VODQhA6Ncl3ShpVV8ccb0pMU66o0j/5ZTRI6zzI4EWTLFyyO8lJHEAiTi2tKozY1qhPkiLgzIsTNeepwiM8ZGzmVwnHFVzv+L5gHzAPwDMNXxTQ6uySIAAAAASUVORK5CYII=">
@@ -259,6 +259,19 @@
   .tc[data-dir="out"] .tx { transition: clip-path .26s cubic-bezier(.5,0,.8,.4), opacity .2s; }
   .tc[data-dir="out"] .lg { transition: opacity .2s, transform .24s ease-in; }
   .tc[data-dir="out"] .ven { transition: clip-path .2s ease-in; }
+  /* The Subtitle (District game, Senior night...) in a tab on top of the card, the drop-down's twin: gold, spaced out,
+     between two gold rules as on the full-screen title card. It's as wide as its text (a long one is narrowed
+     to fit) and pops up just after the card opens. No subtitle: no tab. (Lab: Title card subtitle, option A, Dec 7, 2026) */
+  .tc .stab { position: absolute; left: 50%; top: -58px; transform: translateX(-50%); height: 58px; padding: 0 30px; display: flex; align-items: center;
+             background: linear-gradient(#2E3035, #17181B); border-radius: 12px 12px 0 0; color: #fff;
+             box-shadow: inset 0 2px 0 rgba(255,255,255,.5), inset 0 0 0 1.5px rgba(255,255,255,.2);
+             clip-path: inset(100% 0 0 0); transition: clip-path .25s cubic-bezier(.5,0,.75,0); }
+  .tc[data-st="2"] .stab.has { clip-path: inset(0 0 0 0); transition: clip-path .5s cubic-bezier(.22,1,.36,1) .6s; }
+  .tc .stab:not(.has) { visibility: hidden; }
+  .tc .stab .stx { display: flex; align-items: center; gap: 16px; font-size: 28px; font-weight: 800; line-height: 1; letter-spacing: .3em; white-space: nowrap; color: #F2D54C; }
+  .tc .stab .stx::before, .tc .stab .stx::after { content: ''; width: 70px; height: 2px; flex: none; background: linear-gradient(90deg, transparent, #EAAF0F); }
+  .tc .stab .stx::after { background: linear-gradient(270deg, transparent, #EAAF0F); }
+  .tc .stab .stx span { display: inline-block; margin-right: -.3em; transform-origin: center; }
   .tc[data-dir="out"] .bgL, .tc[data-dir="out"] .bgR, .tc[data-dir="out"] .edge { transition: clip-path .4s cubic-bezier(.6,0,.4,1); }
   .tc[data-dir="out"] .mid { transition: transform .26s cubic-bezier(.5,0,.8,.4) .14s; }
 
@@ -891,6 +904,7 @@
 
   <div class="tc shadow" id="tc" data-st="0">
     <div class="ven" id="tcVen"></div>
+    <div class="stab" id="tcSub"><div class="stx"><span></span></div></div>
     <div class="bgL tm" id="tcBgL"><i class="wm"></i></div><div class="bgR tm" id="tcBgR"><i class="wm"></i></div><div class="lines"><i class="edge"></i><i class="topl"></i></div>
     <div class="gw"><i class="glow"></i></div>
     <div class="fx"><i class="wash"></i><i class="burst L"></i><i class="burst R"></i></div>
@@ -1283,6 +1297,8 @@
   const paint = (node, t) => { node.style.setProperty('--c', hex(t.bg, '#333')); node.style.setProperty('--f', hex(t.fg, '#fff')); return node; };
   const ordinal = n => n + (['th', 'st', 'nd', 'rd'][(n % 100 - 20) % 10] || ['th', 'st', 'nd', 'rd'][n % 100] || 'th');
   // Squeezes a line that's too long for its space (narrower first, then smaller)
+  // The title card's subtitle: narrowed to fit, and its tab narrows with it
+  const squeeze = (sp, max) => { sp.style.transform = sp.style.marginLeft = sp.style.marginRight = ''; const w = sp.offsetWidth; if (!w || w <= max) return; const m = (w - max) / 2; sp.style.transform = `scaleX(${max / w})`; sp.style.marginLeft = -m + 'px'; sp.style.marginRight = `calc(-.3em - ${m}px)`; };
   const fit = (node, max) => { node.style.transform = ''; requestAnimationFrame(() => { const w = node.scrollWidth; if (w > max) node.style.transform = `scaleX(${Math.max(.6, max / w)})`; }); };
 
   // =====================================================================
@@ -1366,6 +1382,7 @@
       $('tcWhen').textContent = g.when || ''; $('tcVn').textContent = g.venue || '';
       $('tcSep2').classList.toggle('off', !(g.when && g.venue)); fit($('tcVn'), 620);
       $('tcBox').hidden = !(g.when || g.venue); // nothing to say: no box
+      const sub = String(g.sub || '').trim(); $('tcSub').querySelector('span').textContent = sub; $('tcSub').classList.toggle('has', !!sub); requestAnimationFrame(() => squeeze($('tcSub').querySelector('span'), 760));
     };
     const fillBx = g => {
       $('bxHd').replaceChildren(el('span', null, g.head), ...['R', 'H', 'E', 'LOB'].map(x => el('span', null, x)));
@@ -2407,7 +2424,7 @@
 
   // Tiles: { id, name, kind, on, show, take }
   const GFX = [
-    { id: 'title', name: 'Title card', kind: () => s.tcStyle === 'lower' ? 'Lower third' : 'Full screen', on: () => s.gfx === 'match' || s.gfx === 'title', show: () => { if (s.tcStyle === 'lower') { const sg = schedToday(); show('title', { venue: s.venue.trim() || (sg && sg.location) || '', when: tcWhen(), names: tcNames() }); } else { const sg = schedToday(); show('match', { title: ((s.mtTitle || '').trim() || SPORT()).toUpperCase(), sub: (s.mtSub || '').trim().toUpperCase(), venue: s.venue.trim() || (sg && sg.location) || '', when: tcWhen(), names: tcNames() }); } } },
+    { id: 'title', name: 'Title card', kind: () => s.tcStyle === 'lower' ? 'Lower third' : 'Full screen', on: () => s.gfx === 'match' || s.gfx === 'title', show: () => { if (s.tcStyle === 'lower') { const sg = schedToday(); show('title', { venue: s.venue.trim() || (sg && sg.location) || '', when: tcWhen(), names: tcNames(), sub: (s.mtSub || '').trim() }); } else { const sg = schedToday(); show('match', { title: ((s.mtTitle || '').trim() || SPORT()).toUpperCase(), sub: (s.mtSub || '').trim().toUpperCase(), venue: s.venue.trim() || (sg && sg.location) || '', when: tcWhen(), names: tcNames() }); } } },
     { id: 'bstat', name: 'Batter stats', kind: 'Lower third', on: () => s.gfx === 'bstat', show: () => { const [side, id] = $('bsWho').value.split('|'); const g = batterGp(side, id); if (g) show('bstat', g); else note('Pick a batter (the stat keeper needs rosters).'); } },
     { id: 'pstat', name: 'Pitcher stats', kind: 'Lower third', on: () => s.gfx === 'pstat', show: () => { const [side, id] = $('psWho').value.split('|'); const g = pitcherGp(side, id); if (g) show('pstat', g); else note('Pick a pitcher (the stat keeper needs rosters).'); } },
     { id: 'hr', name: 'Home run', kind: 'Lower third', on: () => s.gfx === 'hr', show: () => {

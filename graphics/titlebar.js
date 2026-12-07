@@ -5,7 +5,7 @@
   is in titlebar.css. Used by the basketball and soccer scorebugs.
 
     EOTA_TITLEBAR.create()            the bar's element (class "tcl"); the page puts it on its 1920 x 1080 stage
-    EOTA_TITLEBAR.fill(node, d)       d: { L: team, R: team, when, venue }
+    EOTA_TITLEBAR.fill(node, d)       d: { L: team, R: team, when, venue, sub }: sub, the subtitle, in a tab on top
                                       team: { bg, fg, logo, abbr, small, big, rec }: small is the line above the big
                                       name (a full school name, say), rec the line under it
     EOTA_TITLEBAR.set(node, on, at)   bring it in or take it out (each only once: calling it again changes nothing).
@@ -16,6 +16,7 @@
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   const html = `
     <div class="ven"></div>
+    <div class="stab"><div class="stx"><span></span></div></div>
     <div class="bgL"><i class="wm"></i></div><div class="bgR"><i class="wm"></i></div><div class="lines"><i class="edge"></i><i class="topl"></i></div>
     <div class="gw"><i class="glow"></i></div>
     <div class="fx"><i class="wash"></i><i class="burst L"></i><i class="burst R"></i></div>
@@ -35,6 +36,8 @@
     node.style.fontSize = parseFloat(getComputedStyle(node).fontSize) * k / .7 + 'px';
     node.style.transform = 'scaleX(.7)';
   };
+  // The subtitle: narrowed to fit, and its tab narrows with it (a plain squeeze would leave the tab at the full width)
+  const squeeze = (sp, max) => { sp.style.transform = sp.style.marginLeft = sp.style.marginRight = ''; const w = sp.offsetWidth; if (!w || w <= max) return; const m = (w - max) / 2; sp.style.transform = `scaleX(${max / w})`; sp.style.marginLeft = -m + 'px'; sp.style.marginRight = `calc(-.3em - ${m}px)`; };
   const initials = name => String(name || '').split(/\s+/).filter(Boolean).map(w => w[0]).join('').slice(0, 4).toUpperCase();
 
   const fill = (node, d) => {
@@ -49,10 +52,11 @@
       q('.tx.' + k).replaceChildren(s1, s2, s3);
     }
     q('.pill').textContent = d.when || ''; q('.vn').textContent = d.venue || '';
+    const sub = String(d.sub || '').trim(); q('.stab span').textContent = sub; q('.stab').classList.toggle('has', !!sub);
     q('.sep.s2').classList.toggle('off', !(d.when && d.venue));
     q('.tcd').hidden = !(d.when || d.venue); // nothing to say: no box
     // Keep each school's lines inside the gold dividers, and the venue in its box
-    const fits = () => { node.querySelectorAll('.tx .s1, .tx .s2').forEach(n => fit(n, 410)); fit(q('.vn'), 620); };
+    const fits = () => { node.querySelectorAll('.tx .s1, .tx .s2').forEach(n => fit(n, 410)); fit(q('.vn'), 620); squeeze(q('.stab span'), 760); };
     requestAnimationFrame(fits); if (document.fonts) document.fonts.ready.then(fits);
   };
 
