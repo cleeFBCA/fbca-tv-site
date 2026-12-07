@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The version: the date of the change, and a letter for each change that day. It goes up with every change (see version.js). -->
-<meta name="eota-version" content="2026.12.06h">
+<meta name="eota-version" content="2026.12.06i">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EOTA Basketball Scorebug</title>
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAEH0lEQVR42u2WS2xVVRSG/3/tc24vbS99UUoFLgq0xYpIkRSkEA3MfATFCDhgYBz4SoxxqImOjBGZiK+ZJkaQmBBifESDTkRTJTyKwYC1xdsCLdzb1r7u49xz9l4OemlT7MDEMOufNVnJ2uvLztrrz2Zi9RLcSgluseYB84D/L+9mIOEUS6p0a7NL1rmKMpC0VscL+GNQfuo2uWKp5j/KlNVWTvUlIQKn6GhyD6+3VQvUNxDCulJpY7W2Jd3wpAxP0ggIkAABgDc6TKVzAHQqFB1NdluzCyKQ6Enz527vbD8H/pa4j/IyBBHuWe4GRjmS5dSRad2UTotTVnH4mQIFAJbVaCwm352Td7/3MhNsaVRrNTPBsTw3rXRv7S4ao9ZhYJTOsaoCRzrNoU6vMo4De4KldXjtqN/VJyIz9y7NYPtakPAMsgVW1+Lgt8xM8MDeYjFCT9osqrSnU+b8FbQsBUBr9c6lUNXyWnalFMCO1ujJDqXhU+noxb7YHEMey6pn8MInsVRGysq0L8NXHyk+ttG+d9zzPY152Lwq6ur3t78ZE+CdfcG6JF4+5HX1m5GsAth1rw2KyBbcjjW6OOGnJzj9EEoACjyDP69Lb7o0qaFJCUMLxWQe1XEsSiAR1wsDAiAIGY/hUkZ+v0qAd9S7+1td3xDT4+y4Sx5abz8+4U0DSntARWRx+Nngx1fyv71RaFvhLg6yPI7qSkQOJChoWAgReAIhoCjzVAQAdrbZ2gb56qzZ/40vBrs2RiKwOtceVFeoc6iuRNzH0CQLRWxYYeOe5ENGlvUL1Tl4nvqm9GCcQzyGRzdEhTGe6JbTKdOdCjc3YUPSnUrJLIASnsHu98u6r4lvdCzHe1bYyHFNox75RQohayu0GIFEw0Isq9EgpGdI4oEW27qc4xP69t5QEVbEVMjd7dGpVGw2QGEVOhWA78ETNtagL4Mn2m1tpV4dwevHYqpoX+kiC3ej+PGNlsRkASJKIFdkNq/bW11dpQ5PcgZQHgOJz54PcgEaqvHSp7HPT5p9H/r79xYB/NojB4/7l0e4arG7vd6NB0hWIB+iPqEPrrdhxKc/il0cNCIw1CPPBVvu5p5N0Qc/+DND7r2O3uvIjMM3yAa4b7VdlNDOXjnXz/NX5Otz5vII1y53O9uss8gV+dcgR3PY0mRHI/PlGZ5OmWyAiTxGczzc6fVfQ/tKN2uTfQOhOuXWZrut2eWKAHBhQBqqdNNqe/Sktziht9VoEGJBDEdPmb5hRo6eqCpDC2LGhVThC4zRQsgZL3IK6+gUqSEpRkzWqRAVcc0VODQhA6Ncl3ShpVV8ccb0pMU66o0j/5ZTRI6zzI4EWTLFyyO8lJHEAiTi2tKozY1qhPkiLgzIsTNeepwiM8ZGzmVwnHFVzv+L5gHzAPwDMNXxTQ6uySIAAAAASUVORK5CYII=">
@@ -1604,6 +1604,9 @@
         <span class="op">Size <input type="range" id="stnSz" min="50" max="200" step="5"><b id="stnSzV"></b></span>
       </div>
       <p class="hint" id="stnNote"></p>
+      <h2 style="margin-top:16px">Team names on the bug</h2>
+      <div class="row" id="bugNamePick"><button class="sm" data-bn="short">Short name</button><button class="sm" data-bn="full">Full name</button></div>
+      <p class="hint" id="bugNameNote">Short name and Full team name are set in Game setup. A team with no full name shows its short name.</p>
       <h2 style="margin-top:16px">Pop-ups</h2>
       <label for="popSecs">Take a pop-up down after (seconds, 0 = stays up)</label>
       <input id="popSecs" type="number" min="0" max="120" style="max-width:140px">
@@ -1722,6 +1725,8 @@
     // The timeout graphic: { side, at } for the last timeout called; the bug shows it briefly from \`at\`.
     // toAuto: show it when the scoreboard's timeouts-left drops.
     toCall: null, toAuto: true,
+    // bugFull: the bug's name strips show the teams' full names (Game setup's Full team name) instead of the short names.
+    bugFull: false,
     // Which roster the player photos are for ('boys' | 'girls' | ''): FBCA has a boys' and a girls' team.
     squad: '',
     // Station bug: on, corner ('tr' | 'tl'), opacity in percent.
@@ -1952,6 +1957,8 @@
   };
   // Rows for the team stats panel: [label, left value, right value, number for the bar, small text].
   // "FORT BEND CHRISTIAN ACADEMY" → FBCA, "EMERY WEINER SCHOOL" → EWS; a one-word name stays as it is.
+  // The name on the bug's strip: the short name, or with Graphics setup's Full name picked, the full team name (when it has one).
+  const bugName = side => { const full = String(s.match[side + 'Full'] || '').trim(); return s.bugFull && full ? full.toUpperCase() : s[side].name; };
   const initials = name => {
     const words = String(name).toUpperCase().replace(/[^A-Z0-9 ]/g, ' ').split(/\s+/).filter(Boolean);
     const main = words.filter(w => !['THE', 'OF', 'AND', 'AT', '&'].includes(w)); // small words don't get a letter
@@ -2068,7 +2075,8 @@
       const t = s[side], bg = hex(t.bg, '#333333'), fg = hex(t.fg, '#FFFFFF');
       for (const id of ['nm', 'cap', 'info', 'sc']) { $(id + pos).style.setProperty('--c', bg); $(id + pos).style.setProperty('--f', fg); }
       const nmT = $('nm' + pos).querySelector('.t');
-      if (nmT.textContent !== t.name || nmT.dataset.rec !== t.rec) { nmT.textContent = t.name; nmT.dataset.rec = t.rec; requestAnimationFrame(() => fitName(pos)); }
+      const bn = bugName(side);
+      if (nmT.textContent !== bn || nmT.dataset.rec !== t.rec) { nmT.textContent = bn; nmT.dataset.rec = t.rec; requestAnimationFrame(() => fitName(pos)); }
       $('nm' + pos).querySelector('.rec').textContent = t.rec;
       const cap = $('cap' + pos), want = t.logo || 'ini:' + t.name;
       if (cap.dataset.v !== want) {
@@ -3364,9 +3372,9 @@
     fitCanvas.font = `${weight} ${px}px 'Big Shoulders Display', Impact, sans-serif`;
     return fitCanvas.measureText(text).width + text.length * px * spacing;
   };
-  const nameFitNote = t => {
-    if (!t.name) return '';
-    const room = 350 - 32 - (t.rec ? textW(t.rec, 21, 700, .02) + 10 : 0), k = room / textW(t.name, 27, 800, .04);
+  const nameFitNote = (t, name = t.name) => {
+    if (!name) return '';
+    const room = 350 - 32 - (t.rec ? textW(t.rec, 21, 700, .02) + 10 : 0), k = room / textW(name, 27, 800, .04);
     if (k >= 1) return 'Fits the bug.';
     if (k >= .7) return `Long: letters narrowed to ${Math.round(k * 100)}% to fit.`;
     return `Very long: letters narrowed and shrunk to ${Math.round(k / .7 * 100)}% size. A shorter name will read better.`;
@@ -3398,6 +3406,11 @@
     $('teams').replaceChildren(teamCards[L], teamCards[R]);
     $('sideNote').textContent = `${s[L].name} on the left, ${s[R].name} on the right.`;
     $('toAuto').checked = s.toAuto;
+    document.querySelectorAll('[data-bn]').forEach(b => b.classList.toggle('active', (b.dataset.bn === 'full') === !!s.bugFull));
+    { const notes = s.bugFull ? SIDES.map(sd => [sd, bugName(sd)]).filter(([sd, n]) => n !== s[sd].name).map(([sd, n]) => n + ': ' + nameFitNote(s[sd], n)) : [];
+      const none = s.bugFull ? SIDES.filter(sd => !String(s.match[sd + 'Full'] || '').trim()).map(sd => s[sd].name || sd) : [];
+      $('bugNameNote').textContent = [...notes, ...(none.length ? [none.join(' and ') + ' has no full name in Game setup, so the short name shows.'] : []),
+        ...(s.bugFull ? [] : ['Short name and Full team name are set in Game setup. A team with no full name shows its short name.'])].join(' '); }
     for (const side of SIDES) {
       const t = s[side], c = teamCards[side];
       const nm = c.querySelector('.tname'); nm.textContent = t.name; nm.title = t.name; nm.style.background = t.bg; nm.style.color = t.fg;
@@ -3545,6 +3558,7 @@
   num('qMin', 1, 20, v => { s.qMin = v; if (!/OT/.test(s.period) && !s.running && s.base === 0) s.len = v * 60000; });
   num('otMin', 1, 10, v => { s.otMin = v; if (/OT/.test(s.period) && !s.running && s.base === 0) s.len = v * 60000; });
   $('toAuto').addEventListener('change', e => { s.toAuto = e.target.checked; save(); });
+  document.querySelectorAll('[data-bn]').forEach(b => b.onclick = () => { s.bugFull = b.dataset.bn === 'full'; save(); });
   num('toMax', 0, 8, v => { s.toMax = v; SIDES.forEach(side => s[side].to = Math.min(s[side].to, v)); });
   num('bonusAt', 1, 15, v => s.bonusAt = v);
   num('shotFull', 5, 60, v => s.shotFull = v);
