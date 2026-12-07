@@ -42,14 +42,13 @@
 .tcl[data-st="2"] .lg { opacity: 1; transform: none; }
 .tcl[data-st="2"] .tx { clip-path: inset(0 0 0 0); }
 .tcl[data-st="2"] .ven.has { clip-path: inset(0 0 0 0); transition-delay: .2s; }
-/* Under the card, as on the soccer title card: a gray box with the EOTA logo, the date and time, and the venue.
+/* Under the card, as on the soccer title card: a gray box with the date and time and the venue (the EOTA logo is in the card's middle).
    It drops down once the card has settled, then holds still. */
 .tcl .tcd { position: absolute; left: 50%; top: 200px; transform: translateX(-50%); overflow: hidden; border-radius: 0 0 12px 12px; pointer-events: none; }
 .tcl .tcd-in { display: flex; align-items: center; gap: 24px; height: 70px; padding: 0 36px; white-space: nowrap; color: #fff;
               background: linear-gradient(#2E3035, #17181B); border-radius: 0 0 12px 12px; box-shadow: var(--hl);
               transform: translateY(-100%); transition: transform .25s cubic-bezier(.5,0,.75,0); }
 .tcl[data-st="2"] .tcd-in { transform: none; transition: transform .55s cubic-bezier(.22,1,.36,1) .85s; }
-.tcl .tcd .logo { width: 92px; flex: none; }
 .tcl .tcd .sep { width: 2px; height: 34px; background: rgba(255,255,255,.22); flex: none; }
 .tcl .tcd .pill { padding: 6px 20px; border-radius: 24px; background: linear-gradient(#FFFFFF, #DCDDE0); color: #17181B; font-size: 30px; font-weight: 800; letter-spacing: .04em; line-height: 1.1; }
 .tcl .tcd .vn { font-size: 28px; font-weight: 700; letter-spacing: .1em; color: rgba(255,255,255,.75); transform-origin: left center; }
@@ -113,9 +112,12 @@
               linear-gradient(color-mix(in srgb, var(--c) 88%, #fff), var(--c) 45%, color-mix(in srgb, var(--c) 72%, #000));
   -webkit-mask: linear-gradient(var(--dir), #000 26%, transparent 72%); mask: linear-gradient(var(--dir), #000 26%, transparent 72%); }
 .tcl .wm { -webkit-mask: linear-gradient(var(--dir), #000 40%, transparent 85%); mask: linear-gradient(var(--dir), #000 40%, transparent 85%); }
-/* The edge highlight on the outside edges only, so there's no seam down the middle where the two grays meet */
-.tcl .bgL { box-shadow: inset 0 2px 0 rgba(255,255,255,.5), inset 1.5px 0 0 var(--ring), inset 0 -1.5px 0 var(--ring), inset 0 -12px 16px -10px rgba(0,0,0,.5); }
-.tcl .bgR { box-shadow: inset 0 2px 0 rgba(255,255,255,.5), inset -1.5px 0 0 var(--ring), inset 0 -1.5px 0 var(--ring), inset 0 -12px 16px -10px rgba(0,0,0,.5); }
+/* The highlight along the top and the edges, over the team colors (Dec 7, 2026): on a layer above the color, which
+   would otherwise cover it at the ends. Outside edges only, so there's no seam down the middle. */
+.tcl .bgL::after, .tcl .bgR::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; --ring: rgba(255,255,255,.2); }
+.tcl .bgL::after { box-shadow: inset 0 2px 0 rgba(255,255,255,.5), inset 1.5px 0 0 var(--ring), inset 0 -1.5px 0 var(--ring), inset 0 -12px 16px -10px rgba(0,0,0,.5); }
+.tcl .bgR::after { box-shadow: inset 0 2px 0 rgba(255,255,255,.5), inset -1.5px 0 0 var(--ring), inset 0 -1.5px 0 var(--ring), inset 0 -12px 16px -10px rgba(0,0,0,.5); }
+.tcl .bgL, .tcl .bgR { box-shadow: none; }
 /* The names sit on the gray: white, the small lines a little dimmer */
 .tcl .tx { color: #fff; text-shadow: 0 2px 8px rgba(0,0,0,.45); }
 .tcl .tx .s1, .tcl .tx .s3 { color: rgba(255,255,255,.8); }

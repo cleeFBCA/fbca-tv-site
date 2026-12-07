@@ -23,7 +23,7 @@
     <div class="shn"></div>
     <div class="mid"><i class="logo"></i></div>
     <div class="crest lg L"></div><div class="crest lg R"></div>
-    <div class="tcd"><div class="tcd-in"><i class="logo"></i><i class="sep"></i><span class="pill"></span><i class="sep s2"></i><span class="vn"></span></div></div>`;
+    <div class="tcd"><div class="tcd-in"><span class="pill"></span><i class="sep s2"></i><span class="vn"></span></div></div>`;
   const create = () => { const n = el('div', 'tcl'); n.dataset.st = 0; n.innerHTML = html; return n; };
 
   // A line too long for its space: narrower first (to 70%), then smaller as well
@@ -50,6 +50,7 @@
     }
     q('.pill').textContent = d.when || ''; q('.vn').textContent = d.venue || '';
     q('.sep.s2').classList.toggle('off', !(d.when && d.venue));
+    q('.tcd').hidden = !(d.when || d.venue); // nothing to say: no box
     // Keep each school's lines inside the gold dividers, and the venue in its box
     const fits = () => { node.querySelectorAll('.tx .s1, .tx .s2').forEach(n => fit(n, 410)); fit(q('.vn'), 620); };
     requestAnimationFrame(fits); if (document.fonts) document.fonts.ready.then(fits);

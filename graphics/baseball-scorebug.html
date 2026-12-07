@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The version: the date of the change, and a letter for each change that day. It goes up with every change (see version.js). -->
-<meta name="eota-version" content="2026.12.07d">
+<meta name="eota-version" content="2026.12.07e">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EOTA Baseball Scorebug</title>
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAEH0lEQVR42u2WS2xVVRSG/3/tc24vbS99UUoFLgq0xYpIkRSkEA3MfATFCDhgYBz4SoxxqImOjBGZiK+ZJkaQmBBifESDTkRTJTyKwYC1xdsCLdzb1r7u49xz9l4OemlT7MDEMOufNVnJ2uvLztrrz2Zi9RLcSgluseYB84D/L+9mIOEUS6p0a7NL1rmKMpC0VscL+GNQfuo2uWKp5j/KlNVWTvUlIQKn6GhyD6+3VQvUNxDCulJpY7W2Jd3wpAxP0ggIkAABgDc6TKVzAHQqFB1NdluzCyKQ6Enz527vbD8H/pa4j/IyBBHuWe4GRjmS5dSRad2UTotTVnH4mQIFAJbVaCwm352Td7/3MhNsaVRrNTPBsTw3rXRv7S4ao9ZhYJTOsaoCRzrNoU6vMo4De4KldXjtqN/VJyIz9y7NYPtakPAMsgVW1+Lgt8xM8MDeYjFCT9osqrSnU+b8FbQsBUBr9c6lUNXyWnalFMCO1ujJDqXhU+noxb7YHEMey6pn8MInsVRGysq0L8NXHyk+ttG+d9zzPY152Lwq6ur3t78ZE+CdfcG6JF4+5HX1m5GsAth1rw2KyBbcjjW6OOGnJzj9EEoACjyDP69Lb7o0qaFJCUMLxWQe1XEsSiAR1wsDAiAIGY/hUkZ+v0qAd9S7+1td3xDT4+y4Sx5abz8+4U0DSntARWRx+Nngx1fyv71RaFvhLg6yPI7qSkQOJChoWAgReAIhoCjzVAQAdrbZ2gb56qzZ/40vBrs2RiKwOtceVFeoc6iuRNzH0CQLRWxYYeOe5ENGlvUL1Tl4nvqm9GCcQzyGRzdEhTGe6JbTKdOdCjc3YUPSnUrJLIASnsHu98u6r4lvdCzHe1bYyHFNox75RQohayu0GIFEw0Isq9EgpGdI4oEW27qc4xP69t5QEVbEVMjd7dGpVGw2QGEVOhWA78ETNtagL4Mn2m1tpV4dwevHYqpoX+kiC3ej+PGNlsRkASJKIFdkNq/bW11dpQ5PcgZQHgOJz54PcgEaqvHSp7HPT5p9H/r79xYB/NojB4/7l0e4arG7vd6NB0hWIB+iPqEPrrdhxKc/il0cNCIw1CPPBVvu5p5N0Qc/+DND7r2O3uvIjMM3yAa4b7VdlNDOXjnXz/NX5Otz5vII1y53O9uss8gV+dcgR3PY0mRHI/PlGZ5OmWyAiTxGczzc6fVfQ/tKN2uTfQOhOuXWZrut2eWKAHBhQBqqdNNqe/Sktziht9VoEGJBDEdPmb5hRo6eqCpDC2LGhVThC4zRQsgZL3IK6+gUqSEpRkzWqRAVcc0VODQhA6Ncl3ShpVV8ccb0pMU66o0j/5ZTRI6zzI4EWTLFyyO8lJHEAiTi2tKozY1qhPkiLgzIsTNeepwiM8ZGzmVwnHFVzv+L5gHzAPwDMNXxTQ6uySIAAAAASUVORK5CYII=">
@@ -206,7 +206,6 @@
                 background: linear-gradient(#2E3035, #17181B); border-radius: 0 0 12px 12px; box-shadow: var(--hl);
                 transform: translateY(-100%); transition: transform .25s cubic-bezier(.5,0,.75,0); }
   .tc[data-st="2"] .tcd-in { transform: none; transition: transform .55s cubic-bezier(.22,1,.36,1) .85s; }
-  .tc .tcd .logo { width: 92px; flex: none; }
   .tc .tcd .sep { width: 2px; height: 34px; background: rgba(255,255,255,.22); flex: none; }
   .tc .tcd .pill { padding: 6px 20px; border-radius: 24px; background: linear-gradient(#FFFFFF, #DCDDE0); color: #17181B; font-size: 30px; font-weight: 800; letter-spacing: .04em; line-height: 1.1; }
   .tc .tcd .vn { font-size: 28px; font-weight: 700; letter-spacing: .1em; color: rgba(255,255,255,.75); transform-origin: left center; }
@@ -677,9 +676,12 @@
                 linear-gradient(color-mix(in srgb, var(--c) 88%, #fff), var(--c) 45%, color-mix(in srgb, var(--c) 72%, #000));
     -webkit-mask: linear-gradient(var(--dir), #000 26%, transparent 72%); mask: linear-gradient(var(--dir), #000 26%, transparent 72%); }
   .tc .wm { -webkit-mask: linear-gradient(var(--dir), #000 40%, transparent 85%); mask: linear-gradient(var(--dir), #000 40%, transparent 85%); }
-  /* The edge highlight on the outside edges only, so there's no seam down the middle where the two grays meet */
-  .tc .bgL { box-shadow: inset 0 2px 0 rgba(255,255,255,.5), inset 1.5px 0 0 var(--ring), inset 0 -1.5px 0 var(--ring), inset 0 -12px 16px -10px rgba(0,0,0,.5); }
-  .tc .bgR { box-shadow: inset 0 2px 0 rgba(255,255,255,.5), inset -1.5px 0 0 var(--ring), inset 0 -1.5px 0 var(--ring), inset 0 -12px 16px -10px rgba(0,0,0,.5); }
+  /* The highlight along the top and the edges, over the team colors (Dec 7, 2026): on a layer above the color, which
+     would otherwise cover it at the ends. Outside edges only, so there's no seam down the middle. */
+  .tc .bgL::after, .tc .bgR::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; --ring: rgba(255,255,255,.2); }
+  .tc .bgL::after { box-shadow: inset 0 2px 0 rgba(255,255,255,.5), inset 1.5px 0 0 var(--ring), inset 0 -1.5px 0 var(--ring), inset 0 -12px 16px -10px rgba(0,0,0,.5); }
+  .tc .bgR::after { box-shadow: inset 0 2px 0 rgba(255,255,255,.5), inset -1.5px 0 0 var(--ring), inset 0 -1.5px 0 var(--ring), inset 0 -12px 16px -10px rgba(0,0,0,.5); }
+  .tc .bgL, .tc .bgR { box-shadow: none; }
   /* The names sit on the gray: white, the small lines a little dimmer */
   .tc .tx { color: #fff; text-shadow: 0 2px 8px rgba(0,0,0,.45); }
   .tc .tx .s1, .tc .tx .s3 { color: rgba(255,255,255,.8); }
@@ -893,7 +895,7 @@
     <div class="shn"></div>
     <div class="mid"><i class="logo"></i></div>
     <div class="crest lg L" id="tcLgL"></div><div class="crest lg R" id="tcLgR"></div>
-    <div class="tcd"><div class="tcd-in" id="tcDrop"><i class="logo"></i><i class="sep"></i><span class="pill" id="tcWhen"></span><i class="sep" id="tcSep2"></i><span class="vn" id="tcVn"></span></div></div>
+    <div class="tcd" id="tcBox"><div class="tcd-in" id="tcDrop"><span class="pill" id="tcWhen"></span><i class="sep" id="tcSep2"></i><span class="vn" id="tcVn"></span></div></div>
   </div>
 
   <div class="bx shadow" id="bx" data-st="0">
@@ -1360,6 +1362,7 @@
       $('tcVen').classList.remove('has'); // the venue is in the box under the card now
       $('tcWhen').textContent = g.when || ''; $('tcVn').textContent = g.venue || '';
       $('tcSep2').classList.toggle('off', !(g.when && g.venue)); fit($('tcVn'), 620);
+      $('tcBox').hidden = !(g.when || g.venue); // nothing to say: no box
     };
     const fillBx = g => {
       $('bxHd').replaceChildren(el('span', null, g.head), ...['R', 'H', 'E', 'LOB'].map(x => el('span', null, x)));
