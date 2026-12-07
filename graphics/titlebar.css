@@ -136,7 +136,7 @@
            clip-path: inset(100% 0 0 0); transition: clip-path .25s cubic-bezier(.5,0,.75,0); }
 .tcl[data-st="2"] .stab.has { clip-path: inset(0 0 0 0); transition: clip-path .5s cubic-bezier(.22,1,.36,1) .6s; }
 .tcl .stab:not(.has) { visibility: hidden; }
-.tcl .stab .stx { display: flex; align-items: center; gap: 16px; font-size: 28px; font-weight: 800; line-height: 1; letter-spacing: .3em; white-space: nowrap; color: #F2D54C; }
+.tcl .stab .stx { display: flex; align-items: center; gap: 16px; font-size: 28px; font-weight: 800; line-height: 1; letter-spacing: .3em; white-space: nowrap; color: #EAAF0F; } /* the rules' gold */
 .tcl .stab .stx::before, .tcl .stab .stx::after { content: ''; width: 70px; height: 2px; flex: none; background: linear-gradient(90deg, transparent, #EAAF0F); }
 .tcl .stab .stx::after { background: linear-gradient(270deg, transparent, #EAAF0F); }
 .tcl .stab .stx span { display: inline-block; margin-right: -.3em; transform-origin: center; }
