@@ -20,8 +20,8 @@
 /* ---- Title card: both teams, the EOTA box in the middle, the venue on a tab ---- */
 .tcl { position: absolute; left: 40px; bottom: 166px; width: 1840px; height: 200px; } /* raised by the 70px box under it, so the box sits where the card's bottom was */
 .tcl .bgL, .tcl .bgR { position: absolute; top: 0; bottom: 0; width: 920px; transition: clip-path .5s cubic-bezier(.22,1,.36,1); }
-.tcl .bgL { left: 0; border-radius: 12px 0 0 12px; clip-path: inset(0 0 0 100%); }
-.tcl .bgR { right: 0; border-radius: 0 12px 12px 0; clip-path: inset(0 100% 0 0); }
+.tcl .bgL { left: 0; border-radius: 12px 0 0 12px; clip-path: inset(0 0 0 100% round 12px 0 0 12px); }
+.tcl .bgR { right: 0; border-radius: 0 12px 12px 0; clip-path: inset(0 100% 0 0 round 0 12px 12px 0); }
 .tcl .edge { position: absolute; left: 0; right: 0; bottom: 0; height: 5px; background: var(--gold); clip-path: inset(0 50%); transition: clip-path .5s cubic-bezier(.22,1,.36,1) .08s; }
 /* Each logo's 240px box is centered on the 200px card (20px over the top and the bottom) */
 .tcl .lg { position: absolute; top: -20px; width: 240px; height: 240px; opacity: 0; transition: opacity .3s, transform .5s cubic-bezier(.22,1,.36,1); transform: scale(.85); }
@@ -36,7 +36,10 @@
 .tcl .mid .logo { width: 230px; }
 .tcl .ven { position: absolute; left: 50%; top: -48px; transform: translateX(-50%); height: 48px; padding: 0 26px; background: linear-gradient(#1D1E22, #050606); border-radius: 10px 10px 0 0; display: grid; place-items: center;
            font-size: 36px; font-weight: 700; letter-spacing: .03em; white-space: nowrap; clip-path: inset(100% 0 0 0); transition: clip-path .35s cubic-bezier(.22,1,.36,1); }
-.tcl[data-st="1"] .bgL, .tcl[data-st="2"] .bgL, .tcl[data-st="1"] .bgR, .tcl[data-st="2"] .bgR { clip-path: inset(0 0 0 0); }
+/* Open, with the rounded corners in the clip too: some graphics chips draw the faded color layer without the
+   corner rounding, which left square color corners under the rounded highlight (Dec 7, 2026) */
+.tcl[data-st="1"] .bgL, .tcl[data-st="2"] .bgL { clip-path: inset(0 0 0 0 round 12px 0 0 12px); }
+.tcl[data-st="1"] .bgR, .tcl[data-st="2"] .bgR { clip-path: inset(0 0 0 0 round 0 12px 12px 0); }
 .tcl[data-st="1"] .edge, .tcl[data-st="2"] .edge { clip-path: inset(0 0); }
 .tcl[data-st="1"] .mid, .tcl[data-st="2"] .mid { transform: none; }
 .tcl[data-st="2"] .lg { opacity: 1; transform: none; }
@@ -63,7 +66,7 @@
 .tcl[data-st="2"] .bgR .wm { animation-direction: alternate-reverse; }
 @keyframes tclKen { from { transform: scale(1.05) translateX(-3%) rotate(-3deg); } to { transform: scale(1.25) translateX(3%) rotate(3deg); } }
 /* The gold line and the top-edge light sit inside the card's rounded outline, so the light stops at the corners */
-.tcl .lines { position: absolute; left: 0; top: 0; width: 1840px; height: 200px; border-radius: 12px; overflow: hidden; pointer-events: none; }
+.tcl .lines { position: absolute; left: 0; top: 0; width: 1840px; height: 200px; border-radius: 12px; overflow: hidden; clip-path: inset(0 round 12px); pointer-events: none; }
 .tcl .edge, .tcl .topl { overflow: hidden; }
 .tcl .edge { display: none; } /* no gold bar along the bottom (Dec 7, 2026) */
 .tcl .topl { position: absolute; left: 12px; right: 12px; top: 0; height: 2px; clip-path: inset(0 50%); transition: clip-path .5s cubic-bezier(.22,1,.36,1) .1s; }
@@ -73,7 +76,7 @@
 .tcl[data-st="2"] .edge::after { opacity: 1; animation: tclRun 3.8s linear infinite; }
 .tcl[data-st="2"] .topl::after { opacity: 1; animation: tclRun 3.8s linear -1.9s infinite reverse; }
 @keyframes tclRun { from { transform: translateX(-100%); } to { transform: translateX(560%); } }
-.tcl .shn { position: absolute; left: 0; top: 0; width: 1840px; height: 200px; border-radius: 12px; overflow: hidden; pointer-events: none; }
+.tcl .shn { position: absolute; left: 0; top: 0; width: 1840px; height: 200px; border-radius: 12px; overflow: hidden; clip-path: inset(0 round 12px); pointer-events: none; }
 .tcl .shn::after { content: ''; position: absolute; inset: 0; opacity: 0; background: linear-gradient(105deg, transparent 40%, rgba(255,255,255,.18) 50%, transparent 60%); }
 .tcl[data-st="2"] .shn::after { animation: tclShine 6s .7s ease-in-out infinite both; }
 @keyframes tclShine { 0% { opacity: 1; transform: translateX(-100%); } 22%, 100% { opacity: 1; transform: translateX(100%); } }
@@ -86,7 +89,7 @@
 .tcl[data-st="2"] .lg { animation: tclLand .55s .25s; }
 @keyframes tclLand { 0% { filter: brightness(1); animation-timing-function: linear; } 4% { filter: brightness(2.2) drop-shadow(0 0 32px rgba(235,242,255,.95)); animation-timing-function: linear; } 9% { filter: brightness(1.15); animation-timing-function: linear; } 14% { filter: brightness(1.9) drop-shadow(0 0 26px rgba(235,242,255,.8)); animation-timing-function: linear; } 19% { filter: brightness(1.1); animation-timing-function: linear; } 25% { filter: brightness(2.2) drop-shadow(0 0 32px rgba(235,242,255,.95)); animation-timing-function: ease-out; } 100% { filter: brightness(1); } }
 /* The same flash lights the whole card, behind the logos and the text: a burst from each logo and a wash over everything */
-.tcl .fx { position: absolute; left: 0; top: 0; width: 1840px; height: 200px; border-radius: 12px; overflow: hidden; pointer-events: none; }
+.tcl .fx { position: absolute; left: 0; top: 0; width: 1840px; height: 200px; border-radius: 12px; overflow: hidden; clip-path: inset(0 round 12px); pointer-events: none; }
 .tcl .fx i { position: absolute; opacity: 0; }
 .tcl .fx .wash { inset: 0; background: rgba(240,245,255,.6); }
 .tcl .fx .burst { top: 86px; width: 1500px; height: 760px; margin: -380px 0 0 -750px;
@@ -106,7 +109,7 @@
    The color, its stripes and the big faint logo fade together. */
 .tcl .bgL, .tcl .bgR { background: linear-gradient(#2e2f33, #17181b); --ring: rgba(255,255,255,.2); }
 .tcl .bgL { --dir: 90deg; } .tcl .bgR { --dir: 270deg; }
-.tcl .bgL::before, .tcl .bgR::before { content: ''; position: absolute; inset: 0;
+.tcl .bgL::before, .tcl .bgR::before { content: ''; position: absolute; inset: 0; border-radius: inherit;
   background: repeating-linear-gradient(var(--stripe, 115deg), rgba(255,255,255,.045) 0 7px, transparent 7px 14px),
               linear-gradient(rgba(255,255,255,.10), rgba(0,0,0,.18)),
               linear-gradient(color-mix(in srgb, var(--c) 88%, #fff), var(--c) 45%, color-mix(in srgb, var(--c) 72%, #000));
