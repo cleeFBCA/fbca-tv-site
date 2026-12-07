@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The version: the date of the change, and a letter for each change that day. It goes up with every change (see version.js). -->
-<meta name="eota-version" content="2026.12.06i">
+<meta name="eota-version" content="2026.12.06j">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EOTA Basketball Scorebug</title>
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAEH0lEQVR42u2WS2xVVRSG/3/tc24vbS99UUoFLgq0xYpIkRSkEA3MfATFCDhgYBz4SoxxqImOjBGZiK+ZJkaQmBBifESDTkRTJTyKwYC1xdsCLdzb1r7u49xz9l4OemlT7MDEMOufNVnJ2uvLztrrz2Zi9RLcSgluseYB84D/L+9mIOEUS6p0a7NL1rmKMpC0VscL+GNQfuo2uWKp5j/KlNVWTvUlIQKn6GhyD6+3VQvUNxDCulJpY7W2Jd3wpAxP0ggIkAABgDc6TKVzAHQqFB1NdluzCyKQ6Enz527vbD8H/pa4j/IyBBHuWe4GRjmS5dSRad2UTotTVnH4mQIFAJbVaCwm352Td7/3MhNsaVRrNTPBsTw3rXRv7S4ao9ZhYJTOsaoCRzrNoU6vMo4De4KldXjtqN/VJyIz9y7NYPtakPAMsgVW1+Lgt8xM8MDeYjFCT9osqrSnU+b8FbQsBUBr9c6lUNXyWnalFMCO1ujJDqXhU+noxb7YHEMey6pn8MInsVRGysq0L8NXHyk+ttG+d9zzPY152Lwq6ur3t78ZE+CdfcG6JF4+5HX1m5GsAth1rw2KyBbcjjW6OOGnJzj9EEoACjyDP69Lb7o0qaFJCUMLxWQe1XEsSiAR1wsDAiAIGY/hUkZ+v0qAd9S7+1td3xDT4+y4Sx5abz8+4U0DSntARWRx+Nngx1fyv71RaFvhLg6yPI7qSkQOJChoWAgReAIhoCjzVAQAdrbZ2gb56qzZ/40vBrs2RiKwOtceVFeoc6iuRNzH0CQLRWxYYeOe5ENGlvUL1Tl4nvqm9GCcQzyGRzdEhTGe6JbTKdOdCjc3YUPSnUrJLIASnsHu98u6r4lvdCzHe1bYyHFNox75RQohayu0GIFEw0Isq9EgpGdI4oEW27qc4xP69t5QEVbEVMjd7dGpVGw2QGEVOhWA78ETNtagL4Mn2m1tpV4dwevHYqpoX+kiC3ej+PGNlsRkASJKIFdkNq/bW11dpQ5PcgZQHgOJz54PcgEaqvHSp7HPT5p9H/r79xYB/NojB4/7l0e4arG7vd6NB0hWIB+iPqEPrrdhxKc/il0cNCIw1CPPBVvu5p5N0Qc/+DND7r2O3uvIjMM3yAa4b7VdlNDOXjnXz/NX5Otz5vII1y53O9uss8gV+dcgR3PY0mRHI/PlGZ5OmWyAiTxGczzc6fVfQ/tKN2uTfQOhOuXWZrut2eWKAHBhQBqqdNNqe/Sktziht9VoEGJBDEdPmb5hRo6eqCpDC2LGhVThC4zRQsgZL3IK6+gUqSEpRkzWqRAVcc0VODQhA6Ncl3ShpVV8ccb0pMU66o0j/5ZTRI6zzI4EWTLFyyO8lJHEAiTi2tKozY1qhPkiLgzIsTNeepwiM8ZGzmVwnHFVzv+L5gHzAPwDMNXxTQ6uySIAAAAASUVORK5CYII=">
@@ -136,6 +136,18 @@
   .bb .info .bonus { color: var(--gold-hi); font-weight: 800; visibility: hidden; }
   .bb .info .bonus.on { visibility: visible; }
   .bb .info .fouls { color: rgba(255,255,255,.88); }
+  /* FOULS and BONUS sit in against the score (FOULS level with the timeouts); the team's record goes big between them
+     and the logo, centered in the space left (the logo sits about 10 px inside its end cap). The name strip keeps its
+     whole width for the name, so a full name like FORT BEND CHRISTIAN ACADEMY isn't squeezed by a record. */
+  .bb .info { flex-direction: row; align-items: stretch; justify-content: space-between; }
+  .bb .info.L { padding: 0 14px 0 0; }
+  .bb .info.R { flex-direction: row-reverse; padding: 0 0 0 14px; }
+  .bb .info .fb { display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-end; padding-bottom: 7px; }
+  .bb .info.R .fb { align-items: flex-start; }
+  /* With no record, FOULS stays against the score */
+  .bb .info.L .rc:empty + .fb { margin-left: auto; } .bb .info.R .rc:empty + .fb { margin-right: auto; }
+  .bb .info .rc { align-self: center; margin: 0 auto; font-family: var(--font-display); font-size: 34px; font-weight: 800; letter-spacing: .05em; line-height: 1; color: #fff; }
+  .bb .info .rc:empty { display: none; }
 
   .bb .sc {
     grid-row: 1 / 3; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -1200,7 +1212,7 @@
   <div class="bbw"><div class="pop" id="pop"><div class="pop-in" id="popIn"></div></div><div class="bb" id="bb">
     <div class="nm L" id="nmL"><span class="t"></span><span class="rec"></span></div>
     <div class="cap L" id="capL"></div>
-    <div class="info L" id="infoL"><span class="bonus">BONUS</span><span class="fouls"></span></div>
+    <div class="info L" id="infoL"><span class="rc"></span><span class="fb"><span class="bonus">BONUS</span><span class="fouls"></span></span></div>
     <div class="sc L" id="scL"><span class="n"></span><div class="tos"></div></div>
     <div class="mid">
       <div class="pill" id="pill"></div>
@@ -1212,7 +1224,7 @@
       <div class="tv-txt"><div class="tv-main"><div class="tv-word"><span style="--i:0">T</span><span style="--i:1">I</span><span style="--i:2">M</span><span style="--i:3">E</span><span style="--i:4">O</span><span style="--i:5">U</span><span style="--i:6">T</span></div><div class="tv-sub"><span class="tv-pips"></span></div></div></div></div>
     <div class="tov R" id="tovR" aria-hidden="true"><div class="tv-bg"></div><div class="tv-mark"></div><div class="tv-sweep"></div>
       <div class="tv-txt"><div class="tv-main"><div class="tv-word"><span style="--i:0">T</span><span style="--i:1">I</span><span style="--i:2">M</span><span style="--i:3">E</span><span style="--i:4">O</span><span style="--i:5">U</span><span style="--i:6">T</span></div><div class="tv-sub"><span class="tv-pips"></span></div></div></div></div>
-    <div class="info R" id="infoR"><span class="bonus">BONUS</span><span class="fouls"></span></div>
+    <div class="info R" id="infoR"><span class="rc"></span><span class="fb"><span class="bonus">BONUS</span><span class="fouls"></span></span></div>
     <div class="cap R" id="capR"></div>
     <div class="nm R" id="nmR"><span class="rec"></span><span class="t"></span></div>
   </div></div>
@@ -2077,7 +2089,7 @@
       const nmT = $('nm' + pos).querySelector('.t');
       const bn = bugName(side);
       if (nmT.textContent !== bn || nmT.dataset.rec !== t.rec) { nmT.textContent = bn; nmT.dataset.rec = t.rec; requestAnimationFrame(() => fitName(pos)); }
-      $('nm' + pos).querySelector('.rec').textContent = t.rec;
+      $('nm' + pos).querySelector('.rec').textContent = ''; // the record is in the fouls box now
       const cap = $('cap' + pos), want = t.logo || 'ini:' + t.name;
       if (cap.dataset.v !== want) {
         cap.dataset.v = want;
@@ -2087,6 +2099,7 @@
       const info = $('info' + pos);
       info.querySelector('.bonus').classList.toggle('on', inBonus(side));
       info.querySelector('.fouls').textContent = 'FOULS: ' + t.fouls;
+      info.querySelector('.rc').textContent = t.rec || '';
       const n = $('sc' + pos).querySelector('.n');
       if (n.textContent !== String(t.score)) n.textContent = t.score;
       if (s.flash[side] !== flashSeen[side]) { flashSeen[side] = s.flash[side]; n.classList.remove('flash'); void n.offsetWidth; n.classList.add('flash'); }
@@ -3374,7 +3387,7 @@
   };
   const nameFitNote = (t, name = t.name) => {
     if (!name) return '';
-    const room = 350 - 32 - (t.rec ? textW(t.rec, 21, 700, .02) + 10 : 0), k = room / textW(name, 27, 800, .04);
+    const room = 350 - 32, k = room / textW(name, 27, 800, .04);
     if (k >= 1) return 'Fits the bug.';
     if (k >= .7) return `Long: letters narrowed to ${Math.round(k * 100)}% to fit.`;
     return `Very long: letters narrowed and shrunk to ${Math.round(k / .7 * 100)}% size. A shorter name will read better.`;

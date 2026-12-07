@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bug Record Lab</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="../graphics/fonts/fonts.css">
+<!--
+  Lab: where the record goes on the basketball bug when the full team names are on it
+  ("FORT BEND CHRISTIAN ACADEMY" fills the name strip). Look only: nothing connects to a game.
+  The bug here is the real one's layout and sizes (1320 x 118), scaled to fit the page.
+-->
+<style>
+  :root { --bg: #0F1012; --card: #1A1B1E; --line: #2C2E33; --chalk: #F1F2F4; --dim: #A3A7AF; --gold: #EAAF0F; --gold-hi: #F2D54C;
+          --font-display: 'Big Shoulders Display', Impact, 'Arial Narrow', sans-serif; --font-body: 'Barlow', system-ui, sans-serif;
+          --hl: inset 0 2px 0 rgba(255,255,255,.5), inset 0 0 0 1.5px rgba(255,255,255,.2), inset 0 -12px 16px -10px rgba(0,0,0,.5); }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--chalk); font-family: var(--font-body); }
+  main { max-width: 1400px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-family: var(--font-display); font-weight: 800; font-size: 32px; letter-spacing: .04em; text-transform: uppercase; color: var(--gold); margin: 0 0 4px; }
+  p.sub { color: var(--dim); margin: 0 0 16px; line-height: 1.5; max-width: 900px; }
+  .ctl { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; margin-bottom: 22px; font-size: 15px; }
+  .ctl label { display: flex; align-items: center; gap: 6px; }
+  .ctl input[type=text] { width: 70px; background: #111; color: var(--chalk); border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; font: inherit; }
+  .opt { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px 16px; margin-bottom: 16px; }
+  .opt h2 { margin: 0 0 2px; font-family: var(--font-display); font-size: 22px; letter-spacing: .05em; text-transform: uppercase; color: #D5D8DE; }
+  .opt p { margin: 0 0 12px; color: var(--dim); font-size: 15px; line-height: 1.45; }
+  .frame { position: relative; width: 100%; aspect-ratio: 1400 / 170; background: #000; border-radius: 6px; overflow: hidden; }
+  .frame .scale { position: absolute; left: 0; top: 0; width: 1400px; height: 170px; transform-origin: 0 0; }
+
+  /* ---- The bug (as on the basketball scorebug) ---- */
+  .bbw { position: absolute; left: 40px; top: 26px; width: 1320px; height: 118px; filter: drop-shadow(0 8px 16px rgba(0,0,0,.55));
+         font-family: var(--font-display); text-transform: uppercase; }
+  .bb { position: relative; width: 100%; height: 100%; display: grid; grid-template-columns: 112px 238px 170px 280px 170px 238px 112px; grid-template-rows: 36px 82px;
+        background: linear-gradient(#2e2f33, #17181b); color: #fff; overflow: hidden; border-radius: 5px; }
+  .bb::before { content: ''; position: absolute; inset: 0; z-index: 7; border-radius: inherit; box-shadow: var(--hl); pointer-events: none; }
+  .nm { grid-row: 1; display: flex; align-items: center; gap: 10px; padding: 0 16px; background: rgba(0,0,0,.35); border-bottom: 4px solid var(--c);
+        font-size: 27px; font-weight: 800; letter-spacing: .04em; white-space: nowrap; overflow: hidden; position: relative; }
+  .nm .t { display: inline-block; white-space: nowrap; }
+  .nm.L .t { transform-origin: left center; } .nm.R .t { transform-origin: right center; }
+  .nm .rec { flex: 0 0 auto; font-size: 21px; font-weight: 700; color: rgba(255,255,255,.7); letter-spacing: .02em; }
+  .nm .rec:empty { display: none; }
+  .nm.L { grid-column: 1 / 3; } .nm.R { grid-column: 6 / 8; justify-content: flex-end; }
+  .cap { grid-row: 2; position: relative; display: grid; place-items: center; z-index: 0; }
+  .info, .sc, .mid { position: relative; z-index: 1; }
+  .cap::before { content: ''; position: absolute; top: 0; bottom: 0; width: 350px; z-index: -1;
+    background: linear-gradient(rgba(255,255,255,.10), rgba(0,0,0,.18)), linear-gradient(var(--dir), var(--c) 0, var(--c) 24%, color-mix(in srgb, var(--c) 70%, transparent) 42%, transparent 94%);
+    -webkit-mask: linear-gradient(var(--dir), #000 60%, transparent 94%); mask: linear-gradient(var(--dir), #000 60%, transparent 94%); }
+  .cap.L { grid-column: 1; } .cap.L::before { left: 0; --dir: 90deg; }
+  .cap.R { grid-column: 7; } .cap.R::before { right: 0; --dir: 270deg; }
+  .cap img { width: 92px; height: 70px; object-fit: contain; }
+  .cap .ini { font-size: 34px; font-weight: 800; color: var(--f); }
+  .info { grid-row: 2; display: flex; flex-direction: column; justify-content: center; gap: 1px; padding: 0 18px;
+          font-family: var(--font-body); font-weight: 700; font-size: 19px; letter-spacing: .06em; line-height: 1.15; }
+  .info.L { grid-column: 2; } .info.R { grid-column: 6; align-items: flex-end; text-align: right; }
+  .info .bonus { color: var(--gold-hi); font-weight: 800; visibility: hidden; } .info .bonus.on { visibility: visible; }
+  .info .fouls { color: rgba(255,255,255,.88); }
+  .sc { grid-row: 1 / 3; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center;
+        font-size: 92px; font-weight: 800; line-height: 1; padding-bottom: 14px; }
+  .sc.L { grid-column: 3; } .sc.R { grid-column: 5; }
+  .tos { position: absolute; bottom: 12px; display: flex; gap: 8px; }
+  .tos i { width: 20px; height: 4px; background: #fff; border-radius: 1px; } .tos i.used { background: rgba(255,255,255,.18); }
+  .mid { grid-column: 4; grid-row: 1 / 3; display: flex; flex-direction: column; align-items: center; padding-top: 12px; }
+  .pill { height: 50px; min-width: 250px; padding: 0 16px; border-radius: 25px; background: linear-gradient(#fff, #dcdde0); color: #17181b;
+          display: flex; align-items: center; justify-content: center; gap: 18px; font-weight: 800; }
+  .pill .per { font-size: 26px; } .pill .clk { font-size: 38px; }
+  .eota { display: block; width: 84px; margin-top: 8px; aspect-ratio: 640 / 366; background: var(--gold); -webkit-mask: url(eota-mask.png) center / contain no-repeat; mask: url(eota-mask.png) center / contain no-repeat; }
+
+  /* ---- A: the record in the fouls box, on its own line ---- */
+  .vA .info .rc { color: #fff; font-family: var(--font-display); font-size: 24px; font-weight: 800; letter-spacing: .06em; line-height: 1; }
+  .vA .info .rc:empty { display: none; }
+
+  /* ---- B: the record as a chip beside FOULS ---- */
+  .vB .info .fr { display: flex; align-items: center; gap: 10px; }
+  .vB .info.R .fr { flex-direction: row-reverse; }
+  .vB .info .rc { font-family: var(--font-display); font-size: 20px; font-weight: 800; letter-spacing: .06em; line-height: 1; padding: 3px 8px 2px; border-radius: 4px;
+                  background: rgba(0,0,0,.4); color: #fff; box-shadow: inset 0 0 0 1px rgba(255,255,255,.22); }
+  .vB .info .rc:empty { display: none; }
+
+  /* ---- C: the record tab at the strip's inner end, in the team color ---- */
+  .vC .nm .tab { flex: none; align-self: stretch; display: flex; align-items: center; padding: 0 12px; margin: 0 -16px 0 0; background: var(--c); color: var(--f);
+                 font-size: 22px; font-weight: 800; letter-spacing: .04em; }
+  .vC .nm.L .tab { order: 2; margin: 0 -16px 0 auto; clip-path: polygon(12px 0, 100% 0, 100% 100%, 0 100%); padding-left: 20px; }
+  .vC .nm.R .tab { order: -1; margin: 0 auto 0 -16px; clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 100%, 0 100%); padding-right: 20px; }
+  .vC .nm .tab:empty { display: none; }
+
+  /* ---- E, F: fouls and BONUS against the score (FOULS level with the timeouts), the record by the logo ---- */
+  .vE .info, .vF .info { flex-direction: row; align-items: stretch; justify-content: space-between; padding: 0 14px 0 16px; }
+  .vE .info.R, .vF .info.R { flex-direction: row-reverse; padding: 0 16px 0 14px; }
+  .vE .info .fb, .vF .info .fb { display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-end; padding-bottom: 7px; gap: 0; }
+  .vE .info.R .fb, .vF .info.R .fb { align-items: flex-start; }
+  .vE .info .rc, .vF .info .rc { align-self: center; font-family: var(--font-display); font-weight: 800; letter-spacing: .05em; line-height: 1; }
+  .vE .info .rc { font-size: 34px; color: #fff; margin: 0 auto; }
+  /* E: the record centered between the logo and FOULS (the logo sits about 10 px inside its end cap) */
+  .vE .info.L { padding-left: 0; } .vE .info.R { padding-right: 0; }
+  .vF .info .rc { font-size: 24px; color: #fff; padding: 5px 10px 4px; border-radius: 5px; background: rgba(0,0,0,.4); box-shadow: inset 0 0 0 1px rgba(255,255,255,.22); }
+  .vE .info .rc:empty, .vF .info .rc:empty { display: none; }
+
+  /* ---- D: the strip trades the name for the record every few seconds ---- */
+  .vD .nm .t, .vD .nm .rc2 { transition: opacity .45s, transform .45s; }
+  .vD .nm .rc2 { position: absolute; top: 0; bottom: 0; display: flex; align-items: center; gap: 12px; opacity: 0; transform: translateY(60%);
+                 font-size: 27px; font-weight: 800; letter-spacing: .04em; }
+  .vD .nm .rc2 small { font-size: 21px; font-weight: 700; color: rgba(255,255,255,.7); }
+  .vD .nm.L .rc2 { left: 16px; } .vD .nm.R .rc2 { right: 16px; }
+  .vD.flip .nm .t { opacity: 0; transform: translateY(-60%) scaleX(var(--sx, 1)); }
+  .vD.flip .nm .rc2 { opacity: 1; transform: none; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Basketball bug: the record with full names</h1>
+  <p class="sub">With Full name picked, FORT BEND CHRISTIAN ACADEMY fills the name strip, so a record beside it squeezes the letters. Four other places for the record, next to how it is now. The sizes are the real bug's.</p>
+  <div class="ctl">
+    <label><input type="checkbox" id="cFull" checked> Full names</label>
+    <label><input type="checkbox" id="cBonus"> FBCA in the bonus</label>
+    <label>Away record <input type="text" id="cAR" value="12-9"></label>
+    <label>FBCA record <input type="text" id="cHR" value="18-6"></label>
+  </div>
+  <div id="opts"></div>
+</main>
+<script>
+  const OPTS = [
+    { v: 'v0', h: 'Now', p: "The record beside the name, as the bug has it today. FORT BEND CHRISTIAN ACADEMY gets narrowed to make room." },
+    { v: 'vA', h: 'A. In the fouls box', p: 'The record on its own line above FOULS, in the bug\'s lettering. The name strip keeps the whole width for the name. BONUS still shows under it.' },
+    { v: 'vB', h: 'B. Chip beside FOULS', p: 'The record in a small dark chip on the FOULS line. Quieter than A; the record sits with the other team numbers.' },
+    { v: 'vC', h: 'C. Team-color tab', p: "The record in a tab at the strip's inner end, in the team's colors. The name gets a little less room than today, but the record stands out." },
+    { v: 'vE', h: 'E. Fouls by the score, record by the logo', p: 'FOULS and BONUS move in against the score, with FOULS level with the timeouts. The record goes big by the logo, where FOULS was.' },
+    { v: 'vF', h: 'F. Same, record in a chip', p: 'As E, with the record smaller in a dark chip, like B.' },
+    { v: 'vD', h: 'D. Trades places', p: 'The strip shows the name, then every 8 seconds slides to the record for 4 seconds and back. The name keeps the whole strip.' },
+  ];
+  const T = { away: { full: 'The Kinkaid School', short: 'KINKAID', bg: '#5A2D82', fg: '#FFFFFF', ini: 'TKS' },
+              home: { full: 'Fort Bend Christian Academy', short: 'FBCA', bg: '#063E0C', fg: '#EAAF0F', logo: '../graphics/fbca-eagle.png' } };
+  const $ = id => document.getElementById(id);
+  const el = (t, c, x) => { const n = document.createElement(t); if (c) n.className = c; if (x != null) n.textContent = x; return n; };
+  const bug = v => {
+    const w = el('div', 'bbw ' + v), b = el('div', 'bb'); w.append(b);
+    const side = (pos, k, score) => {
+      const t = T[k], nm = el('div', 'nm ' + pos), name = el('span', 't'), rec = el('span', 'rec');
+      nm.dataset.side = k; nm.append(...(pos === 'L' ? [name, rec] : [rec, name]));
+      if (v === 'vC') { const tab = el('span', 'tab'); tab.dataset.side = k; nm.append(tab); }
+      if (v === 'vD') { const r = el('span', 'rc2'); r.dataset.side = k; nm.append(r); }
+      const cap = el('div', 'cap ' + pos);
+      cap.append(t.logo ? Object.assign(el('img'), { src: t.logo, alt: '' }) : el('div', 'ini', t.ini));
+      const info = el('div', 'info ' + pos), bonus = el('span', 'bonus', 'BONUS'); bonus.dataset.side = k;
+      const fouls = el('span', 'fouls', 'FOULS: ' + (k === 'away' ? 6 : 3));
+      if (v === 'vA') { const rc = el('span', 'rc'); rc.dataset.side = k; info.append(rc, bonus, fouls); }
+      else if (v === 'vE' || v === 'vF') { const rc = el('span', 'rc'), fb = el('span', 'fb'); rc.dataset.side = k; fb.append(bonus, fouls); info.append(rc, fb); }
+      else if (v === 'vB') { const rc = el('span', 'rc'), fr = el('span', 'fr'); rc.dataset.side = k; fr.append(rc, fouls); info.append(bonus, fr); }
+      else info.append(bonus, fouls);
+      const sc = el('div', 'sc ' + pos), tos = el('div', 'tos'); sc.append(el('span', 'n', score), tos);
+      for (let i = 0; i < 5; i++) tos.append(el('i', i >= (k === 'away' ? 3 : 4) ? 'used' : ''));
+      for (const n of [nm, cap, info, sc]) { n.style.setProperty('--c', t.bg); n.style.setProperty('--f', t.fg); }
+      return { nm, cap, info, sc };
+    };
+    const a = side('L', 'away', '41'), h = side('R', 'home', '47');
+    const mid = el('div', 'mid'), pill = el('div', 'pill'); pill.append(el('span', 'per', '3RD'), el('span', 'clk', '4:12')); mid.append(pill, el('i', 'eota'));
+    b.append(a.nm, a.cap, a.info, a.sc, mid, h.sc, h.info, h.cap, h.nm);
+    return w;
+  };
+  // Squeeze a long name into its strip, as the bug's fitName does: narrow the letters to 70%, then shrink them.
+  const fit = nm => {
+    const t = nm.querySelector('.t'), rec = nm.querySelector('.rec'), tab = nm.querySelector('.tab');
+    t.style.transform = t.style.fontSize = t.style.marginLeft = t.style.marginRight = ''; t.style.removeProperty('--sx');
+    const cs = getComputedStyle(nm), gap = parseFloat(cs.columnGap) || 10;
+    const room = nm.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - (rec.textContent ? rec.offsetWidth + gap : 0) - (tab && tab.textContent ? tab.offsetWidth - 16 + gap : 0);
+    const w = t.scrollWidth; if (!w || w <= room) return;
+    const k = room / w, sx = Math.max(k, .7);
+    if (k < .7) t.style.fontSize = 27 * k / .7 + 'px';
+    t.style.setProperty('--sx', sx); t.style.transform = `scaleX(${sx})`;
+    t.style[nm.classList.contains('L') ? 'marginRight' : 'marginLeft'] = -(t.scrollWidth * (1 - sx)) + 'px';
+  };
+  const frames = [];
+  for (const o of OPTS) {
+    const card = el('section', 'opt'), fr = el('div', 'frame'), sc = el('div', 'scale');
+    sc.append(bug(o.v)); fr.append(sc); card.append(el('h2', null, o.h), el('p', null, o.p), fr); $('opts').append(card); frames.push(fr);
+  }
+  const draw = () => {
+    const full = $('cFull').checked, rec = { away: $('cAR').value.trim(), home: $('cHR').value.trim() };
+    document.querySelectorAll('.bbw').forEach(w => {
+      const v = [...w.classList].find(c => /^v/.test(c));
+      w.querySelectorAll('.nm').forEach(nm => {
+        const k = nm.dataset.side; nm.querySelector('.t').textContent = full ? T[k].full : T[k].short;
+        nm.querySelector('.rec').textContent = v === 'v0' ? rec[k] : '';
+        const tab = nm.querySelector('.tab'); if (tab) tab.textContent = rec[k];
+        const r2 = nm.querySelector('.rc2'); if (r2) { r2.replaceChildren(el('span', null, rec[k] || '')); }
+      });
+      w.querySelectorAll('.rc').forEach(n => n.textContent = rec[n.dataset.side]);
+      w.querySelectorAll('.bonus').forEach(n => n.classList.toggle('on', n.dataset.side === 'home' && $('cBonus').checked));
+    });
+    requestAnimationFrame(() => document.querySelectorAll('.nm').forEach(fit));
+  };
+  const size = () => frames.forEach(f => f.firstChild.style.transform = `scale(${f.clientWidth / 1400})`);
+  for (const id of ['cFull', 'cBonus', 'cAR', 'cHR']) $(id).addEventListener('input', draw);
+  addEventListener('resize', size); size();
+  document.fonts.ready.then(draw); draw();
+  // D: name for 8 s, record for 4 s
+  const dBug = document.querySelector('.vD');
+  const cycle = () => { dBug.classList.add('flip'); setTimeout(() => dBug.classList.remove('flip'), 4000); };
+  setInterval(cycle, 12000); setTimeout(cycle, 3000);
+</script>
+</body>
+</html>
