@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The version: the date of the change, and a letter for each change that day. It goes up with every change (see version.js). -->
-<meta name="eota-version" content="2026.12.07c">
+<meta name="eota-version" content="2026.12.07d">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EOTA Soccer Scorebug</title>
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAEH0lEQVR42u2WS2xVVRSG/3/tc24vbS99UUoFLgq0xYpIkRSkEA3MfATFCDhgYBz4SoxxqImOjBGZiK+ZJkaQmBBifESDTkRTJTyKwYC1xdsCLdzb1r7u49xz9l4OemlT7MDEMOufNVnJ2uvLztrrz2Zi9RLcSgluseYB84D/L+9mIOEUS6p0a7NL1rmKMpC0VscL+GNQfuo2uWKp5j/KlNVWTvUlIQKn6GhyD6+3VQvUNxDCulJpY7W2Jd3wpAxP0ggIkAABgDc6TKVzAHQqFB1NdluzCyKQ6Enz527vbD8H/pa4j/IyBBHuWe4GRjmS5dSRad2UTotTVnH4mQIFAJbVaCwm352Td7/3MhNsaVRrNTPBsTw3rXRv7S4ao9ZhYJTOsaoCRzrNoU6vMo4De4KldXjtqN/VJyIz9y7NYPtakPAMsgVW1+Lgt8xM8MDeYjFCT9osqrSnU+b8FbQsBUBr9c6lUNXyWnalFMCO1ujJDqXhU+noxb7YHEMey6pn8MInsVRGysq0L8NXHyk+ttG+d9zzPY152Lwq6ur3t78ZE+CdfcG6JF4+5HX1m5GsAth1rw2KyBbcjjW6OOGnJzj9EEoACjyDP69Lb7o0qaFJCUMLxWQe1XEsSiAR1wsDAiAIGY/hUkZ+v0qAd9S7+1td3xDT4+y4Sx5abz8+4U0DSntARWRx+Nngx1fyv71RaFvhLg6yPI7qSkQOJChoWAgReAIhoCjzVAQAdrbZ2gb56qzZ/40vBrs2RiKwOtceVFeoc6iuRNzH0CQLRWxYYeOe5ENGlvUL1Tl4nvqm9GCcQzyGRzdEhTGe6JbTKdOdCjc3YUPSnUrJLIASnsHu98u6r4lvdCzHe1bYyHFNox75RQohayu0GIFEw0Isq9EgpGdI4oEW27qc4xP69t5QEVbEVMjd7dGpVGw2QGEVOhWA78ETNtagL4Mn2m1tpV4dwevHYqpoX+kiC3ej+PGNlsRkASJKIFdkNq/bW11dpQ5PcgZQHgOJz54PcgEaqvHSp7HPT5p9H/r79xYB/NojB4/7l0e4arG7vd6NB0hWIB+iPqEPrrdhxKc/il0cNCIw1CPPBVvu5p5N0Qc/+DND7r2O3uvIjMM3yAa4b7VdlNDOXjnXz/NX5Otz5vII1y53O9uss8gV+dcgR3PY0mRHI/PlGZ5OmWyAiTxGczzc6fVfQ/tKN2uTfQOhOuXWZrut2eWKAHBhQBqqdNNqe/Sktziht9VoEGJBDEdPmb5hRo6eqCpDC2LGhVThC4zRQsgZL3IK6+gUqSEpRkzWqRAVcc0VODQhA6Ncl3ShpVV8ccb0pMU66o0j/5ZTRI6zzI4EWTLFyyO8lJHEAiTi2tKozY1qhPkiLgzIsTNeepwiM8ZGzmVwnHFVzv+L5gHzAPwDMNXxTQ6uySIAAAAASUVORK5CYII=">
@@ -572,8 +572,10 @@
   /* The jersey number, huge and faint behind the info */
   .sp-ghost { position: absolute; right: -10px; bottom: -70px; font-size: 470px; font-weight: 800; line-height: 1; color: rgba(255,255,255,.04); pointer-events: none; }
   .sp-mark { position: absolute; top: 30px; right: 44px; height: 64px; max-width: 150px; object-fit: contain; }
-  .sp-info .logo.sp-mark { width: 112px; height: auto; }
-  .sp-kicker { font-size: 26px; font-weight: 800; letter-spacing: .22em; color: rgba(255,255,255,.65); }
+  .sp-kicker { font-size: 26px; font-weight: 800; letter-spacing: .22em; color: rgba(255,255,255,.65); display: flex; align-items: center; gap: 16px; }
+  /* The EOTA logo leads PLAYER SPOTLIGHT, with a thin rule after it (as on the basketball spotlight, Dec 7, 2026) */
+  .sp-kicker .logo { width: 76px; flex: none; }
+  .sp-kicker .bar { width: 2px; height: 30px; background: rgba(255,255,255,.3); flex: none; }
   .sp-name { font-size: 106px; font-weight: 800; line-height: .95; margin-top: 12px; white-space: nowrap; }
   .sp-name span { display: inline-block; transform-origin: left center; }
   .sp-meta { display: flex; align-items: center; gap: 14px; margin-top: 16px; font-size: 32px; font-weight: 700; letter-spacing: .08em; color: rgba(255,255,255,.78); white-space: nowrap; }
@@ -2446,7 +2448,7 @@
       const ph = paintSlab($('spPhoto'), side);
       if (p.photo) ph.replaceChildren(at(Object.assign(el('img', 'a-settle'), { src: p.photo, alt: '' }), .25), el('div', 'shade'));
       else if (logo) {
-        // No photo: the team's logo stands in (the corner mark below is then the EOTA logo, so it isn't shown twice).
+        // No photo: the team's logo stands in (and isn't in the corner too). The EOTA logo is always before PLAYER SPOTLIGHT.
         const im = at(Object.assign(el('img', 'stand-in a-pop'), { src: logo, alt: '' }), .45);
         trimmedLogo(logo).then(t => { if (t !== logo) im.src = t; });
         ph.replaceChildren(im, el('div', 'shade'));
@@ -2454,7 +2456,8 @@
       if (!p.photo && !logo) ph.firstChild.textContent = p.num ? '#' + p.num : '';
       const info = $('spInfo');
       info.style.setProperty('--a', accentOf(side));
-      const mark = logo && p.photo ? Object.assign(el('img', 'sp-mark a-up'), { src: logo, alt: '' }) : el('i', 'logo sp-mark a-up');
+      const mark = logo && p.photo ? [at(Object.assign(el('img', 'sp-mark a-up'), { src: logo, alt: '' }), .5)] : [];
+      const kicker = at(el('div', 'sp-kicker a-up'), .35); kicker.append(el('i', 'logo'), el('i', 'bar'), document.createTextNode('Player spotlight'));
       const span = el('span', null, p.name), name = at(el('div', 'sp-name a-l'), .45);
       name.append(span);
       const meta = at(el('div', 'sp-meta a-up'), .55);
@@ -2464,7 +2467,7 @@
       stats.append(...p.stats.filter(x => x.v || x.l).map((x, i) => {
         const box = at(el('div', 'a-up'), .75 + i * .1); box.append(el('b', null, x.v), el('span', null, x.l)); return box;
       }));
-      info.replaceChildren(el('div', 'sp-ghost', p.num || ''), at(mark, .5), at(el('div', 'sp-kicker a-up', 'Player spotlight'), .35), name, meta, stats);
+      info.replaceChildren(el('div', 'sp-ghost', p.num || ''), ...mark, kicker, name, meta, stats);
       fitLater(span, 790);
       if (replay) fxReplay($('pSpot'));
     };
