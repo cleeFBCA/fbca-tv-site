@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The version: the date of the change, and a letter for each change that day. It goes up with every change (see version.js). -->
-<meta name="eota-version" content="2026.12.06j">
+<meta name="eota-version" content="2026.12.07b">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EOTA Basketball Scorebug</title>
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAEH0lEQVR42u2WS2xVVRSG/3/tc24vbS99UUoFLgq0xYpIkRSkEA3MfATFCDhgYBz4SoxxqImOjBGZiK+ZJkaQmBBifESDTkRTJTyKwYC1xdsCLdzb1r7u49xz9l4OemlT7MDEMOufNVnJ2uvLztrrz2Zi9RLcSgluseYB84D/L+9mIOEUS6p0a7NL1rmKMpC0VscL+GNQfuo2uWKp5j/KlNVWTvUlIQKn6GhyD6+3VQvUNxDCulJpY7W2Jd3wpAxP0ggIkAABgDc6TKVzAHQqFB1NdluzCyKQ6Enz527vbD8H/pa4j/IyBBHuWe4GRjmS5dSRad2UTotTVnH4mQIFAJbVaCwm352Td7/3MhNsaVRrNTPBsTw3rXRv7S4ao9ZhYJTOsaoCRzrNoU6vMo4De4KldXjtqN/VJyIz9y7NYPtakPAMsgVW1+Lgt8xM8MDeYjFCT9osqrSnU+b8FbQsBUBr9c6lUNXyWnalFMCO1ujJDqXhU+noxb7YHEMey6pn8MInsVRGysq0L8NXHyk+ttG+d9zzPY152Lwq6ur3t78ZE+CdfcG6JF4+5HX1m5GsAth1rw2KyBbcjjW6OOGnJzj9EEoACjyDP69Lb7o0qaFJCUMLxWQe1XEsSiAR1wsDAiAIGY/hUkZ+v0qAd9S7+1td3xDT4+y4Sx5abz8+4U0DSntARWRx+Nngx1fyv71RaFvhLg6yPI7qSkQOJChoWAgReAIhoCjzVAQAdrbZ2gb56qzZ/40vBrs2RiKwOtceVFeoc6iuRNzH0CQLRWxYYeOe5ENGlvUL1Tl4nvqm9GCcQzyGRzdEhTGe6JbTKdOdCjc3YUPSnUrJLIASnsHu98u6r4lvdCzHe1bYyHFNox75RQohayu0GIFEw0Isq9EgpGdI4oEW27qc4xP69t5QEVbEVMjd7dGpVGw2QGEVOhWA78ETNtagL4Mn2m1tpV4dwevHYqpoX+kiC3ej+PGNlsRkASJKIFdkNq/bW11dpQ5PcgZQHgOJz54PcgEaqvHSp7HPT5p9H/r79xYB/NojB4/7l0e4arG7vd6NB0hWIB+iPqEPrrdhxKc/il0cNCIw1CPPBVvu5p5N0Qc/+DND7r2O3uvIjMM3yAa4b7VdlNDOXjnXz/NX5Otz5vII1y53O9uss8gV+dcgR3PY0mRHI/PlGZ5OmWyAiTxGczzc6fVfQ/tKN2uTfQOhOuXWZrut2eWKAHBhQBqqdNNqe/Sktziht9VoEGJBDEdPmb5hRo6eqCpDC2LGhVThC4zRQsgZL3IK6+gUqSEpRkzWqRAVcc0VODQhA6Ncl3ShpVV8ccb0pMU66o0j/5ZTRI6zzI4EWTLFyyO8lJHEAiTi2tKozY1qhPkiLgzIsTNeepwiM8ZGzmVwnHFVzv+L5gHzAPwDMNXxTQ6uySIAAAAASUVORK5CYII=">
@@ -100,7 +100,7 @@
     background: rgba(0,0,0,.35); border-bottom: 4px solid var(--c);
     font-size: 27px; font-weight: 800; letter-spacing: .04em; white-space: nowrap; overflow: hidden;
   }
-  /* Long names are squeezed to fit the strip (narrower letters first, then smaller) by fitName() */
+  /* Long names are squeezed to fit the strip (narrower letters, same height) by fitName() */
   .bb .nm .t { display: inline-block; white-space: nowrap; }
   .bb .nm.L .t { transform-origin: left center; }
   .bb .nm.R .t { transform-origin: right center; }
@@ -615,7 +615,7 @@
   .bb .pill .shot.off { visibility: hidden; }
   .bb .pill .shot.low { color: #C8102E; }
   .bb .pill .word { font-size: 32px; letter-spacing: .06em; }
-  .bb .mid .logo { width: 84px; margin-top: 8px; opacity: .95; }
+  .bb .mid .logo { width: 84px; margin-top: 4px; /* centered between the clock pill (bottom at 62px) and the bug's bottom (118px): 48px tall in 56px */ opacity: .95; }
   /* Alternating-possession arrow, under the inner corner of the team's score. */
   .bb .poss { position: absolute; bottom: 12px; width: 0; height: 0; border-top: 9px solid transparent; border-bottom: 9px solid transparent; display: none; }
   .bb .poss.L { left: 14px; border-right: 14px solid #fff; }
@@ -2068,7 +2068,7 @@
       n.classList.add('crest'); if (cls) n.classList.add(cls);
       return n;
     };
-    // Squeeze a long team name into its strip: condense the letters down to 70% width, then shrink them.
+    // Squeeze a long team name into its strip: the letters keep their full height and only get narrower.
     const fitName = pos => {
       const strip = $('nm' + pos), t = strip.querySelector('.t'), rec = strip.querySelector('.rec');
       t.style.transform = t.style.fontSize = t.style.marginLeft = t.style.marginRight = '';
@@ -2076,8 +2076,7 @@
       const room = strip.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - (rec.textContent ? rec.offsetWidth + parseFloat(cs.columnGap || 10) : 0);
       const w = t.scrollWidth;
       if (!w || w <= room) return;
-      const k = room / w, sx = Math.max(k, .7);
-      if (k < .7) t.style.fontSize = 27 * k / .7 + 'px';
+      const sx = room / w;
       t.style.transform = `scaleX(${sx})`;
       // A transform doesn't shrink the space the name takes up, so give back the difference (keeps the record in view).
       t.style[pos === 'L' ? 'marginRight' : 'marginLeft'] = -(t.scrollWidth * (1 - sx)) + 'px';
@@ -3390,7 +3389,7 @@
     const room = 350 - 32, k = room / textW(name, 27, 800, .04);
     if (k >= 1) return 'Fits the bug.';
     if (k >= .7) return `Long: letters narrowed to ${Math.round(k * 100)}% to fit.`;
-    return `Very long: letters narrowed and shrunk to ${Math.round(k / .7 * 100)}% size. A shorter name will read better.`;
+    return `Very long: letters narrowed to ${Math.round(k * 100)}% to fit. A shorter name will read better.`;
   };
   // The bug steps aside (and comes back after) for a full-screen graphic and for the lower thirds that sit in its spot:
   // the announcers, the starting lineup and the title card.
