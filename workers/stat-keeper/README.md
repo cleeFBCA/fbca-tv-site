@@ -81,5 +81,8 @@ latest-play change to the channel. The final ends it; a new game deletes the cha
 - Apple's Broadcast capability must be on for `tv.fbca.eaglesontheair` (Certificates, Identifiers & Profiles
   → Identifiers → the app → Push Notifications); without it Apple answers `BroadcastFeatureNotEnabled`
   and no banners start (the stat keeper keeps working and tries again every 5 minutes).
+- Practice games: the stat pages ask "a real game or a practice?" at each new game, and Setup has a
+  Practice game switch (`meta.practice`). A practice never reaches phones; switching a game to practice takes
+  its banners down and deletes its channels. The app doesn't show practice games either.
 - Testing outside a scheduled game: a copy of the worker with the secret `PUSH_TEST = 1` skips the schedule
   check. Apple needs HTTP/2, so `wrangler dev` can't reach it; test on a deployed copy.

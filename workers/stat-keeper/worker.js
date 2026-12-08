@@ -43,6 +43,7 @@
 //   POST /push/register { token, env, old? }   the FBCA.TV app's push-to-start token (hex), env 'production' | 'sandbox':
 //                 its Lock Screen game banner then starts on its own when a game gets going (push.js). Open to the app.
 //   meta.push     { production, sandbox }: the game's Apple broadcast channels, which the app's banner follows.
+//   meta.practice true for a practice game (POST /reset { practice }, or /meta { practice }): nothing goes to phones.
 //
 // Saved teams outlive new games, so FBCA (varsity, JV) and opponents seen before are a pick
 // from a menu. They're kept by name, case and spacing ignored.
@@ -319,6 +320,8 @@ export class Game extends DurableObject {
         if (m.clock) next.clock = { run: !!m.clock.run, startedAt: n(m.clock.startedAt), base: Math.min(n(m.clock.base), 3600000), len: Math.min(n(m.clock.len), 3600000) };
         if (m.timeouts) { const to = v => Math.max(0, Math.min(11, Math.round(Number(v)) || 0)); next.timeouts = { home: to(m.timeouts.home), away: to(m.timeouts.away), max: to(m.timeouts.max) }; }
       }
+      // A practice game (the stat pages' switch): nothing goes to phones (push.js), and the app leaves it alone
+      if (m.practice != null) { if (m.practice) next.practice = true; else delete next.practice; }
       // Halftime or final, as set on the scorebug (fbca.tv's box score turns LIVE off at the final).
       if (m.status != null) next.status = m.status === 'half' || m.status === 'final' ? m.status : '';
       // The scorebug shares its clock: who set it, and when (the stat pages follow it while it keeps checking in).
@@ -407,6 +410,7 @@ export class Game extends DurableObject {
       if (body.archive !== false) this.archiveCurrent();
       else this.sql.exec('DELETE FROM archive WHERE id = ?', meta.gameId); // a test game, saved when it was marked final
       const next = defaultMeta(this.sport);
+      if (body.practice) next.practice = true; // the stat page asks: a real game or a practice
       if (body.keepRosters) { if (meta.innings) next.innings = meta.innings; next.rosters = meta.rosters; next.names = meta.names; if (meta.saved) next.saved = meta.saved; if (meta.mascots) next.mascots = meta.mascots; next.colors = meta.colors; next.keepers = meta.keepers; if (meta.halfMin) next.halfMin = meta.halfMin; if (meta.logos) next.logos = meta.logos; }
       else for (const side of SIDES) this.sql.exec('DELETE FROM kv WHERE k = ?', 'logo:' + side); // new teams: their logos come from the scorebug
       this.sql.exec('DELETE FROM events');
@@ -498,6 +502,23 @@ export class Game extends DurableObject {
     const meta = this.meta(), events = this.events(), final = meta.status === 'final';
     let ps = this.get('push');
     if (!ps || ps.gameId !== meta.gameId) ps = { gameId: meta.gameId };
+    // A practice game: nothing goes to phones. Made a practice after its banners started: they come down now,
+    // and its channels go, so it starts fresh if it's made a real game again.
+    if (meta.practice) {
+      if (ps.channels) {
+        const st = bannerState(game, meta, events, now);
+        for (const w of ENVS) if (ps.channels[w]) {
+          await broadcast(env, w, ps.channels[w], payload('end', st, { 'dismissal-date': secs }));
+          await deleteChannel(env, w, ps.channels[w]);
+        }
+        this.put('push', { gameId: meta.gameId });
+        const next = { ...this.meta() };
+        delete next.push;
+        this.put('meta', next);
+        this.send({ t: 'meta', rev: this.bump(), meta: next });
+      }
+      return;
+    }
     if (ps.ended) return;
     const state = bannerState(game, meta, events, now);
 
