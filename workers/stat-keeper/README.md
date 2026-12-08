@@ -66,3 +66,20 @@ Put `STAT_KEY=some-test-key` in `.dev.vars` (ignored by git), run
   doesn't match the `STAT_KEY` secret.
 - Scorebug: "Live from the stat keeper. N plays this game".
 - Cloudflare: Workers & Pages → eota-stat-keeper → Logs.
+
+## Lock Screen game banners (FBCA.TV app)
+
+`push.js` starts and updates the app's Live Activity through Apple's push service (iOS 18 and later):
+phones register their push-to-start token (`POST /push/register`), and when a game on fbca.tv's schedule
+gets going (a play, or the clock running) the game makes an Apple broadcast channel in each environment
+(`meta.push`), starts the banner on every registered phone, then sends each score, clock, period and
+latest-play change to the channel. The final ends it; a new game deletes the channels.
+
+- The key is the secret `APNS_KEY` (`npx wrangler secret put APNS_KEY < AuthKey_7SKQ3LN7ZY.p8`); the Key ID,
+  Team ID and bundle ID are `[vars]` in `wrangler.toml`. The .p8 zip is kept in OneDrive
+  (1.1 Broadcast EOTA Files/iOS App push key).
+- Apple's Broadcast capability must be on for `tv.fbca.eaglesontheair` (Certificates, Identifiers & Profiles
+  → Identifiers → the app → Push Notifications); without it Apple answers `BroadcastFeatureNotEnabled`
+  and no banners start (the stat keeper keeps working and tries again every 5 minutes).
+- Testing outside a scheduled game: a copy of the worker with the secret `PUSH_TEST = 1` skips the schedule
+  check. Apple needs HTTP/2, so `wrangler dev` can't reach it; test on a deployed copy.

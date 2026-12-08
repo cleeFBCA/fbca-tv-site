@@ -40,6 +40,9 @@
 //   POST /teams   { action: 'save', team: { key?, name, school?, abbr?, mascot?, bg?, fg?, fit? }, logo?: data URL | '' }
 //                 adds or updates one (fields left out are kept; logo '' removes it) | { action: 'delete', key }
 //   POSTs and /library need Authorization: Bearer <STAT_KEY>.
+//   POST /push/register { token, env, old? }   the FBCA.TV app's push-to-start token (hex), env 'production' | 'sandbox':
+//                 its Lock Screen game banner then starts on its own when a game gets going (push.js). Open to the app.
+//   meta.push     { production, sandbox }: the game's Apple broadcast channels, which the app's banner follows.
 //
 // Saved teams outlive new games, so FBCA (varsity, JV) and opponents seen before are a pick
 // from a menu. They're kept by name, case and spacing ignored.
@@ -49,6 +52,8 @@
 // earlier game are turned away after a reset.
 
 import { DurableObject } from 'cloudflare:workers';
+import { PUSH_GAMES, ENVS, FINAL_STAYS_MIN, pushReady, createChannel, deleteChannel, broadcast, toDevice, scheduledNow,
+         attributes, bannerState, payload } from './push.js';
 
 const SITE_ORIGINS = ['https://fbca.tv', 'https://www.fbca.tv'];
 // Plays each sport records. A game named "soccer…" is soccer; anything else is basketball.
@@ -69,6 +74,7 @@ const MAX_DATA = 3000; // a baseball play's details and situation, as JSON
 const MAX_SEASON = 400000; // one team's season record (typed or imported totals plus each game's lines)
 const SIDES = ['home', 'away'];
 const MAX_TEAMS = 400, LOGO_RE = /^data:image\/(png|webp|jpeg);base64,[A-Za-z0-9+/=]+$/;
+const MAX_PHONES = 20000;
 const MAX_EVENTS = 3000, MAX_ROSTER = 30, MAX_SAVED = 150, MAX_ARCHIVE = 400, MAX_LOGO = 200000; // a logo's data URL, ~150 KB of PNG // ~two seasons of games per sport
 
 const allowedOrigin = origin => SITE_ORIGINS.includes(origin) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
@@ -177,6 +183,10 @@ export class Game extends DurableObject {
   async fetch(request) {
     const url = new URL(request.url);
     this.sport = sportOf(url.searchParams.get('game'));
+    if (url.pathname.startsWith('/push/')) return this.phones(request, url);
+    // The game's name, for the Lock Screen pushes sent later from alarm() (which has no request)
+    const name = url.searchParams.get('game');
+    if (name && PUSH_GAMES.includes(name) && this.get('name') !== name) this.put('name', name);
     if (url.pathname === '/ws') {
       const [client, server] = Object.values(new WebSocketPair());
       this.ctx.acceptWebSocket(server);
@@ -238,7 +248,7 @@ export class Game extends DurableObject {
         if (r.rowsWritten > 0) { seq++; count++; added.push(ev); }
       }
       this.put('seq', seq);
-      if (added.length) { this.send({ t: 'add', rev: this.bump(), events: added }); if (meta.status === 'final') this.archiveCurrent(); }
+      if (added.length) { this.send({ t: 'add', rev: this.bump(), events: added }); if (meta.status === 'final') this.archiveCurrent(); await this.pushSoon(); }
       return json({ ok: true, rev: this.rev(), stored: list.filter(e => e && idOk(e.id)).map(e => e.id) });
     }
 
@@ -251,7 +261,7 @@ export class Game extends DurableObject {
           ON CONFLICT(id) DO UPDATE SET deleted = 1 WHERE deleted = 0`, id);
         if (r.rowsWritten > 0) gone.push(id);
       }
-      if (gone.length) { this.send({ t: 'del', rev: this.bump(), ids: gone }); if (meta.status === 'final') this.archiveCurrent(); }
+      if (gone.length) { this.send({ t: 'del', rev: this.bump(), ids: gone }); if (meta.status === 'final') this.archiveCurrent(); await this.pushSoon(); }
       return json({ ok: true, rev: this.rev() });
     }
 
@@ -346,6 +356,7 @@ export class Game extends DurableObject {
       this.put('meta', next);
       this.send({ t: 'meta', rev: this.bump(), meta: next });
       if (next.status === 'final' && meta.status !== 'final') this.archiveCurrent(); // marked final: into Past games now
+      await this.pushSoon();
       return json({ ok: true, rev: this.rev(), meta: next });
     }
 
@@ -364,6 +375,7 @@ export class Game extends DurableObject {
       if (png) next.logos[side] = { v, name }; else delete next.logos[side];
       this.put('meta', next);
       this.send({ t: 'meta', rev: this.bump(), meta: next });
+      await this.pushSoon();
       return json({ ok: true, v });
     }
 
@@ -389,6 +401,9 @@ export class Game extends DurableObject {
     }
 
     if (url.pathname === '/reset') {
+      // The last game's Lock Screen banners come down, and its channels are deleted (alarm)
+      const was = this.get('push');
+      if (was && was.channels) { this.put('pushOld', { channels: was.channels, state: bannerState(this.get('name') || this.sport, meta, this.events()) }); this.sql.exec("DELETE FROM kv WHERE k = 'push'"); await this.pushSoon(0); }
       if (body.archive !== false) this.archiveCurrent();
       else this.sql.exec('DELETE FROM archive WHERE id = ?', meta.gameId); // a test game, saved when it was marked final
       const next = defaultMeta(this.sport);
@@ -448,6 +463,129 @@ export class Game extends DurableObject {
     return json({ ok: true, team: rec, teams: list() });
   }
 
+  // ---- Lock Screen banners (push.js)
+
+  // A change to the game: the banner hears about it in a moment (changes close together go as one push).
+  async pushSoon(delay = 1200) {
+    try {
+      if (!pushReady(this.env) || !PUSH_GAMES.includes(this.get('name'))) return;
+      const at = await this.ctx.storage.getAlarm();
+      if (at == null || at > Date.now() + delay) await this.ctx.storage.setAlarm(Date.now() + delay);
+    } catch (e) { console.error('pushSoon', e); }
+  }
+
+  async alarm() {
+    if (this.get('name') === 'push') return this.phonesAlarm();
+    try { await this.pushTick(); } catch (e) { console.error('push', e.stack || e); }
+  }
+
+  async pushTick() {
+    const game = this.get('name'), env = this.env;
+    if (!PUSH_GAMES.includes(game) || !pushReady(env)) return;
+    this.sport = sportOf(game);
+    const now = Date.now(), secs = Math.floor(now / 1000);
+
+    // The last game's banners: ended now, and its channels deleted
+    const old = this.get('pushOld');
+    if (old) {
+      for (const w of ENVS) if (old.channels[w]) {
+        await broadcast(env, w, old.channels[w], payload('end', old.state, { 'dismissal-date': secs }));
+        await deleteChannel(env, w, old.channels[w]);
+      }
+      this.sql.exec("DELETE FROM kv WHERE k = 'pushOld'");
+    }
+
+    const meta = this.meta(), events = this.events(), final = meta.status === 'final';
+    let ps = this.get('push');
+    if (!ps || ps.gameId !== meta.gameId) ps = { gameId: meta.gameId };
+    if (ps.ended) return;
+    const state = bannerState(game, meta, events, now);
+
+    if (!ps.channels) {
+      // Not started: wait for a game on the schedule to get going (a play, or the clock running).
+      const lastAt = Math.max(meta.clockAt || 0, ...events.map(e => e.at || 0));
+      if (final || !(events.length || (meta.clock && meta.clock.run)) || now - lastAt > 30 * 60000) return;
+      if (ps.waitUntil && now < ps.waitUntil) return;
+      // PUSH_TEST = '1' (local testing only, in .dev.vars): any game, scheduled or not
+      if (env.PUSH_TEST !== '1' && !await scheduledNow(game, now)) { ps.waitUntil = now + 10 * 60000; this.put('push', ps); return; }
+      const channels = {};
+      for (const w of ENVS) {
+        try { channels[w] = await createChannel(env, w); } catch (e) { console.error(e.message); }
+      }
+      if (!Object.keys(channels).length) { ps.waitUntil = now + 5 * 60000; this.put('push', ps); return; }
+      ps = { gameId: meta.gameId, channels, last: { s: JSON.stringify(state), at: now } };
+      this.put('push', ps);
+      // The app follows the channel too (a phone that opens the app during the game)
+      const next = { ...this.meta(), push: channels };
+      this.put('meta', next);
+      this.send({ t: 'meta', rev: this.bump(), meta: next });
+      // Started on every registered phone, joined to the channel
+      const attrs = attributes(game, meta), title = `${attrs.homeName} vs ${attrs.awayName}`;
+      const starts = Object.fromEntries(Object.entries(channels).map(([w, ch]) => [w, payload('start', state, {
+        'attributes-type': 'GameActivityAttributes', attributes: attrs, 'input-push-channel': ch,
+        alert: { title, body: 'Live on FBCA.TV. Follow the score here.' } })]));
+      await this.env.GAME.get(this.env.GAME.idFromName('push')).fetch('https://stat-keeper/push/start', { method: 'POST', body: JSON.stringify(starts) });
+      return;
+    }
+
+    // Started: send what changed, a second and a half apart at most, and every 10 minutes anyway (ahead of the stale date).
+    const s = JSON.stringify(state), last = ps.last || { s: '', at: 0 };
+    if (!final && s === last.s && now - last.at < 10 * 60000) return;
+    if (now - last.at < 1500) { await this.ctx.storage.setAlarm(last.at + 1500); return; }
+    const p = final ? payload('end', state, { 'dismissal-date': secs + FINAL_STAYS_MIN * 60 }) : payload('update', state);
+    for (const w of ENVS) if (ps.channels[w]) {
+      const r = await broadcast(env, w, ps.channels[w], p);
+      if (r.status !== 200) console.error(`broadcast ${w}: ${r.status} ${r.reason}`);
+    }
+    ps.last = { s, at: now };
+    if (final) ps.ended = true;
+    this.put('push', ps);
+  }
+
+  // The phones whose banners start on their own (only in the object named "push")
+  phonesTables() {
+    this.sql.exec('CREATE TABLE IF NOT EXISTS phones (token TEXT PRIMARY KEY, env TEXT NOT NULL, at INTEGER NOT NULL)');
+    this.sql.exec('CREATE TABLE IF NOT EXISTS outbox (id INTEGER PRIMARY KEY AUTOINCREMENT, token TEXT NOT NULL, env TEXT NOT NULL, body TEXT NOT NULL)');
+    if (this.get('name') !== 'push') this.put('name', 'push');
+  }
+  async phones(request, url) {
+    this.phonesTables();
+    const body = await request.json().catch(() => null);
+    if (!body || typeof body !== 'object') return json({ error: 'Send JSON' }, 400);
+    const tokenOk = t => typeof t === 'string' && /^[0-9a-f]{64,400}$/i.test(t);
+    if (url.pathname === '/push/register') {
+      if (!tokenOk(body.token) || !ENVS.includes(body.env)) return json({ error: 'Send a token and env' }, 400);
+      if (tokenOk(body.old) && body.old !== body.token) this.sql.exec('DELETE FROM phones WHERE token = ?', body.old.toLowerCase());
+      this.sql.exec('INSERT INTO phones (token, env, at) VALUES (?, ?, ?) ON CONFLICT(token) DO UPDATE SET env = excluded.env, at = excluded.at',
+        body.token.toLowerCase(), body.env, Date.now());
+      this.sql.exec('DELETE FROM phones WHERE token NOT IN (SELECT token FROM phones ORDER BY at DESC LIMIT ?)', MAX_PHONES);
+      return json({ ok: true });
+    }
+    if (url.pathname === '/push/start') {
+      // A game started: a start push for every phone, sent from the outbox a batch at a time (alarm)
+      for (const w of ENVS) if (body[w]) this.sql.exec('INSERT INTO outbox (token, env, body) SELECT token, env, ? FROM phones WHERE env = ?', JSON.stringify(body[w]), w);
+      await this.ctx.storage.setAlarm(Date.now() + 100);
+      return json({ ok: true });
+    }
+    return json({ error: 'Not found' }, 404);
+  }
+  async phonesAlarm() {
+    this.phonesTables();
+    const batch = this.sql.exec('SELECT id, token, env, body FROM outbox ORDER BY id LIMIT 40').toArray();
+    for (let i = 0; i < batch.length; i += 8) {
+      await Promise.all(batch.slice(i, i + 8).map(async j => {
+        try {
+          const r = await toDevice(this.env, j.env, j.token, JSON.parse(j.body));
+          // A phone that deleted the app, or a token that's no good: forgotten
+          if (r.status === 410 || (r.status === 400 && /BadDeviceToken|DeviceTokenNotForTopic/.test(r.reason))) this.sql.exec('DELETE FROM phones WHERE token = ?', j.token);
+          else if (r.status !== 200) console.error(`start ${j.env}: ${r.status} ${r.reason}`);
+        } catch (e) { console.error('start', e.message); }
+        this.sql.exec('DELETE FROM outbox WHERE id = ?', j.id);
+      }));
+    }
+    if (this.sql.exec('SELECT COUNT(*) AS n FROM outbox').one().n) await this.ctx.storage.setAlarm(Date.now() + 500);
+  }
+
   // The pages ask for the whole game when they notice they missed a change.
   async webSocketMessage(ws, msg) {
     if (msg === 'sync') ws.send(JSON.stringify({ t: 'state', ...this.state() }));
@@ -468,6 +606,9 @@ export default {
       if (request.method !== 'GET' && request.method !== 'POST') return json({ error: 'Not found' }, 404, origin);
       return withCors(await env.GAME.get(env.GAME.idFromName('teams')).fetch(request), origin);
     }
+
+    // The FBCA.TV app's push-to-start token, so its Lock Screen game banner starts on its own (push.js)
+    if (url.pathname === '/push/register' && request.method === 'POST') return env.GAME.get(env.GAME.idFromName('push')).fetch(request);
 
     const game = clean(url.searchParams.get('game') || 'basketball', 32);
     if (!/^[a-z0-9-]+$/.test(game)) return json({ error: 'Bad game name' }, 400, origin);

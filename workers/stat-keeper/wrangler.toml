@@ -17,3 +17,10 @@ new_sqlite_classes = ["Game"]
 # Keep a log of each request (free): Worker → Logs.
 [observability]
 enabled = true
+
+# Lock Screen game banners in the FBCA.TV app, through Apple's push service (push.js). The key itself is the secret
+# APNS_KEY (npx wrangler secret put APNS_KEY < AuthKey_7SKQ3LN7ZY.p8).
+[vars]
+APNS_KEY_ID = "7SKQ3LN7ZY"
+APNS_TEAM_ID = "F9A6UW5W67"
+APNS_BUNDLE = "tv.fbca.eaglesontheair"

@@ -1,0 +1,192 @@
+// Live scores on iPhone Lock Screens: the FBCA.TV app's game banner (a Live Activity), sent through Apple's push service.
+//
+// iOS 18 banners can follow a broadcast channel: one push to the channel updates every phone showing that game, so the
+// stat keeper never needs to know who's watching. Each game gets a channel in each of Apple's two environments
+// (production: App Store and TestFlight builds; sandbox: builds run from Xcode), shared with the app in meta.push.
+//
+//   1. The app sends its push-to-start token (POST /push/register), kept in the object named "push".
+//   2. When a game on fbca.tv's schedule gets going (its first play, or the game clock running), the game makes its
+//      channels and the banner is started on every registered phone, already joined to the channel. Phones that open
+//      the app during the game join the channel the same way.
+//   3. Each change to the score, clock, period or latest play goes to the channel (a second or so apart at most),
+//      and the final ends the banner; it stays on the Lock Screen half an hour.
+//   4. A new game (POST /reset) clears the last one's banners and deletes its channels.
+//
+// The banner's content is GameActivityAttributes in the app (GameActivity.swift), filled the way the app's
+// LiveActivityController.state() fills it: keep the two in step.
+//
+// Settings: APNS_KEY (secret: the .p8 key's text), APNS_KEY_ID, APNS_TEAM_ID, APNS_BUNDLE (wrangler.toml [vars]).
+
+export const PUSH_GAMES = ['basketball', 'soccer', 'baseball', 'softball']; // the games the app follows
+export const ENVS = ['production', 'sandbox'];
+const HOST = { production: 'https://api.push.apple.com', sandbox: 'https://api.sandbox.push.apple.com' };
+const MANAGE = { production: 'https://api-manage-broadcast.push.apple.com:2196', sandbox: 'https://api-manage-broadcast.sandbox.push.apple.com:2195' };
+export const STALE_MIN = 20, FINAL_STAYS_MIN = 30;
+
+export const pushReady = env => !!(env.APNS_KEY && env.APNS_KEY_ID && env.APNS_TEAM_ID && env.APNS_BUNDLE);
+
+// ---- Signing in to Apple: a JWT signed with the .p8 key, good for an hour; a new one every 40 minutes.
+
+let signed = null;
+const b64u = bytes => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const enc = s => new TextEncoder().encode(s);
+async function apnsToken(env, fresh = false) {
+  const now = Math.floor(Date.now() / 1000);
+  if (signed && !fresh && now - signed.iat < 2400) return signed.token;
+  const der = Uint8Array.from(atob(env.APNS_KEY.replace(/-----[^-]+-----/g, '').replace(/\s+/g, '')), c => c.charCodeAt(0));
+  const key = await crypto.subtle.importKey('pkcs8', der, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
+  const head = b64u(enc(JSON.stringify({ alg: 'ES256', kid: env.APNS_KEY_ID }))), claims = b64u(enc(JSON.stringify({ iss: env.APNS_TEAM_ID, iat: now })));
+  const sig = new Uint8Array(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, enc(head + '.' + claims)));
+  signed = { iat: now, token: head + '.' + claims + '.' + b64u(sig) };
+  return signed.token;
+}
+
+// One request to Apple, signed; once more with a new token if Apple says the old one expired.
+async function apple(env, url, { method = 'POST', headers = {}, body } = {}) {
+  for (let i = 0; i < 2; i++) {
+    const r = await fetch(url, { method, headers: { authorization: 'bearer ' + await apnsToken(env, i > 0), ...headers },
+      ...(body ? { body: JSON.stringify(body) } : {}) });
+    const text = await r.text();
+    let reason = '';
+    try { reason = JSON.parse(text).reason || ''; } catch (e) { /* no body */ }
+    if (r.status === 403 && reason === 'ExpiredProviderToken' && i === 0) continue;
+    return { status: r.status, reason, channel: r.headers.get('apns-channel-id') || '' };
+  }
+}
+
+export async function createChannel(env, which) {
+  // Message storage 1: Apple keeps the latest push for phones that were offline, so they catch up when they're back.
+  const r = await apple(env, `${MANAGE[which]}/1/apps/${env.APNS_BUNDLE}/channels`,
+    { headers: { 'content-type': 'application/json' }, body: { 'message-storage-policy': 1, 'push-type': 'LiveActivity' } });
+  if (r.status !== 201 && r.status !== 200 || !r.channel) throw new Error(`${which} channel: ${r.status} ${r.reason}`);
+  return r.channel;
+}
+export const deleteChannel = (env, which, id) =>
+  apple(env, `${MANAGE[which]}/1/apps/${env.APNS_BUNDLE}/channels`, { method: 'DELETE', headers: { 'apns-channel-id': id } });
+
+export const broadcast = (env, which, channel, payload) => apple(env, `${HOST[which]}/4/broadcasts/apps/${env.APNS_BUNDLE}`, {
+  headers: { 'apns-channel-id': channel, 'apns-push-type': 'liveactivity', 'apns-priority': '10', 'content-type': 'application/json' }, body: payload });
+
+export const toDevice = (env, which, token, payload) => apple(env, `${HOST[which]}/3/device/${token}`, {
+  headers: { 'apns-push-type': 'liveactivity', 'apns-topic': env.APNS_BUNDLE + '.push-type.liveactivity', 'apns-priority': '10',
+             'content-type': 'application/json' }, body: payload });
+
+// ---- Is a game of this sport on fbca.tv's schedule now? (So a test game on the stat page doesn't start banners.)
+
+export async function scheduledNow(game, now = Date.now()) {
+  const r = await fetch('https://fbca.tv/schedule.json', { cf: { cacheTtl: 300 } });
+  if (!r.ok) return false;
+  const s = await r.json();
+  return (s.games || []).some(g => String(g.sport || '').toLowerCase().includes(game)
+    && !/^(cancell?ed|postponed)$/i.test(String(g.notes || '').trim())
+    && now >= Date.parse(g.start) - 2 * 3600e3 && now <= Date.parse(g.start) + 4 * 3600e3);
+}
+
+// ---- The banner's content, as LiveActivityController.state() in the app works it out
+
+const PERIODS = { '1Q': '1st', '2Q': '2nd', '3Q': '3rd', '4Q': '4th', OT: 'OT', OT2: '2OT', OT3: '3OT', OT4: '4OT', '1H': '1st half', '2H': '2nd half', OT1: 'OT' };
+const BASKETBALL = { m2: 'made a 2-pointer', x2: 'missed a 2-pointer', m3: 'made a 3-pointer', x3: 'missed a 3-pointer', mft: 'made a free throw',
+  xft: 'missed a free throw', oreb: 'offensive rebound', dreb: 'defensive rebound', ast: 'assist', stl: 'steal', blk: 'block', to: 'turnover', pf: 'foul', timeout: 'timeout' };
+const SOCCER = { goal: 'GOAL', ast: 'assist', sog: 'shot on target', shot: 'shot off target', save: 'save', corner: 'corner kick', foul: 'foul',
+  offside: 'offside', yc: 'yellow card', rc: 'red card', og: 'OWN GOAL', throw: 'throw-in', fk: 'free kick', goalkick: 'goal kick', hand: 'handball', pkm: 'missed penalty kick' };
+const RESULTS = { '1B': 'Single', '2B': 'Double', GRD: 'Ground-rule double', '3B': 'Triple', HR: 'Home run', BB: 'Walk', IBB: 'Intentional walk',
+  HBP: 'Hit by pitch', K: 'Strikeout swinging', KL: 'Strikeout looking', GO: 'Ground out', FO: 'Fly out', LO: 'Line out', PO: 'Pop out',
+  E: 'Reached on error', FC: "Fielder's choice", SAC: 'Sacrifice bunt', SF: 'Sacrifice fly', DP: 'Double play', TP: 'Triple play',
+  KD: 'Dropped 3rd strike, safe', CI: "Catcher's interference" };
+const RUNS = { SB: 'Stolen base', CS: 'Caught stealing', WP: 'Wild pitch', PB: 'Passed ball', BK: 'Balk', PK: 'Picked off',
+  E: 'Advanced on an error', ADV: 'Runner advanced', OUT: 'Runner out' };
+const ord = n => n + ([11, 12, 13].includes(n % 100) ? 'th' : { 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th');
+const isBall = game => game === 'baseball' || game === 'softball';
+// Swift's default date coding: seconds since 1 January 2001
+const swiftDate = ms => ms / 1000 - 978307200;
+
+/** "Fort Bend Christian Academy" → "FBCA", "St. Thomas" → "ST", "Kinkaid" → "KINK" */
+export function initials(name) {
+  const words = String(name).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  if (words.length >= 2) return words.slice(0, 4).map(w => w[0]).join('').toUpperCase();
+  return (words[0] || String(name)).slice(0, 4).toUpperCase();
+}
+const isFBCA = name => /\bFBCA\b/.test(String(name).toUpperCase()) || String(name).toUpperCase().includes('FORT BEND CHRISTIAN');
+const teamName = (meta, side) => (meta.names || {})[side] || (side === 'home' ? 'FBCA' : 'Opponent');
+
+export function attributes(game, meta) {
+  const name = s => teamName(meta, s), color = s => (meta.colors || {})[s] || '#333333';
+  return { gameId: (meta.gameId || '') + '-' + game, sport: game, homeName: name('home'), awayName: name('away'),
+           homeAbbr: initials(name('home')), awayAbbr: initials(name('away')), homeColor: color('home'), awayColor: color('away') };
+}
+
+export function bannerState(game, meta, events, now = Date.now()) {
+  const m = meta, period = m.period || '', status = m.status || '';
+  const playerName = (side, id) => {
+    const p = id !== 'team' && ((m.rosters || {})[side] || []).find(x => x.id === id);
+    return p ? (p.num ? '#' + p.num + ' ' : '') + p.name : teamName(m, side);
+  };
+  // Each team's logo: the one the scorebug shared (the app saves the file), or FBCA's built-in eagle.
+  const logo = side => {
+    const v = ((m.logos || {})[side] || {}).v;
+    return v ? `${game}-${side}-${v}.png` : isFBCA(teamName(m, side)) ? 'bundle:fbca-eagle' : '';
+  };
+  const base = { status, homeLogo: logo('home'), awayLogo: logo('away') };
+
+  if (isBall(game)) {
+    const last = [...events].reverse().find(e => e.data && e.data.sit), t = (last && last.data.sit) || {};
+    const sc = t.score || {}, e = [...events].reverse().find(x => ['pa', 'br', 'pc'].includes(x.type));
+    let lastPlay = '', side = '';
+    if (e) {
+      const d = e.data || {}, runs = (d.runs || []).length, r = d.r || '';
+      const title = e.type === 'pa' ? (r === 'HR' && runs === 4 ? 'Grand slam' : RESULTS[r] || r) : e.type === 'br' ? RUNS[r] || r : 'Pitching change';
+      const who = e.type === 'pc' || e.player !== 'team' ? playerName(e.side, e.player) : teamName(m, e.side);
+      lastPlay = who + ' · ' + (e.type === 'pc' ? 'now pitching' : title.toLowerCase()) + (runs ? ` · ${runs} ` + (runs === 1 ? 'run scores' : 'runs score') : '');
+      side = e.side;
+    }
+    return { homeScore: sc.home || 0, awayScore: sc.away || 0, period: `${t.b || 0}-${t.s || 0} · ${t.o || 0} out`, ...base,
+             clockRunning: false, clockText: (t.top === false ? '▼ ' : '▲ ') + ord(t.inn || 1), lastPlay, lastPlaySide: side };
+  }
+
+  const score = { home: 0, away: 0 };
+  for (const e of events) {
+    if (game === 'soccer') { if (e.type === 'goal') score[e.side]++; if (e.type === 'og') score[e.side === 'home' ? 'away' : 'home']++; }
+    else score[e.side] += { m2: 2, m3: 3, mft: 1 }[e.type] || 0;
+  }
+  // The clock: running on its own on the Lock Screen from a reference moment, or the time shown while stopped.
+  const c = m.clock || {}, half = (m.halfMin || 40) * 60000, ot = (m.otMin || 10) * 60000;
+  const fresh = m.clockSrc === 'scorebug' && now - (m.clockAt || 0) < 150000;
+  let running = false, ref = null, text = '';
+  if (c.run && status !== 'final' && status !== 'half') {
+    if (game === 'soccer') { running = true; ref = (c.startedAt || 0) - (c.base || 0) - ({ '2H': half, OT1: 2 * half, OT2: 2 * half + ot }[period] || 0); }
+    else if (fresh) { running = true; ref = (c.startedAt || 0) + (c.base || 0); }
+  }
+  if (!running) {
+    if (status === 'final') text = 'Final';
+    else if (status === 'half') text = 'Half';
+    else if (m.clock && game === 'soccer' && (c.run || c.base)) {
+      const ms = (c.base || 0) + (c.run ? Math.max(0, now - (c.startedAt || now)) : 0), hm = m.halfMin || 40, om = m.otMin || 10;
+      const start = { '1H': 0, '2H': hm, OT1: 2 * hm, OT2: 2 * hm + om }[period || '1H'] || 0, len = period.startsWith('OT') ? om : hm;
+      const into = Math.floor(ms / 60000) + 1;
+      text = (into > len ? `${start + len}+${into - len}` : `${start + into}`) + "'";
+    } else if (m.clock && game !== 'soccer' && m.clockSrc === 'scorebug' && now - (m.clockAt || 0) <= 150000) {
+      const sec = Math.ceil(Math.max(0, (c.base || 0) - (c.run ? Math.max(0, now - (c.startedAt || now)) : 0)) / 1000);
+      text = Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
+    }
+  }
+  // The latest play: "#24 Hayden Woodbury · block", "Timeout (2 left)"
+  let lastPlay = '', side = '';
+  const e = [...events].reverse().find(x => x.type !== 'in' && x.type !== 'out');
+  if (e) {
+    let what = (game === 'soccer' ? SOCCER : BASKETBALL)[e.type] || e.type;
+    if (e.type === 'timeout' && e.note) what += ` (${e.note})`;
+    if (game === 'soccer' && e.type === 'goal' && e.note === 'PK') what = 'PENALTY KICK GOAL';
+    let who = playerName(e.side, e.player);
+    if (e.type === 'og') { const own = teamName(m, e.side); who = e.player === 'team' ? own + ' defender' : who + ` (${own})`; }
+    lastPlay = e.type === 'timeout' ? what[0].toUpperCase() + what.slice(1) : who + ' · ' + what.toLowerCase();
+    side = e.side;
+  }
+  return { homeScore: score.home, awayScore: score.away, period: PERIODS[period] || period, ...base, clockRunning: running,
+           ...(ref != null ? { clockRef: swiftDate(ref) } : {}), clockText: running ? '' : text, lastPlay, lastPlaySide: side };
+}
+
+/** The push for a banner: started on a phone (start), changed (update) or over (end). */
+export function payload(event, state, extra = {}) {
+  const now = Date.now(), secs = Math.floor(now / 1000);
+  return { aps: { timestamp: secs, event, 'content-state': state, 'stale-date': secs + STALE_MIN * 60, ...extra } };
+}
