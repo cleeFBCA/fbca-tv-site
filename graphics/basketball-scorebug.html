@@ -2033,6 +2033,9 @@
     // (BUG_OUT_MAX), so a sequence cut short never leaves the bug stuck down.
     const BUG_HOLD = 900, BUG_OUT_MAX = 1500;
     let bugHoldUntil = 0, panelHoldUntil = 0, hadPanel = false;
+    // When the bug will be fully out (its exit is .4 s), so the announcers' lower third can wait for its spot to be clear.
+    const BUG_EXIT = 420;
+    let bugGoneAt = 0;
     const bugOutLeft = () => Math.max(0, (s.bugOutAt || 0) + BUG_OUT_MAX - Date.now());
     // The announcers' lower third sits in the bug's spot, so the bug stays down while it's up (and while it wipes out).
     const annLow = () => s.l3.on && !!s.l3.ann;
@@ -2267,10 +2270,17 @@
       const l = s.l3, box = $('l3');
       // Off air, it waits clipped toward the side it was last on. Coming back on the other side, move it to that side's
       // starting edge first (no transition), so it wipes in from the outside, not from where the other side left it.
-      const right = l.on && l.team !== 'none' && l.team === rightSide();
-      if (l.on && box.classList.contains('hidden') && box.classList.contains('R') !== right) {
-        box.style.transition = 'none'; box.classList.toggle('R', right); void box.offsetWidth; box.style.transition = '';
+      // The same goes for its height: a player's sits above the bug, the announcers' in the bug's own spot. It is moved
+      // to the right one while off screen, so it wipes in where it belongs instead of sliding up or down to it.
+      const right = l.on && l.team !== 'none' && l.team === rightSide(), ann = l.on && !!l.ann;
+      if (l.on && box.classList.contains('hidden') && (box.classList.contains('R') !== right || box.classList.contains('low') !== ann)) {
+        box.style.transition = 'none'; box.classList.toggle('R', right); box.classList.toggle('low', ann); void box.offsetWidth; box.style.transition = '';
       }
+      // The announcers take the bug's spot: they come in only once the bug is all the way out.
+      const bugEl = $('bb'), bugLeft = !bugEl.classList.contains('hidden') ? BUG_EXIT : Math.max(0, bugGoneAt - Date.now());
+      const waitBug = ann && box.classList.contains('hidden') && bugLeft > 0;
+      clearTimeout(renderL3._wait);
+      if (waitBug) renderL3._wait = setTimeout(render, bugLeft + 20);
       // Its spot: above the bug, or the bug's own spot when the bug is turned off (Show / Hide bug, the operator's choice,
       // not the bug's brief hold-down between graphics). Off screen it jumps there at once, so it always wipes in at the
       // right height; only one already up slides there (the bug going off or coming back while it's on air). Not while
@@ -2280,7 +2290,7 @@
         if (showing) box.classList.toggle('nobug', low);
         else { box.style.transition = 'none'; box.classList.toggle('nobug', low); void box.offsetWidth; box.style.transition = ''; }
       }
-      fxShow(box, l.on && !s.panel);
+      fxShow(box, l.on && !s.panel && !waitBug);
       if (!l.on) return; // the old text stays while it wipes away
       const team = l.team === 'none' ? null : s[l.team];
       // Main color behind the name (with white or dark text to suit it), stripe in the team's text color.
@@ -2741,7 +2751,11 @@
         stn.style.background = { white: '#FFFFFF', black: '#000000' }[s.stn.color] || '#EAAF0F';
         stn.style.width = Math.round(150 * (s.stn.size || 100) / 100) + 'px'; // grows from its corner
       });
-      safe('bug', () => $('bb').classList.toggle('hidden', !bugUp()));
+      safe('bug', () => {
+        const b = $('bb'), up = bugUp();
+        if (!up && !b.classList.contains('hidden')) bugGoneAt = Date.now() + BUG_EXIT;
+        b.classList.toggle('hidden', !up);
+      });
       safe('left team', () => paintSide('L', leftSide())); safe('right team', () => paintSide('R', rightSide()));
       safe('left timeout', () => paintTimeout('L', leftSide())); safe('right timeout', () => paintTimeout('R', rightSide()));
       pillSig = '';
