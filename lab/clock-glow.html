@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clock Glow Lab</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="../graphics/fonts/fonts.css">
+<!--
+  Lab: a hint of each team's color glowing behind the basketball bug's clock pill (away on the left, home on the
+  right). Look only: nothing connects to a game. The bug here is the real one's layout and sizes (1320 x 118),
+  scaled to fit the page.
+-->
+<style>
+  :root { --bg: #0F1012; --card: #1A1B1E; --line: #2C2E33; --chalk: #F1F2F4; --dim: #A3A7AF; --gold: #EAAF0F; --gold-hi: #F2D54C;
+          --font-display: 'Big Shoulders Display', Impact, 'Arial Narrow', sans-serif; --font-body: 'Barlow', system-ui, sans-serif;
+          --hl: inset 0 2px 0 rgba(255,255,255,.5), inset 0 0 0 1.5px rgba(255,255,255,.2), inset 0 -12px 16px -10px rgba(0,0,0,.5);
+          --a: #5A2D82; --h: #063E0C; --k: .8; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--chalk); font-family: var(--font-body); }
+  main { max-width: 1400px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-family: var(--font-display); font-weight: 800; font-size: 32px; letter-spacing: .04em; text-transform: uppercase; color: var(--gold); margin: 0 0 4px; }
+  p.sub { color: var(--dim); margin: 0 0 16px; line-height: 1.5; max-width: 900px; }
+  .ctl { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; margin-bottom: 22px; font-size: 15px; }
+  .ctl label { display: flex; align-items: center; gap: 8px; }
+  .ctl input[type=color] { width: 40px; height: 28px; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: none; }
+  .ctl select { background: #111; color: var(--chalk); border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; font: inherit; }
+  .opt { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px 16px; margin-bottom: 16px; }
+  /* Side by side: two options' close-ups (and whole bugs) next to each other */
+  .cmp { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .cmp > div h3 { margin: 0 0 6px; font-family: var(--font-display); font-size: 18px; letter-spacing: .05em; text-transform: uppercase; color: var(--gold-hi); }
+  .cmp .zoom { max-width: none; margin: 0 0 10px; }
+  @media (max-width: 700px) { .cmp { grid-template-columns: 1fr; } }
+  .opt h2 { margin: 0 0 2px; font-family: var(--font-display); font-size: 22px; letter-spacing: .05em; text-transform: uppercase; color: #D5D8DE; }
+  .opt p { margin: 0 0 12px; color: var(--dim); font-size: 15px; line-height: 1.45; }
+  .frame { position: relative; width: 100%; aspect-ratio: 1400 / 170; background: #000; border-radius: 6px; overflow: hidden; }
+  .frame .scale { position: absolute; left: 0; top: 0; width: 1400px; height: 170px; transform-origin: 0 0; }
+  /* A close-up of the middle of the bug, so the glow can be judged at the size it's seen on a TV */
+  .zoom { position: relative; width: 100%; max-width: 640px; aspect-ratio: 520 / 170; background: #000; border-radius: 6px; overflow: hidden; margin-top: 10px; }
+  .zoom .scale { position: absolute; left: 0; top: 0; width: 1400px; height: 170px; transform-origin: 0 0; }
+
+  /* ---- The bug (as on the basketball scorebug) ---- */
+  .bbw { position: absolute; left: 40px; top: 26px; width: 1320px; height: 118px; filter: drop-shadow(0 8px 16px rgba(0,0,0,.55));
+         font-family: var(--font-display); text-transform: uppercase; }
+  .bb { position: relative; width: 100%; height: 100%; display: grid; grid-template-columns: 112px 238px 170px 280px 170px 238px 112px; grid-template-rows: 36px 82px;
+        background: linear-gradient(#2e2f33, #17181b); color: #fff; overflow: hidden; border-radius: 5px; }
+  .bb::before { content: ''; position: absolute; inset: 0; z-index: 7; border-radius: inherit; box-shadow: var(--hl); pointer-events: none; }
+  .nm { grid-row: 1; display: flex; align-items: center; padding: 0 16px; background: rgba(0,0,0,.35); border-bottom: 4px solid var(--c);
+        font-size: 27px; font-weight: 800; letter-spacing: .04em; white-space: nowrap; overflow: hidden; }
+  .nm.L { grid-column: 1 / 3; } .nm.R { grid-column: 6 / 8; justify-content: flex-end; }
+  .cap { grid-row: 2; position: relative; display: grid; place-items: center; z-index: 0; }
+  .info, .sc, .mid { position: relative; z-index: 1; }
+  .cap::before { content: ''; position: absolute; top: 0; bottom: 0; width: 350px; z-index: -1;
+    background: linear-gradient(rgba(255,255,255,.10), rgba(0,0,0,.18)), linear-gradient(var(--dir), var(--c) 0, var(--c) 24%, color-mix(in srgb, var(--c) 70%, transparent) 42%, transparent 94%);
+    -webkit-mask: linear-gradient(var(--dir), #000 60%, transparent 94%); mask: linear-gradient(var(--dir), #000 60%, transparent 94%); }
+  .cap.L { grid-column: 1; } .cap.L::before { left: 0; --dir: 90deg; }
+  .cap.R { grid-column: 7; } .cap.R::before { right: 0; --dir: 270deg; }
+  .cap img { width: 92px; height: 70px; object-fit: contain; }
+  .cap .ini { font-size: 34px; font-weight: 800; color: #fff; }
+  .info { grid-row: 2; display: flex; flex-direction: column; justify-content: center; padding: 0 18px;
+          font-family: var(--font-body); font-weight: 700; font-size: 19px; letter-spacing: .06em; line-height: 1.15; color: rgba(255,255,255,.88); }
+  .info.L { grid-column: 2; } .info.R { grid-column: 6; align-items: flex-end; }
+  .sc { grid-row: 1 / 3; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center;
+        font-size: 92px; font-weight: 800; line-height: 1; padding-bottom: 14px; }
+  .sc.L { grid-column: 3; } .sc.R { grid-column: 5; }
+  .tos { position: absolute; bottom: 12px; display: flex; gap: 8px; }
+  .tos i { width: 20px; height: 4px; background: #fff; border-radius: 1px; } .tos i.used { background: rgba(255,255,255,.18); }
+  .mid { grid-column: 4; grid-row: 1 / 3; display: flex; flex-direction: column; align-items: center; padding-top: 12px; }
+  .pw { position: relative; isolation: isolate; }
+  .pill { position: relative; height: 50px; min-width: 250px; padding: 0 16px; border-radius: 25px; background: linear-gradient(#fff, #dcdde0); color: #17181b;
+          display: flex; align-items: center; justify-content: space-evenly; gap: 14px; font-weight: 800; }
+  .pill .per, .pill .clk { font-size: 38px; } .pill .shot { font-size: 30px; padding-left: 16px; border-left: 2px solid rgba(0,0,0,.2); }
+  .eota { display: block; width: 84px; margin-top: 4px; aspect-ratio: 640 / 366; background: var(--gold); -webkit-mask: url(eota-mask.png) center / contain no-repeat; mask: url(eota-mask.png) center / contain no-repeat; }
+
+  /* ---- The glow: a layer behind the pill, away's color on the left half, home's on the right ----
+     --ga / --gh: the team colors, lifted toward white when "Brighten dark colors" is on (a dark green barely shows on charcoal). */
+  .bbw { --ga: var(--a); --gh: var(--h); }
+  body.lift .bbw { --ga: color-mix(in srgb, var(--a) 70%, #fff); --gh: color-mix(in srgb, var(--h) 70%, #fff); }
+  .glow { position: absolute; z-index: -1; pointer-events: none; opacity: var(--k); }
+  .v0 .glow { display: none; }
+  /* A. Halo: a soft ring all around the pill, split down the middle */
+  .vA .glow { inset: -6px -10px; border-radius: 31px; filter: blur(8px);
+              background: linear-gradient(90deg, var(--ga) 0 46%, var(--gh) 54% 100%); }
+  /* B. Ends: the color only off each end of the pill */
+  .vB .glow { inset: -4px -30px; filter: blur(7px);
+              background: radial-gradient(40px 30px at 34px 50%, var(--ga), transparent), radial-gradient(40px 30px at calc(100% - 34px) 50%, var(--gh), transparent); }
+  /* C. Under: the color pooling beneath the pill, as if lit from behind */
+  .vC .glow { left: 6px; right: 6px; top: 16px; bottom: -14px; border-radius: 50%; filter: blur(10px);
+              background: linear-gradient(90deg, var(--ga) 0 42%, var(--gh) 58% 100%); }
+  /* D. Rim: a thin line of each color hugging the pill, with only a faint glow */
+  .vD .glow { inset: -3px; border-radius: 28px; filter: blur(2px);
+              background: linear-gradient(90deg, var(--ga) 0 47%, var(--gh) 53% 100%);
+              box-shadow: -6px 0 12px -2px var(--ga), 6px 0 12px -2px var(--gh); }
+</style>
+</head>
+<body class="lift">
+<main>
+  <h1>Basketball bug: team color behind the clock</h1>
+  <p class="sub">A hint of each team's color glowing behind the clock pill: the away team's on the left, home's on the right, matching their sides of the bug. Four ways to do it, next to how it is now. Each has the whole bug, then a close-up of the middle. The sizes are the real bug's.</p>
+  <div class="ctl">
+    <label>Away color <input type="color" id="cA" value="#5A2D82"></label>
+    <label>Home color <input type="color" id="cH" value="#063E0C"></label>
+    <label>Teams <select id="cPick">
+      <option value="#5A2D82,#063E0C">Kinkaid at FBCA</option>
+      <option value="#C8102E,#063E0C">Red at FBCA</option>
+      <option value="#0054A4,#063E0C">Blue at FBCA</option>
+      <option value="#063E0C,#F2C14E">FBCA at Gold</option>
+      <option value="#111111,#063E0C">Black at FBCA</option>
+    </select></label>
+    <label>Strength <input type="range" id="cK" min="0.3" max="1" step="0.05" value="0.8"></label>
+    <label><input type="checkbox" id="cLift" checked> Brighten dark colors</label>
+  </div>
+  <section class="opt">
+    <h2>Side by side: Halo and Rim</h2>
+    <p>The two next to each other, close up and on the whole bug. The controls above change both.</p>
+    <div class="cmp" id="cmp"></div>
+  </section>
+  <div id="opts"></div>
+</main>
+<script>
+  const OPTS = [
+    { v: 'v0', h: 'Now', p: 'The clock pill as it is today: white on the charcoal bug.' },
+    { v: 'vA', h: 'A. Halo', p: "A soft ring of color all around the pill, each team's color on its own side, meeting under the clock." },
+    { v: 'vB', h: 'B. Ends', p: 'The color only off the two rounded ends of the pill, so the top and bottom stay clean. The smallest of the four.' },
+    { v: 'vC', h: 'C. Under', p: 'The color pooling beneath the pill, as if it were lit from behind. Shows mostly below the pill, toward the EOTA logo.' },
+    { v: 'vD', h: 'D. Rim', p: "A thin line of each team's color hugging the pill's edge, with just a little glow off the ends." },
+  ];
+  const $ = id => document.getElementById(id);
+  const el = (t, c, x) => { const n = document.createElement(t); if (c) n.className = c; if (x != null) n.textContent = x; return n; };
+  const bug = v => {
+    const w = el('div', 'bbw ' + v), b = el('div', 'bb'); w.append(b);
+    const side = (pos, name, score, ini, logo, used) => {
+      const nm = el('div', 'nm ' + pos, name), cap = el('div', 'cap ' + pos);
+      cap.append(logo ? Object.assign(el('img'), { src: logo, alt: '' }) : el('div', 'ini', ini));
+      const info = el('div', 'info ' + pos); info.append(el('span', null, 'FOULS: ' + (pos === 'L' ? 6 : 3)));
+      const sc = el('div', 'sc ' + pos), tos = el('div', 'tos'); sc.append(el('span', null, score), tos);
+      for (let i = 0; i < 5; i++) tos.append(el('i', i >= used ? 'used' : ''));
+      for (const n of [nm, cap]) n.style.setProperty('--c', pos === 'L' ? 'var(--a)' : 'var(--h)');
+      return [nm, cap, info, sc];
+    };
+    const [an, ac, ai, as] = side('L', 'KINKAID', '41', 'TKS', '', 3), [hn, hc, hi, hs] = side('R', 'FBCA', '47', '', '../graphics/fbca-eagle.png', 4);
+    const mid = el('div', 'mid'), pw = el('div', 'pw'), pill = el('div', 'pill');
+    pill.append(el('span', 'per', '3RD'), el('span', 'clk', '4:12'), el('span', 'shot', '24'));
+    pw.append(el('i', 'glow'), pill); mid.append(pw, el('i', 'eota'));
+    b.append(an, ac, ai, as, mid, hs, hi, hc, hn);
+    return w;
+  };
+  const frames = [];
+  for (const o of OPTS) {
+    const card = el('section', 'opt'), fr = el('div', 'frame'), sc = el('div', 'scale'), zm = el('div', 'zoom'), zs = el('div', 'scale');
+    sc.append(bug(o.v)); fr.append(sc); zs.append(bug(o.v)); zm.append(zs);
+    card.append(el('h2', null, o.h), el('p', null, o.p), fr, zm); $('opts').append(card); frames.push(fr, zm);
+  }
+  for (const [v, h] of [['vA', 'A. Halo'], ['vD', 'D. Rim']]) {
+    const col = el('div'), zm = el('div', 'zoom'), zs = el('div', 'scale'), fr = el('div', 'frame'), sc = el('div', 'scale');
+    zs.append(bug(v)); zm.append(zs); sc.append(bug(v)); fr.append(sc);
+    col.append(el('h3', null, h), zm, fr); $('cmp').append(col); frames.push(zm, fr);
+  }
+  // The whole bug fills its frame; the close-up shows the middle 520 px of it (the scores and the pill), larger.
+  const size = () => frames.forEach(f => {
+    const s = f.firstChild;
+    if (f.classList.contains('zoom')) { const k = f.clientWidth / 520; s.style.transform = `scale(${k}) translateX(-440px)`; }
+    else s.style.transform = `scale(${f.clientWidth / 1400})`;
+  });
+  const draw = () => {
+    const r = document.documentElement.style;
+    r.setProperty('--a', $('cA').value); r.setProperty('--h', $('cH').value); r.setProperty('--k', $('cK').value);
+    document.body.classList.toggle('lift', $('cLift').checked);
+  };
+  $('cPick').onchange = () => { const [a, h] = $('cPick').value.split(','); $('cA').value = a; $('cH').value = h; draw(); };
+  for (const id of ['cA', 'cH', 'cK', 'cLift']) $(id).addEventListener('input', draw);
+  addEventListener('resize', size); size(); draw();
+</script>
+</body>
+</html>
