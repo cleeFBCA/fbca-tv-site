@@ -235,13 +235,15 @@
   const PTS_OF = { m2: 2, m3: 3, mft: 1 };
   // Win probability: an estimate, not a forecast model. It starts even, and after each basket asks how likely the
   // leader is to stay ahead with the time left, treating the rest of the game's scoring as random with a spread that
-  // shrinks as time runs out (a typical high school final margin varies by about 11 points over 32 minutes).
-  const WP_SPREAD = 11;
+  // shrinks as time runs out (a typical high school final margin varies by about 11 points over 32 minutes). In the last
+  // minute and a half the score can still swing about 3 points more than that (fouling to stop the clock, 3-pointers),
+  // so up 4 with a minute left is about 90%, not 98%. The Roku app's stats use the same (workers/stat-keeper/tv.js).
+  const WP_SPREAD = 11, WP_LATE = 3, WP_LATE_SECS = 90;
   const normCdf = x => { const t = 1 / (1 + .3275911 * Math.abs(x) / Math.SQRT2), y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - .284496736) * t + .254829592) * t * Math.exp(-x * x / 2); return x >= 0 ? (1 + y) / 2 : (1 - y) / 2; };
   // Home (FBCA)'s chance of winning, 0-1, ahead by `diff` with `left` seconds to play in a `full`-second game.
   const winProb = (diff, left, full, final) => {
     if (final || left <= 0) return diff > 0 ? 1 : diff < 0 ? 0 : .5;
-    return normCdf(diff / (WP_SPREAD * Math.sqrt(left / full)));
+    return normCdf(diff / Math.sqrt(WP_SPREAD * WP_SPREAD * left / full + WP_LATE * WP_LATE * Math.min(1, left / WP_LATE_SECS)));
   };
   const flow = g => {
     const m = g.meta, clock = leadClock(m.qMin, m.otMin), q = (m.qMin || 8) * 60, full = 4 * q, evs = g.events || [];

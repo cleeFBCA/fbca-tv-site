@@ -53,6 +53,7 @@
 // earlier game are turned away after a reset.
 
 import { DurableObject } from 'cloudflare:workers';
+import { tvView, latestAt as tvLatestAt } from './tv.js';
 import { PUSH_GAMES, ENVS, FINAL_STAYS_MIN, pushReady, createChannel, deleteChannel, broadcast, toDevice, scheduledNow,
          attributes, bannerState, payload } from './push.js';
 
@@ -614,6 +615,33 @@ export class Game extends DurableObject {
   async webSocketClose(ws, code) { try { ws.close(code, 'bye'); } catch (e) { /* already closed */ } }
 }
 
+const TV_GAMES = ['basketball', 'soccer', 'baseball', 'softball'], TV_SHOW_MS = 12 * 3600000;
+const tvAnswer = async (url, env, origin) => {
+  const want = url.searchParams.get('game') || 'auto', practiceOk = url.searchParams.get('practice') === '1';
+  if (want !== 'auto' && !TV_GAMES.includes(want)) return json({ error: 'Bad game name' }, 400, origin);
+  const key = new Request('https://tv.cache/' + want + (practiceOk ? '?p' : ''));
+  const cache = caches.default, hit = await cache.match(key);
+  if (hit) return withCors(hit, origin);
+  const read = async g => {
+    const r = await env.GAME.get(env.GAME.idFromName(g)).fetch(new Request('https://do/state?game=' + g));
+    return r.ok ? r.json() : null;
+  };
+  const usable = st => st && st.meta && (practiceOk || !st.meta.practice) && Date.now() - tvLatestAt(st) < TV_SHOW_MS;
+  let body = { ok: false, none: true };
+  if (want === 'auto') {
+    const all = await Promise.all(TV_GAMES.map(g => read(g).catch(() => null)));
+    let best = -1;
+    all.forEach((st, i) => { if (usable(st) && (best < 0 || tvLatestAt(st) > tvLatestAt(all[best]))) best = i; });
+    if (best >= 0) body = tvView(TV_GAMES[best], all[best]);
+  } else {
+    const st = await read(want).catch(() => null);
+    if (usable(st)) body = tvView(want, st);
+  }
+  const res = new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=' + (want === 'auto' ? 30 : 5) } });
+  await cache.put(key, res.clone());
+  return withCors(res, origin);
+};
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url), origin = request.headers.get('Origin') || '';
@@ -630,6 +658,11 @@ export default {
 
     // The FBCA.TV app's push-to-start token, so its Lock Screen game banner starts on its own (push.js)
     if (url.pathname === '/push/register' && request.method === 'POST') return env.GAME.get(env.GAME.idFromName('push')).fetch(request);
+
+    // The FBCA.TV Roku app's "Watch with stats" (tv.js): one game's scoreboard, plays and box score, ready to draw.
+    // ?game=auto finds the game with the latest activity (practice games and games over 12 hours old don't count).
+    // Answers are cached for a few seconds, so Roku viewers asking at once cost the game one read between them.
+    if (url.pathname === '/tv' && request.method === 'GET') return tvAnswer(url, env, origin);
 
     const game = clean(url.searchParams.get('game') || 'basketball', 32);
     if (!/^[a-z0-9-]+$/.test(game)) return json({ error: 'Bad game name' }, 400, origin);
