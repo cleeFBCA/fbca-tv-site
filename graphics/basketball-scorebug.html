@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The version: the date of the change, and a letter for each change that day. It goes up with every change (see version.js). -->
-<meta name="eota-version" content="2026.12.08f">
+<meta name="eota-version" content="2026.12.08g">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EOTA Basketball Scorebug</title>
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAEH0lEQVR42u2WS2xVVRSG/3/tc24vbS99UUoFLgq0xYpIkRSkEA3MfATFCDhgYBz4SoxxqImOjBGZiK+ZJkaQmBBifESDTkRTJTyKwYC1xdsCLdzb1r7u49xz9l4OemlT7MDEMOufNVnJ2uvLztrrz2Zi9RLcSgluseYB84D/L+9mIOEUS6p0a7NL1rmKMpC0VscL+GNQfuo2uWKp5j/KlNVWTvUlIQKn6GhyD6+3VQvUNxDCulJpY7W2Jd3wpAxP0ggIkAABgDc6TKVzAHQqFB1NdluzCyKQ6Enz527vbD8H/pa4j/IyBBHuWe4GRjmS5dSRad2UTotTVnH4mQIFAJbVaCwm352Td7/3MhNsaVRrNTPBsTw3rXRv7S4ao9ZhYJTOsaoCRzrNoU6vMo4De4KldXjtqN/VJyIz9y7NYPtakPAMsgVW1+Lgt8xM8MDeYjFCT9osqrSnU+b8FbQsBUBr9c6lUNXyWnalFMCO1ujJDqXhU+noxb7YHEMey6pn8MInsVRGysq0L8NXHyk+ttG+d9zzPY152Lwq6ur3t78ZE+CdfcG6JF4+5HX1m5GsAth1rw2KyBbcjjW6OOGnJzj9EEoACjyDP69Lb7o0qaFJCUMLxWQe1XEsSiAR1wsDAiAIGY/hUkZ+v0qAd9S7+1td3xDT4+y4Sx5abz8+4U0DSntARWRx+Nngx1fyv71RaFvhLg6yPI7qSkQOJChoWAgReAIhoCjzVAQAdrbZ2gb56qzZ/40vBrs2RiKwOtceVFeoc6iuRNzH0CQLRWxYYeOe5ENGlvUL1Tl4nvqm9GCcQzyGRzdEhTGe6JbTKdOdCjc3YUPSnUrJLIASnsHu98u6r4lvdCzHe1bYyHFNox75RQohayu0GIFEw0Isq9EgpGdI4oEW27qc4xP69t5QEVbEVMjd7dGpVGw2QGEVOhWA78ETNtagL4Mn2m1tpV4dwevHYqpoX+kiC3ej+PGNlsRkASJKIFdkNq/bW11dpQ5PcgZQHgOJz54PcgEaqvHSp7HPT5p9H/r79xYB/NojB4/7l0e4arG7vd6NB0hWIB+iPqEPrrdhxKc/il0cNCIw1CPPBVvu5p5N0Qc/+DND7r2O3uvIjMM3yAa4b7VdlNDOXjnXz/NX5Otz5vII1y53O9uss8gV+dcgR3PY0mRHI/PlGZ5OmWyAiTxGczzc6fVfQ/tKN2uTfQOhOuXWZrut2eWKAHBhQBqqdNNqe/Sktziht9VoEGJBDEdPmb5hRo6eqCpDC2LGhVThC4zRQsgZL3IK6+gUqSEpRkzWqRAVcc0VODQhA6Ncl3ShpVV8ccb0pMU66o0j/5ZTRI6zzI4EWTLFyyO8lJHEAiTi2tKozY1qhPkiLgzIsTNeepwiM8ZGzmVwnHFVzv+L5gHzAPwDMNXxTQ6uySIAAAAASUVORK5CYII=">
@@ -619,9 +619,13 @@
      color on the left half and the right team's on the right, with a little glow off the ends. The colors are lifted
      toward white (paintSide) so a dark green or navy still shows on the charcoal. */
   .bb .pill { position: relative; }
-  .bb .pill::before { content: ''; position: absolute; inset: -3px; z-index: -1; border-radius: 28px; filter: blur(2px); opacity: .8; pointer-events: none;
+  .bb .pill::before { content: ''; position: absolute; inset: -3px; z-index: -1; border-radius: 28px; filter: blur(2px); pointer-events: none;
+    /* the rim right at the pill at full strength; the fade beyond it as before (its colors at the old 80%) */
     background: linear-gradient(90deg, var(--glL, transparent) 0 47%, var(--glR, transparent) 53% 100%);
-    box-shadow: -6px 0 12px -2px var(--glL, transparent), 6px 0 12px -2px var(--glR, transparent); }
+    box-shadow: -6px 0 12px -2px color-mix(in srgb, var(--glL, transparent) 80%, transparent), 6px 0 12px -2px color-mix(in srgb, var(--glR, transparent) 80%, transparent); }
+  /* a second, sharper band of the same colors right against the pill, so the color is solid there; the fade is untouched */
+  .bb .pill::after { content: ''; position: absolute; inset: -3px; z-index: -1; border-radius: 28px; filter: blur(1px); pointer-events: none;
+    background: linear-gradient(90deg, var(--glL, transparent) 0 47%, var(--glR, transparent) 53% 100%); }
   /* Fixed boxes so nothing moves while the clock runs. The font's digits aren't all the same width (a 1 is
      half as wide as an 8), so every character gets its own fixed slot; the clock is right-aligned so the
      last digit stays put. Sized for "8:00" and "59.9"; a 10+ minute period widens the box. */
