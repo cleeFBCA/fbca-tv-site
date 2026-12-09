@@ -97,6 +97,48 @@
   .vF .info .rc { font-size: 24px; color: #fff; padding: 5px 10px 4px; border-radius: 5px; background: rgba(0,0,0,.4); box-shadow: inset 0 0 0 1px rgba(255,255,255,.22); }
   .vE .info .rc:empty, .vF .info .rc:empty { display: none; }
 
+  /* ---- G, H, I: the record small in a tab of its own at the bug's bottom outer corners, in a gradient of the team
+     color. FOULS and BONUS sit against the score as on the bug now (E), with nothing by the logo. ---- */
+  .cz .info { flex-direction: row; align-items: stretch; justify-content: flex-end; padding: 0 14px 0 16px; }
+  .cz .info.R { flex-direction: row-reverse; padding: 0 16px 0 14px; }
+  .cz .info .fb { display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-end; padding-bottom: 7px; }
+  .cz .info.R .fb { align-items: flex-start; }
+  .ct { position: absolute; z-index: 8; display: flex; align-items: center; justify-content: center; min-width: 64px; height: 28px; padding: 1px 11px 0;
+        font-family: var(--font-display); font-size: 21px; font-weight: 800; letter-spacing: .06em; line-height: 1; color: var(--f); white-space: nowrap;
+        background: linear-gradient(color-mix(in srgb, var(--c) 72%, #fff), var(--c) 55%, color-mix(in srgb, var(--c) 70%, #000));
+        box-shadow: inset 0 1px 0 rgba(255,255,255,.45), inset 0 0 0 1px rgba(255,255,255,.18), 0 3px 8px rgba(0,0,0,.5); }
+  .ct:empty { display: none; }
+  /* G. Half below: straddles the bottom edge, lined up with the bug's outer edge */
+  .vG .ct { bottom: -14px; border-radius: 5px; }
+  .vG .ct.L { left: 0; } .vG .ct.R { right: 0; }
+  /* H. In the corner: flush with the bottom and outer edges, rounded only on its inner top corner, over the logo's corner */
+  .vH .ct { bottom: 0; height: 30px; }
+  .vH .ct.L { left: 0; border-radius: 0 10px 0 5px; } .vH .ct.R { right: 0; border-radius: 10px 0 5px 0; }
+  /* I. Sticker: hangs off the corner, a little past the outer edge and below the bottom */
+  .vI .ct { bottom: -12px; border-radius: 6px; }
+  .vI .ct.L { left: -10px; transform: rotate(-3deg); } .vI .ct.R { right: -10px; transform: rotate(3deg); }
+
+  /* J, K: G's gradient box in the fouls box, right under the team name strip and above FOULS, lined up with FOULS */
+  .cz .info .ct2 { position: absolute; display: flex; align-items: center; justify-content: center; min-width: 64px; height: 28px; padding: 1px 11px 0;
+        font-family: var(--font-display); font-size: 21px; font-weight: 800; letter-spacing: .06em; line-height: 1; color: var(--f); white-space: nowrap;
+        background: linear-gradient(color-mix(in srgb, var(--c) 72%, #fff), var(--c) 55%, color-mix(in srgb, var(--c) 70%, #000));
+        box-shadow: inset 0 1px 0 rgba(255,255,255,.45), inset 0 0 0 1px rgba(255,255,255,.18), 0 3px 8px rgba(0,0,0,.5); }
+  .cz .info .ct2:empty { display: none; }
+  .cz .info.L .ct2 { right: 14px; } .cz .info.R .ct2 { left: 14px; }
+  /* J. Hangs from the name strip: attached to its colored line, square on top, rounded below */
+  .vJ .info .ct2 { top: 0; border-radius: 0 0 6px 6px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.18), 0 3px 8px rgba(0,0,0,.5); }
+  /* L. As J, centered in the space between the logo and FOULS */
+  .vL .info .slot { flex: 1; display: flex; justify-content: center; align-items: flex-start; }
+  .vL .info .ct2 { position: static; border-radius: 0 0 6px 6px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.18), 0 3px 8px rgba(0,0,0,.5); }
+  /* M. A chip in the middle of the space between the logo and FOULS, both ways */
+  /* centered side to side; its middle a third of the way up from the bottom of the space under the name */
+  .vM .info .slot { flex: 1; position: relative; }
+  /* a third of the way up from the bottom of the space under the name; 16px off center toward the logo */
+  .vM .info.L .ct2, .vM .info.R .ct2 { left: 50%; right: auto; top: calc(100% * 2 / 3); transform: translate(-50%, -50%); border-radius: 5px; }
+  .vM .info.L .ct2 { left: calc(50% - 16px); } .vM .info.R .ct2 { left: calc(50% + 16px); }
+  /* K. A chip of its own, just under the strip */
+  .vK .info .ct2 { top: 9px; border-radius: 5px; }
+
   /* ---- D: the strip trades the name for the record every few seconds ---- */
   .vD .nm .t, .vD .nm .rc2 { transition: opacity .45s, transform .45s; }
   .vD .nm .rc2 { position: absolute; top: 0; bottom: 0; display: flex; align-items: center; gap: 12px; opacity: 0; transform: translateY(60%);
@@ -110,7 +152,7 @@
 <body>
 <main>
   <h1>Basketball bug: the record with full names</h1>
-  <p class="sub">With Full name picked, FORT BEND CHRISTIAN ACADEMY fills the name strip, so a record beside it squeezes the letters. Four other places for the record, next to how it is now. The sizes are the real bug's.</p>
+  <p class="sub">Where the team records go on the basketball bug. New first: a small record tab at the bottom outer corners, in a gradient of the team's color (G, H, I), then the bug as it is now and the earlier ideas. The sizes are the real bug's.</p>
   <div class="ctl">
     <label><input type="checkbox" id="cFull" checked> Full names</label>
     <label><input type="checkbox" id="cBonus"> FBCA in the bonus</label>
@@ -121,11 +163,18 @@
 </main>
 <script>
   const OPTS = [
-    { v: 'v0', h: 'Now', p: "The record beside the name, as the bug has it today. FORT BEND CHRISTIAN ACADEMY gets narrowed to make room." },
+    { v: 'vM', h: 'M. Centered, a third up', p: 'The gradient box as a chip in the middle of the space between the logo and FOULS, under the team name: a little closer to the logo than to FOULS, and a third of the way up from the bottom of the bug.' },
+    { v: 'vL', h: 'L. Under the name, centered', p: "J's hanging box, centered in the space between the logo and FOULS instead of lined up with FOULS." },
+    { v: 'vJ', h: 'J. Under the name, hanging', p: "G's gradient box in the fouls box, right under the team name and above FOULS, lined up with FOULS. It hangs from the name strip's colored line: square on top, rounded below." },
+    { v: 'vK', h: 'K. Under the name, chip', p: 'The same box as its own chip, just under the name strip and above FOULS, rounded all around.' },
+    { v: 'vG', h: 'G. Corner tab, half below', p: "The record small, in its own tab with a gradient of the team's color, at the bottom outer corner: half on the bug, half hanging below it, lined up with the bug's end. The fouls box keeps FOULS and BONUS by the score." },
+    { v: 'vH', h: 'H. Corner tab, in the corner', p: "The same tab tucked into the bottom outer corner, flush with the bug's edges and rounded on its inner corner, over the corner of the logo's end cap. Nothing hangs below the bug." },
+    { v: 'vI', h: 'I. Corner tab, sticker', p: 'The tab hanging off the corner like a sticker: a little past the end of the bug and below it, tipped slightly.' },
+    { v: 'vE', h: 'Now (E)', p: 'The bug as it is now: FOULS and BONUS against the score, the record big by the logo.' },
+    { v: 'v0', h: 'Before', p: 'The record beside the name, as the bug had it before Dec 6. FORT BEND CHRISTIAN ACADEMY gets narrowed to make room.' },
     { v: 'vA', h: 'A. In the fouls box', p: 'The record on its own line above FOULS, in the bug\'s lettering. The name strip keeps the whole width for the name. BONUS still shows under it.' },
     { v: 'vB', h: 'B. Chip beside FOULS', p: 'The record in a small dark chip on the FOULS line. Quieter than A; the record sits with the other team numbers.' },
     { v: 'vC', h: 'C. Team-color tab', p: "The record in a tab at the strip's inner end, in the team's colors. The name gets a little less room than today, but the record stands out." },
-    { v: 'vE', h: 'E. Fouls by the score, record by the logo', p: 'FOULS and BONUS move in against the score, with FOULS level with the timeouts. The record goes big by the logo, where FOULS was.' },
     { v: 'vF', h: 'F. Same, record in a chip', p: 'As E, with the record smaller in a dark chip, like B.' },
     { v: 'vD', h: 'D. Trades places', p: 'The strip shows the name, then every 8 seconds slides to the record for 4 seconds and back. The name keeps the whole strip.' },
   ];
@@ -134,7 +183,8 @@
   const $ = id => document.getElementById(id);
   const el = (t, c, x) => { const n = document.createElement(t); if (c) n.className = c; if (x != null) n.textContent = x; return n; };
   const bug = v => {
-    const w = el('div', 'bbw ' + v), b = el('div', 'bb'); w.append(b);
+    const under = ['vJ', 'vK', 'vL', 'vM'].includes(v), corner = under || ['vG', 'vH', 'vI'].includes(v);
+    const w = el('div', 'bbw ' + v + (corner ? ' cz' : '')), b = el('div', 'bb'); w.append(b);
     const side = (pos, k, score) => {
       const t = T[k], nm = el('div', 'nm ' + pos), name = el('span', 't'), rec = el('span', 'rec');
       nm.dataset.side = k; nm.append(...(pos === 'L' ? [name, rec] : [rec, name]));
@@ -146,6 +196,7 @@
       const fouls = el('span', 'fouls', 'FOULS: ' + (k === 'away' ? 6 : 3));
       if (v === 'vA') { const rc = el('span', 'rc'); rc.dataset.side = k; info.append(rc, bonus, fouls); }
       else if (v === 'vE' || v === 'vF') { const rc = el('span', 'rc'), fb = el('span', 'fb'); rc.dataset.side = k; fb.append(bonus, fouls); info.append(rc, fb); }
+      else if (corner) { const fb = el('span', 'fb'), ct = el('div', (under ? 'ct2 ' : 'ct ') + pos); fb.append(bonus, fouls); info.append(fb); ct.dataset.side = k; ct.style.setProperty('--c', t.bg); ct.style.setProperty('--f', t.fg); if (v === 'vL' || v === 'vM') { const slot = el('span', 'slot'); slot.append(ct); info.prepend(slot); } else (under ? info : w).append(ct); }
       else if (v === 'vB') { const rc = el('span', 'rc'), fr = el('span', 'fr'); rc.dataset.side = k; fr.append(rc, fouls); info.append(bonus, fr); }
       else info.append(bonus, fouls);
       const sc = el('div', 'sc ' + pos), tos = el('div', 'tos'); sc.append(el('span', 'n', score), tos);
@@ -185,7 +236,7 @@
         const tab = nm.querySelector('.tab'); if (tab) tab.textContent = rec[k];
         const r2 = nm.querySelector('.rc2'); if (r2) { r2.replaceChildren(el('span', null, rec[k] || '')); }
       });
-      w.querySelectorAll('.rc').forEach(n => n.textContent = rec[n.dataset.side]);
+      w.querySelectorAll('.rc, .ct, .ct2').forEach(n => n.textContent = rec[n.dataset.side]);
       w.querySelectorAll('.bonus').forEach(n => n.classList.toggle('on', n.dataset.side === 'home' && $('cBonus').checked));
     });
     requestAnimationFrame(() => document.querySelectorAll('.nm').forEach(fit));
