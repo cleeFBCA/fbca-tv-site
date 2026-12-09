@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The version: the date of the change, and a letter for each change that day. It goes up with every change (see version.js). -->
-<meta name="eota-version" content="2026.12.08a">
+<meta name="eota-version" content="2026.12.08b">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EOTA Baseball Scorebug</title>
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAEH0lEQVR42u2WS2xVVRSG/3/tc24vbS99UUoFLgq0xYpIkRSkEA3MfATFCDhgYBz4SoxxqImOjBGZiK+ZJkaQmBBifESDTkRTJTyKwYC1xdsCLdzb1r7u49xz9l4OemlT7MDEMOufNVnJ2uvLztrrz2Zi9RLcSgluseYB84D/L+9mIOEUS6p0a7NL1rmKMpC0VscL+GNQfuo2uWKp5j/KlNVWTvUlIQKn6GhyD6+3VQvUNxDCulJpY7W2Jd3wpAxP0ggIkAABgDc6TKVzAHQqFB1NdluzCyKQ6Enz527vbD8H/pa4j/IyBBHuWe4GRjmS5dSRad2UTotTVnH4mQIFAJbVaCwm352Td7/3MhNsaVRrNTPBsTw3rXRv7S4ao9ZhYJTOsaoCRzrNoU6vMo4De4KldXjtqN/VJyIz9y7NYPtakPAMsgVW1+Lgt8xM8MDeYjFCT9osqrSnU+b8FbQsBUBr9c6lUNXyWnalFMCO1ujJDqXhU+noxb7YHEMey6pn8MInsVRGysq0L8NXHyk+ttG+d9zzPY152Lwq6ur3t78ZE+CdfcG6JF4+5HX1m5GsAth1rw2KyBbcjjW6OOGnJzj9EEoACjyDP69Lb7o0qaFJCUMLxWQe1XEsSiAR1wsDAiAIGY/hUkZ+v0qAd9S7+1td3xDT4+y4Sx5abz8+4U0DSntARWRx+Nngx1fyv71RaFvhLg6yPI7qSkQOJChoWAgReAIhoCjzVAQAdrbZ2gb56qzZ/40vBrs2RiKwOtceVFeoc6iuRNzH0CQLRWxYYeOe5ENGlvUL1Tl4nvqm9GCcQzyGRzdEhTGe6JbTKdOdCjc3YUPSnUrJLIASnsHu98u6r4lvdCzHe1bYyHFNox75RQohayu0GIFEw0Isq9EgpGdI4oEW27qc4xP69t5QEVbEVMjd7dGpVGw2QGEVOhWA78ETNtagL4Mn2m1tpV4dwevHYqpoX+kiC3ej+PGNlsRkASJKIFdkNq/bW11dpQ5PcgZQHgOJz54PcgEaqvHSp7HPT5p9H/r79xYB/NojB4/7l0e4arG7vd6NB0hWIB+iPqEPrrdhxKc/il0cNCIw1CPPBVvu5p5N0Qc/+DND7r2O3uvIjMM3yAa4b7VdlNDOXjnXz/NX5Otz5vII1y53O9uss8gV+dcgR3PY0mRHI/PlGZ5OmWyAiTxGczzc6fVfQ/tKN2uTfQOhOuXWZrut2eWKAHBhQBqqdNNqe/Sktziht9VoEGJBDEdPmb5hRo6eqCpDC2LGhVThC4zRQsgZL3IK6+gUqSEpRkzWqRAVcc0VODQhA6Ncl3ShpVV8ccb0pMU66o0j/5ZTRI6zzI4EWTLFyyO8lJHEAiTi2tKozY1qhPkiLgzIsTNeepwiM8ZGzmVwnHFVzv+L5gHzAPwDMNXxTQ6uySIAAAAASUVORK5CYII=">
@@ -82,7 +82,7 @@
   @keyframes scFlash { 0%, 35% { color: var(--gold-hi); transform: scale(1.12); } 100% { transform: none; } }
   .sb .crest { height: 80px; width: 96px; }
   .sb .crest .ini { font-size: 34px; }
-  /* A team's ranking ("#5"), small on the top outer corner of its logo (the bug has no team names) */
+  /* A team's ranking ("5"), small on the top outer corner of its logo (the bug has no team names) */
   .sb .half .rk { position: absolute; top: 6px; font-size: 20px; font-weight: 800; line-height: 1; letter-spacing: .03em; color: var(--f);
                   padding: 3px 6px 2px; border-radius: 4px; background: rgba(0,0,0,.35); }
   .sb .half .rk:empty { display: none; }
@@ -1764,8 +1764,8 @@
         for (const [side, X] of [['away', 'L'], ['home', 'R']]) {
           const t = s.teams[side];
           paint($('h' + X), t); crest($('cr' + X), t);
-          const rk = String(t.rank || '').replace(/\D/g, '').replace(/^0+/, '').slice(0, 3); // a ranking shows as "#5"; none, nothing
-          $('rk' + X).textContent = rk ? '#' + rk : '';
+          const rk = String(t.rank || '').replace(/\D/g, '').replace(/^0+/, '').slice(0, 3); // a ranking shows as "5"; none, nothing
+          $('rk' + X).textContent = rk;
           const v = String(L.score[side]);
           if ($('sc' + X).textContent !== v) { $('sc' + X).textContent = v; if (lastScore[side] != null) { $('sc' + X).classList.remove('flash'); void $('sc' + X).offsetWidth; $('sc' + X).classList.add('flash'); } }
           lastScore[side] = v;
@@ -2673,7 +2673,7 @@
     box.append(el('label', null, 'Saved teams (names, mascot, colors and logo; shared by every scorebug and computer)'), savedRow, savedSt,
       ...lab('Full team name (the title cards and lineups)', school), ...lab('Mascot (the big line on the title cards)', name),
       two(lab('Short name (on the scorebug)', abbr), lab('Record (optional, e.g. 12-4)', rec)),
-      two(lab('Ranking (optional, e.g. 5)', rank), [Object.assign(el('p', 'hint', 'Shows as #5 on the corner of the team\'s logo on the bug. Leave it empty for no ranking.'), { style: 'margin:22px 0 0' })]),
+      two(lab('Ranking (optional, e.g. 5)', rank), [Object.assign(el('p', 'hint', 'Shows as a small 5 on the corner of the team\'s logo on the bug. Leave it empty for no ranking.'), { style: 'margin:22px 0 0' })]),
       two(lab('Team color', bg), lab('Text color', fg)), restore,
       el('label', null, 'Logo'), file, known, logoRow, ...(side === 'home' ? [fbcaRow] : []),
       el('p', 'hint', 'A 360x360 pixel image is the minimum recommended size. 720x720 px is best.'),

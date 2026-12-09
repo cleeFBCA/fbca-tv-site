@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The version: the date of the change, and a letter for each change that day. It goes up with every change (see version.js). -->
-<meta name="eota-version" content="2026.12.08e">
+<meta name="eota-version" content="2026.12.08f">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EOTA Basketball Scorebug</title>
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAEH0lEQVR42u2WS2xVVRSG/3/tc24vbS99UUoFLgq0xYpIkRSkEA3MfATFCDhgYBz4SoxxqImOjBGZiK+ZJkaQmBBifESDTkRTJTyKwYC1xdsCLdzb1r7u49xz9l4OemlT7MDEMOufNVnJ2uvLztrrz2Zi9RLcSgluseYB84D/L+9mIOEUS6p0a7NL1rmKMpC0VscL+GNQfuo2uWKp5j/KlNVWTvUlIQKn6GhyD6+3VQvUNxDCulJpY7W2Jd3wpAxP0ggIkAABgDc6TKVzAHQqFB1NdluzCyKQ6Enz527vbD8H/pa4j/IyBBHuWe4GRjmS5dSRad2UTotTVnH4mQIFAJbVaCwm352Td7/3MhNsaVRrNTPBsTw3rXRv7S4ao9ZhYJTOsaoCRzrNoU6vMo4De4KldXjtqN/VJyIz9y7NYPtakPAMsgVW1+Lgt8xM8MDeYjFCT9osqrSnU+b8FbQsBUBr9c6lUNXyWnalFMCO1ujJDqXhU+noxb7YHEMey6pn8MInsVRGysq0L8NXHyk+ttG+d9zzPY152Lwq6ur3t78ZE+CdfcG6JF4+5HX1m5GsAth1rw2KyBbcjjW6OOGnJzj9EEoACjyDP69Lb7o0qaFJCUMLxWQe1XEsSiAR1wsDAiAIGY/hUkZ+v0qAd9S7+1td3xDT4+y4Sx5abz8+4U0DSntARWRx+Nngx1fyv71RaFvhLg6yPI7qSkQOJChoWAgReAIhoCjzVAQAdrbZ2gb56qzZ/40vBrs2RiKwOtceVFeoc6iuRNzH0CQLRWxYYeOe5ENGlvUL1Tl4nvqm9GCcQzyGRzdEhTGe6JbTKdOdCjc3YUPSnUrJLIASnsHu98u6r4lvdCzHe1bYyHFNox75RQohayu0GIFEw0Isq9EgpGdI4oEW27qc4xP69t5QEVbEVMjd7dGpVGw2QGEVOhWA78ETNtagL4Mn2m1tpV4dwevHYqpoX+kiC3ej+PGNlsRkASJKIFdkNq/bW11dpQ5PcgZQHgOJz54PcgEaqvHSp7HPT5p9H/r79xYB/NojB4/7l0e4arG7vd6NB0hWIB+iPqEPrrdhxKc/il0cNCIw1CPPBVvu5p5N0Qc/+DND7r2O3uvIjMM3yAa4b7VdlNDOXjnXz/NX5Otz5vII1y53O9uss8gV+dcgR3PY0mRHI/PlGZ5OmWyAiTxGczzc6fVfQ/tKN2uTfQOhOuXWZrut2eWKAHBhQBqqdNNqe/Sktziht9VoEGJBDEdPmb5hRo6eqCpDC2LGhVThC4zRQsgZL3IK6+gUqSEpRkzWqRAVcc0VODQhA6Ncl3ShpVV8ccb0pMU66o0j/5ZTRI6zzI4EWTLFyyO8lJHEAiTi2tKozY1qhPkiLgzIsTNeepwiM8ZGzmVwnHFVzv+L5gHzAPwDMNXxTQ6uySIAAAAASUVORK5CYII=">
@@ -105,8 +105,8 @@
   .bb .nm.L .t { transform-origin: left center; }
   .bb .nm.R .t { transform-origin: right center; }
   .bb .nm .rec { flex: 0 0 auto; }
-  /* A ranking before the name ("#5 FBCA"), smaller, squeezed with the name by fitName() */
-  .bb .nm .rk { font-size: 21px; font-weight: 700; color: rgba(255,255,255,.78); letter-spacing: .02em; margin-right: 8px; }
+  /* A ranking before the name (a small "5" raised to the top of FBCA), squeezed with the name by fitName() */
+  .bb .nm .rk { display: inline-block; vertical-align: top; line-height: 1; position: relative; top: 2px; font-size: 18px; font-weight: 700; color: rgba(255,255,255,.8); letter-spacing: .02em; margin-right: 5px; }
   .bb .nm .rec { font-size: 21px; font-weight: 700; color: rgba(255,255,255,.7); letter-spacing: .02em; }
   .bb .nm.L { grid-column: 1 / 3; }
   .bb .nm.R { grid-column: 6 / 8; justify-content: flex-end; }
@@ -2119,11 +2119,11 @@
       $('bb').style.setProperty('--gl' + pos, `color-mix(in srgb, ${bg} 70%, #fff)`); // the team's color around the clock pill
       const nmT = $('nm' + pos).querySelector('.t');
       const bn = bugName(side);
-      // A ranking ("5") goes before the name as "#5"; none, and the name shows as always
+      // A ranking ("5") goes before the name, small and raised; none, and the name shows as always
       const rk = rankOf(t), key = bn + '|' + rk + '|' + t.rec;
       if (nmT.dataset.key !== key) {
         nmT.dataset.key = key;
-        nmT.replaceChildren(...(rk ? [el('span', 'rk', '#' + rk)] : []), bn);
+        nmT.replaceChildren(...(rk ? [el('span', 'rk', rk)] : []), bn);
         requestAnimationFrame(() => fitName(pos));
       }
       $('nm' + pos).querySelector('.rec').textContent = ''; // the record is in the fouls box now
@@ -3274,7 +3274,7 @@
       <div class="two"><div><label>Short name (on the scorebug)</label><input data-k="name" maxlength="10"><small class="hint fitnote" style="display:block;margin-top:4px"></small></div>
         <div><label>Record (optional, e.g. 8-2)</label><input data-k="rec" maxlength="8"></div></div>
       <div class="two"><div><label>Ranking (optional, e.g. 5)</label><input data-k="rank" maxlength="3" inputmode="numeric" placeholder="None"></div>
-        <p class="hint" style="align-self:end;margin:0 0 10px">Shows as #5 before the team name on the bug. Leave it empty for no ranking.</p></div>
+        <p class="hint" style="align-self:end;margin:0 0 10px">Shows as a small raised 5 before the team name on the bug. Leave it empty for no ranking.</p></div>
       <div class="two"><div><label>Team color</label><input data-k="bg" type="color"></div>
         <div><label>Text color</label><input data-k="fg" type="color"></div></div>
       ${side === 'home' ? '<div class="row-btns" style="margin:8px 0 0"><button class="fbca-colors">Restore FBCA colors</button></div>' : ''}
