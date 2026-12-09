@@ -6,8 +6,9 @@
 
     EOTA_TITLEBAR.create()            the bar's element (class "tcl"); the page puts it on its 1920 x 1080 stage
     EOTA_TITLEBAR.fill(node, d)       d: { L: team, R: team, when, venue, sub }: sub, the subtitle, in a tab on top
-                                      team: { bg, fg, logo, abbr, small, big, rec }: small is the line above the big
-                                      name (a full school name, say), rec the line under it
+                                      team: { bg, fg, logo, abbr, small, big, rec, rank }: small is the line above the big
+                                      name (a full school name, say), rec the line under it, rank a ranking ("5") shown
+                                      small and raised before the big name (none: just the name)
     EOTA_TITLEBAR.set(node, on, at)   bring it in or take it out (each only once: calling it again changes nothing).
                                       at: when it was shown (saved in the page's state), so the fill and key windows
                                       strike the lightning at the same moment
@@ -48,7 +49,9 @@
       q('.bg' + k + ' .wm').style.setProperty('--wm', t.logo ? `url("${t.logo}")` : 'none');
       const lg = q('.lg.' + k);
       lg.replaceChildren(t.logo ? Object.assign(new Image(), { src: t.logo, alt: '' }) : el('span', 'ini', t.abbr || initials(t.big)));
-      const s1 = el('span', 's1', t.small || ''), s2 = el('span', 's2', t.big || ''), s3 = el('span', 's3', t.rec || '');
+      const s1 = el('span', 's1', t.small || ''), s2 = el('span', 's2'), s3 = el('span', 's3', t.rec || '');
+      const rank = String(t.rank || '').replace(/\D/g, '').replace(/^0+/, '').slice(0, 3);
+      s2.replaceChildren(...(rank ? [el('span', 'rk', rank)] : []), t.big || '');
       q('.tx.' + k).replaceChildren(s1, s2, s3);
     }
     q('.pill').textContent = d.when || ''; q('.vn').textContent = d.venue || '';

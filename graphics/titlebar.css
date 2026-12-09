@@ -30,7 +30,9 @@
 .tcl .tx { position: absolute; top: 0; bottom: 0; width: 410px; display: flex; flex-direction: column; justify-content: center; line-height: 1; color: var(--f); transition: clip-path .5s cubic-bezier(.22,1,.36,1), opacity .3s; }
 .tcl .tx.L { right: 1090px; align-items: flex-end; text-align: right; clip-path: inset(0 0 0 100%); }
 .tcl .tx.R { left: 1090px; align-items: flex-start; clip-path: inset(0 100% 0 0); }
-.tcl .tx .s1 { font-size: 46px; font-weight: 700; white-space: nowrap; } .tcl .tx .s2 { font-size: 92px; font-weight: 800; white-space: nowrap; } .tcl .tx .s3 { font-size: 46px; font-weight: 700; margin-top: 4px; }
+.tcl .tx .s1 { font-size: 46px; font-weight: 700; white-space: nowrap; } .tcl .tx .s2 { font-size: 92px; font-weight: 800; white-space: nowrap; }
+/* A ranking: a small number raised level with the top of the big name */
+.tcl .tx .s2 .rk { display: inline-block; vertical-align: top; line-height: 1; position: relative; top: .25em; font-size: .45em; opacity: .85; margin-right: .12em; } .tcl .tx .s3 { font-size: 46px; font-weight: 700; margin-top: 4px; }
 .tcl .tx.L span { transform-origin: right center; } .tcl .tx.R span { transform-origin: left center; } /* lines squeezed to fit stay against the middle */
 .tcl .mid { position: absolute; left: 760px; top: 30px; width: 320px; height: 140px; background: linear-gradient(#1D1E22, #050606); border-radius: 12px; display: grid; place-items: center; transform: scale(0); transition: transform .45s cubic-bezier(.22,1,.36,1); }
 .tcl .mid .logo { width: 230px; }

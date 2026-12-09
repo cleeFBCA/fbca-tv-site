@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The version: the date of the change, and a letter for each change that day. It goes up with every change (see version.js). -->
-<meta name="eota-version" content="2026.12.08g">
+<meta name="eota-version" content="2026.12.08i">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EOTA Basketball Scorebug</title>
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAEH0lEQVR42u2WS2xVVRSG/3/tc24vbS99UUoFLgq0xYpIkRSkEA3MfATFCDhgYBz4SoxxqImOjBGZiK+ZJkaQmBBifESDTkRTJTyKwYC1xdsCLdzb1r7u49xz9l4OemlT7MDEMOufNVnJ2uvLztrrz2Zi9RLcSgluseYB84D/L+9mIOEUS6p0a7NL1rmKMpC0VscL+GNQfuo2uWKp5j/KlNVWTvUlIQKn6GhyD6+3VQvUNxDCulJpY7W2Jd3wpAxP0ggIkAABgDc6TKVzAHQqFB1NdluzCyKQ6Enz527vbD8H/pa4j/IyBBHuWe4GRjmS5dSRad2UTotTVnH4mQIFAJbVaCwm352Td7/3MhNsaVRrNTPBsTw3rXRv7S4ao9ZhYJTOsaoCRzrNoU6vMo4De4KldXjtqN/VJyIz9y7NYPtakPAMsgVW1+Lgt8xM8MDeYjFCT9osqrSnU+b8FbQsBUBr9c6lUNXyWnalFMCO1ujJDqXhU+noxb7YHEMey6pn8MInsVRGysq0L8NXHyk+ttG+d9zzPY152Lwq6ur3t78ZE+CdfcG6JF4+5HX1m5GsAth1rw2KyBbcjjW6OOGnJzj9EEoACjyDP69Lb7o0qaFJCUMLxWQe1XEsSiAR1wsDAiAIGY/hUkZ+v0qAd9S7+1td3xDT4+y4Sx5abz8+4U0DSntARWRx+Nngx1fyv71RaFvhLg6yPI7qSkQOJChoWAgReAIhoCjzVAQAdrbZ2gb56qzZ/40vBrs2RiKwOtceVFeoc6iuRNzH0CQLRWxYYeOe5ENGlvUL1Tl4nvqm9GCcQzyGRzdEhTGe6JbTKdOdCjc3YUPSnUrJLIASnsHu98u6r4lvdCzHe1bYyHFNox75RQohayu0GIFEw0Isq9EgpGdI4oEW27qc4xP69t5QEVbEVMjd7dGpVGw2QGEVOhWA78ETNtagL4Mn2m1tpV4dwevHYqpoX+kiC3ej+PGNlsRkASJKIFdkNq/bW11dpQ5PcgZQHgOJz54PcgEaqvHSp7HPT5p9H/r79xYB/NojB4/7l0e4arG7vd6NB0hWIB+iPqEPrrdhxKc/il0cNCIw1CPPBVvu5p5N0Qc/+DND7r2O3uvIjMM3yAa4b7VdlNDOXjnXz/NX5Otz5vII1y53O9uss8gV+dcgR3PY0mRHI/PlGZ5OmWyAiTxGczzc6fVfQ/tKN2uTfQOhOuXWZrut2eWKAHBhQBqqdNNqe/Sktziht9VoEGJBDEdPmb5hRo6eqCpDC2LGhVThC4zRQsgZL3IK6+gUqSEpRkzWqRAVcc0VODQhA6Ncl3ShpVV8ccb0pMU66o0j/5ZTRI6zzI4EWTLFyyO8lJHEAiTi2tKozY1qhPkiLgzIsTNeepwiM8ZGzmVwnHFVzv+L5gHzAPwDMNXxTQ6uySIAAAAASUVORK5CYII=">
@@ -216,6 +216,8 @@
   .pg-team .ini { height: 360px; display: flex; align-items: center; font-size: 150px; font-weight: 800; letter-spacing: .02em; color: var(--f); }
   .pg-team .nm { font-size: 72px; font-weight: 800; letter-spacing: .04em; line-height: 1; white-space: nowrap; text-transform: uppercase; color: #fff; text-shadow: 0 2px 10px rgba(0,0,0,.4); }
   .pg-team .nm span { display: inline-block; transform-origin: center; }
+  /* A ranking before the big name: a small number raised level with its top */
+  .pg-team .nm .rk { display: inline-block; vertical-align: top; line-height: 1; position: relative; top: .25em; font-size: .45em; opacity: .85; margin-right: .12em; font-weight: 800; }
   .pg-team .rc { font-size: 30px; font-weight: 700; letter-spacing: .08em; padding: 4px 18px; border-radius: 18px; background: rgba(0,0,0,.3); }
   .pg-team .rc:empty { display: none; }
   /* With a mascot, as on baseball's: the school small above it (kept as a blank line on the other side, so both line up) */
@@ -615,17 +617,6 @@
     display: flex; align-items: center; justify-content: space-evenly; gap: 14px;
     font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap;
   }
-  /* A hint of each team's color around the clock pill (lab/clock-glow.html, D. Rim): a thin line of the left team's
-     color on the left half and the right team's on the right, with a little glow off the ends. The colors are lifted
-     toward white (paintSide) so a dark green or navy still shows on the charcoal. */
-  .bb .pill { position: relative; }
-  .bb .pill::before { content: ''; position: absolute; inset: -3px; z-index: -1; border-radius: 28px; filter: blur(2px); pointer-events: none;
-    /* the rim right at the pill at full strength; the fade beyond it as before (its colors at the old 80%) */
-    background: linear-gradient(90deg, var(--glL, transparent) 0 47%, var(--glR, transparent) 53% 100%);
-    box-shadow: -6px 0 12px -2px color-mix(in srgb, var(--glL, transparent) 80%, transparent), 6px 0 12px -2px color-mix(in srgb, var(--glR, transparent) 80%, transparent); }
-  /* a second, sharper band of the same colors right against the pill, so the color is solid there; the fade is untouched */
-  .bb .pill::after { content: ''; position: absolute; inset: -3px; z-index: -1; border-radius: 28px; filter: blur(1px); pointer-events: none;
-    background: linear-gradient(90deg, var(--glL, transparent) 0 47%, var(--glR, transparent) 53% 100%); }
   /* Fixed boxes so nothing moves while the clock runs. The font's digits aren't all the same width (a 1 is
      half as wide as an 8), so every character gets its own fixed slot; the clock is right-aligned so the
      last digit stays put. Sized for "8:00" and "59.9"; a 10+ minute period widens the box. */
@@ -2120,7 +2111,6 @@
     const paintSide = (pos, side) => {
       const t = s[side], bg = hex(t.bg, '#333333'), fg = hex(t.fg, '#FFFFFF');
       for (const id of ['nm', 'cap', 'info', 'sc']) { $(id + pos).style.setProperty('--c', bg); $(id + pos).style.setProperty('--f', fg); }
-      $('bb').style.setProperty('--gl' + pos, `color-mix(in srgb, ${bg} 70%, #fff)`); // the team's color around the clock pill
       const nmT = $('nm' + pos).querySelector('.t');
       const bn = bugName(side);
       // A ranking ("5") goes before the name, small and raised; none, and the name shows as always
@@ -2399,7 +2389,7 @@
     const renderPregame = () => {
       const on = s.panel === 'match', box = $('pPre');
       const big = side => bigLogo(s[side], () => { pgSig = ''; renderPregame(); });
-      const sig = JSON.stringify([s.match, leftSide(), ...SIDES.map(side => [s[side].name, s[side].rec, s[side].bg, s[side].fg, s[side].mascot, big(side).length, big(side).slice(-40)]), s.skMascots]);
+      const sig = JSON.stringify([s.match, leftSide(), ...SIDES.map(side => [s[side].name, s[side].rec, rankOf(s[side]), s[side].bg, s[side].fg, s[side].mascot, big(side).length, big(side).slice(-40)]), s.skMascots]);
       if (sig !== pgSig) {
         pgSig = sig;
         $('pgTitle').textContent = s.match.title || 'Basketball'; $('pgSub').textContent = s.match.sub;
@@ -2416,7 +2406,8 @@
           // The name is squeezed on an inner span: the slide-in animation owns the outer one's transform.
           // With a mascot, as on baseball's: the school small, the mascot big. Without one, the school (or bug name) big.
           const ln = pgLines(side), anySc = SIDES.some(sd => pgLines(sd).sc);
-          const nm = el('div', 'nm'), nmText = el('span', null, ln.big), rc = el('div', 'rc', t.rec);
+          const nm = el('div', 'nm'), nmText = el('span'), rc = el('div', 'rc', t.rec), rk = rankOf(t);
+          nmText.replaceChildren(...(rk ? [el('b', 'rk', rk)] : []), ln.big); // a ranking, small and raised, before the name
           const sc = el('div', 'sc'), scText = el('span', null, ln.sc || '\u00a0'); sc.append(scText);
           nm.append(nmText);
           const parts = anySc ? [mark, sc, nm, rc] : [mark, nm, rc];
@@ -2752,7 +2743,7 @@
       const team = side => { const t = s[side], full = String(s.match[side + 'Full'] || '').trim();
         // As on baseball's: the school above, the mascot big (the bug name when there's no mascot)
         const masc = String(t.mascot || (s.skMascots || {})[side] || '').trim(), big = masc || t.name, top = full || (masc ? t.name : '');
-        return { bg: hex(t.bg, '#333333'), fg: hex(t.fg, '#FFFFFF'), logo: bigLogo(t, () => { tclSig = ''; renderTcl(); }), abbr: initials(t.name), small: top && top.toUpperCase() !== String(big).toUpperCase() ? top : '', big, rec: t.rec }; };
+        return { bg: hex(t.bg, '#333333'), fg: hex(t.fg, '#FFFFFF'), logo: bigLogo(t, () => { tclSig = ''; renderTcl(); }), abbr: initials(t.name), small: top && top.toUpperCase() !== String(big).toUpperCase() ? top : '', big, rec: t.rec, rank: rankOf(t) }; };
       const d = { L: team(leftSide()), R: team(rightSide()), when: s.match.when, venue: s.match.venue, sub: s.match.sub };
       const sig = JSON.stringify(d, (k, v) => k === 'logo' && v ? v.length + v.slice(-40) : v);
       if (sig !== tclSig) { tclSig = sig; EOTA_TITLEBAR.fill(tclNode, d); }

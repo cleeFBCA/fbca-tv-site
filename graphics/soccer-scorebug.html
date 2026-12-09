@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The version: the date of the change, and a letter for each change that day. It goes up with every change (see version.js). -->
-<meta name="eota-version" content="2026.12.08b">
+<meta name="eota-version" content="2026.12.08c">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EOTA Soccer Scorebug</title>
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAEH0lEQVR42u2WS2xVVRSG/3/tc24vbS99UUoFLgq0xYpIkRSkEA3MfATFCDhgYBz4SoxxqImOjBGZiK+ZJkaQmBBifESDTkRTJTyKwYC1xdsCLdzb1r7u49xz9l4OemlT7MDEMOufNVnJ2uvLztrrz2Zi9RLcSgluseYB84D/L+9mIOEUS6p0a7NL1rmKMpC0VscL+GNQfuo2uWKp5j/KlNVWTvUlIQKn6GhyD6+3VQvUNxDCulJpY7W2Jd3wpAxP0ggIkAABgDc6TKVzAHQqFB1NdluzCyKQ6Enz527vbD8H/pa4j/IyBBHuWe4GRjmS5dSRad2UTotTVnH4mQIFAJbVaCwm352Td7/3MhNsaVRrNTPBsTw3rXRv7S4ao9ZhYJTOsaoCRzrNoU6vMo4De4KldXjtqN/VJyIz9y7NYPtakPAMsgVW1+Lgt8xM8MDeYjFCT9osqrSnU+b8FbQsBUBr9c6lUNXyWnalFMCO1ujJDqXhU+noxb7YHEMey6pn8MInsVRGysq0L8NXHyk+ttG+d9zzPY152Lwq6ur3t78ZE+CdfcG6JF4+5HX1m5GsAth1rw2KyBbcjjW6OOGnJzj9EEoACjyDP69Lb7o0qaFJCUMLxWQe1XEsSiAR1wsDAiAIGY/hUkZ+v0qAd9S7+1td3xDT4+y4Sx5abz8+4U0DSntARWRx+Nngx1fyv71RaFvhLg6yPI7qSkQOJChoWAgReAIhoCjzVAQAdrbZ2gb56qzZ/40vBrs2RiKwOtceVFeoc6iuRNzH0CQLRWxYYeOe5ENGlvUL1Tl4nvqm9GCcQzyGRzdEhTGe6JbTKdOdCjc3YUPSnUrJLIASnsHu98u6r4lvdCzHe1bYyHFNox75RQohayu0GIFEw0Isq9EgpGdI4oEW27qc4xP69t5QEVbEVMjd7dGpVGw2QGEVOhWA78ETNtagL4Mn2m1tpV4dwevHYqpoX+kiC3ej+PGNlsRkASJKIFdkNq/bW11dpQ5PcgZQHgOJz54PcgEaqvHSp7HPT5p9H/r79xYB/NojB4/7l0e4arG7vd6NB0hWIB+iPqEPrrdhxKc/il0cNCIw1CPPBVvu5p5N0Qc/+DND7r2O3uvIjMM3yAa4b7VdlNDOXjnXz/NX5Otz5vII1y53O9uss8gV+dcgR3PY0mRHI/PlGZ5OmWyAiTxGczzc6fVfQ/tKN2uTfQOhOuXWZrut2eWKAHBhQBqqdNNqe/Sktziht9VoEGJBDEdPmb5hRo6eqCpDC2LGhVThC4zRQsgZL3IK6+gUqSEpRkzWqRAVcc0VODQhA6Ncl3ShpVV8ccb0pMU66o0j/5ZTRI6zzI4EWTLFyyO8lJHEAiTi2tKozY1qhPkiLgzIsTNeepwiM8ZGzmVwnHFVzv+L5gHzAPwDMNXxTQ6uySIAAAAASUVORK5CYII=">
@@ -510,6 +510,8 @@
   .pg-team .ini { height: 360px; display: flex; align-items: center; font-size: 150px; font-weight: 800; letter-spacing: .02em; color: var(--f); }
   .pg-team .nm { font-size: 72px; font-weight: 800; letter-spacing: .04em; line-height: 1; white-space: nowrap; text-transform: uppercase; color: #fff; text-shadow: 0 2px 10px rgba(0,0,0,.4); }
   .pg-team .nm span { display: inline-block; transform-origin: center; }
+  /* A ranking before the big name: a small number raised level with its top */
+  .pg-team .nm .rk { display: inline-block; vertical-align: top; line-height: 1; position: relative; top: .25em; font-size: .45em; opacity: .85; margin-right: .12em; font-weight: 800; }
   .pg-team .rc { font-size: 30px; font-weight: 700; letter-spacing: .08em; padding: 4px 18px; border-radius: 18px; background: rgba(0,0,0,.3); }
   .pg-team .rc:empty { display: none; }
   /* With a mascot, as on baseball's: the school small above it (kept as a blank line on the other side, so both line up) */
@@ -2402,7 +2404,8 @@
         $('pgBar' + pos).style.background = $('pgBar' + pos + '2').style.background = c.bg;
         // With a mascot, as on baseball's: the school small, the mascot big. Without one, the school (or bug name) big.
         const ln = pgLines(side), anySc = ['home', 'away'].some(sd => pgLines(sd).sc);
-        const nm = el('div', 'nm'), nmText = el('span', null, ln.big), rc = el('div', 'rc', side === 'home' ? m.homeRec : m.awayRec);
+        const nm = el('div', 'nm'), nmText = el('span'), rc = el('div', 'rc', side === 'home' ? m.homeRec : m.awayRec), rk = rankOf(m[side + 'Rank']);
+        nmText.replaceChildren(...(rk ? [el('b', 'rk', rk)] : []), ln.big); // a ranking, small and raised, before the name
         const sc = el('div', 'sc'), scText = el('span', null, ln.sc || '\u00a0'); sc.append(scText);
         nm.append(nmText);
         const logo = side === 'home' ? s.homeLogo : s.awayLogo;
@@ -2673,7 +2676,7 @@
       const team = side => {
         const c = colorsFor(side), name = teamName(side), full = String(s.match[side + 'Full'] || '').trim();
         return { bg: hex(c.bg, '#333333'), fg: hex(c.fg, '#FFFFFF'), logo: (side === 'home' ? s.homeLogo : s.awayLogo) || '',
-                 abbr: String(name).slice(0, 4), ...bigLines(side, name, full), rec: s.match[side + 'Rec'] || '' };
+                 abbr: String(name).slice(0, 4), ...bigLines(side, name, full), rec: s.match[side + 'Rec'] || '', rank: rankOf(s.match[side + 'Rank']) };
       };
       const d = { L: team(Ls), R: team(Rs), when: s.match.when, venue: s.match.venue, sub: s.match.sub };
       const sig = JSON.stringify(d, (k, v) => k === 'logo' && v ? v.length + v.slice(-40) : v);
