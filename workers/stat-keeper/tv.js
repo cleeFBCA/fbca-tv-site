@@ -20,7 +20,7 @@
       court: { away: [{ name, line }], home: […] } | null   basketball: who's on the floor (from the starters and subs),
       win: { home, away (percent), pts: [[x, homePct]], len } | null   basketball: win probability, now and after
                  each basket (x = game minutes gone; len = the game's minutes so far, 32 plus any overtime) }
-      away/home also carry logo: the team's logo (PNG from /logo) or ''
+      away/home also carry logo: the team's logo (PNG from /logo) or '', and record: "12-3 · 4-1 District" or ''
     or { ok: false, none: true } when there's no game to show.
 */
 import BB from '../../graphics/baseball.js';
@@ -362,7 +362,10 @@ export const tvView = (sport, st, now = Date.now()) => {
   if (!st || !st.meta || !st.meta.names) return { ok: false, none: true };
   const m = st.meta, g = BALL(sport) ? ballGame(sport, st) : courtGame(sport, st, now);
   const logo = s => { const l = m.logos && m.logos[s]; return l && l.v ? LOGO_URL + '?game=' + sport + '&side=' + s + '&v=' + encodeURIComponent(l.v) : ''; };
-  const side = s => ({ name: g.names[s], abbr: abbr(g.names[s]), color: (m.colors && m.colors[s]) || (s === 'home' ? '#0B5A2A' : '#444444'), score: g.sides[s].score, logo: logo(s) });
+  // Each team's record, as the box score shows it: "12-3 · 4-1 District" (after the final, the records with this game)
+  const recs = (m.status === 'final' && m.recordsAfter) || m.records || {};
+  const record = s => { const r = recs[s] || {}; return [r.overall, r.district && r.district + ' District'].filter(Boolean).join(' \u00b7 '); };
+  const side = s => ({ name: g.names[s], abbr: abbr(g.names[s]), color: (m.colors && m.colors[s]) || (s === 'home' ? '#0B5A2A' : '#444444'), score: g.sides[s].score, logo: logo(s), record: record(s) });
   const plays = g.plays.slice(-30).reverse(), latest = plays[0] || null;
   return { ok: true, sport, sportName: SPORT_NAME[sport] || sport, status: m.status || '', updated: latestAt(st),
            away: side('away'), home: side('home'), clock: g.clock, latest, plays, box: g.box, team: g.team, line: g.line, ball: g.ball,

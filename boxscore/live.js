@@ -597,7 +597,11 @@
     const tm = (t, cls) => {
       const d = paint(el('div', 'tm slab ' + cls), t.color), img = logoImg(g, sideOf(g, t), 'tlogo');
       if (img) d.style.setProperty('--wm', `url("${img.src}")`); // the same logo, large and faint behind, by the score
-      d.append(...(img ? [img] : []), el('span', null, t.name));
+      // The team's record under its name ("12-3 · 4-1 District"), from the stat keeper; after the final, with this game in it
+      const side = sideOf(g, t), recs = (g.meta.status === 'final' && g.meta.recordsAfter) || g.meta.records || {}, r = recs[side] || {};
+      const rec = [r.overall, r.district && r.district + ' District'].filter(Boolean).join(' \u00b7 ');
+      const tn = el('div', 'tn'); tn.append(el('span', null, t.name), ...(rec ? [el('small', 'rec', rec)] : []));
+      d.append(...(img ? [img] : []), tn);
       return d;
     };
     const t9 = g.ball && g.ball.sit;

@@ -327,6 +327,7 @@
           <label for="nameAway">Visitors and their color</label><div class="set-row"><input id="nameAway" maxlength="60"><input type="color" id="colorAway" class="swatch" aria-label="Visitors' color"></div>
           <label for="saveAway">Save as (optional)</label><input id="saveAway" maxlength="60" placeholder="Same as the team name">
           <label for="mascotAway">Mascot (optional, shown on the announcer pages)</label><input id="mascotAway" maxlength="40" placeholder="Warriors">
+          <label for="overallAway">Record: overall and district (optional; blank is left off)</label><div class="set-row"><input id="overallAway" maxlength="9" placeholder="Overall 12-3" aria-label="The opponent's overall record"><input id="districtAway" maxlength="9" placeholder="District 4-1" aria-label="The opponent's district record"></div>
           <label for="rosterAway">Roster: one player per line, number then name</label>
           <textarea id="rosterAway" placeholder="1 Sam Ortiz&#10;4 Eli Brooks"></textarea>
         </div>
@@ -336,12 +337,18 @@
           <label for="nameHome">Home team and its color</label><div class="set-row"><input id="nameHome" maxlength="60"><input type="color" id="colorHome" class="swatch" aria-label="Home team's color"></div>
           <label for="saveHome">Save as (optional)</label><input id="saveHome" maxlength="60" placeholder="Same as the team name, or e.g. FBCA Softball">
           <label for="mascotHome">Mascot (optional, shown on the announcer pages)</label><input id="mascotHome" maxlength="40" placeholder="Eagles">
+          <label for="overallHome">Record: overall and district (optional; blank is left off)</label><div class="set-row"><input id="overallHome" maxlength="9" placeholder="Overall 12-3" aria-label="Our team's overall record"><input id="districtHome" maxlength="9" placeholder="District 4-1" aria-label="Our team's district record"></div>
           <label for="rosterHome">Roster: one player per line, number then name</label>
           <textarea id="rosterHome" placeholder="2 Luke Tran&#10;3 Jordan Lee&#10;5 Noah Kim"></textarea>
         </div>
       </div>
       <div class="set-row" style="margin-top:10px"><button class="primary" id="btnRoster">Save teams and rosters</button></div>
       <p class="hint" id="rosterNote">The visitors bat first (top of the inning). Saving also keeps each team in Saved teams for next time. A player's name can be fixed mid-game; their plays stay with them.</p>
+    </div>
+    <div class="card">
+      <h3>District game</h3>
+      <label style="display:flex;gap:8px;align-items:center;color:var(--chalk);font-size:15px"><input type="checkbox" id="districtGame" style="width:auto"> This game counts toward district records</label>
+      <p class="hint" id="recordNote"></p>
     </div>
     <div class="card">
       <h3>Practice game</h3>
@@ -1093,7 +1100,7 @@
       $('forget' + Cap(side)).disabled = !sel.value;
     }
   };
-  const FIELDS = ['nameHome', 'nameAway', 'saveHome', 'saveAway', 'rosterHome', 'rosterAway', 'colorHome', 'colorAway', 'mascotHome', 'mascotAway'];
+  const FIELDS = ['nameHome', 'nameAway', 'saveHome', 'saveAway', 'rosterHome', 'rosterAway', 'colorHome', 'colorAway', 'mascotHome', 'mascotAway', 'overallHome', 'overallAway', 'districtHome', 'districtAway'];
   for (const side of SIDES) {
     $('lib' + Cap(side)).addEventListener('change', e => {
       const t = (library || []).find(x => x.name === e.target.value);
@@ -1102,6 +1109,7 @@
       $('name' + Cap(side)).value = t.team || t.name; $('save' + Cap(side)).value = t.team ? t.name : '';
       $('roster' + Cap(side)).value = rosterText(t.roster);
       $('mascot' + Cap(side)).value = t.mascot || ''; $('mascot' + Cap(side)).dataset.dirty = '1';
+      for (const f of ['overall', 'district']) { $(f + Cap(side)).value = t[f] || ''; $(f + Cap(side)).dataset.dirty = '1'; } // the records it has now
       if (t.color) $('color' + Cap(side)).value = t.color.toLowerCase();
       for (const f of ['name', 'save', 'roster', 'color']) $(f + Cap(side)).dataset.dirty = '1';
       rosterBase[side] = t.roster;
@@ -1124,6 +1132,15 @@
     setField('nameHome', v.meta.names.home); setField('nameAway', v.meta.names.away);
     setField('saveHome', (v.meta.saved || {}).home || ''); setField('saveAway', (v.meta.saved || {}).away || '');
     setField('mascotHome', (v.meta.mascots || {}).home || ''); setField('mascotAway', (v.meta.mascots || {}).away || '');
+    // Each team's records going into the game; after the final, the note says what they are now
+    const recs = v.meta.records || {};
+    for (const side of SIDES) for (const f of ['overall', 'district']) setField(f + Cap(side), (recs[side] || {})[f] || '');
+    if (document.activeElement !== $('districtGame')) $('districtGame').checked = !!v.meta.district;
+    const recLine = r => SIDES.map(side => { const x = (r || {})[side] || {}, t = [x.overall, x.district && x.district + ' district'].filter(Boolean).join(', '); return t ? v.meta.names[side] + ' ' + t : ''; }).filter(Boolean).join('; ');
+    $('recordNote').textContent = v.meta.status === 'final' && v.meta.recordsAfter
+      ? 'Final. Records now: ' + (recLine(v.meta.recordsAfter) || 'none kept') + '. Saved teams have them for the next game; reopening the final puts them back.'
+      : v.meta.practice ? 'A practice: the records don\'t change at the final.'
+      : 'At the final, each team\'s record updates by itself (the winner gets a win, the loser a loss; the district records too when this is ticked), and Saved teams keep them for the next game. A record left blank isn\'t kept.';
     setField('colorHome', colorOf(v, 'home').toLowerCase()); setField('colorAway', colorOf(v, 'away').toLowerCase());
     setField('rosterHome', rosterText(v.meta.rosters.home)); setField('rosterAway', rosterText(v.meta.rosters.away));
   };
@@ -1150,16 +1167,25 @@
     const colors = { home: $('colorHome').value.toUpperCase(), away: $('colorAway').value.toUpperCase() };
     const saved = Object.fromEntries(SIDES.map(side => { const t = $('save' + Cap(side)).value.trim(); return [side, t && t !== names[side] ? t : '']; }));
     const mascots = Object.fromEntries(SIDES.map(side => [side, $('mascot' + Cap(side)).value.trim()]));
+    // Records: "12-3" or "5-2-1" (any dash, spaces ignored); anything else is turned down here, before it's sent
+    const recFix = t => t.replace(/[\u2010-\u2015]/g, '-').replace(/\s/g, '');
+    const records = Object.fromEntries(SIDES.map(side => [side, Object.fromEntries(['overall', 'district'].map(f => [f, recFix($(f + Cap(side)).value)]))]));
+    const badRec = SIDES.flatMap(side => ['overall', 'district'].filter(f => records[side][f] && !/^\d{1,3}-\d{1,3}(-\d{1,3})?$/.test(records[side][f])).map(f => names[side] + ' ' + f));
+    if (badRec.length) { toast('Check the record for ' + badRec.join(' and ') + ': type it like 12-3 (or 5-2-1 with ties).'); return; }
     for (const id of FIELDS) $(id).dataset.dirty = '';
     // Players taken off a roster come out of the batting order too
     const order = Object.fromEntries(SIDES.map(side => [side, (v.meta.order[side] || []).filter(o => rosters[side].some(p => p.id === o.id))]));
-    enqueue('meta', { meta: { names, saved, mascots, colors, rosters, order } });
+    enqueue('meta', { meta: { names, saved, mascots, colors, rosters, records, order } });
     orderDraft = null;
     $('rosterNote').textContent = 'Saved. ' + rosters.away.length + ' and ' + rosters.home.length + ' players. Next: the Lineups tab.'; $('rosterNote').className = 'hint';
     rosterBase.home = rosterBase.away = null;
     const teams = SIDES.filter(side => rosters[side].length || $('name' + Cap(side)).value.trim())
       .map(side => ({ name: saved[side] || names[side], team: names[side], mascot: mascots[side], color: colors[side], roster: rosters[side] }));
     if (teams.length && key) libFetch('POST', { action: 'save', teams }).then(renderLibrary).catch(() => { $('rosterNote').textContent += " (Couldn't add them to Saved teams right now.)"; });
+  };
+  $('districtGame').onchange = e => {
+    enqueue('meta', { meta: { district: e.target.checked } });
+    toast(e.target.checked ? 'District game: the district records update at the final too.' : 'Not a district game: only the overall records update.');
   };
   $('practiceNow').onchange = e => {
     const on = e.target.checked;

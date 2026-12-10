@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The version: the date of the change, and a letter for each change that day. It goes up with every change (see version.js). -->
-<meta name="eota-version" content="2026.12.08c">
+<meta name="eota-version" content="2026.12.10a">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EOTA Soccer Scorebug</title>
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAEH0lEQVR42u2WS2xVVRSG/3/tc24vbS99UUoFLgq0xYpIkRSkEA3MfATFCDhgYBz4SoxxqImOjBGZiK+ZJkaQmBBifESDTkRTJTyKwYC1xdsCLdzb1r7u49xz9l4OemlT7MDEMOufNVnJ2uvLztrrz2Zi9RLcSgluseYB84D/L+9mIOEUS6p0a7NL1rmKMpC0VscL+GNQfuo2uWKp5j/KlNVWTvUlIQKn6GhyD6+3VQvUNxDCulJpY7W2Jd3wpAxP0ggIkAABgDc6TKVzAHQqFB1NdluzCyKQ6Enz527vbD8H/pa4j/IyBBHuWe4GRjmS5dSRad2UTotTVnH4mQIFAJbVaCwm352Td7/3MhNsaVRrNTPBsTw3rXRv7S4ao9ZhYJTOsaoCRzrNoU6vMo4De4KldXjtqN/VJyIz9y7NYPtakPAMsgVW1+Lgt8xM8MDeYjFCT9osqrSnU+b8FbQsBUBr9c6lUNXyWnalFMCO1ujJDqXhU+noxb7YHEMey6pn8MInsVRGysq0L8NXHyk+ttG+d9zzPY152Lwq6ur3t78ZE+CdfcG6JF4+5HX1m5GsAth1rw2KyBbcjjW6OOGnJzj9EEoACjyDP69Lb7o0qaFJCUMLxWQe1XEsSiAR1wsDAiAIGY/hUkZ+v0qAd9S7+1td3xDT4+y4Sx5abz8+4U0DSntARWRx+Nngx1fyv71RaFvhLg6yPI7qSkQOJChoWAgReAIhoCjzVAQAdrbZ2gb56qzZ/40vBrs2RiKwOtceVFeoc6iuRNzH0CQLRWxYYeOe5ENGlvUL1Tl4nvqm9GCcQzyGRzdEhTGe6JbTKdOdCjc3YUPSnUrJLIASnsHu98u6r4lvdCzHe1bYyHFNox75RQohayu0GIFEw0Isq9EgpGdI4oEW27qc4xP69t5QEVbEVMjd7dGpVGw2QGEVOhWA78ETNtagL4Mn2m1tpV4dwevHYqpoX+kiC3ej+PGNlsRkASJKIFdkNq/bW11dpQ5PcgZQHgOJz54PcgEaqvHSp7HPT5p9H/r79xYB/NojB4/7l0e4arG7vd6NB0hWIB+iPqEPrrdhxKc/il0cNCIw1CPPBVvu5p5N0Qc/+DND7r2O3uvIjMM3yAa4b7VdlNDOXjnXz/NX5Otz5vII1y53O9uss8gV+dcgR3PY0mRHI/PlGZ5OmWyAiTxGczzc6fVfQ/tKN2uTfQOhOuXWZrut2eWKAHBhQBqqdNNqe/Sktziht9VoEGJBDEdPmb5hRo6eqCpDC2LGhVThC4zRQsgZL3IK6+gUqSEpRkzWqRAVcc0VODQhA6Ncl3ShpVV8ccb0pMU66o0j/5ZTRI6zzI4EWTLFyyO8lJHEAiTi2tKozY1qhPkiLgzIsTNeepwiM8ZGzmVwnHFVzv+L5gHzAPwDMNXxTQ6uySIAAAAASUVORK5CYII=">
@@ -1864,6 +1864,10 @@
   };
 
   let s = load();
+  // Each team's record: the one typed in Game setup (homeRec / awayRec), else the stat keeper's (s.skRecords; after
+  // the final, with this game in it): "8-2-1 · 3-1 District".
+  const recLong = side => { const typed = String(s.match[side + 'Rec'] || '').trim(), r = (s.skRecords || {})[side] || {};
+    return typed || [r.overall, r.district && r.district + ' District'].filter(Boolean).join(' \u00b7 '); };
   let picsHook = null; // redraws once the saved photos are read back (set for each mode)
   let picsRead = null; // [[reference, photo], ...] once read, for the control page's cleanup
   mediaEntries('spot').then(entries => {
@@ -2393,7 +2397,7 @@
     };
     const renderMatchPanel = () => {
       const m = s.match;
-      const sig = JSON.stringify([m, s.swap, s.home, s.away, s.homeMascot, s.awayMascot, s.skMascots, s.awayBg, s.awayFg, s.homeLogo.length, s.awayLogo.length, s.homeLogo.slice(-40), s.awayLogo.slice(-40)]);
+      const sig = JSON.stringify([m, s.swap, s.home, s.away, s.homeMascot, s.awayMascot, s.skMascots, s.skRecords, s.awayBg, s.awayFg, s.homeLogo.length, s.awayLogo.length, s.homeLogo.slice(-40), s.awayLogo.slice(-40)]);
       if (sig === pgSig) return;
       pgSig = sig;
       $('pgTitle').textContent = m.title || 'Soccer'; $('pgSub').textContent = m.sub;
@@ -2404,7 +2408,7 @@
         $('pgBar' + pos).style.background = $('pgBar' + pos + '2').style.background = c.bg;
         // With a mascot, as on baseball's: the school small, the mascot big. Without one, the school (or bug name) big.
         const ln = pgLines(side), anySc = ['home', 'away'].some(sd => pgLines(sd).sc);
-        const nm = el('div', 'nm'), nmText = el('span'), rc = el('div', 'rc', side === 'home' ? m.homeRec : m.awayRec), rk = rankOf(m[side + 'Rank']);
+        const nm = el('div', 'nm'), nmText = el('span'), rc = el('div', 'rc', recLong(side)), rk = rankOf(m[side + 'Rank']);
         nmText.replaceChildren(...(rk ? [el('b', 'rk', rk)] : []), ln.big); // a ranking, small and raised, before the name
         const sc = el('div', 'sc'), scText = el('span', null, ln.sc || '\u00a0'); sc.append(scText);
         nm.append(nmText);
@@ -2676,7 +2680,7 @@
       const team = side => {
         const c = colorsFor(side), name = teamName(side), full = String(s.match[side + 'Full'] || '').trim();
         return { bg: hex(c.bg, '#333333'), fg: hex(c.fg, '#FFFFFF'), logo: (side === 'home' ? s.homeLogo : s.awayLogo) || '',
-                 abbr: String(name).slice(0, 4), ...bigLines(side, name, full), rec: s.match[side + 'Rec'] || '', rank: rankOf(s.match[side + 'Rank']) };
+                 abbr: String(name).slice(0, 4), ...bigLines(side, name, full), rec: recLong(side), rank: rankOf(s.match[side + 'Rank']) };
       };
       const d = { L: team(Ls), R: team(Rs), when: s.match.when, venue: s.match.venue, sub: s.match.sub };
       const sig = JSON.stringify(d, (k, v) => k === 'logo' && v ? v.length + v.slice(-40) : v);
@@ -4069,12 +4073,13 @@
     const run = !!(per && (s.running || boardRunning));
     // Halftime and full time go to the stat keeper too, so fbca.tv's box score shows them and turns LIVE off at the final.
     const status = s.period === 'HALF' ? 'half' : s.period === 'FINAL' ? 'final' : '';
-    const meta = { period: per || g.meta.period, halfMin: s.halfMin, otMin: s.otMin, status, clockSrc: 'scorebug', clock: { run, startedAt: now, base } };
+    // At full time, the score too: the stat keeper decides each team's new record by it
+    const meta = { period: per || g.meta.period, halfMin: s.halfMin, otMin: s.otMin, status, clockSrc: 'scorebug', clock: { run, startedAt: now, base }, ...(status === 'final' ? { score: { home: s.homeScore, away: s.awayScore } } : {}) };
     // Sent at once when the half, length or running state changes, or the time moves by more than 1.5 s against
     // where the stat pages would have it (a set or a correction); otherwise once a minute so they know it's here.
     // A running clock is pinned by when it started, so its ticking alone never triggers a send.
     const anchor = run ? now - base : base;
-    const sig = JSON.stringify([meta.period, s.halfMin, s.otMin, status, run, g.meta.gameId]);
+    const sig = JSON.stringify([meta.period, s.halfMin, s.otMin, status, run, g.meta.gameId, meta.score]);
     // Between scoreboard ticks the reading stands still, which looks like drift: only judge drift right after a tick.
     const drifted = shareAnchor !== null && Math.abs(anchor - shareAnchor) > 1500 && (!boardRunning || now - boardMovedAt < 300);
     if (sig === shareSig && shareAnchor !== null && !drifted && now - shareAt < 60000) return;
@@ -4114,6 +4119,9 @@
   const keeperApply = () => {
     const km = skGame.meta.mascots || {};
     if (JSON.stringify(km) !== JSON.stringify(s.skMascots || {})) { s.skMascots = km; save(); skMascotSave(); }
+    // The stat keeper's records (Game setup's Record, when typed, still goes first)
+    const kr = (skGame.meta.status === 'final' && skGame.meta.recordsAfter) || skGame.meta.records || {};
+    if (JSON.stringify(kr) !== JSON.stringify(s.skRecords || {})) { s.skRecords = kr; save(); }
     const data = keeperData(skGame), { at, err, ...prev } = s.sheet;
     if (!at || err || JSON.stringify(data) !== JSON.stringify(prev)) {
       s.sheet = { at: Date.now(), err: '', ...data };

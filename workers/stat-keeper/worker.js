@@ -19,6 +19,13 @@
 //                 timeouts { home, away, max }: each team's timeouts left and the game's allotment, shared with
 //                 the clock (the box score shows them under the score).
 //                 Both: status '' | 'half' | 'final', set from the scorebug's period (for the live box score).
+//                 records { home: { overall, district }, away }: each team's record going into the game ("12-3", or
+//                 "5-2-1" with ties; '' when not kept), typed on the stat pages. district: true for a district game.
+//                 score { home, away }: the scorebug's score, sent with the final (the result is decided by it).
+//   meta.recordsAfter  the records once the game is final: the winner gets a win and the loser a loss (a tie, a tie),
+//                 the district records too on a district game; a record left blank stays blank. Not for a practice.
+//                 Saved teams keep each team's records (the ones after the final), so its next game starts with them;
+//                 reopening the final puts the going-in records back.
 //   POST /reset   { keepRosters, archive }   starts a new game; the finished one is kept in the archive first,
 //                 or, with archive false (a test game), taken out of it
 //   A game is also kept in the archive when the scorebug marks it final (meta.status), and kept up to date if a play
@@ -31,7 +38,7 @@
 //   GET  /archive?game=basketball      past games, newest first: { games: [{ id, startedAt, savedAt, names, score, plays }] }
 //   GET  /archive?game=basketball&id=X one past game: { id, savedAt, meta, events }
 //   POST /archive { action: 'delete', id }   forgets a past game
-//   GET  /library                      saved teams: { teams: [{ name, team?, color?, roster, savedAt }] }
+//   GET  /library                      saved teams: { teams: [{ name, team?, color?, roster, overall?, district?, savedAt }] }
 //   POST /library { action: 'save', teams: [{ name, team?, mascot?, color, roster }] } | { action: 'delete', name }
 //            name is the saved team's label ("FBCA Girls"); team, when different, is the name the box score shows ("FBCA").
 //   GET  /teams                        the scorebugs' saved teams, every sport: { teams: [{ key, name, school?, abbr?, mascot?,
@@ -112,6 +119,17 @@ const keyMatches = async (given, real) => {
     : new Uint8Array(a).every((x, i) => x === new Uint8Array(b)[i]);
 };
 
+// A team's record: "12-3", or "5-2-1" with ties (dashes of any kind, spaces ignored). Anything else is no record.
+const recOk = v => { const t = clean(v, 14).replace(/[\u2010-\u2015]/g, '-').replace(/\s/g, ''); return /^\d{1,3}-\d{1,3}(-\d{1,3})?$/.test(t) ? t : ''; };
+const cleanRecords = r => Object.fromEntries(SIDES.map(s => [s, { overall: recOk(r && r[s] && r[s].overall), district: recOk(r && r[s] && r[s].district) }]));
+// One more game on a record: 'W', 'L' or 'T'. A blank record stays blank; a tie adds the third number.
+const addResult = (rec, result) => {
+  if (!rec) return '';
+  const n = rec.split('-').map(Number); if (n.length < 3) n.push(0);
+  n[{ W: 0, L: 1, T: 2 }[result]]++;
+  return n[2] ? n.join('-') : n[0] + '-' + n[1];
+};
+
 const cleanRoster = list => (Array.isArray(list) ? list : []).slice(0, MAX_ROSTER).map(p => ({
   id: idOk(p && p.id) ? p.id : newId(), num: clean(p && p.num, 3), name: clean(p && p.name, 40)
 })).filter(p => p.num || p.name);
@@ -160,16 +178,58 @@ export class Game extends DurableObject {
       .map(e => { if (!e.min) delete e.min; if (!e.note) delete e.note; if (e.data) { try { e.data = JSON.parse(e.data); } catch (x) { delete e.data; } } else delete e.data; return e; });
   }
   state() { return { rev: this.rev(), meta: this.meta(), events: this.events() }; }
-  // Keeps the current game in the archive (if it has any plays): its score worked out the way the pages do.
-  archiveCurrent() {
-    const meta = this.meta(), events = this.events();
-    if (!events.length) return;
+  // The score from the plays, worked out the way the pages do.
+  scoreOf(events) {
     const score = { home: 0, away: 0 }, PTS = { m2: 2, m3: 3, mft: 1 };
     if (this.sport === 'baseball') { const last = [...events].reverse().find(e => e.data && e.data.sit); if (last) Object.assign(score, last.data.sit.score); }
     else for (const e of events) {
       if (this.sport === 'soccer') { if (e.type === 'goal') score[e.side]++; if (e.type === 'og') score[e.side === 'home' ? 'away' : 'home']++; }
       else score[e.side] += PTS[e.type] || 0;
     }
+    return score;
+  }
+  // Each team's record after the final (see meta.recordsAfter above), from the scorebug's final score when it sent
+  // one, else the plays. null before the final, for a practice, or with no records kept.
+  recordsAfter(meta, events) {
+    if (meta.status !== 'final' || meta.practice || !meta.records) return null;
+    const sc = meta.finalScore || this.scoreOf(events);
+    const result = side => { const o = side === 'home' ? 'away' : 'home'; return sc[side] > sc[o] ? 'W' : sc[side] < sc[o] ? 'L' : 'T'; };
+    return Object.fromEntries(SIDES.map(side => {
+      const r = meta.records[side] || {};
+      return [side, { overall: addResult(r.overall, result(side)), district: meta.district ? addResult(r.district, result(side)) : (r.district || '') }];
+    }));
+  }
+  // Saved teams keep each team's records: the ones after the final, else the ones going in. A team that isn't saved
+  // yet is added (its name, and its records) once it has a record.
+  saveRecords(meta) {
+    const now = meta.recordsAfter || meta.records;
+    if (!now) return;
+    const lib = this.get('library', {}), keyOf = n => clean(n, 60).toLowerCase();
+    let changed = false;
+    for (const side of SIDES) {
+      const label = clean((meta.saved && meta.saved[side]) || meta.names[side], 60), r = now[side] || {}, k = keyOf(label);
+      if (!label || (!lib[k] && !r.overall && !r.district)) continue;
+      const t = { ...(lib[k] || { name: label, roster: [], savedAt: Date.now(), ...(meta.saved && meta.saved[side] ? { team: meta.names[side] } : {}) }) };
+      for (const f of ['overall', 'district']) if (r[f]) t[f] = r[f]; else delete t[f];
+      if (JSON.stringify(t) !== JSON.stringify(lib[k])) { lib[k] = t; changed = true; }
+    }
+    if (changed) this.put('library', lib);
+  }
+  // After a play is added or undone at the final (no final score from the scorebug): the records again, if they moved.
+  refreshRecords() {
+    const meta = this.meta(), after = this.recordsAfter(meta, this.events());
+    if (JSON.stringify(after) === JSON.stringify(meta.recordsAfter || null)) return;
+    const next = { ...meta };
+    if (after) next.recordsAfter = after; else delete next.recordsAfter;
+    this.put('meta', next);
+    this.send({ t: 'meta', rev: this.bump(), meta: next });
+    this.saveRecords(next);
+  }
+  // Keeps the current game in the archive (if it has any plays): its score worked out the way the pages do.
+  archiveCurrent() {
+    const meta = this.meta(), events = this.events();
+    if (!events.length) return;
+    const score = this.scoreOf(events);
     const savedAt = Date.now(), lastAt = Math.max(...events.map(e => e.at || 0));
     const summary = { id: meta.gameId, startedAt: meta.startedAt, lastAt, savedAt, names: meta.names, score, plays: events.length };
     this.sql.exec(`INSERT INTO archive (id, savedAt, summary, data) VALUES (?, ?, ?, ?)
@@ -250,7 +310,7 @@ export class Game extends DurableObject {
         if (r.rowsWritten > 0) { seq++; count++; added.push(ev); }
       }
       this.put('seq', seq);
-      if (added.length) { this.send({ t: 'add', rev: this.bump(), events: added }); if (meta.status === 'final') this.archiveCurrent(); await this.pushSoon(); }
+      if (added.length) { this.send({ t: 'add', rev: this.bump(), events: added }); if (meta.status === 'final') { this.archiveCurrent(); this.refreshRecords(); } await this.pushSoon(); }
       return json({ ok: true, rev: this.rev(), stored: list.filter(e => e && idOk(e.id)).map(e => e.id) });
     }
 
@@ -263,7 +323,7 @@ export class Game extends DurableObject {
           ON CONFLICT(id) DO UPDATE SET deleted = 1 WHERE deleted = 0`, id);
         if (r.rowsWritten > 0) gone.push(id);
       }
-      if (gone.length) { this.send({ t: 'del', rev: this.bump(), ids: gone }); if (meta.status === 'final') this.archiveCurrent(); await this.pushSoon(); }
+      if (gone.length) { this.send({ t: 'del', rev: this.bump(), ids: gone }); if (meta.status === 'final') { this.archiveCurrent(); this.refreshRecords(); } await this.pushSoon(); }
       return json({ ok: true, rev: this.rev() });
     }
 
@@ -273,7 +333,10 @@ export class Game extends DurableObject {
         for (const t of (Array.isArray(body.teams) ? body.teams : []).slice(0, 4)) {
           const name = clean(t && t.name, 60), team = clean(t && t.team, 60), mascot = clean(t && t.mascot, 40), roster = cleanRoster(t && t.roster);
           if (!name) continue; // a team with no players yet is kept too (its name and color); the roster can come later
-          lib[keyOf(name)] = { name, roster, savedAt: Date.now(), ...(team && team !== name ? { team } : {}), ...(mascot ? { mascot } : {}), ...(colorOk(t.color) ? { color: t.color.toUpperCase() } : {}) };
+          // The team's records stay as they are: they're kept through the game (saveRecords), not this list
+          const old = lib[keyOf(name)] || {};
+          lib[keyOf(name)] = { name, roster, savedAt: Date.now(), ...(team && team !== name ? { team } : {}), ...(mascot ? { mascot } : {}), ...(colorOk(t.color) ? { color: t.color.toUpperCase() } : {}),
+            ...(old.overall ? { overall: old.overall } : {}), ...(old.district ? { district: old.district } : {}) };
         }
         // Over the limit: forget the teams saved longest ago.
         const keys = Object.keys(lib).sort((a, b) => lib[b].savedAt - lib[a].savedAt);
@@ -333,6 +396,12 @@ export class Game extends DurableObject {
       if (m.saved) next.saved = Object.fromEntries(SIDES.map(s => [s, clean(m.saved[s], 60)]));
       // Each side's mascot ("Eagles"), for the announcer pages
       if (m.mascots) next.mascots = Object.fromEntries(SIDES.map(s => [s, clean(m.mascots[s], 40)]));
+      // Records: each team's going in (typed on the stat pages), whether it's a district game, and the scorebug's
+      // final score. The records after the final are worked out below.
+      if (m.records) next.records = cleanRecords(m.records);
+      if (m.district != null) { if (m.district) next.district = true; else delete next.district; }
+      if (m.score) { const pts = v => Math.max(0, Math.min(999, Math.round(Number(v)) || 0)); next.finalScore = { home: pts(m.score.home), away: pts(m.score.away) }; }
+      if (next.status !== 'final') delete next.finalScore;
       if (m.colors) next.colors = Object.fromEntries(SIDES.map(s => [s, colorOk(m.colors[s]) ? m.colors[s].toUpperCase() : meta.colors[s]]));
       if (m.rosters) next.rosters = Object.fromEntries(SIDES.map(s => [s, m.rosters[s] ? cleanRoster(m.rosters[s]) : meta.rosters[s]]));
       // Starters: up to five player ids per team, each once. A side left out keeps what it had.
@@ -357,9 +426,13 @@ export class Game extends DurableObject {
         next.starters = Object.fromEntries(SIDES.map(s => [s, Array.isArray(m.starters[s])
           ? [...new Set(m.starters[s].filter(idOk))].slice(0, 5) : (was[s] || [])]));
       }
+      const after = this.recordsAfter(next, this.events());
+      if (after) next.recordsAfter = after; else delete next.recordsAfter;
       this.put('meta', next);
       this.send({ t: 'meta', rev: this.bump(), meta: next });
       if (next.status === 'final' && meta.status !== 'final') this.archiveCurrent(); // marked final: into Past games now
+      // Saved teams follow the records: when they're typed, and at (or after reopening) the final
+      if (m.records || m.district != null || m.score || m.practice != null || m.status != null) this.saveRecords(next);
       await this.pushSoon();
       return json({ ok: true, rev: this.rev(), meta: next });
     }
@@ -412,7 +485,7 @@ export class Game extends DurableObject {
       else this.sql.exec('DELETE FROM archive WHERE id = ?', meta.gameId); // a test game, saved when it was marked final
       const next = defaultMeta(this.sport);
       if (body.practice) next.practice = true; // the stat page asks: a real game or a practice
-      if (body.keepRosters) { if (meta.innings) next.innings = meta.innings; next.rosters = meta.rosters; next.names = meta.names; if (meta.saved) next.saved = meta.saved; if (meta.mascots) next.mascots = meta.mascots; next.colors = meta.colors; next.keepers = meta.keepers; if (meta.halfMin) next.halfMin = meta.halfMin; if (meta.logos) next.logos = meta.logos; }
+      if (body.keepRosters) { if (meta.innings) next.innings = meta.innings; next.rosters = meta.rosters; next.names = meta.names; if (meta.saved) next.saved = meta.saved; if (meta.mascots) next.mascots = meta.mascots; next.colors = meta.colors; next.keepers = meta.keepers; if (meta.halfMin) next.halfMin = meta.halfMin; if (meta.logos) next.logos = meta.logos; if (meta.records) next.records = meta.recordsAfter || meta.records; }
       else for (const side of SIDES) this.sql.exec('DELETE FROM kv WHERE k = ?', 'logo:' + side); // new teams: their logos come from the scorebug
       this.sql.exec('DELETE FROM events');
       this.put('seq', 0); this.put('meta', next);

@@ -41,6 +41,11 @@
 .ebx .board .tm.R .tlogo { order: 2; margin: 0 0 0 10px; }
 .ebx .team-h .tlogo { height: 30px; max-width: 48px; object-fit: contain; flex: none; }
 .ebx .board .tm span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The name, with the team's record under it ("12-3 · 4-1 District") when the stat keeper has one */
+.ebx .board .tm .tn { display: flex; flex-direction: column; gap: 4px; min-width: 0; max-width: 100%; }
+.ebx .board .tm.R .tn { align-items: flex-end; }
+.ebx .board .tm.stack .tn { align-items: center; }
+.ebx .board .tm .rec { font: 700 12px/1 var(--font-display); letter-spacing: .05em; opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 /* A name too long for one line (see fitNames): two lines, smaller, the full name showing */
 .ebx .board .tm.long span { white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font-size: .72em; line-height: 1.02; }
 /* Still too long (a phone's narrow slab): up to four lines, smaller still */
@@ -141,6 +146,7 @@
   .ebx { gap: 22px; }
   .ebx .board { min-height: 120px; }
   .ebx .board .tm { padding: 14px 22px; font-size: 38px; }
+  .ebx .board .tm .rec { font-size: 15px; }
   .ebx .board .sc { min-width: 110px; padding: 0 10px; font-size: 72px; }
   .ebx .board .mid { min-width: 130px; }
   .ebx .board .clk { font-size: 40px; }

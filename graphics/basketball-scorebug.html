@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The version: the date of the change, and a letter for each change that day. It goes up with every change (see version.js). -->
-<meta name="eota-version" content="2026.12.08j">
+<meta name="eota-version" content="2026.12.10a">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EOTA Basketball Scorebug</title>
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAEH0lEQVR42u2WS2xVVRSG/3/tc24vbS99UUoFLgq0xYpIkRSkEA3MfATFCDhgYBz4SoxxqImOjBGZiK+ZJkaQmBBifESDTkRTJTyKwYC1xdsCLdzb1r7u49xz9l4OemlT7MDEMOufNVnJ2uvLztrrz2Zi9RLcSgluseYB84D/L+9mIOEUS6p0a7NL1rmKMpC0VscL+GNQfuo2uWKp5j/KlNVWTvUlIQKn6GhyD6+3VQvUNxDCulJpY7W2Jd3wpAxP0ggIkAABgDc6TKVzAHQqFB1NdluzCyKQ6Enz527vbD8H/pa4j/IyBBHuWe4GRjmS5dSRad2UTotTVnH4mQIFAJbVaCwm352Td7/3MhNsaVRrNTPBsTw3rXRv7S4ao9ZhYJTOsaoCRzrNoU6vMo4De4KldXjtqN/VJyIz9y7NYPtakPAMsgVW1+Lgt8xM8MDeYjFCT9osqrSnU+b8FbQsBUBr9c6lUNXyWnalFMCO1ujJDqXhU+noxb7YHEMey6pn8MInsVRGysq0L8NXHyk+ttG+d9zzPY152Lwq6ur3t78ZE+CdfcG6JF4+5HX1m5GsAth1rw2KyBbcjjW6OOGnJzj9EEoACjyDP69Lb7o0qaFJCUMLxWQe1XEsSiAR1wsDAiAIGY/hUkZ+v0qAd9S7+1td3xDT4+y4Sx5abz8+4U0DSntARWRx+Nngx1fyv71RaFvhLg6yPI7qSkQOJChoWAgReAIhoCjzVAQAdrbZ2gb56qzZ/40vBrs2RiKwOtceVFeoc6iuRNzH0CQLRWxYYeOe5ENGlvUL1Tl4nvqm9GCcQzyGRzdEhTGe6JbTKdOdCjc3YUPSnUrJLIASnsHu98u6r4lvdCzHe1bYyHFNox75RQohayu0GIFEw0Isq9EgpGdI4oEW27qc4xP69t5QEVbEVMjd7dGpVGw2QGEVOhWA78ETNtagL4Mn2m1tpV4dwevHYqpoX+kiC3ej+PGNlsRkASJKIFdkNq/bW11dpQ5PcgZQHgOJz54PcgEaqvHSp7HPT5p9H/r79xYB/NojB4/7l0e4arG7vd6NB0hWIB+iPqEPrrdhxKc/il0cNCIw1CPPBVvu5p5N0Qc/+DND7r2O3uvIjMM3yAa4b7VdlNDOXjnXz/NX5Otz5vII1y53O9uss8gV+dcgR3PY0mRHI/PlGZ5OmWyAiTxGczzc6fVfQ/tKN2uTfQOhOuXWZrut2eWKAHBhQBqqdNNqe/Sktziht9VoEGJBDEdPmb5hRo6eqCpDC2LGhVThC4zRQsgZL3IK6+gUqSEpRkzWqRAVcc0VODQhA6Ncl3ShpVV8ccb0pMU66o0j/5ZTRI6zzI4EWTLFyyO8lJHEAiTi2tKozY1qhPkiLgzIsTNeepwiM8ZGzmVwnHFVzv+L5gHzAPwDMNXxTQ6uySIAAAAASUVORK5CYII=">
@@ -1859,6 +1859,11 @@
   };
   const load = () => { try { const r = localStorage.getItem(STORE); if (r) return merge(JSON.parse(r)); } catch (e) {} return defaults(); };
   let s = load();
+  // Each team's record: the one typed in Game setup, else the stat keeper's (s.skRecords; after the final, with this
+  // game in it). Long, for the title cards: "12-3 · 4-1 District". Short, for the bug's small box: the overall record.
+  const skRec = side => (s.skRecords || {})[side] || {};
+  const recLong = side => String(s[side].rec || '').trim() || [skRec(side).overall, skRec(side).district && skRec(side).district + ' District'].filter(Boolean).join(' \u00b7 ');
+  const recShort = side => String(s[side].rec || '').trim() || skRec(side).overall || (skRec(side).district ? skRec(side).district + ' Dist.' : '');
   let picsHook = null; // redraws once the saved photos are read back (set for each mode)
   let picsRead = null; // [[reference, photo], ...] once read, for the control page's cleanup
   mediaEntries('spot').then(entries => {
@@ -2130,7 +2135,7 @@
       const info = $('info' + pos);
       info.querySelector('.bonus').classList.toggle('on', inBonus(side));
       info.querySelector('.fouls').textContent = 'FOULS: ' + t.fouls;
-      info.querySelector('.rc').textContent = t.rec || '';
+      info.querySelector('.rc').textContent = recShort(side);
       const n = $('sc' + pos).querySelector('.n');
       if (n.textContent !== String(t.score)) n.textContent = t.score;
       if (s.flash[side] !== flashSeen[side]) { flashSeen[side] = s.flash[side]; n.classList.remove('flash'); void n.offsetWidth; n.classList.add('flash'); }
@@ -2389,7 +2394,7 @@
     const renderPregame = () => {
       const on = s.panel === 'match', box = $('pPre');
       const big = side => bigLogo(s[side], () => { pgSig = ''; renderPregame(); });
-      const sig = JSON.stringify([s.match, leftSide(), ...SIDES.map(side => [s[side].name, s[side].rec, rankOf(s[side]), s[side].bg, s[side].fg, s[side].mascot, big(side).length, big(side).slice(-40)]), s.skMascots]);
+      const sig = JSON.stringify([s.match, leftSide(), ...SIDES.map(side => [s[side].name, s[side].rec, rankOf(s[side]), s[side].bg, s[side].fg, s[side].mascot, big(side).length, big(side).slice(-40)]), s.skMascots, s.skRecords]);
       if (sig !== pgSig) {
         pgSig = sig;
         $('pgTitle').textContent = s.match.title || 'Basketball'; $('pgSub').textContent = s.match.sub;
@@ -2406,7 +2411,7 @@
           // The name is squeezed on an inner span: the slide-in animation owns the outer one's transform.
           // With a mascot, as on baseball's: the school small, the mascot big. Without one, the school (or bug name) big.
           const ln = pgLines(side), anySc = SIDES.some(sd => pgLines(sd).sc);
-          const nm = el('div', 'nm'), nmText = el('span'), rc = el('div', 'rc', t.rec), rk = rankOf(t);
+          const nm = el('div', 'nm'), nmText = el('span'), rc = el('div', 'rc', recLong(side)), rk = rankOf(t);
           nmText.replaceChildren(...(rk ? [el('b', 'rk', rk)] : []), ln.big); // a ranking, small and raised, before the name
           const sc = el('div', 'sc'), scText = el('span', null, ln.sc || '\u00a0'); sc.append(scText);
           nm.append(nmText);
@@ -2743,7 +2748,7 @@
       const team = side => { const t = s[side], full = String(s.match[side + 'Full'] || '').trim();
         // As on baseball's: the school above, the mascot big (the bug name when there's no mascot)
         const masc = String(t.mascot || (s.skMascots || {})[side] || '').trim(), big = masc || t.name, top = full || (masc ? t.name : '');
-        return { bg: hex(t.bg, '#333333'), fg: hex(t.fg, '#FFFFFF'), logo: bigLogo(t, () => { tclSig = ''; renderTcl(); }), abbr: initials(t.name), small: top && top.toUpperCase() !== String(big).toUpperCase() ? top : '', big, rec: t.rec, rank: rankOf(t) }; };
+        return { bg: hex(t.bg, '#333333'), fg: hex(t.fg, '#FFFFFF'), logo: bigLogo(t, () => { tclSig = ''; renderTcl(); }), abbr: initials(t.name), small: top && top.toUpperCase() !== String(big).toUpperCase() ? top : '', big, rec: recLong(side), rank: rankOf(t) }; };
       const d = { L: team(leftSide()), R: team(rightSide()), when: s.match.when, venue: s.match.venue, sub: s.match.sub };
       const sig = JSON.stringify(d, (k, v) => k === 'logo' && v ? v.length + v.slice(-40) : v);
       if (sig !== tclSig) { tclSig = sig; EOTA_TITLEBAR.fill(tclNode, d); }
@@ -3670,7 +3675,7 @@
     document.querySelectorAll('[data-match]').forEach(inp => setField(inp, s.match[inp.dataset.match] || ''));
     $('btnPre').textContent = s.panel === 'match' ? 'Take down title card' : 'Show title card';
     document.querySelectorAll('[data-tcs]').forEach(b => b.classList.toggle('active', b.dataset.tcs === (s.tcStyle === 'lower' ? 'lower' : 'full')));
-    $('mRecs').textContent = 'Records: ' + SIDES.map(side => s[side].name + ' ' + (s[side].rec || '(none)')).join(', ') + '. Set them in Game setup.';
+    $('mRecs').textContent = 'Records: ' + SIDES.map(side => s[side].name + ' ' + (recLong(side) || '(none)')).join(', ') + '. They come from the stat keeper; a Record typed in Game setup goes first.';
   };
 
   // --- Player photos: headshots per team (by team name), kept in IndexedDB on this computer ---
@@ -4718,6 +4723,9 @@
     // The stat keeper's mascots: the title card's big line when Game setup's Mascot is empty
     const km = skGame.meta.mascots || {}, kmChanged = JSON.stringify(km) !== JSON.stringify(s.skMascots || {});
     if (kmChanged) { s.skMascots = km; skMascotSave(); }
+    // The stat keeper's records (Game setup's Record, when typed, still goes first)
+    const kr = (skGame.meta.status === 'final' && skGame.meta.recordsAfter) || skGame.meta.records || {};
+    if (JSON.stringify(kr) !== JSON.stringify(s.skRecords || {})) { s.skRecords = kr; save(); }
     // Who's out of the game, and when: the play that made five fouls, or a second technical (a foul noted T).
     const outs = [], pf = {}, tf = {};
     for (const ev of skGame.events) {
@@ -4791,11 +4799,12 @@
       const status = s.period === 'HALF' ? 'half' : s.period === 'FINAL' ? 'final' : '';
       // Each team's timeouts left go along too, for the box score (fbca.tv and the app) to show under the score.
       const timeouts = { home: s.home.to, away: s.away.to, max: s.toMax };
-      const meta = { period: per || g.meta.period, qMin: s.qMin, otMin: s.otMin, status, clockSrc: 'scorebug', clock: { run, startedAt: now, base: left, len: s.len }, timeouts };
+      // At the final, the score too: the stat keeper decides each team's new record by it
+      const meta = { period: per || g.meta.period, qMin: s.qMin, otMin: s.otMin, status, clockSrc: 'scorebug', clock: { run, startedAt: now, base: left, len: s.len }, timeouts, ...(status === 'final' ? { score: { home: s.home.score, away: s.away.score } } : {}) };
       // Sent at once when the quarter, lengths, running state or timeouts change, or the time is off by more than 1.5 s from where
       // the stat pages would have it; otherwise once a minute. A running clock is pinned by when it would hit 0:00.
       const anchor = run ? now + left : left;
-      const sig = JSON.stringify([meta.period, s.qMin, s.otMin, s.len, status, run, g.meta.gameId, timeouts]);
+      const sig = JSON.stringify([meta.period, s.qMin, s.otMin, s.len, status, run, g.meta.gameId, timeouts, meta.score]);
       const drifted = shareAnchor !== null && Math.abs(anchor - shareAnchor) > 1500 && (!boardRunning || now - boardMovedAt < 300);
       if (sig === shareSig && shareAnchor !== null && !drifted && now - shareAt < 60000) return;
       const r = await fetch(SK_API + '/meta?game=basketball', { method: 'POST', signal: giveUp(8000), headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },

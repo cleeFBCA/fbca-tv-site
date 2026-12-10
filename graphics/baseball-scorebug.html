@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The version: the date of the change, and a letter for each change that day. It goes up with every change (see version.js). -->
-<meta name="eota-version" content="2026.12.08d">
+<meta name="eota-version" content="2026.12.10a">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EOTA Baseball Scorebug</title>
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAEH0lEQVR42u2WS2xVVRSG/3/tc24vbS99UUoFLgq0xYpIkRSkEA3MfATFCDhgYBz4SoxxqImOjBGZiK+ZJkaQmBBifESDTkRTJTyKwYC1xdsCLdzb1r7u49xz9l4OemlT7MDEMOufNVnJ2uvLztrrz2Zi9RLcSgluseYB84D/L+9mIOEUS6p0a7NL1rmKMpC0VscL+GNQfuo2uWKp5j/KlNVWTvUlIQKn6GhyD6+3VQvUNxDCulJpY7W2Jd3wpAxP0ggIkAABgDc6TKVzAHQqFB1NdluzCyKQ6Enz527vbD8H/pa4j/IyBBHuWe4GRjmS5dSRad2UTotTVnH4mQIFAJbVaCwm352Td7/3MhNsaVRrNTPBsTw3rXRv7S4ao9ZhYJTOsaoCRzrNoU6vMo4De4KldXjtqN/VJyIz9y7NYPtakPAMsgVW1+Lgt8xM8MDeYjFCT9osqrSnU+b8FbQsBUBr9c6lUNXyWnalFMCO1ujJDqXhU+noxb7YHEMey6pn8MInsVRGysq0L8NXHyk+ttG+d9zzPY152Lwq6ur3t78ZE+CdfcG6JF4+5HX1m5GsAth1rw2KyBbcjjW6OOGnJzj9EEoACjyDP69Lb7o0qaFJCUMLxWQe1XEsSiAR1wsDAiAIGY/hUkZ+v0qAd9S7+1td3xDT4+y4Sx5abz8+4U0DSntARWRx+Nngx1fyv71RaFvhLg6yPI7qSkQOJChoWAgReAIhoCjzVAQAdrbZ2gb56qzZ/40vBrs2RiKwOtceVFeoc6iuRNzH0CQLRWxYYeOe5ENGlvUL1Tl4nvqm9GCcQzyGRzdEhTGe6JbTKdOdCjc3YUPSnUrJLIASnsHu98u6r4lvdCzHe1bYyHFNox75RQohayu0GIFEw0Isq9EgpGdI4oEW27qc4xP69t5QEVbEVMjd7dGpVGw2QGEVOhWA78ETNtagL4Mn2m1tpV4dwevHYqpoX+kiC3ej+PGNlsRkASJKIFdkNq/bW11dpQ5PcgZQHgOJz54PcgEaqvHSp7HPT5p9H/r79xYB/NojB4/7l0e4arG7vd6NB0hWIB+iPqEPrrdhxKc/il0cNCIw1CPPBVvu5p5N0Qc/+DND7r2O3uvIjMM3yAa4b7VdlNDOXjnXz/NX5Otz5vII1y53O9uss8gV+dcgR3PY0mRHI/PlGZ5OmWyAiTxGczzc6fVfQ/tKN2uTfQOhOuXWZrut2eWKAHBhQBqqdNNqe/Sktziht9VoEGJBDEdPmb5hRo6eqCpDC2LGhVThC4zRQsgZL3IK6+gUqSEpRkzWqRAVcc0VODQhA6Ncl3ShpVV8ccb0pMU66o0j/5ZTRI6zzI4EWTLFyyO8lJHEAiTi2tKozY1qhPkiLgzIsTNeepwiM8ZGzmVwnHFVzv+L5gHzAPwDMNXxTQ6uySIAAAAASUVORK5CYII=">
@@ -1376,6 +1376,15 @@
     };
     // A team's ranking ("5"), small and raised before its name on the title cards; none, nothing
     const rankTag = t => { const rk = String(t.rank || '').replace(/\D/g, '').replace(/^0+/, '').slice(0, 3); return rk ? [el('b', 'rk', rk)] : []; };
+    // Each team's record: the one typed for the team here, else the stat keeper's (after the final, with this game in
+    // it): "12-3 · 4-1 District". (kg may not be set up yet while the page starts.)
+    function recLong(side) {
+      const typed = String(s.teams[side].rec || '').trim();
+      if (typed) return typed;
+      let m = null; try { m = kg && kg.meta; } catch (e) { m = null; }
+      const r = ((m && ((m.status === 'final' && m.recordsAfter) || m.records)) || {})[side] || {};
+      return [r.overall, r.district && r.district + ' District'].filter(Boolean).join(' \u00b7 ');
+    }
     const fillTc = g => {
       for (const [side, L] of [['away', 'L'], ['home', 'R']]) {
         const t = s.teams[side];
@@ -1383,7 +1392,7 @@
         $('tcBg' + L).style.setProperty('--wm', t.logo ? `url("${t.logo}")` : 'none');
         const s2 = el('span', 's2'); s2.replaceChildren(...rankTag(t), t.name || g.names[side] || '');
         const s1 = el('span', 's1', t.school || '');
-        $('tcTx' + L).replaceChildren(s1, s2, el('span', 's3', t.rec || ''));
+        $('tcTx' + L).replaceChildren(s1, s2, el('span', 's3', recLong(side)));
         // Keep the school name and team name inside the gold dividers
         fit(s1, 410); fit(s2, 410);
       }
@@ -1584,8 +1593,8 @@
         const cr = el('div', 'crest'); crest(cr, t);
         const nm = el('div', 'nm'), span = el('span'); span.replaceChildren(...rankTag(t), t.name || (g.names || {})[side] || ''); nm.append(span);
         // A line only one team has (school, record) keeps its room on the other side too, so both sides line up
-        const any = k => SIDES.some(sd => (s.teams[sd][k] || '').trim());
-        const sc = el('div', 'sc', t.school || (any('school') ? '\u00a0' : '')), rc = el('div', 'rc' + (!t.rec && any('rec') ? ' ph' : ''), t.rec || (any('rec') ? '\u00a0' : ''));
+        const any = k => SIDES.some(sd => (k === 'rec' ? recLong(sd) : s.teams[sd][k] || '').trim());
+        const sc = el('div', 'sc', t.school || (any('school') ? '\u00a0' : '')), rc = el('div', 'rc' + (!recLong(side) && any('rec') ? ' ph' : ''), recLong(side) || (any('rec') ? '\u00a0' : ''));
         [cr, sc, nm, rc].forEach((n, i) => n.style.setProperty('--d', i));
         node.replaceChildren(cr, sc, nm, rc); fit(span, 560); fit(sc, 560);
       }
