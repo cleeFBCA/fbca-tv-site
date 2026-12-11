@@ -264,6 +264,12 @@ export class Game extends DurableObject {
     if (request.method === 'GET' && url.pathname === '/state') return json(this.state());
     // The Lock Screen banner's pushes: what was last sent, and Apple's answers (pushTick)
     if (request.method === 'GET' && url.pathname === '/pushlog') {
+      // ?game=push: the phones whose banners start on their own, by environment, and Apple's answers to the start pushes
+      if (url.searchParams.get('game') === 'push') {
+        this.phonesTables();
+        const phones = Object.fromEntries(this.sql.exec('SELECT env, COUNT(*) AS n FROM phones GROUP BY env').toArray().map(r => [r.env, r.n]));
+        return json({ phones, waiting: this.sql.exec('SELECT COUNT(*) AS n FROM outbox').one().n, starts: this.get('startLog', {}) });
+      }
       const ps = this.get('push') || {};
       return json({ gameId: ps.gameId || null, started: !!ps.channels, ended: !!ps.ended, waitUntil: ps.waitUntil || null,
                     lastAt: (ps.last || {}).at || null, last: ps.last ? JSON.parse(ps.last.s) : null, apple: ps.log || {} });
@@ -725,9 +731,14 @@ export class Game extends DurableObject {
       await Promise.all(batch.slice(i, i + 8).map(async j => {
         try {
           const r = await toDevice(this.apns(), j.env, j.token, JSON.parse(j.body));
+          // Apple's answer, for GET /pushlog?game=push
+          const log = this.get('startLog', {}), l = log[j.env] = log[j.env] || { ok: 0, failed: 0 };
+          if (r.status === 200) l.ok++; else l.failed++;
+          Object.assign(l, { at: Date.now(), status: r.status, reason: r.reason || '' });
+          this.put('startLog', log);
           // A phone that deleted the app, or a token that's no good: forgotten
+          if (r.status !== 200) console.error(`start ${j.env}: ${r.status} ${r.reason}`);
           if (r.status === 410 || (r.status === 400 && /BadDeviceToken|DeviceTokenNotForTopic/.test(r.reason))) this.sql.exec('DELETE FROM phones WHERE token = ?', j.token);
-          else if (r.status !== 200) console.error(`start ${j.env}: ${r.status} ${r.reason}`);
         } catch (e) { console.error('start', e.message); }
         this.sql.exec('DELETE FROM outbox WHERE id = ?', j.id);
       }));
