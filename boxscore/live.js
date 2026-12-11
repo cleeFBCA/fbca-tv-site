@@ -533,6 +533,11 @@
     .find(c => !other || barGap(c, other) >= BAR.minGap) || BAR.fallbacks[1];
   // The box score's home side is always FBCA.
   const barsOf = g => { const home = BAR.gold; return { home, away: barPick([g.sides.away.color], home) }; };
+  // On paper (Print / Save as PDF) the panel is white, so the visitors' bar is its own color when that's dark enough to
+  // show on white and unlike FBCA's gold, or else charcoal (a cream or sage bar would vanish). Team stats bars use
+  // barInk(bars, side): the screen color, swapped for the paper one by box.css's print rules (--pb-away).
+  const paperAway = g => { const c = g.sides.away.color; return /^#[0-9a-f]{6}$/i.test(c || '') && barLum(c) <= .7 && barGap(c, BAR.gold) >= BAR.minGap ? c : '#3a3b3f'; };
+  const barInk = (bars, side) => side === 'away' ? `var(--pb-away, ${bars.away})` : bars.home;
   const pct = (m, a) => a ? Math.round(100 * m / a) + '%' : '–';
   // What each sport shows: team comparison rows [label, value, attempts (shooting), kind, lower is better] and player columns.
   // kind: true = shooting (made-attempts and a %), 'share' = a 0-1 share shown as a % (blank when unknown).
@@ -642,6 +647,7 @@
   const cmpCard = g => {
     const S = SPORT[g.sport], H = g.sides.home, A = g.sides.away;
     const cmp = el('div', 'card cmp'), rowsH = S.cmp(H.tot), bars = barsOf(g);
+    cmp.style.setProperty('--paper-away', paperAway(g));
     S.cmp(A.tot).forEach(([label, av, aa, isPct, lowGood], i) => {
       const [, hv, ha] = rowsH[i];
       const r = el('div', 'row'), mid2 = el('div'), bar = el('div', 'bar2'), lf = el('i'), rf = el('i');
@@ -654,7 +660,7 @@
       };
       const hs = shoot ? (ha ? hv / ha : 0) : hv || 0, as = shoot ? (aa ? av / aa : 0) : av || 0, tot = hs + as;
       // Away's share fills from the left, home (FBCA gold) the rest from the right; nothing yet on either side shows an even, dimmed split.
-      lf.style.cssText = `width:${tot ? 100 * as / tot : 50}%;background:${bars.away}`; rf.style.background = bars.home;
+      lf.style.cssText = `width:${tot ? 100 * as / tot : 50}%;background:${barInk(bars, 'away')}`; rf.style.background = bars.home;
       if (!tot) bar.classList.add('none');
       bar.append(lf, rf); mid2.append(el('div', 'lbl', label), bar);
       const av2 = val(av, aa, 'L'), hv2 = val(hv, ha, 'R'), better = lowGood ? (a, b) => a < b : (a, b) => a > b;
@@ -1108,7 +1114,8 @@
     ['Largest Lead', t.lead], ['Percent Led', t.ledPct == null ? null : Math.round(100 * t.ledPct), null, 'share']];
   const statBars = (g, bars, only) => {
     const box = el('div', 'tsb'), head = el('div', 'tsh'), A = STAT_ROWS(g.sides.away.tot), H = STAT_ROWS(g.sides.home.tot);
-    const key = side => { const d = el('div', 'tsk ' + side), k = el('i'); k.style.background = bars[side];
+    box.style.setProperty('--paper-away', paperAway(g));
+    const key = side => { const d = el('div', 'tsk ' + side), k = el('i'); k.style.background = barInk(bars, side);
       d.append(...(side === 'away' ? [mark(g, side, 'big'), k, el('span', null, abbr(g.sides[side].name))] : [el('span', null, abbr(g.sides[side].name)), k, mark(g, side, 'big')])); return d; };
     head.append(key('away'), key('home')); box.append(head);
     A.forEach(([label, av, aa, kind], i) => {
@@ -1125,11 +1132,11 @@
       if (kind === 'pct') {
         // Two tracks, each from its team's edge toward the middle: a full track is 100%
         for (const [side, v, a] of [['away', av, aa], ['home', hv, ha]]) {
-          const tr = el('span', 'trk ' + side), f = el('i'); f.style.cssText = `width:${a ? 100 * v / a : 0}%;background:${bars[side]}`; tr.append(f); bar.append(tr);
+          const tr = el('span', 'trk ' + side), f = el('i'); f.style.cssText = `width:${a ? 100 * v / a : 0}%;background:${barInk(bars, side)}`; tr.append(f); bar.append(tr);
         }
       } else {
         const x = +av || 0, y = +hv || 0, tot = x + y, l = el('i'), rr = el('i');
-        l.style.cssText = `width:${tot ? 100 * x / tot : 50}%;background:${bars.away}`; rr.style.background = bars.home;
+        l.style.cssText = `width:${tot ? 100 * x / tot : 50}%;background:${barInk(bars, 'away')}`; rr.style.background = bars.home;
         if (!tot) bar.classList.add('none'); else if (x && y) bar.classList.add('split'); // the dividing line only when both have some
         bar.append(l, rr);
       }
