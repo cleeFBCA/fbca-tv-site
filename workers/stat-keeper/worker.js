@@ -52,6 +52,9 @@
 //                 its Lock Screen game banner then starts on its own when a game gets going (push.js). Open to the app.
 //   meta.push     { production, sandbox }: the game's Apple broadcast channels, which the app's banner follows.
 //   meta.practice true for a practice game (POST /reset { practice }, or /meta { practice }): nothing goes to phones.
+//   meta.liveAt   when the stat page's "Start the game" was pressed (/meta { live: true }; { live: false } takes it back):
+//                 the game is on before its first play, so the Lock Screen banner starts ("Game start") and fbca.tv's
+//                 box score opens at 0-0. Without it, the first play does both. A new game starts without it.
 //
 // Saved teams outlive new games, so FBCA (varsity, JV) and opponents seen before are a pick
 // from a menu. They're kept by name, case and spacing ignored.
@@ -395,6 +398,8 @@ export class Game extends DurableObject {
       }
       // A practice game (the stat pages' switch): nothing goes to phones (push.js), and the app leaves it alone
       if (m.practice != null) { if (m.practice) next.practice = true; else delete next.practice; }
+      // "Start the game" on the stat page: the game is on from now, before its first play (push.js, fbca.tv's box score)
+      if (m.live != null) { if (m.live) next.liveAt = meta.liveAt || Date.now(); else delete next.liveAt; }
       // Halftime or final, as set on the scorebug (fbca.tv's box score turns LIVE off at the final).
       if (m.status != null) next.status = m.status === 'half' || m.status === 'final' ? m.status : '';
       // The scorebug shares its clock: who set it, and when (the stat pages follow it while it keeps checking in).
@@ -630,20 +635,21 @@ export class Game extends DurableObject {
     const state = bannerState(game, meta, events, now);
 
     if (!ps.channels) {
-      // Not started: wait for a game on the schedule to get going (a play, or the clock running).
-      const lastAt = Math.max(meta.clockAt || 0, ...events.map(e => e.at || 0));
-      if (final || !(events.length || (meta.clock && meta.clock.run)) || now - lastAt > 30 * 60000) return;
+      // Not started: wait for a game on the schedule to get going: "Start the game" on the stat page, or its first play.
+      // The clock alone never starts it: the scorebug shares the gym clock, which runs for a JV game before ours (a banner
+      // at 4:10 for a 6:00 game, 2026-12-10).
+      const lastAt = Math.max(meta.liveAt || 0, ...events.map(e => e.at || 0));
+      if (final || !(events.length || meta.liveAt) || now - lastAt > 30 * 60000) return;
       if (ps.waitUntil && now < ps.waitUntil) return;
-      // PUSH_TEST: '1' (local testing, .dev.vars) any game; 'sandbox' (a deployed test) any game, but only phones running
-      // a build from Xcode get it: no App Store or TestFlight phone sees a test banner.
-      const testing = env.PUSH_TEST === '1' || env.PUSH_TEST === 'sandbox';
+      // PUSH_TEST: '1' (local testing, .dev.vars) any game. 'sandbox' or 'production' (a deployed test: wrangler deploy
+      // --var PUSH_TEST:sandbox) any game, but only phones in that environment get it: 'sandbox' reaches builds run from
+      // Xcode; 'production' reaches TestFlight and App Store phones, so use it only before a version with the banner is
+      // released (then only testers have it). A plain deploy turns it off.
+      const testing = env.PUSH_TEST === '1' || ENVS.includes(env.PUSH_TEST);
       const start = testing ? now : await scheduledNow(game, now);
       if (!start) { ps.waitUntil = now + 10 * 60000; this.put('push', ps); return; }
-      // The clock alone (no plays yet) counts only from 15 minutes before the scheduled start: the gym's pregame
-      // countdown runs long before that, and a banner then would sit on 0-0 for an hour or more.
-      if (!events.length && now < start - 15 * 60000) { ps.waitUntil = Math.min(start - 15 * 60000, now + 10 * 60000); this.put('push', ps); return; }
       const channels = {};
-      for (const w of env.PUSH_TEST === 'sandbox' ? ['sandbox'] : ENVS) {
+      for (const w of ENVS.includes(env.PUSH_TEST) ? [env.PUSH_TEST] : ENVS) {
         try { channels[w] = await createChannel(env, w); } catch (e) { console.error(e.message); }
       }
       if (!Object.keys(channels).length) { ps.waitUntil = now + 5 * 60000; this.put('push', ps); return; }

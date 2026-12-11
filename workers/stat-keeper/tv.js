@@ -46,7 +46,7 @@ const abbr = name => {
 const latestAt = st => {
   if (!st || !st.meta) return 0;
   const m = st.meta;
-  return Math.max(m.startedAt || 0, m.clockSrc === 'scorebug' ? m.clockAt || 0 : 0, ...(st.events || []).map(e => e.at || 0));
+  return Math.max(m.startedAt || 0, m.liveAt || 0, m.clockSrc === 'scorebug' ? m.clockAt || 0 : 0, ...(st.events || []).map(e => e.at || 0));
 };
 const roster = (m, side) => (m.rosters && m.rosters[side]) || [];
 const nameOnly = (m, side, id, teamName) => {

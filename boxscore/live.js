@@ -63,7 +63,7 @@
   const latestAt = st => {
     if (!st || !st.meta) return 0;
     const ev = st.events || [], m = st.meta;
-    return Math.max(m.startedAt || 0, m.clockSrc === 'scorebug' ? m.clockAt || 0 : 0, ...ev.map(e => e.at || 0));
+    return Math.max(m.startedAt || 0, m.liveAt || 0, m.clockSrc === 'scorebug' ? m.clockAt || 0 : 0, ...ev.map(e => e.at || 0));
   };
   const B_KEYS = ['m2', 'x2', 'm3', 'x3', 'mft', 'xft', 'oreb', 'dreb', 'ast', 'stl', 'blk', 'to', 'pf'];
   const S_KEYS = ['goal', 'ast', 'sog', 'shot', 'save', 'corner', 'foul', 'offside', 'yc', 'rc', 'og'];
@@ -400,11 +400,11 @@
       return { ...s, meta, events: (s.events || []).filter(e => (e.at || 0) <= T) };
     };
     let schedule = [], sched = null, schedKey = '';
-    // This game's stats: a new game started on the stat keeper, or plays recorded, from 2 hours before the scheduled
-    // start (the scorebug's clock checking in doesn't count). Plays from before that are an earlier game's, left
-    // behind if the stat crew didn't start a new game, and are left out.
+    // This game's stats: a new game started on the stat keeper, "Start the game" pressed on the stat page (meta.liveAt),
+    // or plays recorded, from 2 hours before the scheduled start (the scorebug's clock checking in doesn't count). Plays
+    // from before that are an earlier game's, left behind if the stat crew didn't start a new game, and are left out.
     const since = () => sched.start - STATS_LEAD_MS;
-    const recorded = s => Math.max((s.meta && s.meta.startedAt) || 0, ...(s.events || []).map(e => e.at || 0));
+    const recorded = s => Math.max((s.meta && s.meta.startedAt) || 0, (s.meta && s.meta.liveAt) || 0, ...(s.events || []).map(e => e.at || 0));
     const isScheduled = () => !!(sched && st && sched.sport === sport && recorded(st) >= since());
     const thisGame = () => isScheduled() ? { ...st, events: (st.events || []).filter(e => (e.at || 0) >= since()) } : st;
     // A scheduled game that's on but has no stats yet: { waiting: <schedule entry> } for fbca.tv/boxscore to say so.

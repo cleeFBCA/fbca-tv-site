@@ -5,7 +5,8 @@
 // (production: App Store and TestFlight builds; sandbox: builds run from Xcode), shared with the app in meta.push.
 //
 //   1. The app sends its push-to-start token (POST /push/register), kept in the object named "push".
-//   2. When a game on fbca.tv's schedule gets going (its first play, or the game clock running), the game makes its
+//   2. When a game on fbca.tv's schedule gets going ("Start the game" on the stat page, or its first play; not the clock
+//      alone, which also runs for a JV game before ours), the game makes its
 //      channels and the banner is started on every registered phone, already joined to the channel. Phones that open
 //      the app during the game join the channel the same way.
 //   3. Each change to the score, clock, period or latest play goes to the channel (a second or so apart at most),
@@ -154,7 +155,7 @@ export function bannerState(game, meta, events, now = Date.now()) {
       const who = e.type === 'pc' || e.player !== 'team' ? playerName(e.side, e.player) : teamName(m, e.side);
       lastPlay = who + ' · ' + (e.type === 'pc' ? 'now pitching' : title.toLowerCase()) + (runs ? ` · ${runs} ` + (runs === 1 ? 'run scores' : 'runs score') : '');
       side = e.side;
-    }
+    } else if (m.liveAt) lastPlay = 'Game start';
     return { homeScore: sc.home || 0, awayScore: sc.away || 0, period: `${t.b || 0}-${t.s || 0} · ${t.o || 0} out`, ...base,
              clockRunning: false, clockText: (t.top === false ? '▼ ' : '▲ ') + ord(t.inn || 1), lastPlay, lastPlaySide: side };
   }
@@ -196,7 +197,7 @@ export function bannerState(game, meta, events, now = Date.now()) {
     if (e.type === 'og') { const own = teamName(m, e.side); who = e.player === 'team' ? own + ' defender' : who + ` (${own})`; }
     lastPlay = e.type === 'timeout' ? what[0].toUpperCase() + what.slice(1) : who + ' · ' + what.toLowerCase();
     side = e.side;
-  }
+  } else if (m.liveAt) lastPlay = 'Game start'; // "Start the game" pressed, no plays yet
   return { homeScore: score.home, awayScore: score.away, period: PERIODS[period] || period, ...base, clockRunning: running,
            ...(ref != null ? { clockRef: swiftDate(ref) } : {}), clockText: running ? '' : text, lastPlay, lastPlaySide: side };
 }

@@ -198,6 +198,12 @@
   /* A practice game (Setup): nothing goes to phones */
   .practice-tag { font-size: 13px; font-weight: 800; letter-spacing: .08em; padding: 4px 10px; border-radius: 999px; color: #fff; background: #C2410C; white-space: nowrap; }
   .practice-tag[hidden] { display: none; }
+  /* "Start the game": the game is on before its first play (Lock Screen banner, fbca.tv's box score). Gone after the first play. */
+  .gostart { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 0 0 12px; padding: 10px 12px; border: 1px solid var(--line, #43464E); border-radius: 10px; }
+  .gostart[hidden] { display: none; }
+  .gostart .gs-text { flex: 1 1 220px; font-size: 14px; line-height: 1.35; color: var(--chalk-dim, #b9bcc4); }
+  .gostart .gs-text b { color: var(--chalk, #fff); }
+  .gostart button.primary { min-height: 44px; }
 </style>
 </head>
 <body>
@@ -221,6 +227,7 @@
 
   <section data-pane="plays">
     <p class="hint warn" id="playsWarn" hidden></p>
+    <div class="gostart" id="goStart" hidden><span class="gs-text" id="goStartText"></span><button class="primary" id="btnGoStart" type="button">Start the game</button><button class="ghost" id="btnGoUndo" type="button" hidden>Undo</button></div>
     <div class="switch" id="switch"></div>
     <div class="teams" id="teams"></div>
     <div class="pad" id="pad"></div>
@@ -586,6 +593,15 @@
     // A practice game: the tag up top, and the switch in Setup
     const practice = !!(v && v.meta.practice);
     $('practiceTag').hidden = !practice;
+    // "Start the game": until the first play. Pressed, the game is on (phones, fbca.tv) at 0-0; the first play does it anyway.
+    const liveAt = v && v.meta.liveAt, preGame = !!(v && !v.events.length && v.meta.status !== 'final');
+    $('goStart').hidden = !preGame;
+    if (preGame) {
+      $('btnGoStart').hidden = !!liveAt; $('btnGoUndo').hidden = !liveAt;
+      $('goStartText').innerHTML = liveAt
+        ? '<b>Game started ' + new Date(liveAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + '.</b> ' + (practice ? 'A practice: nothing goes to phones.' : 'Phones show “Game start”, and fbca.tv\'s box score is open at 0-0.')
+        : '<b>Before tip-off:</b> press Start the game to put it on phones and fbca.tv\'s box score. The first play does it too.';
+    }
     if (document.activeElement !== $('practiceNow')) $('practiceNow').checked = practice;
     // Connection
     const c = $('conn'), waiting = pending.reduce((a, p) => a + (p.kind === 'events' ? p.body.events.length : 1), 0);
@@ -861,6 +877,12 @@
     enqueue('meta', { meta: { district: e.target.checked } });
     toast(e.target.checked ? 'District game: the district records update at the final too.' : 'Not a district game: only the overall records update.');
   };
+  // "Start the game": the game is on before its first play (stat keeper meta.liveAt)
+  $('btnGoStart').onclick = () => {
+    enqueue('meta', { meta: { live: true } });
+    toast(view() && view().meta.practice ? 'Game started (a practice: nothing goes to phones).' : 'Game started: phones show “Game start”, and fbca.tv\'s box score is open.');
+  };
+  $('btnGoUndo').onclick = () => { enqueue('meta', { meta: { live: false } }); toast('Not started yet: the first play (or Start the game) starts it.'); };
   $('practiceNow').onchange = e => {
     const on = e.target.checked;
     if (!on && !confirm('Make this a real game? If a game is on the schedule now, the score can start right away on phones with the FBCA.TV app.')) { e.target.checked = true; return; }
