@@ -172,8 +172,9 @@
       const d = document.createElement('span'), m = document.createElement('span'), sc = document.createElement('span'), k = document.createElement('b');
       d.className = 'd'; m.className = 'm'; sc.className = 's';
       k.textContent = L.SPORT_NAME[g.sport] || g.sport; d.append(k, when(g));
-      m.textContent = (g.names && g.names.home || 'Home') + ' vs ' + (g.names && g.names.away || 'Away');
-      sc.textContent = (g.score ? g.score.home : 0) + '–' + (g.score ? g.score.away : 0);
+      // Visitors first, FBCA (home) second, as on the scoreboard above: "EWS vs FBCA 40–83"
+      m.textContent = (g.names && g.names.away || 'Away') + ' vs ' + (g.names && g.names.home || 'Home');
+      sc.textContent = (g.score ? g.score.away : 0) + '–' + (g.score ? g.score.home : 0);
       a.append(d, m, sc); li.append(a); return li;
     }));
   };
