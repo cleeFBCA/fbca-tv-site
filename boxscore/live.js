@@ -1271,7 +1271,9 @@
     for (const tm of root.querySelectorAll('.board .tm')) {
       const s = tm.querySelector('span'); if (!s) continue;
       tm.classList.remove('long', 'longer', 'stack');
-      const over = () => s.scrollWidth > s.clientWidth + 1;
+      // The name or the record under it too wide for the slab (the name block, .tn, holds both)
+      const tn = tm.querySelector('.tn'), rec = tm.querySelector('.rec');
+      const over = () => [s, rec, tn].some(e => e && e.scrollWidth > e.clientWidth + 1);
       if (over() && tm.querySelector('.tlogo')) tm.classList.add('stack');
       if (over()) tm.classList.add('long');
       if (tm.classList.contains('long') && s.scrollHeight > s.clientHeight + 1) tm.classList.add('longer');

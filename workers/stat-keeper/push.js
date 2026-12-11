@@ -64,8 +64,16 @@ export async function createChannel(env, which) {
 export const deleteChannel = (env, which, id) =>
   apple(env, `${MANAGE[which]}/1/apps/${env.APNS_BUNDLE}/channels`, { method: 'DELETE', headers: { 'apns-channel-id': id } });
 
-export const broadcast = (env, which, channel, payload) => apple(env, `${HOST[which]}/4/broadcasts/apps/${env.APNS_BUNDLE}`, {
-  headers: { 'apns-channel-id': channel, 'apns-push-type': 'liveactivity', 'apns-priority': '10', 'content-type': 'application/json' }, body: payload });
+// Apple requires apns-expiration on a broadcast (without it, every one is turned down). Our channels keep the latest push
+// (message storage 1), so a phone that was offline gets it when it's back, until it expires: an update after STALE_MIN
+// (the banner shows as out of date by then anyway), an end after FINAL_STAYS_MIN.
+export const broadcast = (env, which, channel, payload) => {
+  const secs = Math.floor(Date.now() / 1000), event = payload && payload.aps && payload.aps.event;
+  const expires = secs + (event === 'end' ? FINAL_STAYS_MIN : STALE_MIN) * 60;
+  return apple(env, `${HOST[which]}/4/broadcasts/apps/${env.APNS_BUNDLE}`, {
+    headers: { 'apns-channel-id': channel, 'apns-push-type': 'liveactivity', 'apns-priority': '10', 'apns-expiration': String(expires),
+               'content-type': 'application/json' }, body: payload });
+};
 
 export const toDevice = (env, which, token, payload) => apple(env, `${HOST[which]}/3/device/${token}`, {
   headers: { 'apns-push-type': 'liveactivity', 'apns-topic': env.APNS_BUNDLE + '.push-type.liveactivity', 'apns-priority': '10',
@@ -73,13 +81,15 @@ export const toDevice = (env, which, token, payload) => apple(env, `${HOST[which
 
 // ---- Is a game of this sport on fbca.tv's schedule now? (So a test game on the stat page doesn't start banners.)
 
+// The game's scheduled start (ms), or 0 if none is on now.
 export async function scheduledNow(game, now = Date.now()) {
   const r = await fetch('https://fbca.tv/schedule.json', { cf: { cacheTtl: 300 } });
-  if (!r.ok) return false;
+  if (!r.ok) return 0;
   const s = await r.json();
-  return (s.games || []).some(g => String(g.sport || '').toLowerCase().includes(game)
+  const g = (s.games || []).find(g => String(g.sport || '').toLowerCase().includes(game)
     && !/^(cancell?ed|postponed)$/i.test(String(g.notes || '').trim())
     && now >= Date.parse(g.start) - 2 * 3600e3 && now <= Date.parse(g.start) + 4 * 3600e3);
+  return g ? Date.parse(g.start) : 0;
 }
 
 // ---- The banner's content, as LiveActivityController.state() in the app works it out

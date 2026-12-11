@@ -43,6 +43,7 @@
 .ebx .board .tm span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* The name, with the team's record under it ("12-3 · 4-1 District") when the stat keeper has one */
 .ebx .board .tm .tn { display: flex; flex-direction: column; gap: 4px; min-width: 0; max-width: 100%; }
+.ebx .board .tm .tn > span { max-width: 100%; }
 .ebx .board .tm.R .tn { align-items: flex-end; }
 .ebx .board .tm.stack .tn { align-items: center; }
 .ebx .board .tm .rec { font: 700 12px/1 var(--font-display); letter-spacing: .05em; opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }

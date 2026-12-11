@@ -8,6 +8,7 @@
 // stored in one place in order, and two stat keepers can write to the same game.
 //
 //   GET  /state?game=basketball         the game: { rev, meta, events }
+//   GET  /pushlog?game=basketball       the Lock Screen banner's pushes: started, the last state sent, Apple's answers
 //   GET  /ws?game=basketball            WebSocket: the game on connect, then each change
 //   POST /events  { gameId, events: [{ id, side, player, type, period, at, min?, note? }] }
 //   POST /undo    { gameId, ids: [...] }
@@ -256,6 +257,12 @@ export class Game extends DurableObject {
       return new Response(null, { status: 101, webSocket: client });
     }
     if (request.method === 'GET' && url.pathname === '/state') return json(this.state());
+    // The Lock Screen banner's pushes: what was last sent, and Apple's answers (pushTick)
+    if (request.method === 'GET' && url.pathname === '/pushlog') {
+      const ps = this.get('push') || {};
+      return json({ gameId: ps.gameId || null, started: !!ps.channels, ended: !!ps.ended, waitUntil: ps.waitUntil || null,
+                    lastAt: (ps.last || {}).at || null, last: ps.last ? JSON.parse(ps.last.s) : null, apple: ps.log || {} });
+    }
     if (url.pathname === '/teams' || url.pathname === '/teams/logo') return this.teams(request, url);
     if (request.method === 'GET' && url.pathname === '/logo') {
       const side = url.searchParams.get('side'), v = url.searchParams.get('v') || '';
@@ -602,7 +609,11 @@ export class Game extends DurableObject {
       if (final || !(events.length || (meta.clock && meta.clock.run)) || now - lastAt > 30 * 60000) return;
       if (ps.waitUntil && now < ps.waitUntil) return;
       // PUSH_TEST = '1' (local testing only, in .dev.vars): any game, scheduled or not
-      if (env.PUSH_TEST !== '1' && !await scheduledNow(game, now)) { ps.waitUntil = now + 10 * 60000; this.put('push', ps); return; }
+      const start = env.PUSH_TEST === '1' ? now : await scheduledNow(game, now);
+      if (!start) { ps.waitUntil = now + 10 * 60000; this.put('push', ps); return; }
+      // The clock alone (no plays yet) counts only from 15 minutes before the scheduled start: the gym's pregame
+      // countdown runs long before that, and a banner then would sit on 0-0 for an hour or more.
+      if (!events.length && now < start - 15 * 60000) { ps.waitUntil = Math.min(start - 15 * 60000, now + 10 * 60000); this.put('push', ps); return; }
       const channels = {};
       for (const w of ENVS) {
         try { channels[w] = await createChannel(env, w); } catch (e) { console.error(e.message); }
@@ -624,13 +635,19 @@ export class Game extends DurableObject {
     }
 
     // Started: send what changed, a second and a half apart at most, and every 10 minutes anyway (ahead of the stale date).
-    const s = JSON.stringify(state), last = ps.last || { s: '', at: 0 };
+    // A running clock's moment of reaching 0:00 moves by a few milliseconds with each scorebug report: under a second
+    // doesn't count as a change.
+    const s = JSON.stringify({ ...state, ...(state.clockRef != null ? { clockRef: Math.round(state.clockRef) } : {}) }), last = ps.last || { s: '', at: 0 };
     if (!final && s === last.s && now - last.at < 10 * 60000) return;
     if (now - last.at < 1500) { await this.ctx.storage.setAlarm(last.at + 1500); return; }
     const p = final ? payload('end', state, { 'dismissal-date': secs + FINAL_STAYS_MIN * 60 }) : payload('update', state);
     for (const w of ENVS) if (ps.channels[w]) {
       const r = await broadcast(env, w, ps.channels[w], p);
       if (r.status !== 200) console.error(`broadcast ${w}: ${r.status} ${r.reason}`);
+      // Apple's answer, for GET /pushlog: how many went through or were turned down, and the latest answer
+      const log = (ps.log = ps.log || {})[w] = ps.log[w] || { ok: 0, failed: 0 };
+      if (r.status === 200) log.ok++; else log.failed++;
+      Object.assign(log, { at: now, event: p.aps.event, status: r.status, reason: r.reason || '' });
     }
     ps.last = { s, at: now };
     if (final) ps.ended = true;
@@ -745,7 +762,7 @@ export default {
       if (request.headers.get('Upgrade') !== 'websocket') return json({ error: 'WebSocket only' }, 426, origin);
       return stub.fetch(request);
     }
-    if (request.method === 'GET' && (url.pathname === '/state' || url.pathname === '/archive' || url.pathname === '/logo' || url.pathname === '/season')) {
+    if (request.method === 'GET' && (url.pathname === '/state' || url.pathname === '/archive' || url.pathname === '/logo' || url.pathname === '/season' || url.pathname === '/pushlog')) {
       const r = await stub.fetch(request);
       return withCors(r, origin);
     }
