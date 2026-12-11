@@ -26,18 +26,24 @@ export const STALE_MIN = 20, FINAL_STAYS_MIN = 30;
 export const pushReady = env => !!(env.APNS_KEY && env.APNS_KEY_ID && env.APNS_TEAM_ID && env.APNS_BUNDLE);
 
 // ---- Signing in to Apple: a JWT signed with the .p8 key, good for an hour; a new one every 40 minutes.
+// Apple allows a new one at most every 20 minutes for the whole key (more often: 429 TooManyProviderTokenUpdates), so
+// the stat keeper shares one, kept in storage by the object named "push" (worker.js apns()), which passes env.jwt.
+// The fallback here, kept only in memory, is lost whenever Cloudflare restarts the worker.
 
 let signed = null;
 const b64u = bytes => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const enc = s => new TextEncoder().encode(s);
-async function apnsToken(env, fresh = false) {
+export async function signApns(env) {
   const now = Math.floor(Date.now() / 1000);
-  if (signed && !fresh && now - signed.iat < 2400) return signed.token;
   const der = Uint8Array.from(atob(env.APNS_KEY.replace(/-----[^-]+-----/g, '').replace(/\s+/g, '')), c => c.charCodeAt(0));
   const key = await crypto.subtle.importKey('pkcs8', der, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
   const head = b64u(enc(JSON.stringify({ alg: 'ES256', kid: env.APNS_KEY_ID }))), claims = b64u(enc(JSON.stringify({ iss: env.APNS_TEAM_ID, iat: now })));
   const sig = new Uint8Array(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, enc(head + '.' + claims)));
-  signed = { iat: now, token: head + '.' + claims + '.' + b64u(sig) };
+  return { iat: now, token: head + '.' + claims + '.' + b64u(sig) };
+}
+async function apnsToken(env, fresh = false) {
+  if (env.jwt) return env.jwt(fresh);
+  if (!signed || fresh || Date.now() / 1000 - signed.iat >= 2400) signed = await signApns(env);
   return signed.token;
 }
 

@@ -62,7 +62,7 @@
 
 import { DurableObject } from 'cloudflare:workers';
 import { tvView, latestAt as tvLatestAt } from './tv.js';
-import { PUSH_GAMES, ENVS, FINAL_STAYS_MIN, pushReady, createChannel, deleteChannel, broadcast, toDevice, scheduledNow,
+import { PUSH_GAMES, ENVS, FINAL_STAYS_MIN, pushReady, signApns, createChannel, deleteChannel, broadcast, toDevice, scheduledNow,
          attributes, bannerState, payload } from './push.js';
 
 const SITE_ORIGINS = ['https://fbca.tv', 'https://www.fbca.tv'];
@@ -85,6 +85,8 @@ const MAX_SEASON = 400000; // one team's season record (typed or imported totals
 const SIDES = ['home', 'away'];
 const MAX_TEAMS = 400, LOGO_RE = /^data:image\/(png|webp|jpeg);base64,[A-Za-z0-9+/=]+$/;
 const MAX_PHONES = 20000;
+const PUSH_GAP = 5000; // the Lock Screen banner: updates at least this far apart (ms)
+let jwtMemo = null; // Apple's sign-in token, remembered between pushes (apns())
 const MAX_EVENTS = 3000, MAX_ROSTER = 30, MAX_SAVED = 150, MAX_ARCHIVE = 400, MAX_LOGO = 200000; // a logo's data URL, ~150 KB of PNG // ~two seasons of games per sport
 
 const allowedOrigin = origin => SITE_ORIGINS.includes(origin) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
@@ -559,13 +561,37 @@ export class Game extends DurableObject {
     } catch (e) { console.error('pushSoon', e); }
   }
 
+  // Apple's sign-in token, one for the whole stat keeper (push.js): kept by the object named "push", which the games ask.
+  // Each game remembers it in memory too, so it asks only when the worker has restarted or the token is 40 minutes old.
+  apns() {
+    // this.env with jwt added (through the prototype, so every binding and secret still reads the same)
+    return Object.assign(Object.create(this.env), { jwt: async fresh => {
+      const now = Date.now() / 1000;
+      if (!fresh && jwtMemo && now - jwtMemo.iat < 2400) return jwtMemo.token;
+      if (this.get('name') === 'push') jwtMemo = await this.sharedJwt(fresh);
+      else {
+        const r = await this.env.GAME.get(this.env.GAME.idFromName('push')).fetch('https://stat-keeper/push/jwt', { method: 'POST', body: JSON.stringify({ fresh: !!fresh }) });
+        if (!r.ok) throw new Error('push/jwt ' + r.status);
+        jwtMemo = await r.json();
+      }
+      return jwtMemo.token;
+    } });
+  }
+  // A new token after 40 minutes, or when Apple calls it expired, but never within 20 minutes of the last
+  async sharedJwt(fresh) {
+    const now = Math.floor(Date.now() / 1000);
+    let t = this.get('apnsJwt');
+    if (!t || now - t.iat >= 2400 || (fresh && now - t.iat >= 1200)) { t = await signApns(this.env); this.put('apnsJwt', t); }
+    return t;
+  }
+
   async alarm() {
     if (this.get('name') === 'push') return this.phonesAlarm();
     try { await this.pushTick(); } catch (e) { console.error('push', e.stack || e); }
   }
 
   async pushTick() {
-    const game = this.get('name'), env = this.env;
+    const game = this.get('name'), env = this.apns();
     if (!PUSH_GAMES.includes(game) || !pushReady(env)) return;
     this.sport = sportOf(game);
     const now = Date.now(), secs = Math.floor(now / 1000);
@@ -608,14 +634,16 @@ export class Game extends DurableObject {
       const lastAt = Math.max(meta.clockAt || 0, ...events.map(e => e.at || 0));
       if (final || !(events.length || (meta.clock && meta.clock.run)) || now - lastAt > 30 * 60000) return;
       if (ps.waitUntil && now < ps.waitUntil) return;
-      // PUSH_TEST = '1' (local testing only, in .dev.vars): any game, scheduled or not
-      const start = env.PUSH_TEST === '1' ? now : await scheduledNow(game, now);
+      // PUSH_TEST: '1' (local testing, .dev.vars) any game; 'sandbox' (a deployed test) any game, but only phones running
+      // a build from Xcode get it: no App Store or TestFlight phone sees a test banner.
+      const testing = env.PUSH_TEST === '1' || env.PUSH_TEST === 'sandbox';
+      const start = testing ? now : await scheduledNow(game, now);
       if (!start) { ps.waitUntil = now + 10 * 60000; this.put('push', ps); return; }
       // The clock alone (no plays yet) counts only from 15 minutes before the scheduled start: the gym's pregame
       // countdown runs long before that, and a banner then would sit on 0-0 for an hour or more.
       if (!events.length && now < start - 15 * 60000) { ps.waitUntil = Math.min(start - 15 * 60000, now + 10 * 60000); this.put('push', ps); return; }
       const channels = {};
-      for (const w of ENVS) {
+      for (const w of env.PUSH_TEST === 'sandbox' ? ['sandbox'] : ENVS) {
         try { channels[w] = await createChannel(env, w); } catch (e) { console.error(e.message); }
       }
       if (!Object.keys(channels).length) { ps.waitUntil = now + 5 * 60000; this.put('push', ps); return; }
@@ -634,12 +662,13 @@ export class Game extends DurableObject {
       return;
     }
 
-    // Started: send what changed, a second and a half apart at most, and every 10 minutes anyway (ahead of the stale date).
+    // Started: send what changed, 5 seconds apart at most (Apple turned faster ones down: 429 TooManyRequests), and every
+    // 10 minutes anyway (ahead of the stale date).
     // A running clock's moment of reaching 0:00 moves by a few milliseconds with each scorebug report: under a second
     // doesn't count as a change.
     const s = JSON.stringify({ ...state, ...(state.clockRef != null ? { clockRef: Math.round(state.clockRef) } : {}) }), last = ps.last || { s: '', at: 0 };
     if (!final && s === last.s && now - last.at < 10 * 60000) return;
-    if (now - last.at < 1500) { await this.ctx.storage.setAlarm(last.at + 1500); return; }
+    if (now - last.at < PUSH_GAP) { await this.ctx.storage.setAlarm(last.at + PUSH_GAP); return; }
     const p = final ? payload('end', state, { 'dismissal-date': secs + FINAL_STAYS_MIN * 60 }) : payload('update', state);
     for (const w of ENVS) if (ps.channels[w]) {
       const r = await broadcast(env, w, ps.channels[w], p);
@@ -673,6 +702,8 @@ export class Game extends DurableObject {
       this.sql.exec('DELETE FROM phones WHERE token NOT IN (SELECT token FROM phones ORDER BY at DESC LIMIT ?)', MAX_PHONES);
       return json({ ok: true });
     }
+    // Apple's sign-in token for a game (apns())
+    if (url.pathname === '/push/jwt') return json(await this.sharedJwt(!!body.fresh));
     if (url.pathname === '/push/start') {
       // A game started: a start push for every phone, sent from the outbox a batch at a time (alarm)
       for (const w of ENVS) if (body[w]) this.sql.exec('INSERT INTO outbox (token, env, body) SELECT token, env, ? FROM phones WHERE env = ?', JSON.stringify(body[w]), w);
@@ -687,7 +718,7 @@ export class Game extends DurableObject {
     for (let i = 0; i < batch.length; i += 8) {
       await Promise.all(batch.slice(i, i + 8).map(async j => {
         try {
-          const r = await toDevice(this.env, j.env, j.token, JSON.parse(j.body));
+          const r = await toDevice(this.apns(), j.env, j.token, JSON.parse(j.body));
           // A phone that deleted the app, or a token that's no good: forgotten
           if (r.status === 410 || (r.status === 400 && /BadDeviceToken|DeviceTokenNotForTopic/.test(r.reason))) this.sql.exec('DELETE FROM phones WHERE token = ?', j.token);
           else if (r.status !== 200) console.error(`start ${j.env}: ${r.status} ${r.reason}`);
