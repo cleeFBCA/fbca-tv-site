@@ -16,7 +16,7 @@
    ?skapi=http://localhost:PORT points at a local stat keeper for testing; ?game=soccer|basketball|baseball|softball picks one.
    Baseball and softball use graphics/baseball.js (EotaBaseball) for their stats, as the stat keeper and scorebug do. */
 (() => {
-  const params = new URLSearchParams(location.search);
+  const params = new URLSearchParams(location.search), practiceOk = params.get('practice') === '1';
   const local = params.get('skapi');
   const API = local && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(local) ? local : 'https://eota-stat-keeper.clee-625.workers.dev';
   const WS = API.replace(/^http/, 'ws');
@@ -68,6 +68,7 @@
   // Before "Start the game" on the stat page and before the first play, a new game is pregame: the matchup, records and
   // rosters at 0-0, with no clock (the gym clock may be running a JV game before ours) and no LIVE tag. The scorebug's
   // clock alone never brings a game back to show (latestAt leaves it out), for the same reason.
+  const isPractice = st => !!(st && st.meta && st.meta.practice);
   const isPregame = st => !!st && !!st.meta && st.meta.status !== 'final' && !st.meta.liveAt && !(st.events || []).length;
   const B_KEYS = ['m2', 'x2', 'm3', 'x3', 'mft', 'xft', 'oreb', 'dreb', 'ast', 'stl', 'blk', 'to', 'pf'];
   const S_KEYS = ['goal', 'ast', 'sog', 'shot', 'save', 'corner', 'foul', 'offside', 'yc', 'rc', 'og'];
@@ -419,7 +420,9 @@
     const emit = () => {
       if (behindMs) { const b = behindMs(); behind = b > 0 ? b : 0; }
       keepMeta();
-      if (!st) return onUpdate(scheduledOnly ? null : waiting());
+      // A practice game ("This game is a practice" on the stat page) isn't shown, as in the app and on Roku; add
+      // ?practice=1 to the address to see it anyway.
+      if (!st || (isPractice(st) && !practiceOk)) return onUpdate(scheduledOnly ? null : waiting());
       const scheduled = isScheduled();
       if (scheduledOnly && !scheduled) return onUpdate(null);
       if (!scheduledOnly && sched && !scheduled) return onUpdate(waiting());
@@ -442,7 +445,7 @@
       const list = GAMES.includes(want) ? [want] : GAMES;
       const read = await Promise.all(list.map(g => fetch(API + '/state?game=' + g, { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null)));
       let best = -1;
-      read.forEach((s, i) => { if (s && (best < 0 || latestAt(s) > latestAt(read[best]))) best = i; });
+      read.forEach((s, i) => { if (s && (practiceOk || !isPractice(s)) && (best < 0 || latestAt(s) > latestAt(read[best]))) best = i; });
       if (best < 0) return false;
       if (sport !== list[best]) metas = [];
       sport = list[best]; st = read[best];
