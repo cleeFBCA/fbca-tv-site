@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The version: the date of the change, and a letter for each change that day. It goes up with every change (see version.js). -->
-<meta name="eota-version" content="2026.12.11b">
+<meta name="eota-version" content="2026.12.11c">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EOTA Basketball Scorebug</title>
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAEH0lEQVR42u2WS2xVVRSG/3/tc24vbS99UUoFLgq0xYpIkRSkEA3MfATFCDhgYBz4SoxxqImOjBGZiK+ZJkaQmBBifESDTkRTJTyKwYC1xdsCLdzb1r7u49xz9l4OemlT7MDEMOufNVnJ2uvLztrrz2Zi9RLcSgluseYB84D/L+9mIOEUS6p0a7NL1rmKMpC0VscL+GNQfuo2uWKp5j/KlNVWTvUlIQKn6GhyD6+3VQvUNxDCulJpY7W2Jd3wpAxP0ggIkAABgDc6TKVzAHQqFB1NdluzCyKQ6Enz527vbD8H/pa4j/IyBBHuWe4GRjmS5dSRad2UTotTVnH4mQIFAJbVaCwm352Td7/3MhNsaVRrNTPBsTw3rXRv7S4ao9ZhYJTOsaoCRzrNoU6vMo4De4KldXjtqN/VJyIz9y7NYPtakPAMsgVW1+Lgt8xM8MDeYjFCT9osqrSnU+b8FbQsBUBr9c6lUNXyWnalFMCO1ujJDqXhU+noxb7YHEMey6pn8MInsVRGysq0L8NXHyk+ttG+d9zzPY152Lwq6ur3t78ZE+CdfcG6JF4+5HX1m5GsAth1rw2KyBbcjjW6OOGnJzj9EEoACjyDP69Lb7o0qaFJCUMLxWQe1XEsSiAR1wsDAiAIGY/hUkZ+v0qAd9S7+1td3xDT4+y4Sx5abz8+4U0DSntARWRx+Nngx1fyv71RaFvhLg6yPI7qSkQOJChoWAgReAIhoCjzVAQAdrbZ2gb56qzZ/40vBrs2RiKwOtceVFeoc6iuRNzH0CQLRWxYYeOe5ENGlvUL1Tl4nvqm9GCcQzyGRzdEhTGe6JbTKdOdCjc3YUPSnUrJLIASnsHu98u6r4lvdCzHe1bYyHFNox75RQohayu0GIFEw0Isq9EgpGdI4oEW27qc4xP69t5QEVbEVMjd7dGpVGw2QGEVOhWA78ETNtagL4Mn2m1tpV4dwevHYqpoX+kiC3ej+PGNlsRkASJKIFdkNq/bW11dpQ5PcgZQHgOJz54PcgEaqvHSp7HPT5p9H/r79xYB/NojB4/7l0e4arG7vd6NB0hWIB+iPqEPrrdhxKc/il0cNCIw1CPPBVvu5p5N0Qc/+DND7r2O3uvIjMM3yAa4b7VdlNDOXjnXz/NX5Otz5vII1y53O9uss8gV+dcgR3PY0mRHI/PlGZ5OmWyAiTxGczzc6fVfQ/tKN2uTfQOhOuXWZrut2eWKAHBhQBqqdNNqe/Sktziht9VoEGJBDEdPmb5hRo6eqCpDC2LGhVThC4zRQsgZL3IK6+gUqSEpRkzWqRAVcc0VODQhA6Ncl3ShpVV8ccb0pMU66o0j/5ZTRI6zzI4EWTLFyyO8lJHEAiTi2tKozY1qhPkiLgzIsTNeepwiM8ZGzmVwnHFVzv+L5gHzAPwDMNXxTQ6uySIAAAAASUVORK5CYII=">
@@ -1654,6 +1654,7 @@
       <div class="row"><button id="btnSb">Connect scoreboard</button></div>
       <p class="hint" id="sbStatus">Run the clock, score and fouls from the gym scoreboard. Pick the file Scorebridge writes.</p>
       <p class="hint" id="sbRate" hidden></p>
+      <details class="hint" id="sbLogBox"><summary>Connection log</summary><ol id="sbLog" style="margin:6px 0;padding-left:20px"></ol><button class="small" id="btnSbLogCopy">Copy log</button> <button class="small" id="btnSbLogClear">Clear</button></details>
       <label for="statFrom">Stats come from</label>
       <select id="statFrom">
         <option value="keeper">Stat keeper page (live, fbca.tv/graphics/basketball-stats.html)</option>
@@ -3553,7 +3554,8 @@
   // While the scoreboard runs the clock, its readings set the clock and nothing else does: Start (and Space), the
   // nudges and Set clock are off. A clock started here would run on air while the gym clock is stopped, until the
   // file next changed. The note under the clock says so (see renderFeed).
-  const boardClock = () => s.src.clock === 'board' && !!sbHandle;
+  // Not while the feed is lost (sbLost): the clock runs here then, from the last reading (see the scoreboard's takeover).
+  const boardClock = () => s.src.clock === 'board' && !!sbHandle && !sbLost;
   const clockHere = () => { if (!boardClock()) return true; $('clkBoard').hidden = false; return false; };
   $('btnRun').onclick = () => { if (clockHere()) startStop(); };
   document.querySelectorAll('[data-adj]').forEach(b => b.onclick = () => { if (!clockHere()) return; setRemaining(remaining(Date.now()) + +b.dataset.adj); save(); });
@@ -5105,6 +5107,7 @@
     if (/OT/.test(t)) return 'OT';
     return { 1: '1Q', 2: '2Q', 3: '3Q', 4: '4Q', 5: 'OT', 6: '2OT', 7: '3OT', 8: '4OT' }[parseInt(t, 10)] || null;
   };
+  let sbLost = 0; // when the scoreboard feed was lost while it ran the clock (the clock runs here until it's back), or 0
   let sbHandle = null, sbWorker = null, sbTimer = 0, sbLastText = '', sbRaw = '', sbReadAt = 0, sbFailSince = 0, sbErr = '', sbSeen = {}, sbLatest = {};
   const sbStatus = (text, bad) => { $('sbStatus').textContent = text; $('sbStatus').classList.toggle('warn', !!bad); };
   const sbIdb = (mode, fn) => new Promise((ok, fail) => {
@@ -5119,8 +5122,13 @@
   const sbRemember = h => sbIdb('readwrite', st => h ? st.put(h, 'file') : st.delete('file')).catch(() => {});
 
   // The board owns the clock while connected: each reading sets the time, and the page doesn't tick on its own.
+  let fbMs = null, fbAt = 0, fbMovedAt = 0; // the last clock reading, when it came, when the clock last ran down
   const applyBoardClock = raw => {
     const ms = parseClock(raw); if (ms === null) return;
+    const now = Date.now();
+    if (fbMs !== null && ms < fbMs) fbMovedAt = now;
+    if (ms !== fbMs || !fbAt) { fbMs = ms; fbAt = now; }
+    if (sbLost) return; // the clock runs here until the feed is back (sbWatch)
     s.running = false; setRemaining(ms);
   };
   const applyBoardShot = raw => {
@@ -5160,7 +5168,7 @@
     renderSrc();
   };
   const sbFail = name => {
-    if (name === 'NotAllowedError') { sbStop(); sbStatus('Chrome no longer allows reading the scoreboard file. Click Connect scoreboard.', true); }
+    if (name === 'NotAllowedError') { sbLog('Chrome stopped allowing the file to be read (needs Connect scoreboard)'); sbTakeOver(); sbStop(); sbStatus('Chrome no longer allows reading the scoreboard file. Click Connect scoreboard.', true); }
     else { sbErr = name || 'error'; if (!sbFailSince) sbFailSince = Date.now(); }
   };
   // Read every 20 ms (30 ms after a locked read) in a worker, which Chrome doesn't slow when the window is hidden.
@@ -5217,6 +5225,7 @@
     if (text !== null) sbProcess(text);
   };
   const sbStart = h => {
+    sbLog('Connected to ' + h.name); sbLost = 0; fbMs = null; fbAt = fbMovedAt = 0; sbState = 'ok';
     sbMod = 0; sbChangeAt = 0; sbPrevText = null; sbWrites = []; sbChanges = []; sbModAt = 0; sbIdleGaps = [];
     sbHandle = h; sbLastText = ''; sbReadAt = 0; sbFailSince = 0; sbSeen = {}; sbLatest = {}; sbRaw = '';
     $('btnSb').textContent = 'Disconnect scoreboard';
@@ -5286,11 +5295,71 @@
       val.textContent = where === 'board' ? (hasBoard ? ' ' + board[key] : '') : (hasSheet ? ' ' + sheet[key] : '');
     }
   };
+  // ---- When the feed stops: a log, and the clock taken over here ----
+  // The scoreboard's clock reaches this page through the PUSR, Scorebridge and its file. If any of them stops (on
+  // 2026-12-10 it did at 0:19.7 of the 2nd quarter and never came back), the clock froze on air, and Start and Set
+  // clock were off because the scoreboard "ran" it. Now, once the file hasn't been rewritten or can't be read for
+  // 3 s, the clock runs here from the last reading (running if the gym clock was running), and Start, Stop and Set
+  // clock work again. When the feed is back, the scoreboard takes the clock back. Every change goes in the log.
+  // Not caught: Scorebridge rewriting the file with the last values after losing the PUSR (it looks the same as a
+  // stopped clock). Then untick Game clock under the scoreboard in Data sources to run it here.
+  const SB_LOG = 'eota-bball-sb-log';
+  let sbLogList = []; try { sbLogList = JSON.parse(localStorage.getItem(SB_LOG) || '[]'); } catch (e) {}
+  const sbLogLine = x => new Date(x.at).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit' }) + ' · ' + x.what + (x.clock ? ' · ' + x.clock : '');
+  const renderSbLog = () => {
+    const ol = $('sbLog'); if (!ol) return;
+    ol.replaceChildren(...sbLogList.slice().reverse().slice(0, 30).map(x => el('li', null, sbLogLine(x))));
+    if (!sbLogList.length) ol.replaceChildren(el('li', null, 'Nothing yet.'));
+  };
+  function sbLog(what) {
+    // While the scoreboard runs the clock, its last reading (this page's own clock isn't running then)
+    const clock = (s.period ? (PER_SHORT_BB[s.period] || s.period) + ' ' : '') + (boardClock() && fbMs !== null
+      ? fmtClock(fbMs) + ' on the scoreboard' : fmtClock(remaining(Date.now())) + (s.running ? ' running here' : ' stopped here'));
+    sbLogList.push({ at: Date.now(), what, clock }); if (sbLogList.length > 80) sbLogList.splice(0, sbLogList.length - 80);
+    try { localStorage.setItem(SB_LOG, JSON.stringify(sbLogList)); } catch (e) {}
+    renderSbLog();
+  }
+  const PER_SHORT_BB = { '1Q': '1st', '2Q': '2nd', '3Q': '3rd', '4Q': '4th', OT: 'OT', HALF: 'Half', FINAL: 'Final' };
+  // The clock carries on here from the last reading
+  function sbTakeOver() {
+    if (sbLost || s.src.clock !== 'board' || fbMs === null || clockOff()) return;
+    // Running if it was still running down when the feed last worked (a tenth or a second before the last good read)
+    const lastGood = sbState === 'fail' ? sbFailSince : sbModAt || fbAt;
+    const running = !!fbMovedAt && lastGood - fbMovedAt < 1500 && fbMs > 0;
+    sbLost = Date.now();
+    s.len = Math.max(s.len, Math.ceil(fbMs / 60000) * 60000); s.base = s.len - fbMs;
+    s.running = running; s.startedAt = fbAt; if (running) s.shot.startedAt = fbAt;
+    save();
+    sbLog('Clock taken over here from ' + fmtClock(fbMs) + (running ? ', running' : ', stopped'));
+  }
+  let sbState = 'ok';
+  setInterval(() => {
+    if (!sbHandle) return;
+    const failing = sbFailSince && Date.now() - sbFailSince > 3000, quiet = sbStalled();
+    const st = failing ? 'fail' : quiet ? 'stall' : 'ok';
+    if (st !== sbState) {
+      if (st === 'fail') sbLog("Can't read the file (" + sbErr + ')');
+      else if (st === 'stall') sbLog("Scorebridge stopped rewriting the file");
+      else sbLog('Feed back: the file is updating again');
+      sbState = st;
+    }
+    if (st !== 'ok') sbTakeOver();
+    else if (sbLost && sbReadAt > sbLost) {
+      sbLost = 0;
+      if (s.src.clock === 'board' && sbLatest.clock != null && !clockOff()) { applyBoardClock(sbLatest.clock); save(); }
+      sbLog('The scoreboard runs the clock again');
+    }
+  }, 500);
+  renderSbLog();
+  $('btnSbLogCopy').onclick = () => { navigator.clipboard && navigator.clipboard.writeText(sbLogList.map(sbLogLine).join('\n')).catch(() => {}); };
+  $('btnSbLogClear').onclick = () => { if (!confirm('Clear the connection log?')) return; sbLogList = []; try { localStorage.removeItem(SB_LOG); } catch (e) {} renderSbLog(); };
   setInterval(() => {
     if (!sbHandle) return;
     $('sbRate').hidden = false; $('sbRate').textContent = sbRateText();
     const quiet = sbStalled();
-    if (sbFailSince && Date.now() - sbFailSince > 3000) sbStatus(`Can't read ${sbHandle.name} (${sbErr}). Still trying. Is Scorebridge running?`, true);
+    if (sbLost) sbStatus('The scoreboard feed stopped at ' + new Date(sbLost).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' })
+      + ', so the clock runs here now, from where the scoreboard left it: Start, Stop and Set clock work. The scoreboard takes it back when the feed returns. Check Scorebridge and its connection to the scoreboard.', true);
+    else if (sbFailSince && Date.now() - sbFailSince > 3000) sbStatus(`Can't read ${sbHandle.name} (${sbErr}). Still trying. Is Scorebridge running?`, true);
     else if (quiet) sbStatus(`Scorebridge hasn't rewritten ${sbHandle.name} for ${Math.round(quiet / 1000)} s, so what the scoreboard runs isn't updating on air. Is Scorebridge running and connected to the scoreboard?`, true);
     else if (sbReadAt) {
       const using = SRC_ITEMS.filter(([k]) => s.src[k] === 'board').map(([, label]) => label.toLowerCase());
@@ -5298,7 +5367,7 @@
     }
   }, 500);
   $('btnSb').onclick = async () => {
-    if (sbHandle) { sbStop(); sbRemember(null); sbStatus('Disconnected. The buttons on this page run the bug again.'); return; }
+    if (sbHandle) { sbLog('Disconnected (Disconnect scoreboard)'); sbStop(); sbLost = 0; sbRemember(null); sbStatus('Disconnected. The buttons on this page run the bug again.'); return; }
     const saved = await sbIdb('readonly', st => st.get('file')).catch(() => null);
     if (saved && saved.requestPermission && await saved.requestPermission({ mode: 'read' }).catch(() => '') === 'granted') { sbStart(saved); return; }
     if (!window.showOpenFilePicker) { sbStatus("This browser can't follow a file. Use Chrome or Edge.", true); return; }
