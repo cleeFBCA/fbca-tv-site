@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The version: the date of the change, and a letter for each change that day. It goes up with every change (see version.js). -->
-<meta name="eota-version" content="2026.12.11a">
+<meta name="eota-version" content="2026.12.11b">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EOTA Basketball Scorebug</title>
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAEH0lEQVR42u2WS2xVVRSG/3/tc24vbS99UUoFLgq0xYpIkRSkEA3MfATFCDhgYBz4SoxxqImOjBGZiK+ZJkaQmBBifESDTkRTJTyKwYC1xdsCLdzb1r7u49xz9l4OemlT7MDEMOufNVnJ2uvLztrrz2Zi9RLcSgluseYB84D/L+9mIOEUS6p0a7NL1rmKMpC0VscL+GNQfuo2uWKp5j/KlNVWTvUlIQKn6GhyD6+3VQvUNxDCulJpY7W2Jd3wpAxP0ggIkAABgDc6TKVzAHQqFB1NdluzCyKQ6Enz527vbD8H/pa4j/IyBBHuWe4GRjmS5dSRad2UTotTVnH4mQIFAJbVaCwm352Td7/3MhNsaVRrNTPBsTw3rXRv7S4ao9ZhYJTOsaoCRzrNoU6vMo4De4KldXjtqN/VJyIz9y7NYPtakPAMsgVW1+Lgt8xM8MDeYjFCT9osqrSnU+b8FbQsBUBr9c6lUNXyWnalFMCO1ujJDqXhU+noxb7YHEMey6pn8MInsVRGysq0L8NXHyk+ttG+d9zzPY152Lwq6ur3t78ZE+CdfcG6JF4+5HX1m5GsAth1rw2KyBbcjjW6OOGnJzj9EEoACjyDP69Lb7o0qaFJCUMLxWQe1XEsSiAR1wsDAiAIGY/hUkZ+v0qAd9S7+1td3xDT4+y4Sx5abz8+4U0DSntARWRx+Nngx1fyv71RaFvhLg6yPI7qSkQOJChoWAgReAIhoCjzVAQAdrbZ2gb56qzZ/40vBrs2RiKwOtceVFeoc6iuRNzH0CQLRWxYYeOe5ENGlvUL1Tl4nvqm9GCcQzyGRzdEhTGe6JbTKdOdCjc3YUPSnUrJLIASnsHu98u6r4lvdCzHe1bYyHFNox75RQohayu0GIFEw0Isq9EgpGdI4oEW27qc4xP69t5QEVbEVMjd7dGpVGw2QGEVOhWA78ETNtagL4Mn2m1tpV4dwevHYqpoX+kiC3ej+PGNlsRkASJKIFdkNq/bW11dpQ5PcgZQHgOJz54PcgEaqvHSp7HPT5p9H/r79xYB/NojB4/7l0e4arG7vd6NB0hWIB+iPqEPrrdhxKc/il0cNCIw1CPPBVvu5p5N0Qc/+DND7r2O3uvIjMM3yAa4b7VdlNDOXjnXz/NX5Otz5vII1y53O9uss8gV+dcgR3PY0mRHI/PlGZ5OmWyAiTxGczzc6fVfQ/tKN2uTfQOhOuXWZrut2eWKAHBhQBqqdNNqe/Sktziht9VoEGJBDEdPmb5hRo6eqCpDC2LGhVThC4zRQsgZL3IK6+gUqSEpRkzWqRAVcc0VODQhA6Ncl3ShpVV8ccb0pMU66o0j/5ZTRI6zzI4EWTLFyyO8lJHEAiTi2tKozY1qhPkiLgzIsTNeepwiM8ZGzmVwnHFVzv+L5gHzAPwDMNXxTQ6uySIAAAAASUVORK5CYII=">
@@ -3010,6 +3010,8 @@
   // Every timeout called here (the Timeout button, or the scoreboard's timeouts-left dropping) is sent as a
   // "timeout" play, stamped with the game clock and how many that team has left. One per team per minute, so the
   // button and the scoreboard catching the same timeout send it once. Giving it back (+1) soon after takes it out.
+  // One the stat crew already logged for that team in the last 90 seconds (the stat page's backup Timeout button) is
+  // the same timeout too, so it isn't sent again; the graphic and the count here still go as usual.
   const toSent = { home: null, away: null }; // { id, at, gameId } of the last timeout sent per team
   const sendTimeoutPlay = async (side, left) => {
     if (isBug) return;
@@ -3018,6 +3020,10 @@
     const key = skKey(); if (!key) return;
     const g = await shareTarget(); if (!g || !g.meta) return;
     const per = STAT_PER[s.period]; if (!per) return; // not at halftime or after the final
+    // The game as it is now (the live connection, or a fresh read): the copy kept for the clock can be a minute old
+    let cur = skGame;
+    if (!cur) try { const r = await fetch(SK_API + '/state?game=basketball', { cache: 'no-store', signal: giveUp(4000) }); if (r.ok) cur = await r.json(); } catch (e) { /* offline */ }
+    if (cur && (cur.events || []).some(e => e.side === side && e.type === 'timeout' && now - (e.at || 0) < 90000)) return;
     const sec = Math.ceil(remaining(now) / 1000), id = 'to' + now.toString(36) + Math.random().toString(36).slice(2, 8);
     const ev = { id, side, player: 'team', type: 'timeout', period: per, at: now, min: Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'),
                  note: Math.max(0, left) + ' left' };
