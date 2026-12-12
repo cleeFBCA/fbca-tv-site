@@ -63,8 +63,12 @@
   const latestAt = st => {
     if (!st || !st.meta) return 0;
     const ev = st.events || [], m = st.meta;
-    return Math.max(m.startedAt || 0, m.liveAt || 0, m.clockSrc === 'scorebug' ? m.clockAt || 0 : 0, ...ev.map(e => e.at || 0));
+    return Math.max(m.startedAt || 0, m.liveAt || 0, ...ev.map(e => e.at || 0));
   };
+  // Before "Start the game" on the stat page and before the first play, a new game is pregame: the matchup, records and
+  // rosters at 0-0, with no clock (the gym clock may be running a JV game before ours) and no LIVE tag. The scorebug's
+  // clock alone never brings a game back to show (latestAt leaves it out), for the same reason.
+  const isPregame = st => !!st && !!st.meta && st.meta.status !== 'final' && !st.meta.liveAt && !(st.events || []).length;
   const B_KEYS = ['m2', 'x2', 'm3', 'x3', 'mft', 'xft', 'oreb', 'dreb', 'ast', 'stl', 'blk', 'to', 'pf'];
   const S_KEYS = ['goal', 'ast', 'sog', 'shot', 'save', 'corner', 'foul', 'offside', 'yc', 'rc', 'og'];
   const zero = keys => Object.fromEntries(keys.map(k => [k, 0]));
@@ -112,8 +116,10 @@
   // floor): game clock, so timeouts and halftime don't count. If any of a team's subs has no clock stamp (the scorebug
   // wasn't sharing its clock), that team's minutes stay blank rather than guess.
   // Game time now, in seconds from the opening tip: the shared clock, or the end of the period at halftime / the final.
-  const gameNow = (m, clock) => {
+  // Pregame (no "Start the game" and no plays), none: the gym clock may be running a JV game before ours.
+  const gameNow = (m, clock, evs) => {
     if (m.status === 'final' || m.status === 'half') return clock.end(m.period);
+    if (!m.liveAt && !(evs || []).length) return null;
     const c = m.clock;
     if (!c || m.clockSrc !== 'scorebug' || now() - (m.clockAt || 0) >= 150000) return null;
     return clock.at(m.period, Math.max(0, (c.base || 0) - ran(c)) / 1000);
@@ -213,7 +219,7 @@
     out.latest = plays.length ? plays[plays.length - 1] : null;
     // Basketball: largest lead and percent led, and starters and minutes (all to now; see gameNow).
     if (sport === 'basketball') {
-      const clock = leadClock(m.qMin, m.otMin), L = leadTrack(evs, clock), now = gameNow(m, clock), pct = leadPct(L, now);
+      const clock = leadClock(m.qMin, m.otMin), L = leadTrack(evs, clock), now = gameNow(m, clock, evs), pct = leadPct(L, now);
       for (const side of ['home', 'away']) {
         const t = out.sides[side], starters = ((m.starters || {})[side] || []).filter(id => t.players.some(p => p.id === id));
         Object.assign(t.tot, { lead: L.big[side], ledPct: pct ? pct[side] : null });
@@ -258,7 +264,7 @@
     const lastPer = evs.length ? Math.max(...evs.map(per)) : Math.max(0, LEAD_PERIODS.indexOf(m.period));
     const curPer = Math.max(lastPer, LEAD_PERIODS.indexOf(m.period)), final = g.status === 'final';
     const endT = Math.max(full, clock.end(LEAD_PERIODS[curPer]) || full);   // the whole game so far, at least regulation
-    let nowT = final ? clock.end(LEAD_PERIODS[curPer]) : gameNow(m, clock);
+    let nowT = final ? clock.end(LEAD_PERIODS[curPer]) : gameNow(m, clock, evs);
     if (nowT == null) nowT = evs.length ? Math.max(...evs.map(e => tOf.get(e.id))) : 0;
     // Running score, by quarter, the probability and game flow series, lead changes
     let h = 0, a = 0, leader = 0, changes = 0;
@@ -346,6 +352,7 @@
   // The clock: soccer's match minute (shared by the scorebug or run by the stat crew); basketball's time left,
   // shared by the scorebug while it keeps checking in.
   const clockText = g => {
+    if (g.pregame) return '';
     if (BALL(g.sport)) { const t = g.ball.sit; return (t.top ? '▲ ' : '▼ ') + ORD(t.inn); } // the inning, as on the scorebug
     const m = g.meta, c = m.clock;
     if (!c) return '';
@@ -365,7 +372,7 @@
   // sharing (or has stopped checking in) or the game is over.
   const timeoutsLeft = g => {
     const m = g.meta, t = m.timeouts;
-    if (g.sport !== 'basketball' || !t || g.status === 'final' || m.clockSrc !== 'scorebug' || now() - (m.clockAt || 0) > 150000) return null;
+    if (g.sport !== 'basketball' || !t || g.status === 'final' || g.pregame || m.clockSrc !== 'scorebug' || now() - (m.clockAt || 0) > 150000) return null;
     return t;
   };
 
@@ -420,7 +427,7 @@
       const view = asOf(thisGame()), at = latestAt(view);
       const info = scheduled ? sched.game : scheduleFor(schedule, sport, (st.meta && st.meta.startedAt) || at);
       shownSig = sigOf(view);
-      onUpdate({ ...compute(sport, view), at, scheduled, status: (view.meta && view.meta.status) || '', info, behind });
+      onUpdate({ ...compute(sport, view), at, scheduled, status: (view.meta && view.meta.status) || '', pregame: isPregame(view), info, behind });
     };
     // While it's behind, the moment shown moves on: show the game again when a play or a scorebug change comes into it
     let shownSig = '';
@@ -922,6 +929,7 @@
   };
   const periodMarks = g => {
     const seq = PER_SEQ[g.sport], m = g.meta, evs = (g.events || []).filter(e => seq.includes(e.period)), marks = new Map();
+    if (m.status !== 'final' && !m.liveAt && !(g.events || []).length) return marks;   // pregame: the clock and period may be a JV game's
     const cur = Math.max(seq.indexOf(m.period), ...evs.map(e => seq.indexOf(e.period)));
     if (cur < 0) return marks;
     for (let i = 0; i < cur; i++) marks.set(seq[i], END_OF[g.sport][seq[i]]);
@@ -1293,19 +1301,19 @@
     if (tag) { tag.classList.toggle('on', isLive(g) && g.status !== 'half'); tag.textContent = statusTag(g); }
     // At halftime and after the final, the middle of the scoreboard says so instead of a clock.
     const clk = root.querySelector('.board .clk'), per = root.querySelector('.board .per');
-    const done = g.status === 'final' ? 'Final' : g.status === 'half' ? 'Half' : '';
+    const done = g.status === 'final' ? 'Final' : g.status === 'half' ? 'Half' : g.pregame ? 'Pregame' : '';
     if (clk) { const t = done || clockText(g); clk.textContent = t || '–'; clk.hidden = !t; }
     if (per) per.hidden = !!done;
-    const dmd = root.querySelector('.board .dmd'); if (dmd) dmd.hidden = g.status === 'final';
+    const dmd = root.querySelector('.board .dmd'); if (dmd) dmd.hidden = g.status === 'final' || !!g.pregame;
     // Timeouts go away when the scorebug stops sharing or the game ends, without waiting for the next play.
     const showTos = !!timeoutsLeft(g);
     root.querySelectorAll('.board .tos').forEach(d => { d.hidden = !showTos; });
   };
 
-  // LIVE: the scheduled game, in its live window, and not marked final by the scorebug.
-  const isLive = g => !!g && g.scheduled && g.status !== 'final';
-  // The tag beside the box score: LIVE, HALFTIME, FINAL, or LAST GAME (a game outside its scheduled window).
-  const statusTag = g => !g ? '' : g.status === 'final' ? 'Final' : g.status === 'half' && g.scheduled ? 'Halftime' : g.scheduled ? 'Live' : 'Last game';
+  // LIVE: the scheduled game, in its live window, started ("Start the game" or a play), and not marked final.
+  const isLive = g => !!g && g.scheduled && g.status !== 'final' && !g.pregame;
+  // The tag beside the box score: LIVE, PREGAME, HALFTIME, FINAL, or LAST GAME (a game outside its scheduled window).
+  const statusTag = g => !g ? '' : g.status === 'final' ? 'Final' : g.pregame && g.scheduled ? 'Pregame' : g.status === 'half' && g.scheduled ? 'Halftime' : g.scheduled ? 'Live' : 'Last game';
   // ---------- A game as a spreadsheet (CSV), for the Download buttons ----------
   // Used by fbca.tv/boxscore and the stat keeper pages (graphics/*-stats.html). Made and attempted shots get their own
   // columns, and each play's time is written with its period ("2Q 3:42"): Excel would open "2-5" as a date and

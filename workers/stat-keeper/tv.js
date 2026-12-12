@@ -6,7 +6,7 @@
   stat pages, scorebug and box score do.
 
   Shape (every field is plain text or numbers):
-    { ok, sport, sportName, status: '' | 'half' | 'final', updated (ms),
+    { ok, sport, sportName, status: '' | 'half' | 'final', pregame (no Start yet and no plays: clock per 'Pregame', ball null), updated (ms),
       away/home: { name, abbr, color, score },
       clock: { kind: 'down' | 'up' | 'none', ms, run, per: '2nd' / '1st half' / 'Top 3rd', start, len } (the app ticks it),
       latest: { title, desc, when, side } | null,
@@ -46,8 +46,11 @@ const abbr = name => {
 const latestAt = st => {
   if (!st || !st.meta) return 0;
   const m = st.meta;
-  return Math.max(m.startedAt || 0, m.liveAt || 0, m.clockSrc === 'scorebug' ? m.clockAt || 0 : 0, ...(st.events || []).map(e => e.at || 0));
+  return Math.max(m.startedAt || 0, m.liveAt || 0, ...(st.events || []).map(e => e.at || 0));
 };
+// Before "Start the game" and the first play: pregame (as fbca.tv's box score shows it). No clock, since the gym clock
+// may be running a JV game before ours, and the scorebug's clock alone doesn't make a game recent (latestAt).
+const isPregame = st => st.meta.status !== 'final' && !st.meta.liveAt && !(st.events || []).length;
 const roster = (m, side) => (m.rosters && m.rosters[side]) || [];
 const nameOnly = (m, side, id, teamName) => {
   if (id === 'team' || !id) return teamName;
@@ -366,9 +369,11 @@ export const tvView = (sport, st, now = Date.now()) => {
   const recs = (m.status === 'final' && m.recordsAfter) || m.records || {};
   const record = s => { const r = recs[s] || {}; return [r.overall, r.district && r.district + ' District'].filter(Boolean).join(' \u00b7 '); };
   const side = s => ({ name: g.names[s], abbr: abbr(g.names[s]), color: (m.colors && m.colors[s]) || (s === 'home' ? '#0B5A2A' : '#444444'), score: g.sides[s].score, logo: logo(s), record: record(s) });
-  const plays = g.plays.slice(-30).reverse(), latest = plays[0] || null;
-  return { ok: true, sport, sportName: SPORT_NAME[sport] || sport, status: m.status || '', updated: latestAt(st),
-           away: side('away'), home: side('home'), clock: g.clock, latest, plays, box: g.box, team: g.team, line: g.line, ball: g.ball,
+  const plays = g.plays.slice(-30).reverse(), latest = plays[0] || null, pregame = isPregame(st);
+  // Pregame, the Roku shows "PREGAME" where the period goes, and no clock (or baseball count and bases)
+  return { ok: true, sport, sportName: SPORT_NAME[sport] || sport, status: m.status || '', pregame, updated: latestAt(st),
+           away: side('away'), home: side('home'), clock: pregame ? { kind: 'none', ms: 0, run: false, per: 'Pregame' } : g.clock, latest, plays,
+           box: g.box, team: g.team, line: g.line, ball: pregame ? null : g.ball,
            bars: g.bars, leaders: g.leaders, court: g.court, win: g.win || null };
 };
 export { latestAt };
