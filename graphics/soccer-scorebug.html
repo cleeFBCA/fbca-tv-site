@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The version: the date of the change, and a letter for each change that day. It goes up with every change (see version.js). -->
-<meta name="eota-version" content="2026.12.10a">
+<meta name="eota-version" content="2026.12.13b">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EOTA Soccer Scorebug</title>
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAEH0lEQVR42u2WS2xVVRSG/3/tc24vbS99UUoFLgq0xYpIkRSkEA3MfATFCDhgYBz4SoxxqImOjBGZiK+ZJkaQmBBifESDTkRTJTyKwYC1xdsCLdzb1r7u49xz9l4OemlT7MDEMOufNVnJ2uvLztrrz2Zi9RLcSgluseYB84D/L+9mIOEUS6p0a7NL1rmKMpC0VscL+GNQfuo2uWKp5j/KlNVWTvUlIQKn6GhyD6+3VQvUNxDCulJpY7W2Jd3wpAxP0ggIkAABgDc6TKVzAHQqFB1NdluzCyKQ6Enz527vbD8H/pa4j/IyBBHuWe4GRjmS5dSRad2UTotTVnH4mQIFAJbVaCwm352Td7/3MhNsaVRrNTPBsTw3rXRv7S4ao9ZhYJTOsaoCRzrNoU6vMo4De4KldXjtqN/VJyIz9y7NYPtakPAMsgVW1+Lgt8xM8MDeYjFCT9osqrSnU+b8FbQsBUBr9c6lUNXyWnalFMCO1ujJDqXhU+noxb7YHEMey6pn8MInsVRGysq0L8NXHyk+ttG+d9zzPY152Lwq6ur3t78ZE+CdfcG6JF4+5HX1m5GsAth1rw2KyBbcjjW6OOGnJzj9EEoACjyDP69Lb7o0qaFJCUMLxWQe1XEsSiAR1wsDAiAIGY/hUkZ+v0qAd9S7+1td3xDT4+y4Sx5abz8+4U0DSntARWRx+Nngx1fyv71RaFvhLg6yPI7qSkQOJChoWAgReAIhoCjzVAQAdrbZ2gb56qzZ/40vBrs2RiKwOtceVFeoc6iuRNzH0CQLRWxYYeOe5ENGlvUL1Tl4nvqm9GCcQzyGRzdEhTGe6JbTKdOdCjc3YUPSnUrJLIASnsHu98u6r4lvdCzHe1bYyHFNox75RQohayu0GIFEw0Isq9EgpGdI4oEW27qc4xP69t5QEVbEVMjd7dGpVGw2QGEVOhWA78ETNtagL4Mn2m1tpV4dwevHYqpoX+kiC3ej+PGNlsRkASJKIFdkNq/bW11dpQ5PcgZQHgOJz54PcgEaqvHSp7HPT5p9H/r79xYB/NojB4/7l0e4arG7vd6NB0hWIB+iPqEPrrdhxKc/il0cNCIw1CPPBVvu5p5N0Qc/+DND7r2O3uvIjMM3yAa4b7VdlNDOXjnXz/NX5Otz5vII1y53O9uss8gV+dcgR3PY0mRHI/PlGZ5OmWyAiTxGczzc6fVfQ/tKN2uTfQOhOuXWZrut2eWKAHBhQBqqdNNqe/Sktziht9VoEGJBDEdPmb5hRo6eqCpDC2LGhVThC4zRQsgZL3IK6+gUqSEpRkzWqRAVcc0VODQhA6Ncl3ShpVV8ccb0pMU66o0j/5ZTRI6zzI4EWTLFyyO8lJHEAiTi2tKozY1qhPkiLgzIsTNeepwiM8ZGzmVwnHFVzv+L5gHzAPwDMNXxTQ6uySIAAAAASUVORK5CYII=">
@@ -1667,6 +1667,7 @@
       </div>
       <p class="hint" id="sbClockStatus">Run the bug's clock, period and score from the stadium scoreboard. Pick the file Scorebridge writes, C:\Users\Broadcast\Documents\scoreboard.xml.</p>
       <p class="hint" id="sbRate" hidden></p>
+      <details class="hint" id="sbLogBox"><summary>Connection log</summary><ol id="sbLog" style="margin:6px 0;padding-left:20px"></ol><button class="small" id="btnSbLogCopy">Copy log</button> <button class="small" id="btnSbLogClear">Clear</button></details>
       <h2 style="margin-top:16px">Stats</h2>
       <label for="statFrom">Stats come from</label>
       <select id="statFrom">
@@ -2693,7 +2694,16 @@
     // The bar's height depends on the fonts: align again once they've loaded.
     if (document.fonts) document.fonts.ready.then(() => renderStn());
     // Each change waits for the fonts (the first time) and for any picture it brings that isn't decoded yet.
-    const accept = next => R.gate(next, () => { s = merge(next); render(); });
+    // A drop-down or lower third with a time limit goes down here at its time, on its own: the control page's timer can
+    // run late while that window is in the background (Chrome slows its timers), and a late state mustn't bring it back.
+    const expire = () => {
+      const now = Date.now(); let gone = false;
+      if (s.drop.on && s.drop.until && now >= s.drop.until) { s.drop = { ...s.drop, on: false }; gone = true; }
+      if (s.l3.on && s.l3.until && now >= s.l3.until) { s.l3 = { ...s.l3, on: false }; gone = true; }
+      return gone;
+    };
+    setInterval(() => { if (expire()) render(); }, 200);
+    const accept = next => R.gate(next, () => { s = merge(next); expire(); render(); });
     picsHook = () => R.gate(null, render);
     if (bc) bc.onmessage = e => accept(e.data);
     addEventListener('storage', e => { if (e.key === STORE && e.newValue) accept(JSON.parse(e.newValue)); });
@@ -2725,6 +2735,7 @@
   const one = window.EOTA_ONE ? EOTA_ONE.claim('eota-soccer-control', 'soccer') : { busy: false, ok: () => true };
   if (one.busy) return;
   let sbHandle = null; // scoreboard file from Scorebridge, when connected (see below)
+  let sbLost = 0; // when the scoreboard feed was lost while it ran the clock (the clock runs here until it's back), or 0
   let fvRenderHook = null; // draws the Fan vote tab (set up below)
   let photoHook = null; // draws the Player photos panels (set up below)
   let logoHook = null; // draws the School logos rows (set up below)
@@ -2855,16 +2866,21 @@
   };
 
   // Set the clock to what the stadium clock shows (in the current count direction).
-  const setDisplayed = ms => {
+  // noSave: the caller saves (a scoreboard reading saves once, after all of it is applied)
+  const setDisplayed = (ms, noSave) => {
     ms = Math.max(ms, 0);
     s.base = s.dir === 'down' ? s.len - Math.min(ms, s.len) : ms;
     if (s.running) s.startedAt = Date.now();
-    save();
+    if (!noSave) save();
   };
   const displayedMs = () => {
     const e = elapsed(s, Date.now());
     return s.dir === 'down' ? s.len - e : e;
   };
+
+  // Between kickoff and the final: a Disconnect then asks first (not before kickoff, or once it's over)
+  const gameUnderway = () => s.period !== 'FINAL' && (s.period !== '1ST' || s.running || elapsed(s, Date.now()) > 0 || s.homeScore > 0 || s.awayScore > 0);
+  const okToDisconnect = what => !gameUnderway() || confirm(what);
 
   // Match minute as commentators say it: 0:00-0:59 of the 1st half is the 1st minute.
   const gameMinute = () => {
@@ -2953,7 +2969,8 @@
     const run = $('btnRun');
     run.textContent = s.running ? 'Stop clock' : 'Start clock';
     run.classList.toggle('running', s.running);
-    const sbClock = !!sbHandle && s.sbUse.clock;
+    // Not while the feed is lost (sbLost): the clock runs here then, from the last reading (see the scoreboard's takeover)
+    const sbClock = !!sbHandle && s.sbUse.clock && !sbLost;
     run.disabled = clockOff(s) || sbClock;
     document.querySelectorAll('[data-adj], #btnSet, #setClock').forEach(b => b.disabled = sbClock);
     // Under a full-screen graphic the button says whether the bug comes back when the graphic goes down.
@@ -2969,7 +2986,8 @@
     document.querySelectorAll('#periods button').forEach(b => b.classList.toggle('active', b.dataset.p === s.period));
 
     // Team names in pickers and buttons
-    for (const sel of [$('dTeamSel'), $('lTeam'), $('spTeam')]) { sel.options[0].text = s.home; sel.options[1].text = s.away; }
+    // Only when a name changed: rewriting an option on every save could close the menu while it's open
+    for (const sel of [$('dTeamSel'), $('lTeam'), $('spTeam')]) { if (sel.options[0].text !== s.home) sel.options[0].text = s.home; if (sel.options[1].text !== s.away) sel.options[1].text = s.away; }
     $('xiHomeTitle').textContent = s.home; $('xiAwayTitle').textContent = s.away;
     $('pkHomeT').textContent = s.home; $('pkAwayT').textContent = s.away;
     $('stHomeH').textContent = s.swap ? s.away : s.home; $('stAwayH').textContent = s.swap ? s.home : s.away;
@@ -3072,28 +3090,44 @@
     if (l3Hook) l3Hook();
   };
 
-  // Goal list: rebuilt only when goals are added or removed, so typing a name keeps focus.
-  let goalSig = '';
+  // Goal list: a row is added or removed only for its own goal, and the rows already there stay put, so a scorer's
+  // name being typed keeps its text and focus when another goal comes in (a rebuilt list lost them).
+  const goalRow = id => {
+    const row = el('div', 'goal-row'); row.id = 'goal-' + id; row.dataset.gid = id;
+    const goal = () => s.goals.find(x => x.id === id);
+    const team = el('div', 'gteam');
+    const min = el('input'); min.id = 'gm-' + id; min.placeholder = 'min';
+    min.oninput = () => { const g = goal(); if (g) { g.min = min.value.replace(/'$/, ''); save(); } };
+    const name = el('input'); name.id = 'gn-' + id; name.placeholder = 'Scorer';
+    name.oninput = () => { const g = goal(); if (g) { g.name = name.value; save(); } };
+    const del = el('button', 'small', '✕'); del.title = 'Remove from list (score stays the same)';
+    del.onclick = () => { const g = goal(); if (g && confirm('Take this goal' + (g.name ? ' (' + g.name + ')' : '') + ' off the list? The score stays the same.')) { s.goals = s.goals.filter(x => x.id !== id); save(); } };
+    row.append(team, min, name, del);
+    return row;
+  };
   const renderGoalLog = () => {
-    const sig = s.goals.map(g => g.id).join(',') + '|' + s.home + '|' + s.away;
-    if (sig === goalSig) {
-      s.goals.forEach(g => { const r = $('goal-' + g.id); if (r) { setField('gm-' + g.id, g.min); setField('gn-' + g.id, g.name); } });
-      return;
+    // Two goals put up in one scoreboard reading used to get the same id: give the second its own
+    const ids = new Set();
+    for (const g of s.goals) { while (ids.has(g.id)) g.id += Math.random().toString(36).slice(2, 4); ids.add(g.id); }
+    const box = $('goalLog');
+    if (!s.goals.length) { if (!box.querySelector('p.hint')) box.replaceChildren(el('p', 'hint', 'No goals yet.')); return; }
+    box.querySelectorAll('p.hint').forEach(n => n.remove());
+    const want = new Set(s.goals.map(g => g.id));
+    [...box.children].forEach(r => { if (!want.has(r.dataset.gid)) r.remove(); });
+    let at = box.firstElementChild;
+    for (const g of s.goals) {
+      let row = at && at.dataset.gid === g.id ? at : null;
+      if (!row) {
+        // Not next in the list: a new goal (or one moved), put in its place. Rows already in order are never moved.
+        row = [...box.children].find(r => r.dataset.gid === g.id) || goalRow(g.id);
+        box.insertBefore(row, at);
+      }
+      at = row.nextElementSibling;
+      const team = row.firstElementChild, nm = teamName(g.side);
+      if (team.textContent !== nm) team.textContent = nm;
+      // (Not while typed in, as setField does: an old list could have two goals with one id)
+      for (const [inp, v] of [[row.children[1], g.min], [row.children[2], g.name]]) if (document.activeElement !== inp && inp.value !== v) inp.value = v;
     }
-    goalSig = sig;
-    if (!s.goals.length) { $('goalLog').replaceChildren(el('p', 'hint', 'No goals yet.')); return; }
-    $('goalLog').replaceChildren(...s.goals.map(g => {
-      const row = el('div', 'goal-row'); row.id = 'goal-' + g.id;
-      const team = el('div', 'gteam', teamName(g.side));
-      const min = el('input'); min.id = 'gm-' + g.id; min.value = g.min; min.placeholder = "min";
-      min.oninput = () => { g.min = min.value.replace(/'$/, ''); save(); };
-      const name = el('input'); name.id = 'gn-' + g.id; name.value = g.name; name.placeholder = 'Scorer';
-      name.oninput = () => { g.name = name.value; save(); };
-      const del = el('button', 'small', '✕'); del.title = 'Remove from list (score stays the same)';
-      del.onclick = () => { if (confirm('Take this goal' + (g.name ? ' (' + g.name + ')' : '') + ' off the list? The score stays the same.')) { s.goals = s.goals.filter(x => x.id !== g.id); save(); } };
-      row.append(team, min, name, del);
-      return row;
-    }));
   };
 
   // A saved list is rebuilt only when what it shows changes. The page saves often (the scoreboard feed several
@@ -3120,13 +3154,22 @@
     }));
   };
 
+  // A saved player's stats change with every play the stat crew enters: they're written into the rows in place, not
+  // part of what rebuilds the list (a rebuild between mouse down and up loses the click on Show).
+  let l3StatSpans = [];
+  const l3StatText = item => { const stat = item.auto && l3StatHook ? l3StatHook(item) : item.stat;
+    return (stat || (item.auto ? 'No stats yet' : ' ')) + (item.auto ? ' · stats filled in when shown' : ''); };
   const renderL3List = () => {
-    if (!listChanged('l3List', JSON.stringify([s.l3.on, s.l3.name, s.l3.stat, s.l3List.map(itemSig), s.l3List.map(it => it.auto && l3StatHook ? l3StatHook(it) : '')]))) return;
+    if (!listChanged('l3List', JSON.stringify([s.l3.on, s.l3.name, s.l3.stat, s.l3List.map(itemSig)]))) {
+      s.l3List.forEach((item, i) => { const sp = l3StatSpans[i], v = l3StatText(item); if (sp && sp.textContent !== v) sp.textContent = v; });
+      return;
+    }
+    l3StatSpans = [];
     $('l3List').replaceChildren(...s.l3List.map((item, i) => {
       const li = el('li');
-      const txt = el('div', 'txt');
-      const stat = item.auto && l3StatHook ? l3StatHook(item) : item.stat;
-      txt.append(el('b', null, item.name), el('span', null, (stat || (item.auto ? 'No stats yet' : ' ')) + (item.auto ? ' · stats filled in when shown' : '')));
+      const txt = el('div', 'txt'), statSpan = el('span', null, l3StatText(item));
+      l3StatSpans[i] = statSpan;
+      txt.append(el('b', null, item.name), statSpan);
       const live = s.l3.on && s.l3.name === item.name && (item.auto || s.l3.stat === item.stat);
       if (live) txt.prepend(el('div', 'on-air', 'ON AIR'));
       const show = el('button', 'small', live ? 'Hide' : 'Show');
@@ -3151,8 +3194,19 @@
     str = String(str); if (node.dataset.shown === str) return; node.dataset.shown = str;
     node.replaceChildren(...[...str].map(c => el('span', /\d/.test(c) ? 'dg' : 'sep', c)));
   };
+  // A timer that keeps time with this window in the background: Chrome slows a hidden page's own timers (to once a
+  // minute after 5 minutes), which would stop the clock at 0:00, take a drop-down down and notice a lost scoreboard feed
+  // late. A worker's timer isn't slowed. If a worker can't start, the page's own timer does it.
+  const bgEvery = (fn, ms) => {
+    try {
+      const w = new Worker(URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), ' + ms + ');'], { type: 'text/javascript' })));
+      w.onmessage = () => { try { fn(); } catch (e) { console.error(e); } };
+      return;
+    } catch (e) {}
+    setInterval(fn, ms);
+  };
   // Clock display + auto-stop at the end of a period + auto-hide timers.
-  setInterval(() => {
+  bgEvery(() => {
     const now = Date.now();
     digits($('cClock'), clockOff(s) ? '--:--' : clockText(s, now));
     let dirty = false;
@@ -3196,8 +3250,11 @@
   // mid-word: the Drop-down tile says so, and opening it fills it in.
   let dropWaiting = null;
   const typingNow = () => { const a = document.activeElement; return !!a && (a.matches('textarea') || (a.matches('input') && !/^(checkbox|radio|range|color|button|submit|file)$/.test(a.type))); };
-  const prefillDrop = (side, type, now) => {
-    if (!now && typingNow()) { dropWaiting = { side, type }; return; }
+  // fromFeed: a goal the scoreboard or the stat keeper put up. It never fills in the form or switches the panel (it
+  // came while the operator may be in the middle of something else: a click on Show then put up a blank GOAL
+  // drop-down instead of the graphic picked). The Drop-down tile says a goal is waiting; opening it fills it in.
+  const prefillDrop = (side, type, now, fromFeed) => {
+    if (fromFeed || (!now && typingNow())) { dropWaiting = { side, type }; if (shellHook) shellHook(); return; }
     dropWaiting = null;
     $('dTeamSel').value = side; $('dType').value = type;
     syncDropForm(); if (rosterHook) rosterHook(); if (DROP_EVENTS[type]) rosterRead();
@@ -3205,17 +3262,20 @@
     showTab('drop');
   };
   // The goal list follows the score: + adds an unnamed goal at the current minute, − removes that team's latest.
-  const bump = (side, d) => {
+  // fromFeed: the scoreboard's goal, not a click here (see prefillDrop)
+  let goalSeq = 0;
+  const bump = (side, d, fromFeed) => {
     const k = side + 'Score';
     if (d < 0 && s[k] === 0) return;
     s[k] += d;
-    if (d > 0) s.goals.push({ id: Date.now().toString(36), side, min: gameMinute(), name: '' });
+    // Each goal its own id, even two in one reading of the scoreboard (the same millisecond)
+    if (d > 0) s.goals.push({ id: Date.now().toString(36) + (goalSeq++).toString(36) + Math.random().toString(36).slice(2, 5), side, min: gameMinute(), name: '' });
     else {
       const i = s.goals.map(g => g.side).lastIndexOf(side);
       if (i >= 0) s.goals.splice(i, 1);
     }
     save();
-    if (d > 0) prefillDrop(side, 'GOAL');
+    if (d > 0) prefillDrop(side, 'GOAL', false, fromFeed);
   };
   const bumpCards = (side, key, max, type, d) => {
     const k = side + key; s[k] = Math.min(max, Math.max(0, s[k] + d)); save();
@@ -3656,31 +3716,36 @@
     if (!s.sheetOn) return;
     if (s.statFrom === 'keeper') keeperStart(); else if (!sheetBusy) pullSheet();
   };
-  const stopSheet = () => { s.sheetOn = false; sheetGen++; sheetFails = 0; sheetTimes = []; keeperStop(); };
+  // The stat keeper's game goes with the connection: kept, it froze the player menus, lower third stats and goal picks
+  // where they were (the minute read, which fills them in without the connection, skipped while it was there).
+  const stopSheet = () => { s.sheetOn = false; sheetGen++; sheetFails = 0; sheetTimes = []; keeperStop(); skGame = null; rosterRead(); };
 
   // ---- Soccer stat keeper page: plays arrive over a WebSocket from the eota-stat-keeper worker (game "soccer") ----
   // They're turned into the same team stats, cards and goal list the Excel sheet gives.
   const SK_API = (new URLSearchParams(location.search).get('skapi') || 'https://eota-stat-keeper.clee-625.workers.dev').replace(/\/$/, '');
-  let skWs = null, skGame = null, skOpen = false, skPong = 0, skRetry = 0;
+  let skWs = null, skGame = null, skOpen = false, skPong = 0, skRetry = 0, skFails = 0, skStartAt = 0;
+  // Reconnecting waits longer after each failed try (2, 4, 8, 16, then 30 s), and starts over once the game arrives
+  const skRetryLater = () => { clearTimeout(skRetry); skRetry = setTimeout(keeperStart, Math.min(30000, 2000 * 2 ** Math.min(skFails++, 4))); };
   const keeperStop = () => {
     clearTimeout(skRetry); skOpen = false;
-    if (skWs) { skWs.onclose = null; try { skWs.close(); } catch (e) {} skWs = null; }
+    if (skWs) { skWs.onclose = skWs.onmessage = skWs.onopen = skWs.onerror = null; try { skWs.close(); } catch (e) {} skWs = null; }
   };
   const keeperStart = () => {
     keeperStop();
     if (!s.sheetOn || s.statFrom !== 'keeper') return;
+    skStartAt = Date.now();
     try { skWs = new WebSocket(SK_API.replace(/^http/, 'ws') + '/ws?game=soccer'); }
-    catch (e) { skRetry = setTimeout(keeperStart, 3000); return; }
+    catch (e) { skRetryLater(); return; }
     skWs.onopen = () => { skOpen = true; skPong = Date.now(); renderSheetStatus(); };
     skWs.onclose = () => {
       skOpen = false; skWs = null;
-      if (s.sheetOn && s.statFrom === 'keeper') { s.sheet.err = 'Lost the connection to the stat keeper. Reconnecting…'; renderSheetStatus(); skRetry = setTimeout(keeperStart, 2000); }
+      if (s.sheetOn && s.statFrom === 'keeper') { s.sheet.err = 'Lost the connection to the stat keeper. Reconnecting…'; renderSheetStatus(); skRetryLater(); }
     };
     skWs.onmessage = e => {
       skPong = Date.now();
       if (e.data === 'pong') return;
       let m; try { m = JSON.parse(e.data); } catch (err) { return; }
-      if (m.t === 'state') skGame = { rev: m.rev, meta: m.meta, events: m.events };
+      if (m.t === 'state') { skGame = { rev: m.rev, meta: m.meta, events: m.events }; skFails = 0; }
       else if (!skGame || m.rev !== skGame.rev + 1) { skWs.send('sync'); return; }
       else {
         skGame.rev = m.rev;
@@ -3691,11 +3756,21 @@
       keeperApply();
     };
   };
-  setInterval(() => {
+  // A ping every 15 s. A connection that has stopped answering (a laptop asleep, a dropped network) may not close for
+  // minutes, and the stats showed Live meanwhile: once nothing has come for 40 s, it's let go and a new one made at once.
+  let skPingAt = 0;
+  bgEvery(() => {
+    const now = Date.now();
+    // Still not open after 20 s (a connection that hangs instead of failing): try again
+    if (skWs && skWs.readyState === 0 && now - skStartAt > 20000) { keeperStart(); return; }
     if (!skWs || skWs.readyState !== 1) return;
-    if (Date.now() - skPong > 40000) { skWs.close(); return; }
-    skWs.send('ping');
-  }, 15000);
+    if (now - skPong > 40000) {
+      s.sheet.err = 'The stat keeper stopped answering. Reconnecting…'; renderSheetStatus(); renderFeed();
+      keeperStart(); // drops the old connection's handlers first (keeperStop)
+      return;
+    }
+    if (now - skPingAt >= 15000) { skPingAt = now; try { skWs.send('ping'); } catch (e) {} }
+  }, 5000);
   // Plays → { home: {shots, sog, corners, saves, fouls, offsides, yellows, reds, goals}, away, goals: [{ side, min, name, assist }] }
   const keeperData = g => {
     const blank = () => ({ shots: 0, sog: 0, corners: 0, saves: 0, fouls: 0, offsides: 0, yellows: 0, reds: 0, goals: 0 });
@@ -3740,7 +3815,10 @@
   // Live from the stat keeper connection when it's open; otherwise read every minute.
   let rosterGame = null;
   const rosterRead = async () => {
-    if (skGame) return;
+    if (skGame && skOpen) return; // live already
+    // Not connected live right now: the stat keeper's last game here is out of date, so read it fresh. (A reconnect
+    // brings the whole game back.)
+    if (skGame && !skOpen) skGame = null;
     let got = null;
     try { const r = await fetch(SK_API + '/state?game=soccer', { cache: 'no-store', signal: AbortSignal.timeout(8000) }); if (r.ok) got = await r.json(); } catch (e) { /* offline: the lineups still work */ }
     if (got) { rosterGame = got; renderCtl(); }
@@ -4096,7 +4174,7 @@
     shareBusy = false;
     renderShare();
   };
-  setInterval(shareClock, 250); // four checks a second, so a start or stop goes out within a quarter second
+  bgEvery(shareClock, 250); // four checks a second, so a start or stop goes out within a quarter second (in the background too)
   const renderShare = () => {
     $('clockShare').checked = s.clockShare;
     const needKey = s.clockShare && (shareMsg === 'key' || shareMsg === 'badkey');
@@ -4128,8 +4206,9 @@
       applySheetToBug(data); save();
     } else renderSheetStatus();
   };
+  const STATS_OFF = 'Disconnect the stats during the game? The stats panel, goal list and player stats will stop updating, and the bug\'s score and cards will stop following them.';
   $('btnKeeper').onclick = () => {
-    if (s.sheetOn) { stopSheet(); save(); return; }
+    if (s.sheetOn) { if (!okToDisconnect(STATS_OFF)) return; stopSheet(); save(); return; }
     s.sheetOn = true; s.sheet = { at: 0, err: '', home: {}, away: {}, goals: [] }; s.sheetPrev = {}; skGame = null;
     save(); startSheet();
   };
@@ -4183,7 +4262,11 @@
       for (const [key, field, max] of BUG_FIELDS) {
         const id = side + field, v = Math.min(max, data[side][key] || 0);
         next[id] = v;
-        if (s.sheetBug && prev[id] !== v) s[id] = v;
+        if (s.sheetBug && prev[id] !== v) {
+          // A new goal from the stats: the Drop-down tile says it's waiting (nothing is filled in or switched)
+          if (field === 'Score' && v > s[id] && id in prev) prefillDrop(side, 'GOAL', false, true);
+          s[id] = v;
+        }
       }
     }
     s.sheetPrev = next;
@@ -4191,7 +4274,7 @@
 
 
   $('btnSheet').onclick = () => {
-    if (s.sheetOn) { stopSheet(); save(); return; }
+    if (s.sheetOn) { if (!okToDisconnect(STATS_OFF)) return; stopSheet(); save(); return; }
     const link = $('sheetUrl').value.trim();
     if (!/^https:\/\/fortbendchristian-my\.sharepoint\.com\/:x:\//.test(link)) {
       $('sheetStatus').textContent = 'Paste the share link from Excel (Share → Copy link). It starts with https://fortbendchristian-my.sharepoint.com/:x:/';
@@ -4585,7 +4668,7 @@
     const v = s.fv, total = v.total || 0;
     v.form.forEach((n, i) => {
       const side = $('fvSide' + i);
-      side.options[0].text = s.home; side.options[1].text = s.away;
+      if (side.options[0].text !== s.home) side.options[0].text = s.home; if (side.options[1].text !== s.away) side.options[1].text = s.away;
       for (const [id, val] of [['fvSide', n.side], ['fvNum', n.num], ['fvName', n.name], ['fvPos', n.pos]]) {
         const e = $(id + i); if (document.activeElement !== e && e.value !== val) e.value = val;
       }
@@ -4593,7 +4676,9 @@
       $('fvShot' + i).classList.toggle('active', !!n.photo);
     });
     const players = [...parseXI(s.xi.home.raw).map(p => [p, 'home']), ...parseXI(s.xi.away.raw).map(p => [p, 'away'])];
-    $('fvPlayers').replaceChildren(...players.filter(([p]) => p.name).map(([p]) => new Option((p.num ? '#' + p.num + ' ' : '') + p.name)));
+    // The name suggestions, rebuilt only when the lineups change (a rebuild closes them while a name is being typed)
+    const sugg = players.filter(([p]) => p.name).map(([p]) => (p.num ? '#' + p.num + ' ' : '') + p.name), suggSig = JSON.stringify(sugg);
+    if ($('fvPlayers').dataset.sig !== suggSig) { $('fvPlayers').dataset.sig = suggSig; $('fvPlayers').replaceChildren(...sugg.map(x => new Option(x))); }
     const same = !!v.poll && sameNominees(formNominees(), v.nominees);
     const open = $('fvOpen');
     open.textContent = v.open ? (same ? 'Voting is open' : 'Start a new vote') : same ? 'Reopen voting' : 'Open voting';
@@ -4891,9 +4976,15 @@
   // Last values seen from the scoreboard; period and score are applied only when they change there,
   // so a manual Half/Final or score fix sticks until the scoreboard moves on.
   let sbSeen = {}, sbLatest = {}, sbBoardMs = null;
+  let sbDown = 0, sbDownPer = ''; // readings seen running down in this period (sbDownPer), for halftime at 0:00
+  let fbMs = null, fbAt = 0, fbMovedAt = 0; // the last clock reading, when it came, when the clock was last seen moving
   const applyClock = raw => {
     const ms = parseScoreClock(raw);
     if (ms === null) return;
+    const now = Date.now();
+    if (fbMs !== null && ms !== fbMs) fbMovedAt = now;
+    if (ms !== fbMs || !fbAt) { fbMs = ms; fbAt = now; }
+    if (sbLost) return; // the clock runs here until the feed is back (see the takeover below)
     // Learn the count direction from the scoreboard itself.
     if (sbLastMs !== null && ms !== sbLastMs && Math.abs(ms - sbLastMs) <= 3000) s.dir = ms < sbLastMs ? 'down' : 'up';
     sbLastMs = ms;
@@ -4902,7 +4993,7 @@
     // Shown in whole seconds, always as minutes:seconds with two-digit seconds (0:59, 0:09, 0:00), built from the time
     // itself, however the scoreboard writes it (":59", " :9", "59", "0:45.3" all come out right).
     s.sbText = fmt(Math.floor(ms / 1000));
-    if (displayedMs() !== ms) setDisplayed(ms);
+    if (displayedMs() !== ms) setDisplayed(ms, true); // saved by the caller
   };
   const applyPeriod = raw => {
     const p = mapPeriod(raw), first = !('period' in sbSeen);
@@ -4919,8 +5010,8 @@
     if (first) { s[key] = v; return; } // match the board without adding goals to the list
     // The bug follows the board's number. Each goal the bug doesn't show yet works like pressing +: it joins the goal
     // list and fills in the drop-down. A goal already put up (by hand, or by the stat keeper) isn't counted again.
-    for (let d = v - s[key]; d > 0; d--) bump(side, 1);
-    for (let d = v - s[key]; d < 0; d++) bump(side, -1);
+    for (let d = v - s[key]; d > 0; d--) bump(side, 1, true);
+    for (let d = v - s[key]; d < 0; d++) bump(side, -1, true);
   };
   // One reading of the file: apply whatever the tick boxes ask for.
   let sbRaw = '';
@@ -4931,22 +5022,30 @@
     try { f = sbFields(JSON.parse(text)); } catch (e) { return; } // caught mid-write; next read gets it
     sbLastText = text; sbLatest = f;
     showSbValues();
-    // Period first (it resets the clock), then the clock, then goals, so a goal gets this read's minute.
-    if (s.sbUse.period && f.period != null && f.period !== sbSeen.period) applyPeriod(f.period);
-    // The scoreboard has no halftime, so the 1st half ending (its clock reaching 0:00) puts up Half.
-    const boardMs = f.clock != null ? parseScoreClock(f.clock) : null;
-    if (s.sbUse.period && s.period === '1ST' && boardMs === 0 && sbBoardMs > 0) setPeriod('HALF');
-    if (boardMs !== null) sbBoardMs = boardMs;
-    if (s.sbUse.clock && f.clock != null && !clockOff(s)) applyClock(f.clock);
-    if (s.sbUse.score) for (const side of ['home', 'away'])
-      if (f[side] != null && f[side] !== sbSeen[side]) applyScore(side, f[side]);
-    save();
+    try {
+      // Period first (it resets the clock), then the clock, then goals, so a goal gets this read's minute.
+      if (s.sbUse.period && f.period != null && f.period !== sbSeen.period) applyPeriod(f.period);
+      // The scoreboard has no halftime, so the 1st half ending (its clock reaching 0:00) puts up Half.
+      const boardMs = f.clock != null ? parseScoreClock(f.clock) : null;
+      // Only a clock seen counting down that ran down to it (its last reading a second or two before): one reset to 0:00 (a
+      // count-up scoreboard after a test run before kickoff, say) put up HALFTIME. Undo puts it back, as for the buttons.
+      if (sbDownPer !== s.period) { sbDownPer = s.period; sbDown = 0; }
+      if (boardMs !== null && sbBoardMs !== null && boardMs < sbBoardMs && sbBoardMs - boardMs <= 3000) sbDown++; // seen running down
+      if (s.sbUse.period && s.period === '1ST' && s.dir === 'down' && sbDown >= 5 && boardMs === 0 && sbBoardMs > 0 && sbBoardMs <= 2000) {
+        perUndo = { at: Date.now(), snap: { period: s.period, running: s.running, base: s.base, startedAt: s.startedAt, len: s.len, added: s.added } };
+        setPeriod('HALF');
+      }
+      if (boardMs !== null) sbBoardMs = boardMs;
+      if (s.sbUse.clock && f.clock != null && !clockOff(s)) applyClock(f.clock);
+      if (s.sbUse.score) for (const side of ['home', 'away'])
+        if (f[side] != null && f[side] !== sbSeen[side]) applyScore(side, f[side]);
+    } finally { save(); } // once per reading, and even if a part of it failed
   };
   // Scorebridge rewrites the file several times a second and Windows locks it while writing,
   // so a read can land mid-write (NotReadableError). Keep trying; only lost permission ends it.
   const sbFail = name => {
     if (name === 'NotAllowedError') {
-      sbStop(); sbStatus('Chrome no longer allows reading the scoreboard file. Click Connect scoreboard.', true);
+      sbLog('Chrome stopped allowing the file to be read (needs Connect scoreboard)'); sbTakeOver(); sbStop(); sbStatus('Chrome no longer allows reading the scoreboard file. Click Connect scoreboard.', true);
     } else { sbErr = name || 'error'; if (!sbFailSince) sbFailSince = Date.now(); }
   };
   // The file is read every 20 ms (30 ms after a locked read) by a worker thread, which Chrome
@@ -5047,8 +5146,9 @@
     });
   });
   const sbStart = h => {
+    sbLog('Connected to ' + h.name); sbLost = 0; fbMs = null; fbAt = fbMovedAt = 0; sbState = 'ok';
     sbMod = 0; sbChangeAt = 0; sbPrevText = null; sbWrites = []; sbChanges = []; sbModAt = 0; sbSame = 0;
-    sbHandle = h; sbLastText = ''; sbLastMs = null; sbReadAt = 0; sbFailSince = 0; sbSeen = {}; sbLatest = {}; sbBoardMs = null; sbRaw = '';
+    sbHandle = h; sbLastText = ''; sbLastMs = null; sbReadAt = 0; sbFailSince = 0; sbSeen = {}; sbLatest = {}; sbBoardMs = null; sbRaw = ''; sbDown = 0;
     $('sbUse').hidden = false;
     clearInterval(sbTimer); if (sbWorker) sbWorker.terminate();
     sbWorker = sbReadInWorker(h);
@@ -5061,8 +5161,13 @@
     if (!sbHandle) return;
     $('sbRate').hidden = false; $('sbRate').textContent = sbRateText();
     const now = Date.now();
-    if (sbFailSince && now - sbFailSince > 3000) {
+    if (sbLost) {
+      sbStatus('The scoreboard feed stopped at ' + new Date(sbLost).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' })
+        + ', so the clock runs here now, from where the scoreboard left it: Start, Stop, the nudges and Set clock work. The scoreboard takes it back when the feed returns. Check Scorebridge and its connection to the scoreboard.', true);
+    } else if (sbFailSince && now - sbFailSince > 3000) {
       sbStatus("Can't read " + sbHandle.name + ' (' + sbErr + ') for ' + Math.round((now - sbFailSince) / 1000) + ' s. Still trying. Is Scorebridge running?', true);
+    } else if (sbStale(now)) {
+      sbStatus('Scorebridge hasn\'t rewritten ' + sbHandle.name + ' for ' + Math.round((now - sbModAt) / 1000) + ' s, so what the scoreboard runs isn\'t updating on air. Is Scorebridge running and connected to the scoreboard?', true);
     } else if (sbReadAt) {
       const using = Object.keys(s.sbUse).filter(k => s.sbUse[k]);
       sbStatus('Connected to ' + sbHandle.name + '. ' + (using.length
@@ -5071,7 +5176,9 @@
     }
   }, 500);
   $('btnSbClock').onclick = async () => {
-    if (sbHandle) { sbStop(); sbRemember(null); sbStatus('Disconnected. The buttons on this page run the bug again.'); return; }
+    if (sbHandle) {
+      if (!okToDisconnect('Disconnect the scoreboard during the game? The bug\'s clock' + (s.sbUse.score ? ' and score' : '') + ' will stop following it, and the buttons on this page will run ' + (s.sbUse.score ? 'them.' : 'it.'))) return;
+      sbLog('Disconnected (Disconnect scoreboard)'); sbStop(); sbLost = 0; sbRemember(null); sbStatus('Disconnected. The buttons on this page run the bug again.'); return; }
     // After a reload, a remembered file just needs permission again.
     const saved = await sbIdb('readonly', st => st.get('file')).catch(() => null);
     if (saved && saved.requestPermission && await saved.requestPermission({ mode: 'read' }).catch(() => '') === 'granted') { sbStart(saved); return; }
@@ -5214,7 +5321,7 @@
       // A team name too long for the tile is shortened there; the panel title keeps the full name.
       name.textContent = g.name();
       if (g.short && name.parentNode.scrollWidth > name.parentNode.clientWidth) name.textContent = g.short();
-      const waits = g.id === 'drop' && dropWaiting ? (dropWaiting.type === 'GOAL' ? 'Goal' : 'Card') + ' waiting: open to fill in' : '';
+      const waits = g.id === 'drop' && dropWaiting ? (dropWaiting.type === 'GOAL' ? 'Goal' : 'Card') + ' waiting: click to fill in' : '';
       small.textContent = on ? 'On air' + (waits ? ' · ' + waits : '') : waits || KIND[val(g.kind)];
       b.classList.toggle('onair', on); b.classList.toggle('pick', g.id === pick);
     }
@@ -5239,6 +5346,64 @@
     const gaps = [...sbWrites].sort((a, b) => a - b), mid = gaps[gaps.length >> 1];
     return now - sbModAt > Math.max(3000, mid * 4);
   };
+  // ---- When the feed stops: a log, and the clock taken over here ----
+  // The scoreboard's clock reaches this page through Scorebridge and its file. If that stops (on 2026-12-10 it did at a
+  // basketball game and never came back), the clock froze on air, and Start and Set clock were off because the
+  // scoreboard "ran" it. Now, once the file hasn't been rewritten or can't be read for 3 s, the clock runs here from the
+  // last reading (running if the stadium clock was moving), and Start, Stop, the nudges and Set clock work again. When
+  // the feed is back, the scoreboard takes the clock back. Every change goes in the log (kept on this computer).
+  // Not caught: Scorebridge rewriting the file with the last values after losing the scoreboard (it looks the same as a
+  // stopped clock). Then untick Clock under the scoreboard to run it here.
+  function sbLog(what) {
+    const clock = (s.period ? periodLabel(s.period) + ' ' : '') + (s.sbUse.clock && sbHandle && !sbLost && fbMs !== null
+      ? fmt(Math.floor(fbMs / 1000)) + ' on the scoreboard' : fmt(Math.floor(displayedMs() / 1000)) + (s.running ? ' running here' : ' stopped here'));
+    sbLogList.push({ at: Date.now(), what, clock }); if (sbLogList.length > 80) sbLogList.splice(0, sbLogList.length - 80);
+    try { localStorage.setItem(SB_LOG, JSON.stringify(sbLogList)); } catch (e) {}
+    renderSbLog();
+  }
+  // The clock carries on here from the last reading
+  function sbTakeOver() {
+    if (sbLost || !s.sbUse.clock || fbMs === null || clockOff(s)) return;
+    // Running if it was still moving when the feed last worked (a tenth or a second before the last good read)
+    const lastGood = sbState === 'fail' ? sbFailSince : sbModAt || fbAt;
+    const running = !!fbMovedAt && lastGood - fbMovedAt < 1500 && (s.dir === 'up' || fbMs > 0);
+    sbLost = Date.now();
+    if (s.dir === 'down' && fbMs > s.len) s.len = Math.ceil(fbMs / 60000) * 60000;
+    s.base = s.dir === 'down' ? s.len - fbMs : fbMs;
+    s.running = running; s.startedAt = fbAt; s.sbText = '';
+    save();
+    sbLog('Clock taken over here from ' + fmt(Math.floor(fbMs / 1000)) + (running ? ', running' : ', stopped'));
+  }
+  const SB_LOG = 'eota-soccer-sb-log';
+  let sbLogList = []; try { sbLogList = JSON.parse(localStorage.getItem(SB_LOG) || '[]'); } catch (e) {}
+  if (!Array.isArray(sbLogList)) sbLogList = [];
+  const sbLogLine = x => new Date(x.at).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit' }) + ' · ' + x.what + (x.clock ? ' · ' + x.clock : '');
+  const renderSbLog = () => {
+    const ol = $('sbLog'); if (!ol) return;
+    ol.replaceChildren(...(sbLogList.length ? sbLogList.slice().reverse().slice(0, 30).map(x => el('li', null, sbLogLine(x))) : [el('li', null, 'Nothing yet.')]));
+  };
+  let sbState = 'ok';
+  bgEvery(() => { // on the worker timer, so a lost feed is caught on time with this window in the background
+    if (!sbHandle) return;
+    const now = Date.now(), failing = sbFailSince && now - sbFailSince > 3000, quiet = sbStale(now);
+    const st = failing ? 'fail' : quiet ? 'stall' : 'ok';
+    if (st !== sbState) {
+      if (st === 'fail') sbLog("Can't read the file (" + sbErr + ')');
+      else if (st === 'stall') sbLog('Scorebridge stopped rewriting the file');
+      else sbLog('Feed back: the file is updating again');
+      sbState = st;
+    }
+    if (st !== 'ok') sbTakeOver();
+    else if (sbLost && sbReadAt > sbLost) {
+      sbLost = 0;
+      if (s.sbUse.clock && sbLatest.clock != null && !clockOff(s)) applyClock(sbLatest.clock);
+      save();
+      sbLog('The scoreboard runs the clock again');
+    }
+  }, 500);
+  renderSbLog();
+  $('btnSbLogCopy').onclick = () => { navigator.clipboard && navigator.clipboard.writeText(sbLogList.map(sbLogLine).join('\n')).catch(() => {}); };
+  $('btnSbLogClear').onclick = () => { if (!confirm('Clear the connection log?')) return; sbLogList = []; try { localStorage.removeItem(SB_LOG); } catch (e) {} renderSbLog(); };
   const renderFeed = () => {
     const now = Date.now();
     const sb = !sbHandle ? ['', 'Not connected', 'Not connected: the buttons on this page run the clock and score (Connections → Scoreboard).']
