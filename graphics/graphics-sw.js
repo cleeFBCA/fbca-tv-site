@@ -41,6 +41,9 @@ self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys()
       .then(keys => Promise.all(keys.filter(k => k.startsWith('eota-graphics-') && k !== CACHE).map(k => caches.delete(k))))
+      // Copies kept under an address with a query (?v=..., one for every output window opened, before the copies were kept
+      // by page): dropped, as the page's own copy (no query) is the one used now
+      .then(() => caches.open(CACHE)).then(cache => cache.keys().then(reqs => Promise.all(reqs.filter(r => new URL(r.url).search).map(r => cache.delete(r)))))
       .then(() => self.clients.claim())
   );
 });
@@ -54,9 +57,15 @@ self.addEventListener('fetch', event => {
 // Only whole, ordinary answers are worth keeping (not an error page, a redirect or part of a file)
 const keep = res => res && res.status === 200 && res.type === 'basic';
 
+// One copy per file, kept under its address without the query: the control page opens each output window at a new
+// address (?v=... so the browser can't hand it an older copy), and a window opened while the internet is down has to
+// find the page's copy under any query. Each fresh answer from the network replaces that copy, so an updated page is
+// what opens offline next time.
+const keyOf = url => { const u = new URL(url); return u.origin + u.pathname; };
+
 async function networkFirst(req) {
   const cache = await caches.open(CACHE);
-  const key = req.url.split('#')[0];
+  const key = keyOf(req.url);
   const net = fetch(req).then(res => {
     if (keep(res)) cache.put(key, res.clone()).catch(() => {});
     return res;

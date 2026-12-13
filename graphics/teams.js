@@ -174,12 +174,22 @@
     return n.length >= 2 && (all.includes(n) || core === n);
   };
   const label = t => t.school && norm(t.school) !== norm(t.name) ? t.school + (t.name ? ' (' + t.name + ')' : '') : t.school || t.name;
+  // The menu is rebuilt only when what it lists changes, and never while it's open or has the keyboard (the list is
+  // refreshed every 5 minutes and after each save: rebuilding it then closed it under the operator's pointer). A change
+  // that comes in meanwhile is drawn when it lets go.
   const menu = (select, onPick) => {
+    let shown = null, later = 0;
     const draw = () => {
-      const first = new Option(teams.length ? 'Pick a saved team…' : statKey() ? 'No saved teams yet' : 'Saved teams (add the stat keeper key to save)', '');
-      select.replaceChildren(first, ...teams.map(t => new Option(label(t) + (t.logoV ? '' : ' · no logo'), t.key)));
+      const first = teams.length ? 'Pick a saved team…' : statKey() ? 'No saved teams yet' : 'Saved teams (add the stat keeper key to save)';
+      const items = teams.map(t => [label(t) + (t.logoV ? '' : ' · no logo'), t.key]), sig = JSON.stringify([first, items]);
+      if (sig === shown) return;
+      clearTimeout(later);
+      if (document.activeElement === select) { later = setTimeout(draw, 1000); return; } // drawn on blur (or a second later)
+      shown = sig;
+      select.replaceChildren(new Option(first, ''), ...items.map(([text, key]) => new Option(text, key)));
       select.value = '';
     };
+    select.addEventListener('blur', draw);
     select.addEventListener('change', () => { const t = teams.find(x => x.key === select.value); select.value = ''; if (t) onPick(t); });
     menus.add(draw); draw();
   };
