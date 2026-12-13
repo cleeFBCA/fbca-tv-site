@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The version: the date of the change, and a letter for each change that day. It goes up with every change (see version.js). -->
-<meta name="eota-version" content="2026.12.10a">
+<meta name="eota-version" content="2026.12.13a">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EOTA Baseball Scorebug</title>
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAEH0lEQVR42u2WS2xVVRSG/3/tc24vbS99UUoFLgq0xYpIkRSkEA3MfATFCDhgYBz4SoxxqImOjBGZiK+ZJkaQmBBifESDTkRTJTyKwYC1xdsCLdzb1r7u49xz9l4OemlT7MDEMOufNVnJ2uvLztrrz2Zi9RLcSgluseYB84D/L+9mIOEUS6p0a7NL1rmKMpC0VscL+GNQfuo2uWKp5j/KlNVWTvUlIQKn6GhyD6+3VQvUNxDCulJpY7W2Jd3wpAxP0ggIkAABgDc6TKVzAHQqFB1NdluzCyKQ6Enz527vbD8H/pa4j/IyBBHuWe4GRjmS5dSRad2UTotTVnH4mQIFAJbVaCwm352Td7/3MhNsaVRrNTPBsTw3rXRv7S4ao9ZhYJTOsaoCRzrNoU6vMo4De4KldXjtqN/VJyIz9y7NYPtakPAMsgVW1+Lgt8xM8MDeYjFCT9osqrSnU+b8FbQsBUBr9c6lUNXyWnalFMCO1ujJDqXhU+noxb7YHEMey6pn8MInsVRGysq0L8NXHyk+ttG+d9zzPY152Lwq6ur3t78ZE+CdfcG6JF4+5HX1m5GsAth1rw2KyBbcjjW6OOGnJzj9EEoACjyDP69Lb7o0qaFJCUMLxWQe1XEsSiAR1wsDAiAIGY/hUkZ+v0qAd9S7+1td3xDT4+y4Sx5abz8+4U0DSntARWRx+Nngx1fyv71RaFvhLg6yPI7qSkQOJChoWAgReAIhoCjzVAQAdrbZ2gb56qzZ/40vBrs2RiKwOtceVFeoc6iuRNzH0CQLRWxYYeOe5ENGlvUL1Tl4nvqm9GCcQzyGRzdEhTGe6JbTKdOdCjc3YUPSnUrJLIASnsHu98u6r4lvdCzHe1bYyHFNox75RQohayu0GIFEw0Isq9EgpGdI4oEW27qc4xP69t5QEVbEVMjd7dGpVGw2QGEVOhWA78ETNtagL4Mn2m1tpV4dwevHYqpoX+kiC3ej+PGNlsRkASJKIFdkNq/bW11dpQ5PcgZQHgOJz54PcgEaqvHSp7HPT5p9H/r79xYB/NojB4/7l0e4arG7vd6NB0hWIB+iPqEPrrdhxKc/il0cNCIw1CPPBVvu5p5N0Qc/+DND7r2O3uvIjMM3yAa4b7VdlNDOXjnXz/NX5Otz5vII1y53O9uss8gV+dcgR3PY0mRHI/PlGZ5OmWyAiTxGczzc6fVfQ/tKN2uTfQOhOuXWZrut2eWKAHBhQBqqdNNqe/Sktziht9VoEGJBDEdPmb5hRo6eqCpDC2LGhVThC4zRQsgZL3IK6+gUqSEpRkzWqRAVcc0VODQhA6Ncl3ShpVV8ccb0pMU66o0j/5ZTRI6zzI4EWTLFyyO8lJHEAiTi2tKozY1qhPkiLgzIsTNeepwiM8ZGzmVwnHFVzv+L5gHzAPwDMNXxTQ6uySIAAAAASUVORK5CYII=">
@@ -1023,14 +1023,15 @@
           <span id="hAwayN">Visitors</span><button data-h="away-">−1</button><button data-h="away+">+1 run</button><span></span>
           <span id="hHomeN">Home</span><button data-h="home-">−1</button><button data-h="home+">+1 run</button><span></span>
           <span>Inning</span><button data-h="half-">◀ Back</button><button data-h="half+">Next half ▶</button><span></span>
-          <span>Count</span><button data-h="b+">Ball</button><button data-h="s+">Strike</button><button data-h="cnt0">New batter</button>
+          <span>Count</span><button data-h="b+">Ball</button><button data-h="s+">Strike</button><button data-h="f+">Foul</button>
+          <span></span><button data-h="cnt0">New batter</button><span></span><span></span>
           <span>Outs</span><button data-h="o-">−1</button><button data-h="o+">+1 out</button><span></span>
           <span>Runners</span><button data-h="r1">1st</button><button data-h="r2">2nd</button><button data-h="r3">3rd</button>
         </div>
         <div class="two"><div><label for="hBat">Batter</label><input id="hBat" placeholder="9. MCLAIN"></div><div><label for="hPit">Pitcher</label><input id="hPit" placeholder="DIAZ"></div></div>
         <div class="row"><button data-h="np+">+1 pitch (<span id="hNp">0</span>)</button><button data-h="np0">Pitches to 0</button><button data-h="final" id="hFinal">Mark final</button></div>
         <div class="row"><button data-h="undo">Undo last button</button><button data-h="newgame">New game</button></div>
-        <p class="hint">Ball four and strike three start the count over (strike three adds an out). Next half brings back the other team's pitcher and pitch count.</p>
+        <p class="hint">Ball four and strike three start the count over (strike three adds an out). A foul is a strike only up to two strikes. Next half brings back the other team's pitcher and pitch count. Mark final right after the last out shows the half that ended.</p>
       </div>
       <div class="panel lm" id="lmPanel" hidden>
         <h2><span id="lmHead">Lineup</span> <small id="lmHalf"></small></h2>
@@ -1274,7 +1275,7 @@
     teams: { away: team('', '', '', '#1F3A93', '#FFFFFF'), home: team('Fort Bend Christian', 'Eagles', 'FBCA', FBCA.bg, FBCA.fg) },
     venue: '', when: '', mtTitle: '', mtSub: '', keyMode: 'alpha', keyColor: '#FF00FF', stn: { on: false, op: 70, color: 'white', size: 100, pos: 'right' },
     live: null, man: manSit(), flash: null, pitch: null, exit: null,
-    gfx: '', gp: null, gAt: 0, l3: { name: '', title: '', logo: 'eota' }, bxDue: true, bxHead: '', lu: { side: 'home', hi: '', cap: '' }, fd: { side: 'home', style: 'sd' }, ann: { names: ['', '', ''], label: 'On the call', secs: 8 },
+    gfx: '', gp: null, gAt: 0, gUntil: 0, l3: { name: '', title: '', logo: 'eota' }, bxDue: true, bxHead: '', lu: { side: 'home', hi: '', cap: '' }, fd: { side: 'home', style: 'sd' }, ann: { names: ['', '', ''], label: 'On the call', secs: 8 },
     // Batter and pitcher stats: which stats (set), which line above (cap), the typed line, typed labels, typed values by player
     hrSet: 'season', hrLine: '',
     ls: { capV: 1, b: { set: 'season', cap: 'none', txt: '', lab: ['', '', '', '', ''], v: {}, line: '', pk: ['', '', '', '', ''] }, p: { set: 'season', cap: 'none', txt: '', lab: ['', '', '', '', ''], v: {}, line: '', pk: ['', '', '', '', ''] } }
@@ -1350,7 +1351,10 @@
     const later = (ms, fn) => { const t = setTimeout(fn, ms); timers.push(t); return t; };
     const clearTimers = () => { timers.forEach(clearTimeout); timers = []; };
     const bugUp = () => !$('bug').classList.contains('out');
-    const bugWanted = () => s.visible && !s.gfx && !!s.live;
+    // The graphic up: a timed one (the home run, the announcers) is down at its own time, gUntil, whenever the control
+    // page gets to saying so (a control tab in the background can be late)
+    const gfxNow = () => s.gfx && !(s.gUntil && Date.now() >= s.gUntil) ? s.gfx : '';
+    const bugWanted = () => s.visible && !gfxNow() && !!s.live;
 
     // ---- Filling each graphic from its payload (taken when it was shown) ----
     const fillLn = g => {
@@ -1701,7 +1705,7 @@
     zapLoop();
     // One graphic at a time; the bug steps aside for each and comes back after.
     const sync = () => {
-      const want = s.gfx || '';
+      const want = gfxNow();
       if (busy) return;
       if (want === shownGfx && s.gAt === (busy === null ? enter.at : enter.at)) { /* same */ }
       if (want !== shownGfx) {
@@ -1717,7 +1721,7 @@
         else if (want === 'fd' && enter.gp && (fxOn(enter.gp) || fxOn(s.gp))) {
           // A design with new content (or another look): it goes out, and comes back in with the new one
           busy = 'swap';
-          leave('fd', () => { busy = null; if (s.gfx === 'fd') { enter('fd'); enter.at = s.gAt; } sync(); });
+          leave('fd', () => { busy = null; if (gfxNow() === 'fd') { enter('fd'); enter.at = s.gAt; } sync(); });
         }
         else if (want === 'fd' && enter.gp && (s.gp || {}).side !== enter.gp.side) {
           // The other team: the players go, the field folds away, it recolors with the new team, opens again and the players come in
@@ -1731,7 +1735,7 @@
         else if ((want === 'pstat' || want === 'bstat') && enter.gp && ['side', 'num', 'first', 'last'].some(k => (enter.gp[k] || '') !== ((s.gp || {})[k] || ''))) {
           // The other team's pitcher (or batter): the bar goes out, then comes back in recolored with the new one
           clearTimers(); busy = 'swap'; $('ln').dataset.dir = 'out';
-          run('ln', OUT.ln, () => { busy = null; if (s.gfx === want) { enter(want); enter.at = s.gAt; } else shownGfx = ''; /* taken down meanwhile: it's already off */ sync(); });
+          run('ln', OUT.ln, () => { busy = null; if (gfxNow() === want) { enter(want); enter.at = s.gAt; } else shownGfx = ''; /* taken down meanwhile: it's already off */ sync(); });
         }
         else if (want === 'lu' && luCur && JSON.stringify(luCur) === JSON.stringify(s.gp || {})) { /* sent again unchanged (Update after a pick): nothing to animate */ }
         else if (want === 'lu' && $('lu').dataset.st === '3' && sameOrder(luCur, s.gp)) swapLu(s.gp || {}); // a new featured player, same order: swap him in place
@@ -1819,7 +1823,7 @@
     let endT = 0;
     const atEnds = () => {
       clearTimeout(endT);
-      const now = Date.now(), ends = [s.flash, s.pitch, s.exit].map(x => x && x.until).filter(u => u > now);
+      const now = Date.now(), ends = [s.flash, s.pitch, s.exit, { until: s.gUntil }].map(x => x && x.until).filter(u => u > now);
       if (ends.length) endT = setTimeout(() => { render(); atEnds(); }, Math.min(...ends) - now + 1);
     };
     let lastText = '';
@@ -1868,35 +1872,71 @@
 
   // ---- Stat keeper: the game, live over a WebSocket ----
   const SK_API = (new URLSearchParams(location.search).get('skapi') || 'https://eota-stat-keeper.clee-625.workers.dev').replace(/\/$/, '');
+  // ---- Timers that keep time with this tab in the background ----
+  // Chrome slows a hidden tab's timers (to once a minute after five minutes), so the timed take downs and the stat
+  // keeper's keep-alive run on a worker's timers, which it leaves alone. Without a worker, the page's own timers.
+  const WT = (() => {
+    const fns = new Map(); let w = null, n = 0;
+    try {
+      w = new Worker(URL.createObjectURL(new Blob([`const t = {};
+        onmessage = e => { const [k, id, ms] = e.data;
+          if (k === 'once') t[id] = setTimeout(() => { delete t[id]; postMessage(id); }, ms);
+          else if (k === 'every') t[id] = setInterval(() => postMessage(id), ms);
+          else { clearTimeout(t[id]); clearInterval(t[id]); delete t[id]; } };`], { type: 'text/javascript' })));
+      w.onmessage = e => { const f = fns.get(e.data); if (!f) return; if (!f.every) fns.delete(e.data); try { f.fn(); } catch (x) { console.error(x); } };
+    } catch (e) { w = null; }
+    const start = (kind, fn, ms) => {
+      if (!w) return { t: kind === 'every' ? setInterval(fn, ms) : setTimeout(fn, ms) };
+      const id = ++n; fns.set(id, { fn, every: kind === 'every' }); w.postMessage([kind, id, ms]); return { id };
+    };
+    return { once: (fn, ms) => start('once', fn, ms), every: (fn, ms) => start('every', fn, ms),
+      clear: h => { if (!h) return; if (h.id) { fns.delete(h.id); if (w) w.postMessage(['clear', h.id]); } else { clearTimeout(h.t); clearInterval(h.t); } } };
+  })();
   let kg = null, kws = null, kOpen = false, kPong = 0, kGame = '', stats = null, seasons = null, seaErr = '', flashSeen = '';
-  const keeperStop = () => { if (kws) { kws.onclose = null; try { kws.close(); } catch (e) {} } kws = null; kOpen = false; };
-  let kStartAt = 0, kErr = '';
+  let kStartAt = 0, kErr = '', kFails = 0, kRetry = null, kStall = false;
+  let kArrived = new Map(); // when each play came in on this page (the "last play" time; the crew's tablet clock can be off)
+  // The old socket lets go completely: nothing it still says later reaches the page
+  const keeperStop = () => { WT.clear(kRetry); kRetry = null; if (kws) { kws.onopen = kws.onclose = kws.onerror = kws.onmessage = null; try { kws.close(); } catch (e) {} } kws = null; kOpen = false; };
+  // Connecting again after a failure: at once the first time, then after 2, 4, 8 and up to 30 seconds while it keeps
+  // failing (a healthy connection starts the count over)
+  const keeperRetry = () => {
+    keeperStop(); const wait = kFails ? Math.min(30000, 2000 * 2 ** (kFails - 1)) : 0, g = s.game; kFails++;
+    kRetry = WT.once(() => { kRetry = null; if (g === s.game) keeperStart(); }, wait);
+  };
   const keeperStart = () => {
     keeperStop(); kGame = s.game; kStartAt = Date.now();
-    try { kws = new WebSocket(SK_API.replace(/^http/, 'ws') + '/ws?game=' + s.game); } catch (e) { setTimeout(keeperStart, 3000); return; }
+    try { kws = new WebSocket(SK_API.replace(/^http/, 'ws') + '/ws?game=' + s.game); } catch (e) { keeperRetry(); return; }
     kws.onopen = () => { kOpen = true; kPong = Date.now(); renderCtl(); };
-    kws.onclose = () => { kOpen = false; renderCtl(); setTimeout(() => { if (kGame === s.game) keeperStart(); }, 2000); }; // by hand too: the batting order and stats still come from it
+    kws.onclose = () => { keeperRetry(); renderCtl(); }; // by hand too: the batting order and stats still come from it
     kws.onerror = () => {};
     kws.onmessage = e => {
-      kPong = Date.now();
+      kPong = Date.now(); kFails = 0; if (kStall) { kStall = false; renderCtl(); }
       if (e.data === 'pong') return;
       let m; try { m = JSON.parse(e.data); } catch (x) { return; }
       if (m.t === 'season') { loadSeasons(); return; }
-      if (m.t === 'state') { const was = JSON.stringify(kg && kg.meta.mascots || {}); kg = { rev: m.rev, meta: m.meta, events: m.events }; if (JSON.stringify(m.meta && m.meta.mascots || {}) !== was) skMascotSave(); }
+      const now = Date.now(); let added = [];
+      if (m.t === 'state') {
+        const was = JSON.stringify(kg && kg.meta.mascots || {}); kg = { rev: m.rev, meta: m.meta, events: m.events || [] };
+        kArrived = new Map(kg.events.map(x => [x.id, kArrived.get(x.id) || now]));
+        if (JSON.stringify(m.meta && m.meta.mascots || {}) !== was) try { skMascotSave(); } catch (x) { console.error(x); }
+      }
       else if (!kg || m.rev !== kg.rev + 1) { kws.send('sync'); return; }
       else {
         kg.rev = m.rev;
-        if (m.t === 'add') { const have = new Set(kg.events.map(x => x.id)); kg.events.push(...m.events.filter(x => !have.has(x.id))); }
+        if (m.t === 'add') { const have = new Set(kg.events.map(x => x.id)); added = (m.events || []).filter(x => !have.has(x.id)); kg.events.push(...added); added.forEach(x => kArrived.set(x.id, now)); }
         if (m.t === 'del') kg.events = kg.events.filter(x => !m.ids.includes(x.id));
-        if (m.t === 'meta') { kg.meta = m.meta; skMascotSave(); }
+        if (m.t === 'meta') { kg.meta = m.meta; try { skMascotSave(); } catch (x) { console.error(x); } }
       }
-      onKeeper(m.t === 'add' ? m.events : []);
+      onKeeper(added);
     };
   };
-  setInterval(() => {
-    if (kws && kws.readyState === 1) { if (Date.now() - kPong > 40000) kws.close(); else kws.send('ping'); }
-    else if (kws && kws.readyState === 0 && Date.now() - kStartAt > 10000) keeperStart(); // stuck connecting: start over
-  }, 15000);
+  // Keep-alive: a ping every 10 seconds. No answer for 25 seconds is a stalled connection (the light went on saying Live
+  // while nothing came in): the page says so, lets go of it and connects again at once. Stuck connecting: the same.
+  WT.every(() => {
+    const stuck = kws && ((kws.readyState === 1 && Date.now() - kPong > 25000) || (kws.readyState === 0 && Date.now() - kStartAt > 10000));
+    if (stuck) { kStall = true; keeperRetry(); renderCtl(); }
+    else if (kws && kws.readyState === 1) kws.send('ping');
+  }, 10000);
   let seaRetry = 0;
   const loadSeasons = async () => {
     clearTimeout(seaRetry);
@@ -1918,9 +1958,14 @@
 
   // The bug's numbers, worked out here so the outputs only draw them
   const buildLive = () => {
+    // The stat keeper picked but its game not here yet (the page just opened, or the connection is still coming up): the
+    // bug keeps what it shows. It used to show the by-hand game, which can be an old one.
+    if (s.src !== 'hand' && !kg && s.live) return s.live;
     if (s.src === 'hand' || !kg) {
-      const m = s.man, bat = m.top ? 'away' : 'home';
-      return { inn: m.inn, top: m.top, b: m.b, s: m.s, o: m.o, bases: m.bases.slice(), score: { ...m.score }, final: m.final, between: false, innings: 7,
+      const m = s.src === 'hand' ? s.man : manSit(), bat = m.top ? 'away' : 'home';
+      // Final right after the last out: the half that ended (see the By hand buttons)
+      const end = m.final && m.ended ? m.ended : null;
+      return { inn: end ? end.inn : m.inn, top: end ? end.top : m.top, b: m.b, s: m.s, o: m.o, bases: m.bases.slice(), score: { ...m.score }, final: m.final, between: false, innings: 7,
                bat: { side: bat, name: (m.bat || '').toUpperCase(), stat: '' }, pit: { side: bat === 'away' ? 'home' : 'away', name: (m.pit || '').toUpperCase(), np: m.np } };
     }
     const meta = kg.meta, sit = stats.sit, bat = BB.batting(sit), fld = BB.fielding(sit);
@@ -1956,13 +2001,18 @@
   const onKeeperIn = added => {
     stats = BB.compute(kg.meta, kg.events);
     const now = Date.now();
+    // Only a play that just happened flashes (or brings the pitch speed up again). That used to be judged by the time on
+    // the stat crew's tablet, so a tablet clock 20 seconds slow stopped every flash. Now it's how the play came in here:
+    // live, the stat keeper sends each play alone as it's recorded; plays the crew's device kept while it was offline
+    // come in together when it reconnects, and only the latest of a couple can still be news.
+    const fresh = e => added.length <= 2 && e === added[added.length - 1];
     for (const e of added) {
       const d = BB.dataOf(e) || {};
       if (s.src !== 'keeper') continue; // by hand: the stat keeper's plays don't drive the bug
-      if (s.autoFlash && (e.type === 'pa' || (e.type === 'br' && d.r === 'BK')) && FLASH[d.r] && e.id !== flashSeen && now - (e.at || 0) < 20000) { flashSeen = e.id; s.flash = { id: e.id, txt: FLASH[d.r], until: now + 4000 }; }
+      if (s.autoFlash && (e.type === 'pa' || (e.type === 'br' && d.r === 'BK')) && FLASH[d.r] && e.id !== flashSeen && fresh(e)) { flashSeen = e.id; s.flash = { id: e.id, txt: FLASH[d.r], until: now + 4000 }; }
       // A new pitch or play ends the last pitch speed (the exit velo stays for the play it belongs to)
       if (e.type === 'pitch' || e.type === 'pa') { if (s.pitch && now - s.pitch.at > 1500) s.pitch = null; }
-      if ((e.type === 'pitch' || e.type === 'pa') && now - (e.at || 0) < 20000 && speedRepeatHook) speedRepeatHook(e, d);
+      if ((e.type === 'pitch' || e.type === 'pa') && fresh(e) && speedRepeatHook) speedRepeatHook(e, d);
       if (e.type === 'pitch' && s.exit && now - s.exit.at > 1500) s.exit = null;
     }
     if (s.src === 'keeper' && s.flash && !kg.events.some(e => e.id === s.flash.id) && s.flash.id !== 'hand') s.flash = null; // undone
@@ -2032,23 +2082,29 @@
   const queueLogoShare = () => { clearTimeout(logoShareTimer); logoShareTimer = setTimeout(shareLogos, 1500); };
 
   // ---- Graphics ----
-  const show = (name, gp) => { s.gfx = name; s.gp = gp; s.gAt = Date.now(); save(); };
-  const take = () => { if (s.gfx) { s.gfx = ''; s.gp = null; save(); } };
-  let hrTimer = 0, hrRuns = 0; // the runs picked on the Home run tile (0 = from the stat keeper)
+  // ms: a graphic that goes down by itself (the home run, the announcers). Its time down (gUntil) is in the saved state, so
+  // the outputs take it down right then even if this page is late (a tab in the background), and the fill and key together.
+  const show = (name, gp, ms) => { s.gfx = name; s.gp = gp; s.gAt = Date.now(); s.gUntil = ms ? s.gAt + ms : 0; save(); };
+  const take = () => { if (s.gfx) { s.gfx = ''; s.gp = null; s.gUntil = 0; save(); } };
+  let hrTimer = null, hrRuns = 0; // the runs picked on the Home run tile (0 = from the stat keeper)
   let hrWho = '';               // the batter picked on the Home run tile ('side|id'; '' = the last home run recorded)
-  const batterOpts = () => {
-    if (!kg) return [];
-    const sit = stats.sit, bat = BB.batting(sit), cur = BB.batterOf(kg.meta, sit);
-    return [bat, BB.other(bat)].flatMap(side => roster(side).map(p => ({ side, id: p.id, label: (p.id === cur ? '▶ Up now: ' : '') + kg.meta.names[side] + ' · ' + (p.num ? '#' + p.num + ' ' : '') + p.name })))
-      .sort((a, b) => (b.id === cur) - (a.id === cur));
+  // The Batter and Pitcher dropdowns: every player on both rosters, visitors then home, each in roster order. The list
+  // and its names stay the same all game (it used to reorder and relabel on every plate appearance, so a list open at
+  // that moment could close or move under the pointer). The first choice follows the game: the batter up, or the
+  // pitcher in.
+  const batterOpts = () => !kg ? [] : SIDES.flatMap(side => roster(side).map(p => ({ side, id: p.id, label: (p.num ? '#' + p.num + ' ' : '') + p.name })));
+  const pitcherOpts = batterOpts;
+  // [side, id] for a dropdown: the player picked, or ('' picked) whoever is up or pitching now
+  const whoOf = sel => {
+    const v = sel.value; if (v) return v.split('|');
+    if (!kg || !stats) return ['', ''];
+    const sit = stats.sit;
+    return sel.id === 'psWho' ? [BB.fielding(sit), BB.pitcherOf(kg.meta, sit)] : [BB.batting(sit), BB.batterOf(kg.meta, sit)];
   };
-  const pitcherOpts = () => {
-    if (!kg) return [];
-    const sit = stats.sit, fld = BB.fielding(sit), cur = BB.pitcherOf(kg.meta, sit);
-    const pitched = side => new Set(Object.keys(stats.pit[side]));
-    return [fld, BB.other(fld)].flatMap(side => roster(side).map(p => ({ side, id: p.id, label: (p.id === cur ? '▶ Pitching now: ' : pitched(side).has(p.id) ? 'Pitched today: ' : '') + kg.meta.names[side] + ' · ' + (p.num ? '#' + p.num + ' ' : '') + p.name })))
-      .sort((a, b) => (b.id === cur) - (a.id === cur) || /^Pitched/.test(b.label) - /^Pitched/.test(a.label));
-  };
+  // What the play is now for a dropdown's pick: a player picked by hand goes back to following the game once it moves
+  // on (the next batter up for Batter, a new half or a new pitcher for Pitcher)
+  const playKey = sel => { if (!kg || !stats) return ''; const sit = stats.sit;
+    return BB.period(sit) + '|' + (sel.id === 'psWho' ? BB.pitcherOf(kg.meta, sit) : BB.batterOf(kg.meta, sit) + '|' + (sit.up[BB.batting(sit)] || 0)); };
   // ---- Batter and pitcher stats: the stats picked, and the line above them ----
   const LS_SETS = {
     b: [['none', 'No stats'], ['season', 'Season'], ['tonight', "Tonight's stats"], ['hit', 'Tonight hitting'], ['field', 'Tonight fielding'], ['keeper', 'Stat keeper picks'], ['typed', 'Typed in'], ['text', 'Text line']],
@@ -2172,7 +2228,9 @@
     return { stats: [[t ? t.bat.HR : 1, 'HR this season'], [t ? t.bat.RBI : runs, 'RBI this season']] };
   };
   // The head line both box scores use when it's left blank
-  const boxHead = L => L.final ? (L.inn > (L.innings || 7) ? 'Final · ' + L.inn : 'Final') : L.between ? (L.top ? 'Mid ' : 'End ') + ordinal(L.top ? L.inn - 1 : L.inn) : (L.top ? 'Top ' : 'Bot ') + ordinal(L.inn);
+  // Between halves L is the half coming up: a top half next means the inning before it ended (End), a bottom half
+  // next means the middle of this one (Mid)
+  const boxHead = L => L.final ? (L.inn > (L.innings || 7) ? 'Final · ' + L.inn : 'Final') : L.between ? (L.top ? 'End ' : 'Mid ') + ordinal(L.top ? L.inn - 1 : L.inn) : (L.top ? 'Top ' : 'Bot ') + ordinal(L.inn);
   const fullGp = () => {
     const L = s.live; if (!L) return null;
     const keeper = stats && s.src === 'keeper', rows = {}, cells = {};
@@ -2294,12 +2352,13 @@
   const showFd = () => { const g = fdGp(); if (!g) { note('Needs the stat keeper (Connections).'); return; } if (g.err) { note(g.err); return; } show('fd', g); };
   // ---- Announcers: up to three names and the line below them (as on soccer), remembered between games ----
   const annNames = () => { const n = (s.ann.names || []).map(x => String(x || '').trim()).filter(Boolean); return n.length > 1 ? n.slice(0, -1).join(', ') + ' & ' + n[n.length - 1] : n[0] || ''; };
-  let annTimer = 0;
+  let annTimer = null;
   const showAnn = () => {
     const names = annNames(); if (!names) { $('ann1').focus(); note('Type at least one announcer.'); return; }
-    show('ann', { side: '', last: names, sub: (s.ann.label || '').trim() });
-    clearTimeout(annTimer); const at = s.gAt, secs = s.ann.secs ?? 8;
-    if (secs > 0) annTimer = setTimeout(() => { if (s.gfx === 'ann' && s.gAt === at) take(); }, secs * 1000 + 900); // + the time it takes to come in
+    const secs = s.ann.secs ?? 8, ms = secs > 0 ? secs * 1000 + 900 : 0; // + the time it takes to come in
+    show('ann', { side: '', last: names, sub: (s.ann.label || '').trim() }, ms);
+    WT.clear(annTimer); const at = s.gAt;
+    if (ms) annTimer = WT.once(() => { if (s.gfx === 'ann' && s.gAt === at) take(); }, ms);
   };
   // On air with the team picked here: picks and photos go straight to air. The other team waits for Update.
   const luLive = () => s.gfx === 'lu' && !!s.gp && s.gp.side === s.lu.side;
@@ -2438,22 +2497,31 @@
   if (new URLSearchParams(location.search).has('sbtest')) window.__sb = { process: sbProcess }; // for testing the reader without a file
   // How long the pitch speed and exit velo stay up (set on the Pitch speed tile; 3 seconds unless changed)
   const speedMs = () => Math.max(1, Math.min(60, Number(s.speedSecs) || 3)) * 1000;
-  const showPitch = () => { const v = parseInt($('spMph').value, 10); if (!(v > 20 && v < 130)) { $('spMph').focus(); return; } s.pitch = { mph: v, type: pitchType, at: Date.now(), until: Date.now() + speedMs() }; $('spMph').value = ''; save(); };
-  const showExit = () => { const v = parseInt($('exMph').value, 10); if (!(v > 10 && v < 140)) { $('exMph').focus(); return; } s.exit = { mph: v, at: Date.now(), until: Date.now() + speedMs() }; $('exMph').value = ''; save(); };
+  // The pitch speed and exit velo are tabs on the batter and pitcher box, so they show only while the box is up (as the
+  // outputs draw it). The Pitch speed tile is on air only then, and Show says why when it can't be seen.
+  const boxWhy = () => { const L = s.live;
+    return !L ? 'No game on the bug yet.' : !s.visible ? 'The score bug is hidden.' : s.gfx ? 'A graphic is up (the box comes back after it).'
+      : !s.boxOn ? 'Batter & pitcher is off (Live tab).' : L.final ? 'The game is final.' : L.between ? 'Between halves (the box comes back with the next batter).'
+      : !(L.bat.name || L.pit.name) ? 'No batter or pitcher name on the box yet.' : ''; };
+  const boxUp = () => !boxWhy();
+  const speedHidden = () => { const w = boxWhy(); if (w) note('The pitch speed shows on the batter and pitcher box, which is not up: ' + w); return !!w; };
+  const showPitch = () => { const v = parseInt($('spMph').value, 10); if (!(v > 20 && v < 130)) { $('spMph').focus(); return; } if (speedHidden()) return; s.pitch ={ mph: v, type: pitchType, at: Date.now(), until: Date.now() + speedMs() }; $('spMph').value = ''; save(); };
+  const showExit = () => { const v = parseInt($('exMph').value, 10); if (!(v > 10 && v < 140)) { $('exMph').focus(); return; } if (speedHidden()) return; s.exit = { mph: v, at: Date.now(), until: Date.now() + speedMs() }; $('exMph').value = ''; save(); };
   const flashNow = txt => { s.flash = { id: 'hand', txt, until: Date.now() + 4000 }; save(); };
 
   // Tiles: { id, name, kind, on, show, take }
   const GFX = [
     { id: 'title', name: 'Title card', kind: () => s.tcStyle === 'lower' ? 'Lower third' : 'Full screen', on: () => s.gfx === 'match' || s.gfx === 'title', show: () => { if (s.tcStyle === 'lower') { const sg = schedToday(); show('title', { venue: s.venue.trim() || (sg && sg.location) || '', when: tcWhen(), names: tcNames(), sub: (s.mtSub || '').trim() }); } else { const sg = schedToday(); show('match', { title: ((s.mtTitle || '').trim() || SPORT()).toUpperCase(), sub: (s.mtSub || '').trim().toUpperCase(), venue: s.venue.trim() || (sg && sg.location) || '', when: tcWhen(), names: tcNames() }); } } },
-    { id: 'bstat', name: 'Batter stats', kind: 'Lower third', on: () => s.gfx === 'bstat', show: () => { const [side, id] = $('bsWho').value.split('|'); const g = batterGp(side, id); if (g) show('bstat', g); else note('Pick a batter (the stat keeper needs rosters).'); } },
-    { id: 'pstat', name: 'Pitcher stats', kind: 'Lower third', on: () => s.gfx === 'pstat', show: () => { const [side, id] = $('psWho').value.split('|'); const g = pitcherGp(side, id); if (g) show('pstat', g); else note('Pick a pitcher (the stat keeper needs rosters).'); } },
+    { id: 'bstat', name: 'Batter stats', kind: 'Lower third', on: () => s.gfx === 'bstat', show: () => { const [side, id] = whoOf($('bsWho')); const g = batterGp(side, id); if (g) show('bstat', g); else note('Pick a batter (the stat keeper needs rosters).'); } },
+    { id: 'pstat', name: 'Pitcher stats', kind: 'Lower third', on: () => s.gfx === 'pstat', show: () => { const [side, id] = whoOf($('psWho')); const g = pitcherGp(side, id); if (g) show('pstat', g); else note('Pick a pitcher (the stat keeper needs rosters).'); } },
     { id: 'hr', name: 'Home run', kind: 'Lower third', on: () => s.gfx === 'hr', show: () => {
       // With no home run recorded, it still plays: HOME RUN in the batting team's colors, without the runs or the stats after
       const g = pickedHr() || hrGp() || { lite: true, side: (s.live && s.live.bat && s.live.bat.side) || 'home', tag: '', stats: [] };
       // The operator's pick (Solo, 2-Run, 3-Run, Grand Slam) wins over the stat keeper's; a grand slam says GRAND SLAM
       if (hrRuns) { g.runs = hrRuns; g.tag = ['', 'Solo', '2-Run', '3-Run', 'Grand Slam'][hrRuns]; g.slam = hrRuns === 4; }
-      show('hr', g); hrRuns = 0; renderHrRuns(); hrWho = ''; $('hrWho').value = ''; /* the picks are for this home run only */ clearTimeout(hrTimer); const at = s.gAt; hrTimer = setTimeout(() => { if (s.gfx === 'hr' && s.gAt === at) take(); }, g.lite ? 4800 : 11200); } },
-    { id: 'pitch', name: 'Pitch speed', kind: 'Exit velo too', on: () => !!((s.pitch && Date.now() < s.pitch.until) || (s.exit && Date.now() < s.exit.until)), show: showPitch, take: () => { s.pitch = null; s.exit = null; save(); } },
+      const ms = g.lite ? 4800 : 11200;
+      show('hr', g, ms); hrRuns = 0; renderHrRuns(); hrWho = ''; $('hrWho').value = ''; /* the picks are for this home run only */ WT.clear(hrTimer); const at = s.gAt; hrTimer = WT.once(() => { if (s.gfx === 'hr' && s.gAt === at) take(); }, ms); } },
+    { id: 'pitch', name: 'Pitch speed', kind: 'Exit velo too', on: () => boxUp() && !!((s.pitch && Date.now() < s.pitch.until) || (s.exit && Date.now() < s.exit.until)), show: showPitch, take: () => { s.pitch = null; s.exit = null; save(); } },
     { id: 'flash', name: 'BB / K / HBP / BK', kind: 'On the bug', on: () => !!(s.flash && Date.now() < s.flash.until), show: () => flashNow('K'), take: () => { s.flash = null; save(); } },
     { id: 'lu', name: 'Batting order', kind: 'Full screen', on: () => s.gfx === 'lu', show: showLu },
     { id: 'fd', name: 'On the field', kind: 'Full screen', on: () => s.gfx === 'fd', show: showFd },
@@ -2470,7 +2538,9 @@
   $('tiles').replaceChildren(...GFX.map(g => {
     const b = el('button', 'tile'); b.dataset.g = g.id; b.append(el('b', null, g.name), el('small', null, typeof g.kind === 'function' ? g.kind() : g.kind));
     b.onclick = () => { pick = g.id; renderShell(); };
-    b.ondblclick = () => { g.on() ? (g.take || take)() : g.show(); };
+    // A double-click takes it down when it's up, else shows it. Not BB / K / HBP / BK: its Show is always K, so a
+    // double-click meant for a walk would put K over the bases (its own buttons pick which one)
+    b.ondblclick = () => { if (g.on()) (g.take || take)(); else if (g.id !== 'flash') g.show(); };
     tileEls[g.id] = b; return b;
   }));
   $('detShow').onclick = () => { const g = GFX.find(x => x.id === pick); g.show(); };
@@ -2522,12 +2592,12 @@
   renderHrRuns();
   // Batter: the stat keeper's home run first (when it's the latest play), then both rosters, whoever's up now first
   const fillHrWho = () => {
-    const sel = $('hrWho'), h = kg && stats ? hrGp() : null;
-    const top = !kg ? 'Home run (needs the stat keeper for rosters)' : h ? `Just recorded: ${h.first} ${h.last} (${kg.meta.names[h.side]})` : 'Not recorded yet: plays without a name';
-    const opts = kg && stats ? batterOpts() : [];
-    const sig = top + '|' + opts.map(o => o.side + o.id + o.label).join('|');
-    if (sel.dataset.sig !== sig) { sel.dataset.sig = sig; sel.replaceChildren(new Option(top, ''), ...opts.map(o => new Option(o.label, o.side + '|' + o.id))); }
+    // The same list all game, and not touched while it has the focus: it used to change its first line and reorder the
+    // moment the stat keeper recorded the home run, just as the operator opened it. Who the first line plays is under it.
+    const sel = $('hrWho'), opts = kg && stats ? batterOpts() : [];
     if (!opts.some(o => o.side + '|' + o.id === hrWho)) hrWho = '';
+    if (document.activeElement === sel) return;
+    fillSelect(sel, opts, "The stat keeper's home run (no name if it isn't recorded yet)", true);
     sel.value = hrWho;
   };
   $('hrWho').addEventListener('change', e => { hrWho = e.target.value; renderShell(); });
@@ -2569,21 +2639,27 @@
       manUndo.push(JSON.stringify(m)); s.man = manSit(); s.live = buildLive(); save(); return;
     }
     manUndo.push(JSON.stringify(m)); if (manUndo.length > 30) manUndo.shift();
-    const out = () => { m.o++; m.b = m.s = 0; if (m.o >= 3) { m.o = 0; turnHalf(m); m.bases = [false, false, false]; } };
+    // The half that just ended (the third out, or Next half): Mark final before anything else happens in the new half
+    // shows that one, as the stat keeper's final does (a 7-inning game ends Final, not Final 8 Inn). A run added after
+    // the out, a pitch count or Mark final itself leave it; anything else that happens in the new half forgets it.
+    if (!['away+', 'away-', 'home+', 'home-', 'np+', 'np0', 'final'].includes(h)) m.ended = null;
+    const ended = () => ({ inn: m.inn, top: m.top });
+    const out = () => { m.o++; m.b = m.s = 0; if (m.o >= 3) { const e = ended(); m.o = 0; turnHalf(m); m.bases = [false, false, false]; m.ended = e; } };
     if (h === 'away+' || h === 'home+') m.score[h.slice(0, 4)]++;
     if (h === 'away-' || h === 'home-') m.score[h.slice(0, 4)] = Math.max(0, m.score[h.slice(0, 4)] - 1);
-    if (h === 'half+') { turnHalf(m); m.b = m.s = m.o = 0; m.bases = [false, false, false]; }
+    if (h === 'half+') { const e = ended(); turnHalf(m); m.b = m.s = m.o = 0; m.bases = [false, false, false]; m.ended = e; }
     if (h === 'half-') turnHalf(m, true);
     // Ball four is a walk and strike three an out: the count starts over (move the runners with the base buttons)
     if (h === 'b+') { if (m.b >= 3) m.b = m.s = 0; else m.b++; }
     if (h === 's+') { if (m.s >= 2) out(); else m.s++; }
+    if (h === 'f+' && m.s < 2) m.s++; // a foul with two strikes leaves the count as it is (the pitch still counts)
     if (h === 'cnt0') { m.b = 0; m.s = 0; }
     if (h === 'o+') out();
     if (h === 'o-') m.o = Math.max(0, m.o - 1);
     if (/^r\d$/.test(h)) { const i = +h[1] - 1; m.bases[i] = !m.bases[i]; }
     if (h === 'np+') m.np++; if (h === 'np0') m.np = 0;
     if (h === 'final') m.final = !m.final;
-    if (h.startsWith('b+') || h.startsWith('s+')) m.np++;
+    if (h === 'b+' || h === 's+' || h === 'f+') m.np++;
     s.live = buildLive(); save();
   });
   $('hBat').addEventListener('input', e => { s.man.bat = e.target.value; s.live = buildLive(); save(); });
@@ -2751,10 +2827,23 @@
     let theirs = null; try { theirs = JSON.parse(localStorage.getItem(sportStore(g)) || 'null'); } catch (e) {}
     if (theirs) s = merge({ ...s, ...theirs });
     s.game = g; s.gfx = ''; s.gp = null; // a graphic from the other sport comes down
-    kg = null; stats = null; seasons = null; s.live = buildLive(); fillTypedBoxes();
+    // The other sport's game starts from its own by-hand score, or a new game while its stat keeper game comes in
+    kg = null; stats = null; seasons = null; s.live = null; s.live = buildLive(); fillTypedBoxes();
+    manUndo = []; // Undo never brings back the other sport's by-hand game
     return true;
   };
-  document.querySelectorAll('[data-sport]').forEach(b => b.onclick = () => { if (!switchSport(b.dataset.sport)) return; save(); keeperStart(); loadSeasons(); });
+  // A game under way: the stat keeper's has plays and isn't final, or the by-hand one has left its first pitch
+  const gameOn = () => {
+    if (s.src === 'hand') { const m = s.man; return !m.final && (m.inn > 1 || !m.top || m.o > 0 || m.b > 0 || m.s > 0 || m.score.home > 0 || m.score.away > 0 || m.bases.some(Boolean)); }
+    return !!(kg && kg.events.length && kg.meta.status !== 'final');
+  };
+  document.querySelectorAll('[data-sport]').forEach(b => b.onclick = () => {
+    const g = b.dataset.sport, name = v => v === 'softball' ? 'Softball' : 'Baseball';
+    if (g === s.game) return;
+    if (gameOn() && !confirm('A ' + name(s.game).toLowerCase() + ' game is under way. Switch the scorebug to ' + name(g) + '?\n\n'
+      + 'The bug would show the ' + name(g).toLowerCase() + ' game instead, and any graphic on air comes down. Cancel keeps ' + name(s.game) + '.')) return;
+    if (!switchSport(g)) return; save(); keeperStart(); loadSeasons();
+  });
   $('batShow').onchange = e => { s.batShow = e.target.value; if (kg) onKeeper([]); else save(); };
   document.querySelectorAll('[data-dock]').forEach(b => b.onclick = () => { s.bpDock = b.dataset.dock; save(); renderShell(); });
   document.querySelectorAll('[data-src]').forEach(b => b.onclick = () => {
@@ -2762,7 +2851,7 @@
     if (b.dataset.src === 'hand' && s.src !== 'hand' && s.live && kg) {
       const L = s.live;
       s.man = { ...s.man, inn: L.inn, top: L.top, b: L.b, s: L.s, o: L.o, bases: L.bases.slice(), score: { ...L.score }, final: !!L.final,
-                bat: (L.bat && L.bat.name) || '', pit: (L.pit && L.pit.name) || '', np: (L.pit && L.pit.np) || 0, pits: {} };
+                bat: (L.bat && L.bat.name) || '', pit: (L.pit && L.pit.name) || '', np: (L.pit && L.pit.np) || 0, pits: {}, ended: null };
       manUndo = [];
     }
     s.src = b.dataset.src;
@@ -2796,16 +2885,23 @@
   if (new URLSearchParams(location.search).get('skapi')) $('skLink').href = 'baseball-stats.html?api=' + encodeURIComponent(SK_API);
 
   // ---- Drawing the control page ----
-  const fillSelect = (sel, opts) => {
-    const sig = opts.map(o => o.side + o.id + o.label).join('|'); if (sel.dataset.sig === sig) return;
-    const keep = sel.value; sel.dataset.sig = sig;
-    sel.replaceChildren(...(opts.length ? opts.map(o => new Option(o.label, o.side + '|' + o.id)) : [new Option('No roster from the stat keeper yet', '')]));
-    // Follows whoever is up now, unless another player was picked
-    if (keep && opts.some(o => o.side + '|' + o.id === keep) && sel.dataset.manual === '1') sel.value = keep;
+  // Filled again only when a roster changes, and never while it has the focus (an open list would close)
+  const fillSelect = (sel, opts, follow, keepPick) => {
+    if (document.activeElement === sel) return;
+    const sig = follow + '|' + opts.map(o => o.side + o.id + o.label).join('|');
+    if (sel.dataset.sig !== sig) {
+      const keep = sel.value; sel.dataset.sig = sig;
+      const groups = SIDES.map(side => { const list = opts.filter(o => o.side === side); if (!list.length) return null;
+        const g = document.createElement('optgroup'); g.label = (kg && kg.meta.names[side]) || side; g.append(...list.map(o => new Option(o.label, o.side + '|' + o.id))); return g; }).filter(Boolean);
+      sel.replaceChildren(new Option(opts.length ? follow : 'No roster from the stat keeper yet', ''), ...groups);
+      sel.value = opts.some(o => o.side + '|' + o.id === keep) ? keep : '';
+    }
+    // A player picked by hand: back to following the game once it has moved on
+    if (!keepPick && sel.value && sel.dataset.at !== playKey(sel)) sel.value = '';
   };
   // The stats and the line-above pickers on the Batter stats and Pitcher stats tiles
   const renderLs = (k, pre) => {
-    const L = s.ls[k], [, id] = $(pre + 'Who').value.split('|');
+    const L = s.ls[k], [, id] = whoOf($(pre + 'Who'));
     const chips = (node, list, cur, fn) => { const sig = list.map(x => x.join(':')).join() + cur; if (node.dataset.sig === sig) return; node.dataset.sig = sig;
       node.replaceChildren(...list.map(([v, l]) => { const b = el('button', 'sm' + (v === cur ? ' active' : ''), l); b.type = 'button'; b.onclick = () => fn(v); return b; })); };
     chips($(pre + 'Sets'), LS_SETS[k], L.set, v => { L.set = v; save(); renderShell(); if (v === 'text') $(pre + 'Line').focus(); });
@@ -2831,7 +2927,8 @@
       return;
     }
     box.hidden = !typed; if (!typed) { box.dataset.sig = ''; return; }
-    if (box.dataset.sig !== sig) {
+    // Not while typing in one of them: the next batter coming up would take the box (and the typing) away
+    if (box.dataset.sig !== sig && !box.contains(document.activeElement)) {
       box.dataset.sig = sig;
       const v = id ? (L.v[id] = L.v[id] || {}) : {}, rows = [];
       const inp = (val, ph, on, w) => { const i = el('input'); i.value = val || ''; i.placeholder = ph; i.style.width = w; i.disabled = !id; i.addEventListener('input', () => { on(i.value); save(); renderShell(); }); return i; };
@@ -2844,8 +2941,7 @@
     $(pre + 'Cap').addEventListener('input', e => { s.ls[k].txt = e.target.value; save(); renderShell(); });
     $(pre + 'Line').addEventListener('input', e => { s.ls[k].line = e.target.value; save(); renderShell(); });
   }
-  $('bsWho').onchange = () => { $('bsWho').dataset.manual = $('bsWho').selectedIndex > 0 ? '1' : ''; renderShell(); };
-  $('psWho').onchange = () => { $('psWho').dataset.manual = $('psWho').selectedIndex > 0 ? '1' : ''; renderShell(); };
+  for (const id of ['bsWho', 'psWho']) $(id).onchange = () => { $(id).dataset.at = playKey($(id)); renderShell(); };
   const sumLines = (node, g) => {
     if (!g) { node.textContent = 'Nothing to show yet.'; return; }
     node.replaceChildren(el('b', null, ((g.num ? '#' + g.num + ' ' : '') + (g.first ? g.first + ' ' : '') + g.last).trim()), el('br'),
@@ -2855,8 +2951,9 @@
   // its connection queues its plays on their device: the light is green, but nothing new is arriving)
   const lastPlayAgo = () => {
     const ev = kg && kg.events.length ? kg.events[kg.events.length - 1] : null;
-    if (!ev || !ev.at || kg.meta.status === 'final') return '';
-    const min = Math.floor((Date.now() - ev.at) / 60000);
+    const at = ev && kArrived.get(ev.id); // when it came in here, not the time on the crew's tablet
+    if (!at || kg.meta.status === 'final') return '';
+    const min = Math.floor((Date.now() - at) / 60000);
     return min >= 2 ? ' (last play ' + min + ' min ago)' : '';
   };
   const setLight = (node, cls, text) => { node.className = 'light' + (cls ? ' ' + cls : ''); node.textContent = text; };
@@ -2884,9 +2981,9 @@
     // Details
     if (pick === 'hr') { renderHrSets(); fillHrWho(); }
     if (kg && stats) {
-      fillSelect($('bsWho'), batterOpts()); fillSelect($('psWho'), pitcherOpts());
-      if (pick === 'bstat') { renderLs('b', 'bs'); const [sd, id] = $('bsWho').value.split('|'); sumLines($('bsSum'), id ? batterGp(sd, id) : null); }
-      if (pick === 'pstat') { renderLs('p', 'ps'); const [sd, id] = $('psWho').value.split('|'); sumLines($('psSum'), id ? pitcherGp(sd, id) : null); }
+      fillSelect($('bsWho'), batterOpts(), 'The batter up now (follows the game)'); fillSelect($('psWho'), pitcherOpts(), 'The pitcher in now (follows the game)');
+      if (pick === 'bstat') { renderLs('b', 'bs'); const [sd, id] = whoOf($('bsWho')); sumLines($('bsSum'), id ? batterGp(sd, id) : null); }
+      if (pick === 'pstat') { renderLs('p', 'ps'); const [sd, id] = whoOf($('psWho')); sumLines($('psSum'), id ? pitcherGp(sd, id) : null); }
       if (pick === 'hr' && pickedHr()) { const h = pickedHr(); $('hrSum').replaceChildren('Shows: ', el('b', null, h.first + ' ' + h.last), ' (' + kg.meta.names[h.side] + (h.tag ? ', ' + h.tag.toLowerCase() : '') + ')', el('br'), h.line || h.stats.map(([v, k]) => v + ' ' + k).join(' · ') || 'Name only'); }
       else if (pick === 'hr') { const h = hrGp(), e = lastHr(); $('hrSum').replaceChildren(...(h ? ['Just recorded: ', el('b', null, h.first + ' ' + h.last), ' (' + kg.meta.names[h.side] + ', ' + (h.tag || '').toLowerCase() + ', ' + e.e.period.replace('T', 'top ').replace('B', 'bottom ') + ')', el('br'), h.stats.map(([v, k]) => v + ' ' + k).join(' · ')] : ['The latest play isn\'t a home run yet, so it plays without a name. To name the hitter, pick them under Batter.'])); }
     } else { $('bsSum').textContent = $('psSum').textContent = $('hrSum').textContent = 'Needs the stat keeper (Connections).'; }
@@ -2983,6 +3080,7 @@
     // Lights
     if (s.src === 'hand') setLight($('ltSk'), 'wait', 'By hand');
     else if (kErr) setLight($('ltSk'), 'bad', "Stat keeper: can't read the last play");
+    else if (kStall && !kOpen) setLight($('ltSk'), 'bad', 'Stat keeper: connection stalled, reconnecting');
     else setLight($('ltSk'), kOpen && kg ? 'ok' : kOpen ? 'wait' : 'bad', kOpen && kg ? 'Stat keeper' + lastPlayAgo() : 'Stat keeper offline');
     const recs = SIDES.map(sd => (seasons || []).find(t => kg && t.name.toLowerCase() === String(seasonName(sd)).toLowerCase())).filter(Boolean);
     setLight($('ltSea'), seaErr ? 'bad' : !seasons ? 'wait' : recs.length ? 'ok' : 'wait', 'Season stats' + (seasons && !seaErr ? ' (' + recs.length + '/2)' : ''));

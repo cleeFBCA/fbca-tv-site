@@ -141,6 +141,24 @@
     }
     return { bases, runs, outs };
   };
+  // The third out on a play: no run scores when it is the batter-runner put out before reaching first base, or a runner
+  // forced out (a strikeout for the third out is the batter's too). A run that crosses before any other third out (a
+  // time play, such as a runner tagged out, or a batter with a hit thrown out stretching it) still counts.
+  // (OBR 5.08, NFHS 9-1-1)
+  const BATTER_OUT_FIRST = { FO: 1, LO: 1, PO: 1, SF: 1, K: 1, KL: 1 };
+  const noRunsOnThirdOut = (sit, code, moves, outs, batterPlays) => {
+    if (!batterPlays || sit.o + outs < 3) return false;
+    // The batter out on a play he's out on: before reaching first. Out after a hit, a walk, an error or a fielder's
+    // choice, he had reached it.
+    if (!((moves.b || 0) > 0) && !((RESULTS[code] || {}).bat > 0)) {
+      // Caught in the air or struck out: the batter's out comes first, and it takes away every force. So it is the
+      // third out only with two out already; a runner put out after it (doubled off on a sacrifice fly) is a time play.
+      if (BATTER_OUT_FIRST[code]) return sit.o >= 2;
+      return true; // on the ground (a ground out, a bunt, a double play): out at first, the last out of the play
+    }
+    const f = forced(sit.bases);
+    return sit.bases.some((r, i) => r && f[i] && moves.r && moves.r[i] === 0);
+  };
   const endHalf = sit => ({ ...sit, inn: sit.top ? sit.inn : sit.inn + 1, top: !sit.top, b: 0, s: 0, o: 0, bases: [null, null, null], bat: '' });
 
   // One action from the stat keeper → the event to store (with the situation after it).
@@ -163,7 +181,8 @@
       const p = act.p != null ? act.p : (code === 'IBB' ? '' : code === 'HBP' ? 'H' : 'X');
       count(p);
       const m = move(sit, moves, batter || 'team', pit, code);
-      const rbi = act.rbi != null ? act.rbi : defaultRbi(code, moves);
+      if (m.runs.length && noRunsOnThirdOut(sit, code, moves, m.outs, true)) m.runs = [];
+      const rbi = Math.min(act.rbi != null ? act.rbi : defaultRbi(code, moves), m.runs.length);
       const err = act.err != null ? act.err : (RESULTS[code] && RESULTS[code].err ? 1 : 0);
       sit.bases = m.bases; sit.o += m.outs; sit.score[bat] += m.runs.length; sit.b = 0; sit.s = 0;
       if (!sit.bat) { const n = battersOf(meta, bat).length; if (n) sit.up[bat] = ((sit.up[bat] || 0) + 1) % n; }
