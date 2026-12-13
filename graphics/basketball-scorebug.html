@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The version: the date of the change, and a letter for each change that day. It goes up with every change (see version.js). -->
-<meta name="eota-version" content="2026.12.11c">
+<meta name="eota-version" content="2026.12.13a">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EOTA Basketball Scorebug</title>
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAEH0lEQVR42u2WS2xVVRSG/3/tc24vbS99UUoFLgq0xYpIkRSkEA3MfATFCDhgYBz4SoxxqImOjBGZiK+ZJkaQmBBifESDTkRTJTyKwYC1xdsCLdzb1r7u49xz9l4OemlT7MDEMOufNVnJ2uvLztrrz2Zi9RLcSgluseYB84D/L+9mIOEUS6p0a7NL1rmKMpC0VscL+GNQfuo2uWKp5j/KlNVWTvUlIQKn6GhyD6+3VQvUNxDCulJpY7W2Jd3wpAxP0ggIkAABgDc6TKVzAHQqFB1NdluzCyKQ6Enz527vbD8H/pa4j/IyBBHuWe4GRjmS5dSRad2UTotTVnH4mQIFAJbVaCwm352Td7/3MhNsaVRrNTPBsTw3rXRv7S4ao9ZhYJTOsaoCRzrNoU6vMo4De4KldXjtqN/VJyIz9y7NYPtakPAMsgVW1+Lgt8xM8MDeYjFCT9osqrSnU+b8FbQsBUBr9c6lUNXyWnalFMCO1ujJDqXhU+noxb7YHEMey6pn8MInsVRGysq0L8NXHyk+ttG+d9zzPY152Lwq6ur3t78ZE+CdfcG6JF4+5HX1m5GsAth1rw2KyBbcjjW6OOGnJzj9EEoACjyDP69Lb7o0qaFJCUMLxWQe1XEsSiAR1wsDAiAIGY/hUkZ+v0qAd9S7+1td3xDT4+y4Sx5abz8+4U0DSntARWRx+Nngx1fyv71RaFvhLg6yPI7qSkQOJChoWAgReAIhoCjzVAQAdrbZ2gb56qzZ/40vBrs2RiKwOtceVFeoc6iuRNzH0CQLRWxYYeOe5ENGlvUL1Tl4nvqm9GCcQzyGRzdEhTGe6JbTKdOdCjc3YUPSnUrJLIASnsHu98u6r4lvdCzHe1bYyHFNox75RQohayu0GIFEw0Isq9EgpGdI4oEW27qc4xP69t5QEVbEVMjd7dGpVGw2QGEVOhWA78ETNtagL4Mn2m1tpV4dwevHYqpoX+kiC3ej+PGNlsRkASJKIFdkNq/bW11dpQ5PcgZQHgOJz54PcgEaqvHSp7HPT5p9H/r79xYB/NojB4/7l0e4arG7vd6NB0hWIB+iPqEPrrdhxKc/il0cNCIw1CPPBVvu5p5N0Qc/+DND7r2O3uvIjMM3yAa4b7VdlNDOXjnXz/NX5Otz5vII1y53O9uss8gV+dcgR3PY0mRHI/PlGZ5OmWyAiTxGczzc6fVfQ/tKN2uTfQOhOuXWZrut2eWKAHBhQBqqdNNqe/Sktziht9VoEGJBDEdPmb5hRo6eqCpDC2LGhVThC4zRQsgZL3IK6+gUqSEpRkzWqRAVcc0VODQhA6Ncl3ShpVV8ccb0pMU66o0j/5ZTRI6zzI4EWTLFyyO8lJHEAiTi2tKozY1qhPkiLgzIsTNeepwiM8ZGzmVwnHFVzv+L5gHzAPwDMNXxTQ6uySIAAAAASUVORK5CYII=">
@@ -2763,6 +2763,14 @@
       catch (e) { const msg = String(e && e.stack || e); if (failed[part] !== msg) { failed[part] = msg; console.error('Scorebug: drawing the ' + part + ' failed.', e); } }
     };
     const render = () => {
+      // A lower third with a timer comes down here on time by itself, as the pop-up does, rather than waiting for the
+      // control page to say so (it can be late when the control page is in the background). Only this window's copy changes.
+      safe('lower third timer', () => {
+        clearTimeout(render._l3);
+        if (!s.l3.on || !s.l3.until) return;
+        const left = s.l3.until - Date.now();
+        if (left <= 0) s.l3 = { ...s.l3, on: false }; else render._l3 = setTimeout(render, left + 10);
+      });
       safe('holds', () => {
         if (hadPanel && !s.panel) { bugHoldUntil = panelHoldUntil = Date.now() + BUG_HOLD; setTimeout(render, BUG_HOLD + 20); }
         hadPanel = !!s.panel;
@@ -2830,10 +2838,17 @@
       }
     };
     // Each change waits for the fonts (the first time) and for any picture it brings that isn't decoded yet.
-    const accept = next => R.gate(next, () => { s = merge(next); render(); });
+    // The same change comes twice (the BroadcastChannel, then the saved copy), and the saved copy can lag behind by half a
+    // second: only a newer one is drawn. (A change without a number, from a control page running older code, always is.)
+    let seen = s.rev || 0;
+    const accept = next => {
+      if (!next || typeof next !== 'object') return;
+      if (next.rev) { if (next.rev <= seen) return; seen = next.rev; }
+      R.gate(next, () => { s = merge(next); render(); });
+    };
     picsHook = () => R.gate(null, render);
     if (bc) bc.onmessage = e => accept(e.data);
-    addEventListener('storage', e => { if (e.key === STORE && e.newValue) accept(JSON.parse(e.newValue)); });
+    addEventListener('storage', e => { if (e.key === STORE && e.newValue) { let v; try { v = JSON.parse(e.newValue); } catch (err) { return; } accept(v); } });
     // First draw with the real fonts, so text is fitted to them. The clock starts on its own, whatever the first draw does.
     R.fonts.then(() => { tick(); });
     R.fonts.then(() => { render(); });
@@ -2871,8 +2886,22 @@
   };
   const store = () => {
     if (!one.ok(store)) return; // not (yet) the control page: see one-control.js
+    clearTimeout(storeTimer); storeTimer = 0; storeAt = Date.now();
     try { localStorage.setItem(STORE, JSON.stringify(forStorage(s))); storeWarn(true); } catch (e) { storeWarn(false); }
   };
+  // The whole game (logos, photos, the stats) goes into localStorage at most every half second: the outputs already
+  // have each change from the BroadcastChannel, and the saved copy is for a window that opens or reloads (and for this
+  // page after a reload). The last change always gets written (half a second later at most), and at once when the
+  // page is closed, reloaded or put in the background.
+  let storeTimer = 0, storeAt = 0;
+  const storeSoon = () => {
+    if (storeTimer) return;
+    const wait = storeAt + 500 - Date.now();
+    if (wait <= 0) store(); else storeTimer = setTimeout(store, wait);
+  };
+  const storeNow = () => { if (storeTimer) store(); };
+  addEventListener('pagehide', storeNow);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) storeNow(); });
   // Requests to the stat keeper and the vote server give up after a while, so one that never answers on a bad
   // connection doesn't hold up the next try (the clock share waits for each one to finish before sending again).
   const giveUp = ms => window.AbortSignal && AbortSignal.timeout ? AbortSignal.timeout(ms) : undefined;
@@ -2953,12 +2982,26 @@
   // The state goes out first; the control page's own redraw (and the logo sharing) failing mustn't stop it, or cut short
   // the button that called save()
   const quietly = fn => { try { fn(); } catch (e) { console.error(e); } };
+  // Timers that must keep time with this page in the background (behind another tab, or minimized): Chrome slows a
+  // hidden page's own timers to once a second, and after five minutes to once a minute, and stops its animation frames.
+  // A worker's timer isn't slowed, so a worker ticks every 50 ms and runs each of these on its own schedule.
+  // every(fn, ms): fn about every ms milliseconds, whatever the page's visibility.
+  const ticked = [];
+  const every = (fn, ms) => { ticked.push({ fn, ms, at: 0 }); };
+  const onTick = () => { const now = performance.now(); for (const t of ticked) if (now - t.at >= t.ms - 5) { t.at = now; quietly(t.fn); } };
+  try {
+    const w = new Worker(URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 50);'], { type: 'text/javascript' })));
+    w.onmessage = onTick;
+  } catch (e) { setInterval(onTick, 50); } // no workers: the page's own timer, slowed in the background
   const save = () => {
     if (!one.ok(save)) return; // not (yet) the control page: see one-control.js
     quietly(queueLogoShare);
     const log = s.scoreLog || (s.scoreLog = []), last = log[log.length - 1] || [0, 0];
     if (last[0] !== s.home.score || last[1] !== s.away.score) { log.push([s.home.score, s.away.score]); if (log.length > 80) log.splice(0, log.length - 80); }
-    store();
+    // Each change is numbered (rising even across reloads), so an output takes each one once and never an older one
+    // after a newer one (the BroadcastChannel and the saved copy both bring it)
+    s.rev = Math.max((s.rev || 0) + 1, Date.now());
+    storeSoon();
     if (bc) bc.postMessage(s);
     quietly(renderCtl);
   };
@@ -3013,7 +3056,7 @@
   // button and the scoreboard catching the same timeout send it once. Giving it back (+1) soon after takes it out.
   // One the stat crew already logged for that team in the last 90 seconds (the stat page's backup Timeout button) is
   // the same timeout too, so it isn't sent again; the graphic and the count here still go as usual.
-  const toSent = { home: null, away: null }; // { id, at, gameId } of the last timeout sent per team
+  const toSent = { home: null, away: null }; // { id, at, gameId, left } of the last timeout sent per team (left: the count after it)
   const sendTimeoutPlay = async (side, left) => {
     if (isBug) return;
     const now = Date.now(), last = toSent[side];
@@ -3028,14 +3071,17 @@
     const sec = Math.ceil(remaining(now) / 1000), id = 'to' + now.toString(36) + Math.random().toString(36).slice(2, 8);
     const ev = { id, side, player: 'team', type: 'timeout', period: per, at: now, min: Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'),
                  note: Math.max(0, left) + ' left' };
-    toSent[side] = { id, at: now, gameId: g.meta.gameId };
+    toSent[side] = { id, at: now, gameId: g.meta.gameId, left: Math.max(0, left) };
     try {
       await fetch(SK_API + '/events?game=basketball', { method: 'POST', signal: giveUp(8000), headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
         body: JSON.stringify({ gameId: g.meta.gameId, events: [ev] }) });
     } catch (e) { /* offline: the timeout still shows on the bug */ }
   };
+  // Only when the count goes back above what was sent with the play: a second press by mistake (two off) put right with
+  // + leaves the real timeout in the stat keeper; a + past that gives the timeout back.
   const takeBackTimeoutPlay = async side => {
     const last = toSent[side]; if (!last || Date.now() - last.at > 3 * 60000) return;
+    if (s[side].to <= last.left) return;
     toSent[side] = null;
     const key = skKey(); if (!key) return;
     try {
@@ -3057,13 +3103,26 @@
   };
   // Call a timeout: takes one off (unless the scoreboard keeps the count), stops our clock, and
   // flashes the timeout graphic on the bug.
+  // A second press for the same team within 2 seconds is the same timeout (a double click), so it does nothing.
+  const toPressAt = { home: 0, away: 0 };
   const callTimeout = side => {
+    const now = Date.now();
+    if (now - toPressAt[side] < 2000) return;
+    toPressAt[side] = now;
     if (s.src.tos !== 'board') s[side].to = Math.max(0, s[side].to - 1);
     sendTimeoutPlay(side, s.src.tos === 'board' ? s[side].to - 1 : s[side].to);
-    if (s.running && !(s.src.clock === 'board' && sbHandle)) startStop(); // a connected scoreboard stops its own clock
+    // A scoreboard feeding the clock stops its own clock. Not while the feed is lost (boardClock is false then): the
+    // clock runs here then, so the timeout stops it here.
+    if (s.running && !boardClock()) startStop();
     flashTimeout(side);
     save();
   };
+  // Is a game under way? Not before the tip (1st quarter, clock untouched, no score) and not after the final. Turning off
+  // the scoreboard or the stats asks first while one is, since a stray click there would stop them on air.
+  const gameOn = () => s.period !== 'FINAL' && !(s.period === '1Q' && !s.running && s.base === 0 && !s.home.score && !s.away.score);
+  const sureOff = what => !gameOn() || confirm('Disconnect ' + what + ' during the game? ' + (what === 'the scoreboard'
+    ? 'The clock and everything it runs stop following the scoreboard, and the buttons here run them instead.'
+    : 'The stats stop updating: the stats panel, pop-ups and lower thirds keep the numbers they have now.'));
   const flipPoss = () => { s.poss = s.poss === 'home' ? 'away' : s.poss === 'away' ? 'home' : leftSide(); save(); };
   // ---- One graphic at a time ----
   // Nothing overlaps on screen: a new graphic comes in only after whatever it replaces has gone out. The bug
@@ -3536,17 +3595,24 @@
     node.replaceChildren(...[...str].map(c => el('span', /\d/.test(c) ? 'dg' : 'sep', c)));
   };
   // Live clock readout on the control page.
+  // What has to happen on time: the horn, a pop-up's time running out, the end of the timeout flash. Each frame, and
+  // from the worker's timer every 50 ms so it still happens with this page in the background (no frames then).
+  const onTime = () => {
+    const now = Date.now();
+    if (s.running && remaining(now) === 0) startStop(); // the horn: stop at 0.0
+    // Pop-up: take it down when its time is up (the outputs also hide it on time by themselves).
+    if (s.pop.on && s.pop.until && now >= s.pop.until) { s.pop = { ...s.pop, on: false }; save(); }
+    // Clear the timeout once its flash is over, so every output (even one running older code) takes it down.
+    if (s.toCall && now > s.toCall.at + 3600) { s.toCall = null; save(); }
+  };
+  every(onTime, 50);
   const ctlTick = () => {
     const now = Date.now();
     digits($('cClock'), clockOff() ? '—' : fmtClock(remaining(now)));
     $('cShotBox').hidden = !s.shotOn;
     if (s.shotOn) digits($('cShot'), shotShown(now) ? fmtShot(shotLeft(now)) : '–');
-    if (s.running && remaining(now) === 0) startStop(); // the horn: stop at 0.0
-    // Pop-up: take it down when its time is up (the outputs also hide it on time by themselves).
-    if (s.pop.on && s.pop.until && now >= s.pop.until) { s.pop = { ...s.pop, on: false }; save(); }
-    else if (((s.pop.on && s.pop.until) || (s.l3.on && s.l3.ann && s.l3.until)) && popHook && Math.floor(now / 1000) !== ctlTick.sec) { ctlTick.sec = Math.floor(now / 1000); popHook(); }
-    // Clear the timeout once its flash is over, so every output (even one running older code) takes it down.
-    if (s.toCall && now > s.toCall.at + 3600) { s.toCall = null; save(); }
+    onTime();
+    if (((s.pop.on && s.pop.until) || (s.l3.on && s.l3.ann && s.l3.until)) && popHook && Math.floor(now / 1000) !== ctlTick.sec) { ctlTick.sec = Math.floor(now / 1000); popHook(); }
     requestAnimationFrame(ctlTick);
   };
 
@@ -3575,7 +3641,8 @@
   // The period that's already lit does nothing: picking a period resets the clock, and a click on the current one
   // (to check it, or a slip) would put the full quarter back on the clock.
   // Undo period change: a period picked by mistake (Final, or the next quarter too soon) goes back the way it was for a
-  // minute after, the clock included (still running, from where it would be), with the fouls and timeouts it reset
+  // minute after, the clock included (still running, from where it would be), with the fouls and timeouts it reset.
+  // A period change from the scoreboard (Period ticked under the scoreboard) can be undone the same way.
   let perUndo = null;
   const perSnap = () => JSON.parse(JSON.stringify({ period: s.period, running: s.running, len: s.len, base: s.base, startedAt: s.startedAt, shot: s.shot,
     foulBase: s.foulBase, fouls: SIDES.map(x => s[x].fouls), to: SIDES.map(x => s[x].to) }));
@@ -4356,8 +4423,9 @@
     $('btnL3Show').textContent = s.l3.on ? 'Update lower third' : 'Show lower third';
     renderL3List();
   };
-  // Auto-hide (a timer, not animation frames, so it still fires when this window is in the background).
-  setInterval(() => { if (s.l3.on && s.l3.until && Date.now() >= s.l3.until) hideL3(); }, 100);
+  // Auto-hide (the worker's timer, so it still fires on time with this window in the background; the outputs also take
+  // it down on time by themselves).
+  every(() => { if (s.l3.on && s.l3.until && Date.now() >= s.l3.until) hideL3(); }, 100);
 
   // --- Fan vote ---
   // The vote server (workers/fan-vote). ?fvapi=http://localhost:PORT points at a local copy for testing.
@@ -4675,7 +4743,7 @@
   const sheetWait = () => 1000 * Math.max(s.sheetEvery || 1, sheetFails ? SHEET_BACKOFF[Math.min(sheetFails, 3) - 1] : 0);
   const sheetNext = startedAt => { if (s.sheetOn) sheetClock.postMessage([sheetGen, Math.max(50, sheetWait() - (performance.now() - startedAt))]); };
   const startSheet = () => {
-    sheetGen++; keeperStop();
+    sheetGen++; keeperStop(); skFails = 0;
     if (!s.sheetOn) return;
     if (s.statFrom === 'keeper') keeperStart(); else if (!sheetBusy) pullSheet();
   };
@@ -4686,26 +4754,35 @@
   // A missed revision asks for the whole game again. The plays become the same player and
   // team totals the Excel sheet gives, so everything downstream works the same way.
   const SK_API = (new URLSearchParams(location.search).get('skapi') || 'https://eota-stat-keeper.clee-625.workers.dev').replace(/\/$/, '');
-  let skWs = null, skGame = null, skOpen = false, skPong = 0, skRetry = 0, skLastPlay = 0;
+  let skWs = null, skGame = null, skOpen = false, skPong = 0, skRetry = 0, skLastPlay = 0, skFails = 0;
+  // An old socket is let go of entirely (none of its handlers run again), so one that's slow to close can't do anything later
   const keeperStop = () => {
     clearTimeout(skRetry); skOpen = false;
-    if (skWs) { skWs.onclose = null; try { skWs.close(); } catch (e) {} skWs = null; }
+    if (skWs) { skWs.onopen = skWs.onclose = skWs.onmessage = skWs.onerror = null; try { skWs.close(); } catch (e) {} skWs = null; }
+  };
+  // Lost or stalled: say so (the status stops saying Live), let the old socket go and connect again: at once the first
+  // time, then after 2, 4, 8 and up to 30 seconds while it keeps failing. A connection that brings the game resets it.
+  const keeperLost = why => {
+    keeperStop();
+    if (!s.sheetOn || s.statFrom !== 'keeper') return;
+    s.sheet.err = why; renderSheetStatus();
+    const wait = skFails ? Math.min(30000, 2000 * 2 ** (skFails - 1)) : 0;
+    skFails++;
+    skRetry = setTimeout(keeperStart, wait);
   };
   const keeperStart = () => {
     keeperStop();
     if (!s.sheetOn || s.statFrom !== 'keeper') return;
     try { skWs = new WebSocket(SK_API.replace(/^http/, 'ws') + '/ws?game=basketball'); }
-    catch (e) { skRetry = setTimeout(keeperStart, 3000); return; }
+    catch (e) { keeperLost('Can\'t connect to the stat keeper. Trying again…'); return; }
+    skPong = Date.now(); // a connection that never opens counts as stalled too (see the check below)
     skWs.onopen = () => { skOpen = true; skPong = Date.now(); renderSheetStatus(); };
-    skWs.onclose = () => {
-      skOpen = false; skWs = null;
-      if (s.sheetOn && s.statFrom === 'keeper') { s.sheet.err = 'Lost the connection to the stat keeper. Reconnecting…'; renderSheetStatus(); skRetry = setTimeout(keeperStart, 2000); }
-    };
+    skWs.onclose = () => keeperLost('Lost the connection to the stat keeper. Reconnecting…');
     skWs.onmessage = e => {
       skPong = Date.now();
       if (e.data === 'pong') return;
       let m; try { m = JSON.parse(e.data); } catch (err) { return; }
-      if (m.t === 'state') skGame = { rev: m.rev, meta: m.meta, events: m.events };
+      if (m.t === 'state') { skGame = { rev: m.rev, meta: m.meta, events: m.events }; skFails = 0; }
       else if (!skGame || m.rev !== skGame.rev + 1) { skWs.send('sync'); return; }
       else {
         skGame.rev = m.rev;
@@ -4716,11 +4793,14 @@
       keeperApply();
     };
   };
+  // Every 5 seconds: a ping every 15, and a connection silent for 40 seconds (or still not open after 40) is given up on
+  // right away rather than waiting for it to close, which on a dead network can take a minute or more.
+  let skPingAt = 0;
   setInterval(() => {
-    if (!skWs || skWs.readyState !== 1) return;
-    if (Date.now() - skPong > 40000) { skWs.close(); return; } // stopped answering: onclose reconnects
-    skWs.send('ping');
-  }, 15000);
+    if (!skWs) return;
+    if (Date.now() - skPong > 40000) { keeperLost('The stat keeper stopped answering. Reconnecting…'); return; }
+    if (skWs.readyState === 1 && Date.now() - skPingAt >= 15000) { skPingAt = Date.now(); skWs.send('ping'); }
+  }, 5000);
   const keeperApply = () => {
     const data = {};
     for (const side of SIDES) {
@@ -4832,7 +4912,7 @@
     } catch (e) { shareMsg = "Couldn't reach the stat keeper. Trying again."; }
     finally { shareBusy = false; renderShare(); }
   };
-  setInterval(shareClock, 250); // four checks a second, so a start or stop goes out within a quarter second
+  every(shareClock, 250); // four checks a second, so a start or stop goes out within a quarter second (in the background too)
   let shareShown = '';
   const renderShare = () => {
     const text = !s.clockShare ? 'The stat keeper and box score show no game clock.'
@@ -4856,7 +4936,7 @@
   $('skKeySave').onclick = () => { const k = $('skKey').value.trim(); if (!k) return; try { localStorage.setItem(SK_KEY_LS, JSON.stringify(k)); } catch (e) {} $('skKey').value = ''; shareSig = ''; shareAnchor = null; shareMsg = ''; shareClock(); };
   renderShare();
   $('btnKeeper').onclick = () => {
-    if (s.sheetOn) { stopSheet(); save(); return; }
+    if (s.sheetOn) { if (sureOff('the stat keeper')) { stopSheet(); save(); } return; }
     s.sheetOn = true; s.sheet = { at: 0, err: '', home: null, away: null }; skGame = null;
     save(); startSheet();
   };
@@ -4904,7 +4984,7 @@
     sheetNext(t0);
   };
   $('btnSheet').onclick = () => {
-    if (s.sheetOn) { stopSheet(); save(); return; }
+    if (s.sheetOn) { if (sureOff('the stat sheet')) { stopSheet(); save(); } return; }
     const link = $('sheetUrl').value.trim();
     if (!/^https:\/\/fortbendchristian-my\.sharepoint\.com\//.test(link)) {
       $('sheetStatus').textContent = 'Paste the share link from Excel (Share → Copy link). It starts with https://fortbendchristian-my.sharepoint.com/:x:/';
@@ -5144,7 +5224,7 @@
     try { f = sbFields(JSON.parse(text)); } catch (e) { return; } // caught mid-write; the next read gets it
     sbLastText = text; sbLatest = f; showSbValues();
     let c;
-    if (s.src.period === 'board' && (c = changed('period', f.period))) { const p = mapPeriod(f.period); if (p && p !== s.period) { if (c.first) s.period = p; else setPeriod(p); } }
+    if (s.src.period === 'board' && (c = changed('period', f.period))) { const p = mapPeriod(f.period); if (p && p !== s.period) { if (c.first) s.period = p; else { perUndo = { at: Date.now(), snap: perSnap() }; setPeriod(p); } } }
     if (s.src.clock === 'board' && f.clock != null && !clockOff()) applyBoardClock(f.clock);
     if (s.src.shot === 'board' && f.shot != null) applyBoardShot(f.shot);
     if (s.src.score === 'board') for (const side of SIDES) if ((c = changed(side, f[side]))) {
@@ -5158,7 +5238,7 @@
       // A timeout taken on the console: flash the graphic.
       if (!c.first && s.toAuto && v < s[side].to) flashTimeout(side);
       if (!c.first && v < s[side].to) sendTimeoutPlay(side, v); // also a play in the stat keeper
-      s[side].to = Math.min(v, s.toMax);
+      s[side].to = Math.min(v, s.toMax + 3); // overtime adds timeouts beyond the game's allotment, as the buttons allow
     }
     save();
   };
@@ -5333,7 +5413,8 @@
     sbLog('Clock taken over here from ' + fmtClock(fbMs) + (running ? ', running' : ', stopped'));
   }
   let sbState = 'ok';
-  setInterval(() => {
+  // The watchdog runs on the worker's timer (every), so a lost feed is caught within seconds even with this page in the background
+  every(() => {
     if (!sbHandle) return;
     const failing = sbFailSince && Date.now() - sbFailSince > 3000, quiet = sbStalled();
     const st = failing ? 'fail' : quiet ? 'stall' : 'ok';
@@ -5367,6 +5448,7 @@
     }
   }, 500);
   $('btnSb').onclick = async () => {
+    if (sbHandle && !sureOff('the scoreboard')) return;
     if (sbHandle) { sbLog('Disconnected (Disconnect scoreboard)'); sbStop(); sbLost = 0; sbRemember(null); sbStatus('Disconnected. The buttons on this page run the bug again.'); return; }
     const saved = await sbIdb('readonly', st => st.get('file')).catch(() => null);
     if (saved && saved.requestPermission && await saved.requestPermission({ mode: 'read' }).catch(() => '') === 'granted') { sbStart(saved); return; }
