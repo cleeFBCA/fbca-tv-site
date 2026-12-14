@@ -5,9 +5,11 @@
    (a play, a clock check-in from the scorebug, or a new game) is shown. Then one WebSocket keeps it live: the stat
    keeper pushes each play as it's recorded, so a page never has to ask again. That matters for Cloudflare's free
    plan (100,000 requests a day for the whole account): a viewer costs one connection plus a keep-alive every
-   45 seconds (answered without waking the server), not a request every few seconds. A tab in the background
-   closes its connection after 30 seconds and reconnects when it's visible again. Only if the WebSocket keeps
-   failing does the page fall back to reading the game once a minute.
+   25 seconds (answered without waking the server), not a request every few seconds. A connection that hears
+   nothing for 60 seconds has stalled: it's let go and a new one opened (2 s, 4 s, 8 s ... up to 30 s apart), and
+   the page reads the game once a minute until one opens. A tab in the background closes its connection after 30
+   seconds and reconnects when it's visible again; one back sooner checks its connection answers. If the WebSocket
+   keeps failing the page also falls back to reading the game once a minute.
 
    LIVE comes from the schedule, as on the home page: a soccer or basketball game counts as live from 5 minutes before
    its start to 3 hours after (cancelled and postponed games never do), and only with stats recorded for it. The
@@ -215,6 +217,8 @@
     }
     // Soccer: an own goal (recorded on the defender) counts for the other team.
     if (sport === 'soccer') { out.sides.home.score += out.sides.away.tot.og; out.sides.away.score += out.sides.home.tot.og; }
+    // Soccer: the penalty shootout's kicks scored ({ home, away }), or null with no shootout. Never in the score.
+    out.shootout = sport === 'soccer' ? shootout(st.events || []) : null;
     const evs = st.events || [];
     const plays = evs.filter(e => e.type !== 'in' && e.type !== 'out'); // substitutions aren't plays to show
     out.latest = plays.length ? plays[plays.length - 1] : null;
@@ -320,8 +324,22 @@
   const S_PLAY = { goal: 'GOAL', ast: 'assist', sog: 'shot on target', shot: 'shot off target', save: 'save', corner: 'corner kick', foul: 'foul', offside: 'offside', yc: 'yellow card', rc: 'red card', og: 'OWN GOAL',
                    throw: 'throw-in', fk: 'free kick', goalkick: 'goal kick', hand: 'handball', pkm: 'missed penalty kick' };
   const PERIOD = { '1Q': '1st quarter', '2Q': '2nd quarter', '3Q': '3rd quarter', '4Q': '4th quarter', OT: 'Overtime', OT2: '2nd overtime', OT3: '3rd overtime', OT4: '4th overtime',
-                   '1H': '1st half', '2H': '2nd half', OT1: 'Overtime', };
-  const PER_SHORT = { '1Q': '1Q', '2Q': '2Q', '3Q': '3Q', '4Q': '4Q', OT: 'OT', OT2: '2OT', OT3: '3OT', OT4: '4OT', '1H': '1H', '2H': '2H', OT1: 'OT', };
+                   '1H': '1st half', '2H': '2nd half', OT1: 'Overtime', SO: 'Shootout', };
+  const PER_SHORT = { '1Q': '1Q', '2Q': '2Q', '3Q': '3Q', '4Q': '4Q', OT: 'OT', OT2: '2OT', OT3: '3OT', OT4: '4OT', '1H': '1H', '2H': '2H', OT1: 'OT', SO: 'SO', };
+  // A penalty shootout (soccer, period SO): each kick is a 'pkm' with note 'SO goal' or 'SO miss' (graphics/soccer-stats.html).
+  // Its kicks never count in the score or in anyone's goals; the tally shows beside the score as "PKs 4-3".
+  const soKick = e => e.type === 'pkm' && (e.note === 'SO goal' || e.note === 'SO miss');
+  const shootout = evs => {
+    const kicks = evs.filter(soKick); if (!kicks.length) return null;
+    const out = { home: 0, away: 0 };
+    for (const e of kicks) if (e.note === 'SO goal' && out[e.side] != null) out[e.side]++;
+    return out;
+  };
+  // "PKs 4-3": away first, as on the scoreboard
+  const pksText = so => 'PKs ' + so.away + '-' + so.home;
+  // A soccer play in words, as in the latest play and the CSV: a shootout kick, a penalty kick goal, a second yellow's red card.
+  const soccerWords = e => soKick(e) ? (e.note === 'SO goal' ? 'shootout kick scored' : 'shootout kick missed')
+    : e.type === 'goal' && e.note === 'PK' ? 'PENALTY KICK GOAL' : e.type === 'rc' && e.note === '2Y' ? 'second yellow, red card' : S_PLAY[e.type] || e.type;
   const playerName = (g, side, id) => {
     if (id === 'team' || !id) return g.sides[side].name;
     const p = ((g.meta.rosters && g.meta.rosters[side]) || []).find(x => x.id === id);
@@ -339,8 +357,8 @@
     let words = (g.sport === 'soccer' ? S_PLAY : B_PLAY)[e.type] || e.type;
     // A timeout: the team's name, then "timeout (2 left)" (the scorebug sends how many are left).
     if (e.type === 'timeout' && e.note) words += ' (' + e.note + ')';
-    // A penalty kick that went in: a goal with note 'PK'.
-    if (g.sport === 'soccer' && e.type === 'goal' && e.note === 'PK') words = 'PENALTY KICK GOAL';
+    // A penalty kick that went in (a goal with note 'PK'), a shootout kick, a second yellow's red card
+    if (g.sport === 'soccer') words = soccerWords(e);
     // An own goal: "#5 Jane Doe (TKS) · OWN GOAL", then "Goal for FBCA" where the team usually goes.
     if (e.type === 'og') {
       const other = e.side === 'home' ? 'away' : 'home', who = e.player === 'team' || !e.player ? g.sides[e.side].name + ' defender' : playerName(g, e.side, e.player) + ' (' + g.sides[e.side].name + ')';
@@ -358,7 +376,7 @@
     const m = g.meta, c = m.clock;
     if (!c) return '';
     if (g.sport === 'soccer') {
-      if (!c.run && !c.base) return '';
+      if (m.period === 'SO' || (!c.run && !c.base)) return ''; // no match clock in a shootout
       const ms = (c.base || 0) + ran(c);
       const half = m.halfMin || 40, ot = m.otMin || 10, start = { '1H': 0, '2H': half, OT1: 2 * half, OT2: 2 * half + ot }[m.period] || 0;
       const len = /^OT/.test(m.period) ? ot : half, into = Math.floor(ms / 60000) + 1;
@@ -385,6 +403,9 @@
   // game is then shown as it was at that moment (see "In step with the video" above).
   const watch = (onUpdate, { only, scheduledOnly = false, behindMs = null } = {}) => {
     let sport = null, st = null, ws = null, ping = 0, retry = 0, fails = 0, poll = 0, hiddenTimer = 0, stopped = false;
+    // The keep-alive: a ping every 25 s; nothing heard (a pong, a play) for 60 s means the connection has stalled.
+    const PING_MS = 25000, STALL_MS = 60000, PROBE_MS = 5000, DIAL_MS = 15000;
+    let heard = 0, pinged = 0, dial = 0;
     // Each meta as it arrived, for showing the clock and period as they were a while ago (the last 10 minutes)
     let metas = [];
     const keepMeta = () => {
@@ -451,18 +472,46 @@
       sport = list[best]; st = read[best];
       return true;
     };
-    const startPolling = () => {
+    const readState = async () => {
+      try { const r = await fetch(API + '/state?game=' + sport, { cache: 'no-store' }); if (r.ok && !(ws && ws.readyState === 1)) { st = await r.json(); emit(); } } catch (e) { /* next time */ }
+    };
+    // now: read the game at once too (the socket just stalled, so what's shown may be old)
+    const startPolling = now => {
       clearInterval(poll);
-      poll = setInterval(async () => {
-        try { const r = await fetch(API + '/state?game=' + sport, { cache: 'no-store' }); if (r.ok) { st = await r.json(); emit(); } } catch (e) { /* next time */ }
-      }, 60000);
+      poll = setInterval(readState, 60000);
+      if (now) readState();
+    };
+    // Let a socket go without waiting for it to close (a stalled one can take minutes to report closing).
+    const drop = () => {
+      clearInterval(ping); clearTimeout(dial);
+      if (ws) { const w = ws; ws = null; w.onopen = w.onclose = w.onmessage = w.onerror = null; try { w.close(); } catch (e) { /* closing */ } }
+    };
+    // Stalled (no answer for a minute, no answer to the check on coming back, or a connection that never opened):
+    // reconnect with the backoff, reading the game once a minute meanwhile.
+    const stalled = () => {
+      drop();
+      if (stopped) return;
+      if (!poll) startPolling(true);
+      fails++; scheduleRetry();
     };
     const connect = () => {
       if (stopped || ws || document.visibilityState === 'hidden') return;
       clearTimeout(retry);
       try { ws = new WebSocket(WS + '/ws?game=' + sport); } catch (e) { ws = null; return scheduleRetry(); }
-      ws.onopen = () => { fails = 0; clearInterval(poll); poll = 0; clearInterval(ping); ping = setInterval(() => { if (ws && ws.readyState === 1) ws.send('ping'); }, 45000); };
+      const w = ws;
+      clearTimeout(dial); dial = setTimeout(() => { if (ws === w && w.readyState === 0) stalled(); }, DIAL_MS);
+      ws.onopen = () => {
+        fails = 0; clearInterval(poll); poll = 0; clearTimeout(dial); heard = pinged = Date.now();
+        clearInterval(ping);
+        ping = setInterval(() => {
+          if (ws !== w || w.readyState !== 1) return;
+          const t = Date.now();
+          if (t - heard > STALL_MS) return stalled();
+          if (t - pinged >= PING_MS) { pinged = t; w.send('ping'); }
+        }, 5000);
+      };
       ws.onmessage = e => {
+        heard = Date.now();
         if (e.data === 'pong') return;
         let msg; try { msg = JSON.parse(e.data); } catch (err) { return; }
         if (msg.t === 'state') st = { rev: msg.rev, meta: msg.meta, events: msg.events };
@@ -475,7 +524,7 @@
         }
         emit();
       };
-      ws.onclose = () => { clearInterval(ping); ws = null; if (!stopped && document.visibilityState !== 'hidden') { fails++; scheduleRetry(); } };
+      ws.onclose = () => { clearInterval(ping); clearTimeout(dial); ws = null; if (!stopped && document.visibilityState !== 'hidden') { fails++; scheduleRetry(); } };
       ws.onerror = () => { try { ws && ws.close(); } catch (e) { /* closing */ } };
     };
     // Back off 2 s, 4 s, 8 s … up to 30 s (with a little randomness so a crowd doesn't reconnect at once).
@@ -488,8 +537,15 @@
       clearTimeout(hiddenTimer);
       if (document.visibilityState === 'hidden') hiddenTimer = setTimeout(() => { if (ws) { const w = ws; ws = null; w.onclose = null; clearInterval(ping); w.close(); } }, 30000);
       else if (sport && !ws) { fails = 0; connect(); }
+      else if (ws && ws.readyState === 1) {
+        // Back before the connection was closed: make sure it still answers (a laptop waking, a phone back on Wi-Fi).
+        const w = ws, asked = Date.now();
+        if (asked - heard > PING_MS + 5000) { drop(); fails = 0; connect(); return; } // gone quiet: start again now
+        pinged = asked; w.send('ping');
+        setTimeout(() => { if (ws === w && heard < asked) stalled(); }, PROBE_MS);
+      }
     });
-    const disconnect = () => { clearTimeout(retry); clearInterval(poll); poll = 0; clearInterval(ping); if (ws) { const w = ws; ws = null; w.onclose = null; w.close(); } };
+    const disconnect = () => { clearTimeout(retry); clearInterval(poll); poll = 0; drop(); };
     // (Re)start from the schedule: which game, and whether it needs a live connection at all.
     const start = async () => {
       const games = await loadSchedule();
@@ -513,7 +569,7 @@
       else if (st) emit();
     }, 60000);
     start();
-    return { stop: () => { stopped = true; clearTimeout(retry); clearInterval(poll); clearInterval(ping); if (ws) ws.close(); } };
+    return { stop: () => { stopped = true; clearTimeout(retry); clearInterval(poll); drop(); } };
   };
 
   // ---------- Drawing the box score (boxscore/box.css) ----------
@@ -634,6 +690,8 @@
       [2, 3, 1].forEach(b => dmd.append(el('i', 'b' + b + (on[b - 1] ? ' on' : ''))));
       mid.append(clk, dmd, per);
     } else mid.append(clk, per);
+    // A penalty shootout's tally, under the period (it stays after the final; the score itself never includes it)
+    if (g.shootout) mid.append(el('div', 'per pks', pksText(g.shootout)));
     // Away on the left, home on the right, as on TV. FBCA is the stat keeper's home team, so it's on the right.
     // The score, with that team's timeouts left under it as dots (lit for each one left), as on the scorebug.
     const sc = side => {
@@ -860,10 +918,12 @@
   const S_TITLE = { goal: 'Goal', ast: 'Assist', sog: 'Shot on Target', shot: 'Shot off Target', save: 'Save', corner: 'Corner Kick', foul: 'Foul',
                     offside: 'Offside', yc: 'Yellow Card', rc: 'Red Card', og: 'Own Goal', throw: 'Throw-in', fk: 'Free Kick', goalkick: 'Goal Kick', hand: 'Handball',
                     pkm: 'Missed Penalty Kick' };
+  const soccerTitle = e => soKick(e) ? (e.note === 'SO goal' ? 'Shootout Kick Scored' : 'Shootout Kick Missed')
+    : e.type === 'goal' && e.note === 'PK' ? 'Penalty Kick Goal' : e.type === 'rc' && e.note === '2Y' ? 'Second Yellow, Red Card' : S_TITLE[e.type];
   // The plays, oldest first: a goal carries its assist (that team's next play, recorded within a minute), and each
   // goal (an own goal for the other team) the score after it.
   const soccerPlays = g => {
-    const evs = (g.events || []).filter(e => g.sides[e.side] && S_TITLE[e.type]), out = [], used = new Set(), score = { home: 0, away: 0 };
+    const evs = (g.events || []).filter(e => g.sides[e.side] && S_TITLE[e.type]), out = [], used = new Set(), score = { home: 0, away: 0 }, so = { home: 0, away: 0 };
     evs.forEach((e, i) => {
       if (used.has(e.id)) return;
       const it = { e, side: e.side };
@@ -873,6 +933,7 @@
       }
       if (e.type === 'og') it.side = e.side === 'home' ? 'away' : 'home';   // shown for the team it counted for
       if (e.type === 'goal' || e.type === 'og') { score[it.side]++; it.goal = true; }
+      if (soKick(e)) { if (e.note === 'SO goal') so[e.side]++; it.so = { ...so }; } // the shootout tally after each kick
       it.score = { ...score };
       out.push(it);
     });
@@ -891,12 +952,14 @@
       case 'foul': return 'Foul on ' + who;
       case 'offside': return who + ' offside';
       case 'yc': return 'Yellow card for ' + who;
-      case 'rc': return 'Red card for ' + who;
+      case 'rc': return (e.note === '2Y' ? 'Second yellow, red card for ' : 'Red card for ') + who;
       case 'throw': return 'Throw-in for ' + team;
       case 'fk': return 'Free kick for ' + team;
       case 'goalkick': return 'Goal kick for ' + team;
       case 'hand': return 'Handball on ' + who;
-      case 'pkm': return who + ' misses a penalty kick';
+      case 'pkm':
+        if (it.so) return who + (e.note === 'SO goal' ? ' scores' : ' misses') + ' in the shootout (' + abbr(g.sides.away.name) + ' ' + it.so.away + ', ' + abbr(g.sides.home.name) + ' ' + it.so.home + ')';
+        return who + ' misses a penalty kick';
     }
     return who;
   };
@@ -907,7 +970,7 @@
     row.style.setProperty('--tc', bars[side]);
     const rail = el('div', 'rail'); rail.append(mark(g, side), el('i', it.goal ? 'bar' : 'dots')); row.append(rail);
     const body = el('div', 'pb'), top = el('div', 'pt');
-    top.append(el('b', null, e.type === 'goal' && e.note === 'PK' ? 'Penalty Kick Goal' : S_TITLE[e.type]));
+    top.append(el('b', null, soccerTitle(e)));
     if (it.goal) {
       const nums = el('span', 'ps'), an = el('span', null, it.score.away), hn = el('span', null, it.score.home);
       (side === 'home' ? an : hn).classList.add('dim');
@@ -925,9 +988,9 @@
   // ---------- Period markers in the play-by-play: End of 1st, Halftime, End of 3rd, Final ----------
   // From the scorebug: the period it's in, halftime or final, and (basketball) its shared clock at 0:00. A period the
   // game has moved past gets its end marker too, each with the score at that point.
-  const PER_SEQ = { soccer: ['1H', '2H', 'OT1', 'OT2'], basketball: LEAD_PERIODS };
+  const PER_SEQ = { soccer: ['1H', '2H', 'OT1', 'OT2', 'SO'], basketball: LEAD_PERIODS };
   const END_OF = {
-    soccer: { '1H': 'Halftime', '2H': 'End of regulation', OT1: 'End of 1st overtime', OT2: 'End of 2nd overtime' },
+    soccer: { '1H': 'Halftime', '2H': 'End of regulation', OT1: 'End of 1st overtime', OT2: 'End of 2nd overtime', SO: 'End of shootout' },
     basketball: { '1Q': 'End of 1st', '2Q': 'Halftime', '3Q': 'End of 3rd', '4Q': 'End of regulation', OT: 'End of OT', OT2: 'End of 2OT', OT3: 'End of 3OT', OT4: 'End of 4OT' }
   };
   const periodMarks = g => {
@@ -935,7 +998,8 @@
     if (m.status !== 'final' && !m.liveAt && !(g.events || []).length) return marks;   // pregame: the clock and period may be a JV game's
     const cur = Math.max(seq.indexOf(m.period), ...evs.map(e => seq.indexOf(e.period)));
     if (cur < 0) return marks;
-    for (let i = 0; i < cur; i++) marks.set(seq[i], END_OF[g.sport][seq[i]]);
+    // A soccer game can go from regulation straight to a shootout: an overtime with no plays before it wasn't played.
+    for (let i = 0; i < cur; i++) if (!(seq[cur] === 'SO' && /^OT/.test(seq[i]) && !evs.some(e => e.period === seq[i]))) marks.set(seq[i], END_OF[g.sport][seq[i]]);
     const p = seq[cur], c = m.clock;
     const atZero = g.sport === 'basketball' && c && !c.run && (c.base || 0) <= 0 && m.clockSrc === 'scorebug' && now() - (m.clockAt || 0) < 150000;
     if (g.status === 'final') marks.set(p, 'Final');
@@ -950,13 +1014,13 @@
         if (g.sport === 'soccer') { if (e.type === 'goal') sc[e.side]++; if (e.type === 'og') sc[e.side === 'home' ? 'away' : 'home']++; }
         else if (PTS_OF[e.type] && sc[e.side] != null) sc[e.side] += PTS_OF[e.type];
       }
-      out.set(per, { label, score: sc });
+      out.set(per, { label, score: sc, so: per === 'SO' ? g.shootout : null });
     }
     return out;
   };
   const markRow = (g, mk) => {
     const d = el('div', 'pmark');
-    d.append(el('b', null, mk.label), el('span', null, abbr(g.sides.away.name) + ' ' + mk.score.away + ', ' + abbr(g.sides.home.name) + ' ' + mk.score.home));
+    d.append(el('b', null, mk.label), el('span', null, abbr(g.sides.away.name) + ' ' + mk.score.away + ', ' + abbr(g.sides.home.name) + ' ' + mk.score.home + (mk.so ? ' (' + pksText(mk.so) + ')' : '')));
     return d;
   };
   // The play-by-play card: newest period first, its header, its end marker, then its plays newest first.
@@ -1358,7 +1422,10 @@
     const S = SPORT[g.sport], H = g.sides.home, A = g.sides.away, soccer = g.sport === 'soccer', rows = [];
     const date = gameDate(g).toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
     // Away first, then home (FBCA), as on the page.
-    rows.push([(soccer ? 'Soccer' : 'Basketball') + ' box score', date], [A.name, A.score], [H.name, H.score], []);
+    rows.push([(soccer ? 'Soccer' : 'Basketball') + ' box score', date], [A.name, A.score], [H.name, H.score]);
+    // A penalty shootout: its kicks scored, apart from the score (they never count in it)
+    if (g.shootout) rows.push(['Penalty shootout', A.name + ' ' + g.shootout.away, H.name + ' ' + g.shootout.home]);
+    rows.push([]);
     // Team stats, as on the page
     rows.push(['Team stats', A.name, H.name]);
     const cA = S.cmp(A.tot);
@@ -1381,7 +1448,8 @@
     for (const e of g.events || []) {
       if (!g.sides[e.side]) continue;
       rows.push([(PER_SHORT[e.period] || e.period) + (e.min ? ' ' + playTime(g, e) : ''), g.sides[e.side].name,
-                 e.player === 'team' ? 'Team' : playerName(g, e.side, e.player), (WORDS[e.type] || e.type) + (e.note ? ' (' + e.note + ')' : '')]);
+                 e.player === 'team' ? 'Team' : playerName(g, e.side, e.player),
+                 soccer && (soKick(e) || e.note === '2Y' || e.note === 'PK') ? soccerWords(e) : (WORDS[e.type] || e.type) + (e.note ? ' (' + e.note + ')' : '')]);
     }
     const q = v => { const t = v == null ? '' : String(v); return /[",\r\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
     // The byte-order mark tells Excel the file is UTF-8 (names with accents, the dash).
