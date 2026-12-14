@@ -109,7 +109,10 @@
   .empty { font-size: 14px; color: var(--chalk-dim); padding: 10px; border: 1px dashed var(--line); border-radius: 8px; }
 
   /* Play buttons, pinned to the bottom on phones so they're always under the thumb */
-  .pad { margin-top: 14px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .pad { margin-top: 14px; display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+  /* Each group's heading, across the whole row */
+  .pad-head { grid-column: 1 / -1; font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--chalk-dim); margin: 4px 0 -2px; }
+  .pad-head:first-child { margin-top: 0; }
   .act { min-height: 54px; font-size: 16px; font-weight: 700; padding: 6px 4px; }
   .act.made { color: var(--gold-hi); }
   .act.miss { background: transparent; }
@@ -223,7 +226,9 @@
   .dock .assist { margin-top: 0; overflow-y: auto; }
   .dock .assist .row button { min-height: 48px; }
   main { padding-bottom: 24px; }
-  @media (max-width: 560px) { .act { min-height: 46px; } .dock .pad { gap: 5px; } }
+  /* A phone: six across too, in smaller type that can wrap to two lines, so the players still have room above */
+  @media (max-width: 560px) { .act { min-height: 46px; } .dock .pad { gap: 4px; } .dock .pad .act { font-size: 12px; line-height: 1.1; padding: 4px 2px; }
+    .pad-head { font-size: 10px; } }
   @media (min-width: 900px) and (min-aspect-ratio: 1/1) {
     .playgrid { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 14px; align-items: start; }
     .dock { top: calc(var(--toph, 150px) + 8px); bottom: auto; margin: 0; padding: 0; border-top: 0; background: transparent; }
@@ -390,11 +395,19 @@
     : e.type === 'goal' && e.note === 'PK' ? LABEL.pkg : e.type === 'rc' && e.note === '2Y' ? 'Red card (2nd yellow)' : TYPES[e.type];
   // Throw-ins, free kicks and goal kicks are the team's: tapping any player on that team credits the team.
   const TEAM_ONLY = ['throw', 'fk', 'goalkick'];
-  // The play buttons, in pad order: [type, label, style]. The last six are for the play-by-play (PK goal also scores).
-  const PAD = [['goal', 'Goal', 'made'], ['sog', 'On target', ''], ['shot', 'Off target', 'miss'], ['save', 'Save', ''],
-               ['corner', 'Corner', ''], ['foul', 'Foul', 'foul'], ['offside', 'Offside', ''], ['ast', 'Assist', ''],
-               ['yc', 'Yellow', 'yc'], ['rc', 'Red', 'rc'], ['og', 'Own goal', 'miss'], ['hand', 'Handball', 'foul'],
-               ['throw', 'Throw-in', ''], ['fk', 'Free kick', ''], ['goalkick', 'Goal kick', ''], ['pkg', 'PK goal', 'made'], ['pkm', 'PK missed', 'miss']];
+  // The play buttons in three groups, each under its own small heading: [type, label, style]. Each group fills whole
+  // rows (three across in the side column and on a phone, six across in the bottom dock), so a play is always found in
+  // the same place: the shot and what came of it, then how play restarted, then fouls and cards.
+  const PAD_GROUPS = [
+    ['Shots and goals', [['goal', 'Goal', 'made'], ['sog', 'On target', ''], ['shot', 'Off target', 'miss'],
+                         ['ast', 'Assist', ''], ['save', 'Save', ''], ['og', 'Own goal', 'miss']]],
+    ['Set pieces', [['corner', 'Corner', ''], ['fk', 'Free kick', ''], ['throw', 'Throw-in', ''],
+                    ['goalkick', 'Goal kick', ''], ['pkg', 'PK goal', 'made'], ['pkm', 'PK missed', 'miss']]],
+    ['Fouls and cards', [['foul', 'Foul', 'foul'], ['hand', 'Handball', 'foul'], ['offside', 'Offside', ''],
+                         ['yc', 'Yellow', 'yc'], ['rc', 'Red', 'rc']]]
+  ];
+  const PAD_ITEMS = PAD_GROUPS.flatMap(([head, list], g) => [{ key: 'head' + g, head },
+    ...list.map(([type, text, cls]) => ({ key: type, type, text, cls }))]);
   // Same stat keeper key as the basketball page; everything else kept separately.
   // mine: the plays this device logged (for Undo my last), by game.
   const LS = { key: 'eota-stats-key', side: 'eota-soccer-stats-side', pending: 'eota-soccer-stats-pending', cache: 'eota-soccer-stats-cache', mine: 'eota-soccer-stats-mine' };
@@ -904,9 +917,10 @@
       else if (pick.type) hint.replaceChildren('Now tap who: ', el('b', null, LABEL[pick.type]), '.');
       else hint.textContent = so ? 'Shootout: tap the kicker, then PK goal or PK missed. Kicks don\'t count in the score.' : 'Tap a player, then the play. Or the play, then the player.';
     }
-    keyed($('pad'), PAD.map(([type, text, cls]) => ({ key: type, type, text, cls })), it => {
+    keyed($('pad'), PAD_ITEMS, it => {
+      if (it.head) return el('div', 'pad-head', it.head);
       const b = el('button', null, it.text); b.setAttribute('aria-label', LABEL[it.type]); b.onclick = () => tapAction(b._it.type); return b;
-    }, (b, it) => setCls(b, 'act ' + it.cls + (pick.type === it.type ? ' sel' : '')));
+    }, (b, it) => { if (!it.head) setCls(b, 'act ' + it.cls + (pick.type === it.type ? ' sel' : '')); });
 
     // Assist question after a goal: in place of the play buttons until it's answered, so it's never off screen
     // or gone before it's seen. Taps in its first 400 ms are ignored (a double tap on Goal).
