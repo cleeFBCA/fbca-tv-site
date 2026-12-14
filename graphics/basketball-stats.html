@@ -351,10 +351,10 @@
   const typeText = e => isTech(e) ? TYPES.tf : TYPES[e.type];
   const isOut = p => p.pf >= 5 || p.tf >= 2;
   // The play buttons in three groups, each under a small heading and on its own row: [type, label, style]. Shots go in
-  // pairs, each make beside its miss; then the other stats; then fouls.
+  // pairs, each make beside its miss; then the other stats (Stl beside TO, since each asks for the other); then fouls.
   const PAD_GROUPS = [
     ['Shots', [['m2', '2 ✓', 'made'], ['x2', '2 ✗', 'miss'], ['m3', '3 ✓', 'made'], ['x3', '3 ✗', 'miss'], ['mft', 'FT ✓', 'made'], ['xft', 'FT ✗', 'miss']]],
-    ['Other stats', [['oreb', 'O Reb', ''], ['dreb', 'D Reb', ''], ['ast', 'Ast', ''], ['stl', 'Stl', ''], ['blk', 'Blk', ''], ['to', 'TO', '']]],
+    ['Other stats', [['oreb', 'O Reb', ''], ['dreb', 'D Reb', ''], ['ast', 'Ast', ''], ['blk', 'Blk', ''], ['stl', 'Stl', ''], ['to', 'TO', '']]],
     ['Fouls', [['pf', 'Foul', 'foul'], ['tf', 'Tech', 'foul']]]
   ];
   const LS = { key: 'eota-stats-key', side: 'eota-stats-side', pending: 'eota-stats-pending', cache: 'eota-stats-cache', own: 'eota-stats-own' };
