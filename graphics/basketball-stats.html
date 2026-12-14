@@ -110,7 +110,10 @@
   .pad.locked .act { opacity: .35; pointer-events: none; }
 
   /* Play buttons, pinned to the bottom on phones so they're always under the thumb */
-  .pad { margin-top: 14px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .pad { margin-top: 14px; display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+  /* Each group's heading, across the whole row */
+  .pad-head { grid-column: 1 / -1; font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--chalk-dim); margin: 4px 0 -2px; }
+  @media (max-width: 560px) { .pad .act { font-size: 14px; padding: 4px 2px; } .pad-head { font-size: 10px; } }
   .act { min-height: 54px; font-size: 16px; font-weight: 700; padding: 6px 4px; }
   .act.made { color: var(--gold-hi); }
   .act.miss { background: transparent; }
@@ -346,10 +349,13 @@
   const isTech = e => e.type === 'pf' && e.note === 'T';
   const typeText = e => isTech(e) ? TYPES.tf : TYPES[e.type];
   const isOut = p => p.pf >= 5 || p.tf >= 2;
-  // The play buttons, in pad order: [type, label, style]
-  const PAD = [['m2', '2 ✓', 'made'], ['m3', '3 ✓', 'made'], ['mft', 'FT ✓', 'made'], ['pf', 'Foul', 'foul'],
-               ['x2', '2 ✗', 'miss'], ['x3', '3 ✗', 'miss'], ['xft', 'FT ✗', 'miss'], ['to', 'TO', ''],
-               ['oreb', 'O Reb', ''], ['dreb', 'D Reb', ''], ['ast', 'Ast', ''], ['stl', 'Stl', ''], ['blk', 'Blk', ''], ['tf', 'Tech', 'foul']];
+  // The play buttons in three groups, each under a small heading and on its own row: [type, label, style]. Shots go in
+  // pairs, each make beside its miss; then the other stats; then fouls.
+  const PAD_GROUPS = [
+    ['Shots', [['m2', '2 ✓', 'made'], ['x2', '2 ✗', 'miss'], ['m3', '3 ✓', 'made'], ['x3', '3 ✗', 'miss'], ['mft', 'FT ✓', 'made'], ['xft', 'FT ✗', 'miss']]],
+    ['Other stats', [['oreb', 'O Reb', ''], ['dreb', 'D Reb', ''], ['ast', 'Ast', ''], ['stl', 'Stl', ''], ['blk', 'Blk', ''], ['to', 'TO', '']]],
+    ['Fouls', [['pf', 'Foul', 'foul'], ['tf', 'Tech', 'foul']]]
+  ];
   const LS = { key: 'eota-stats-key', side: 'eota-stats-side', pending: 'eota-stats-pending', cache: 'eota-stats-cache', own: 'eota-stats-own' };
   const MAX_SEND = 200; // the stat keeper takes at most this many plays in one send
   const store = {
@@ -900,12 +906,12 @@
     else if (pick.player) hint.append('Now tap what ', el('b', null, who(v, pick.side, pick.player)), ' did.');
     else if (pick.type) hint.append('Now tap who: ', el('b', null, TYPES[pick.type]), '.');
     else hint.textContent = 'Tap a player, then the play. Or the play, then the player.';
-    $('pad').replaceChildren(hint, ...PAD.map(([type, label, cls]) => {
+    $('pad').replaceChildren(hint, ...PAD_GROUPS.flatMap(([head, list]) => [el('div', 'pad-head', head), ...list.map(([type, label, cls]) => {
       const b = el('button', 'act ' + cls + (pick.type === type ? ' sel' : ''), label);
       b.setAttribute('aria-label', TYPES[type]);
       b.onclick = () => tapAction(type);
       return b;
-    }));
+    })]));
 
     // Assist prompt after a made basket
     const as = $('assist');
