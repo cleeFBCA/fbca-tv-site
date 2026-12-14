@@ -102,6 +102,9 @@
   .grp { margin-top: 12px; }
   .grp h4 { margin: 0 0 6px; font-size: 13px; font-weight: 700; color: var(--chalk-dim); text-transform: uppercase; letter-spacing: .08em; }
   .pad { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+  /* A heading inside a group (Hits, Outs, Reached base), across the whole row */
+  .pad-sub { grid-column: 1 / -1; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--chalk-dim); opacity: .8; margin: 4px 0 -2px; }
+  .pad-sub:first-child { margin-top: 0; }
   /* The buttons on the left, the lineup monitor beside them; 4 across when that's tight, the lineup underneath on a narrow screen */
   .playsgrid { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 16px; align-items: start; }
   .playsgrid .lm { margin-top: 12px; }
@@ -710,8 +713,14 @@
   // ---- Pads ----
   const PITCH_PAD = [['B', 'Ball', 'ball'], ['C', 'Called strike', 'strike'], ['S', 'Swinging strike', 'strike'], ['F', 'Foul', ''], ['HBP', 'Hit by pitch', 'ball']];
   // Hits, walks and strikeouts move runners the only way they can: those record at once. The rest ask where the runners went.
-  const PLAY_PAD = [['1B', 'hit'], ['2B', 'hit'], ['GRD', 'hit'], ['3B', 'hit'], ['HR', 'hit'], ['GO', 'out'], ['FO', 'out'], ['LO', 'out'], ['PO', 'out'],
-                    ['SAC', 'out'], ['SF', 'out'], ['DP', 'out'], ['TP', 'out'], ['E', ''], ['FC', ''], ['KD', ''], ['CI', ''], ['IBB', 'ball']];
+  // Ball in play, in three groups under small headings: hits, outs, and the other ways the batter reaches base.
+  const PLAY_GROUPS = [
+    ['Hits', [['1B', 'hit'], ['2B', 'hit'], ['GRD', 'hit'], ['3B', 'hit'], ['HR', 'hit']]],
+    ['Outs', [['GO', 'out'], ['FO', 'out'], ['LO', 'out'], ['PO', 'out'], ['SAC', 'out'], ['SF', 'out'], ['DP', 'out'], ['TP', 'out']]],
+    ['Reached base', [['E', ''], ['FC', ''], ['CI', '']]]
+  ];
+  // An intentional walk and a dropped third strike come from the count, not a ball in play: they sit with the pitches
+  const PITCH_PA = [['IBB', 'ball'], ['KD', '']];
   // These move runners only one way: they record at once. (A ground-rule double moves everyone up exactly two.)
   const QUICK = ['HR', 'IBB', 'GRD', 'CI'];
   const RUN_PAD = ['SB', 'CS', 'WP', 'PB', 'BK', 'PK', 'E', 'ADV', 'OUT'];
@@ -720,7 +729,7 @@
     b.onclick = once('pitch' + p, () => p === 'HBP' ? record({ k: 'pa', code: 'HBP' }) : record({ k: 'pitch', p }), true);
     return b;
   }));
-  $('padPlay').replaceChildren(...PLAY_PAD.map(([code, c]) => {
+  const playButton = ([code, c]) => {
     const b = el('button', 'act ' + c, BB.RESULTS[code].l);
     b.onclick = once('play' + code, () => {
       const v = view(); if (!v) return;
@@ -732,7 +741,9 @@
       render(); $('adj').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     }, true);
     return b;
-  }));
+  };
+  $('padPitch').append(...PITCH_PA.map(playButton));
+  $('padPlay').replaceChildren(...PLAY_GROUPS.flatMap(([head, list]) => [el('div', 'pad-sub', head), ...list.map(playButton)]));
   $('padRun').replaceChildren(...RUN_PAD.map(code => {
     const b = el('button', 'act', BB.RUNS[code]);
     b.onclick = once('run' + code, () => {
