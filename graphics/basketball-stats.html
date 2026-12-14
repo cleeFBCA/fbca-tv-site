@@ -125,6 +125,7 @@
   .assist p { margin: 0 0 8px; font-size: 15px; font-weight: 600; }
   .assist .row { display: flex; flex-wrap: wrap; gap: 6px; }
   .assist button { min-height: 44px; padding: 6px 12px; }
+  .assist button.bench { opacity: .7; } /* off the floor: listed after the five on it */
 
   .log { margin-top: 16px; }
   .log h3, .card h3 { font-family: var(--font-display); text-transform: uppercase; letter-spacing: .08em; font-size: 17px; margin: 0 0 8px; color: var(--gold); display: flex; justify-content: space-between; align-items: center; gap: 8px; }
@@ -372,7 +373,10 @@
   let mySide = store.get(LS.side, 'home');
   let shown = 'home';                       // team on screen on a phone with one keeper
   let pick = {};                            // { side, player } or { type }, waiting for the other half
-  let assist = null;                        // { side, scorer, until } after a made basket
+  // The question after a play, for the play that goes with it: { kind, side, exclude, until }. After a made basket, the
+  // assist (kind 'ast', the scorer's team); after a turnover, the steal (kind 'stl', the other team); after a steal, the
+  // turnover (kind 'to', the other team). It lists that team's players, those on the floor first.
+  let assist = null;
   let lineup = null;                        // setting the floor: { side, kind: 'starters', draft: [ids] } or { side, kind: 'sub', out, in }
   let ws = null, wsOpen = false, lastPong = 0, sending = false, sendErr = '', tab = 'plays';
   let joined = false;                       // the worker has sent this page the game since it opened (else it's the copy saved here)
@@ -662,7 +666,9 @@
     if (text && g.textContent !== v.meta.period + ' · ' + text) g.textContent = v.meta.period + ' · ' + text;
   }, 250);
 
-  const logPlay = (side, player, type) => {
+  const otherSide = side => side === 'home' ? 'away' : 'home';
+  // follow: false for the play picked from the question itself, so it doesn't ask again
+  const logPlay = (side, player, type, follow = true) => {
     const v = view(); if (!v) return;
     const ev = { id: rid(), side, player, type: type === 'tf' ? 'pf' : type, period: v.meta.period, at: Date.now() };
     if (type === 'tf') ev.note = 'T';
@@ -670,7 +676,12 @@
     addOwn([ev.id]); enqueue('events', { events: [ev] }); loggedAt = Date.now();
     if (navigator.vibrate) navigator.vibrate(15);
     keepAwake();
-    assist = (type === 'm2' || type === 'm3') && player !== 'team' ? { side, scorer: player, until: Date.now() + 7000 } : null;
+    const until = Date.now() + 7000;
+    assist = !follow ? null
+      : (type === 'm2' || type === 'm3') && player !== 'team' ? { kind: 'ast', side, exclude: player, until }
+      : type === 'to' && player !== 'team' ? { kind: 'stl', side: otherSide(side), until } // a team turnover (shot clock) has no steal
+      : type === 'stl' ? { kind: 'to', side: otherSide(side), until }
+      : null;
     toast(who(v, side, player) + ' · ' + TYPES[type], ev.id);
   };
   // ids: one play's id, or several (a substitution's two halves).
@@ -904,6 +915,8 @@
     $('pad').classList.toggle('locked', !!lineup);
     if (lineup) hint.textContent = lineup.kind === 'starters' ? 'Setting starters: save or cancel to record plays.' : 'Making subs: tap Done to record plays.';
     else if (pick.player) hint.append('Now tap what ', el('b', null, who(v, pick.side, pick.player)), ' did.');
+    else if (pick.type === 'to') hint.append('Now tap ', el('b', null, 'who lost the ball'), '.');
+    else if (pick.type === 'stl') hint.append('Now tap ', el('b', null, 'who stole it'), '.');
     else if (pick.type) hint.append('Now tap who: ', el('b', null, TYPES[pick.type]), '.');
     else hint.textContent = 'Tap a player, then the play. Or the play, then the player.';
     $('pad').replaceChildren(hint, ...PAD_GROUPS.flatMap(([head, list]) => [el('div', 'pad-head', head), ...list.map(([type, label, cls]) => {
@@ -913,19 +926,21 @@
       return b;
     })]));
 
-    // Assist prompt after a made basket
+    // The question after a play: the assist on a basket, the steal on a turnover, or the turnover on a steal.
+    // Only for a team this device keeps (with two keepers, the other team's keeper logs their side).
     const as = $('assist');
     if (assist && Date.now() < assist.until && sides.includes(assist.side)) {
       as.hidden = false;
-      const row = el('div', 'row');
-      for (const p of t[assist.side].players) {
-        if (p.id === assist.scorer) continue;
-        const b = el('button', null, (p.num ? '#' + p.num + ' ' : '') + lastName(p.name));
-        b.onclick = () => { const a = assist; assist = null; logPlay(a.side, p.id, 'ast'); render(); };
+      const Q = { ast: ['Assist on that basket?', 'No assist'], stl: ['Steal? Who took it:', 'No steal'], to: ['Turnover: who lost it?', 'Skip'] }[assist.kind];
+      const row = el('div', 'row'), onFloor = new Set(floorOf(v, assist.side).floor.filter(Boolean));
+      const list = t[assist.side].players.filter(p => p.id !== assist.exclude);
+      for (const p of [...list.filter(p => onFloor.has(p.id)), ...list.filter(p => !onFloor.has(p.id))]) {
+        const b = el('button', onFloor.size && !onFloor.has(p.id) ? 'bench' : null, (p.num ? '#' + p.num + ' ' : '') + lastName(p.name));
+        b.onclick = () => { const a = assist; assist = null; logPlay(a.side, p.id, a.kind, false); render(); };
         row.append(b);
       }
-      const no = el('button', null, 'No assist'); no.onclick = () => { assist = null; render(); }; row.append(no);
-      as.replaceChildren(el('p', null, 'Assist on that basket?'), row);
+      const no = el('button', null, Q[1]); no.onclick = () => { assist = null; render(); }; row.append(no);
+      as.replaceChildren(el('p', null, Q[0]), row);
     } else { as.hidden = true; if (assist && Date.now() >= assist.until) assist = null; }
 
     // Recent plays, newest first (this keeper's team only, with two keepers)
