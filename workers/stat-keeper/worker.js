@@ -7,10 +7,14 @@
 // One game is kept per name ("basketball", or "soccer" for the soccer stat page) in a Durable Object, so every tap is
 // stored in one place in order, and two stat keepers can write to the same game.
 //
-//   GET  /state?game=basketball         the game: { rev, meta, events }
+//   GET  /state?game=basketball         the game: { rev, meta, events }. Reading (GET and /ws) is only for the games
+//                 basketball, soccer, baseball and softball (and /pushlog?game=push): any other name is 404.
 //   GET  /pushlog?game=basketball       the Lock Screen banner's pushes: started, the last state sent, Apple's answers
 //   GET  /ws?game=basketball            WebSocket: the game on connect, then each change
 //   POST /events  { gameId, events: [{ id, side, player, type, period, at, min?, note? }] }
+//                 answers { ok, rev, stored: [ids], rejected: [{ id, why: 'bad' | 'full' }], added: n }. stored: every id the
+//                 page can forget (in the game now or already, or turned down for good: those are in rejected too).
+//                 Pages send up to 200 a time; more are taken (up to the game's limit) so a long dropout loses nothing.
 //   POST /undo    { gameId, ids: [...] }
 //   POST /meta    { gameId, meta: { keepers, period, names, colors, rosters, starters } }   (any subset)
 //                 starters (basketball): { home: [player ids], away: [...] }, up to five each, set on the stat page.
@@ -23,6 +27,8 @@
 //                 records { home: { overall, district }, away }: each team's record going into the game ("12-3", or
 //                 "5-2-1" with ties; '' when not kept), typed on the stat pages. district: true for a district game.
 //                 score { home, away }: the scorebug's score, sent with the final (the result is decided by it).
+//                 While a game is final its names, saved labels, records and district are kept as they were (the answer
+//                 lists any it left in frozen: [...]); reopening it (status '' or 'half') makes them editable again.
 //   meta.recordsAfter  the records once the game is final: the winner gets a win and the loser a loss (a tie, a tie),
 //                 the district records too on a district game; a record left blank stays blank. Not for a practice.
 //                 Saved teams keep each team's records (the ones after the final), so its next game starts with them;
@@ -89,6 +95,14 @@ const SIDES = ['home', 'away'];
 const MAX_TEAMS = 400, LOGO_RE = /^data:image\/(png|webp|jpeg);base64,[A-Za-z0-9+/=]+$/;
 const MAX_PHONES = 20000;
 const PUSH_GAP = 5000; // the Lock Screen banner: updates at least this far apart (ms)
+// Final or practice: the banners come down only once the game has stayed that way this long, so a FINAL tapped by
+// mistake (or read off the gym scoreboard at the end of a tied 4th) doesn't end them before overtime.
+const PUSH_HOLD = 90000;
+const MAX_STARTS = 3; // start alerts on every phone, per game at most (a game reopened or switched back from practice)
+const PUSH_TRIES = 8; // a push Apple turned down (429, 5xx) or that never got there: tried again this many times
+const pushBackoff = n => Math.min(300000, 5000 * 2 ** n); // 5 s, 10 s, 20 s … up to 5 minutes
+// POST /push/register is open to the app: at most this many per address (a gym's Wi-Fi shares one) per 10 minutes and per day
+const REG_WINDOW = 600000, REG_PER_WINDOW = 600, REG_PER_DAY = 5000;
 let jwtMemo = null; // Apple's sign-in token, remembered between pushes (apns())
 const MAX_EVENTS = 3000, MAX_ROSTER = 30, MAX_SAVED = 150, MAX_ARCHIVE = 400, MAX_LOGO = 200000; // a logo's data URL, ~150 KB of PNG // ~two seasons of games per sport
 
@@ -272,7 +286,9 @@ export class Game extends DurableObject {
       }
       const ps = this.get('push') || {};
       return json({ gameId: ps.gameId || null, started: !!ps.channels, ended: !!ps.ended, waitUntil: ps.waitUntil || null,
-                    lastAt: (ps.last || {}).at || null, last: ps.last ? JSON.parse(ps.last.s) : null, apple: ps.log || {} });
+                    lastAt: (ps.last || {}).at || null, last: ps.last && ps.last.s ? JSON.parse(ps.last.s) : null, apple: ps.log || {},
+                    finalAt: ps.finalAt || null, practiceAt: ps.practiceAt || null, tries: ps.tries || 0, starts: ps.starts || 0,
+                    oldGames: this.oldBanners().length });
     }
     if (url.pathname === '/teams' || url.pathname === '/teams/logo') return this.teams(request, url);
     if (request.method === 'GET' && url.pathname === '/logo') {
@@ -307,29 +323,38 @@ export class Game extends DurableObject {
 
     if (url.pathname === '/events') {
       if (body.gameId !== meta.gameId) return stale();
-      const list = Array.isArray(body.events) ? body.events.slice(0, 200) : [];
+      // Every play sent is looked at (a page that queued a long dropout's plays in one request loses none of them), up to
+      // the game's limit. stored: the ids the page can forget, because they're in the game now (or already were) or can
+      // never be stored; rejected says which were turned down and why ('bad': not a valid play, 'full': the game is full).
+      const list = Array.isArray(body.events) ? body.events.slice(0, MAX_EVENTS) : [];
       let seq = this.get('seq', 0), count = this.sql.exec('SELECT COUNT(*) AS n FROM events').one().n;
-      const added = [];
+      const added = [], stored = [], rejected = [];
+      const turnDown = (id, why) => { rejected.push({ id, why }); stored.push(id); };
       for (const e of list) {
-        if (!e || !idOk(e.id) || !SIDES.includes(e.side) || !TYPES_BY_SPORT[this.sport].includes(e.type)) continue;
-        if (count >= MAX_EVENTS) break;
+        if (!e || !idOk(e.id)) continue;
+        if (!SIDES.includes(e.side) || !TYPES_BY_SPORT[this.sport].includes(e.type)) { turnDown(e.id, 'bad'); continue; }
+        if (count >= MAX_EVENTS) {
+          if (this.sql.exec('SELECT 1 FROM events WHERE id = ?', e.id).toArray().length) stored.push(e.id); else turnDown(e.id, 'full');
+          continue;
+        }
         const ev = { id: e.id, side: e.side, player: idOk(e.player) || e.player === 'team' ? e.player : 'team',
                      type: e.type, period: clean(e.period, 4) || meta.period, at: Number(e.at) || Date.now(), ...(e.min ? { min: clean(e.min, 6) } : {}),
                      ...(e.note ? { note: clean(e.note, 20) } : {}) };
         let data = null;
         if (this.sport === 'baseball') {
           const text = e.data && typeof e.data === 'object' ? JSON.stringify(e.data) : '';
-          if (!text || text.length > MAX_DATA) continue;
+          if (!text || text.length > MAX_DATA) { turnDown(e.id, 'bad'); continue; }
           data = text; ev.data = e.data;
         }
         // INSERT OR IGNORE: a retried play, or one already undone (kept as deleted), changes nothing.
         const r = this.sql.exec('INSERT OR IGNORE INTO events (id, seq, side, player, type, period, at, min, note, data) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
           ev.id, seq + 1, ev.side, ev.player, ev.type, ev.period, ev.at, ev.min || null, ev.note || null, data);
         if (r.rowsWritten > 0) { seq++; count++; added.push(ev); }
+        stored.push(e.id);
       }
       this.put('seq', seq);
       if (added.length) { this.send({ t: 'add', rev: this.bump(), events: added }); if (meta.status === 'final') { this.archiveCurrent(); this.refreshRecords(); } await this.pushSoon(); }
-      return json({ ok: true, rev: this.rev(), stored: list.filter(e => e && idOk(e.id)).map(e => e.id) });
+      return json({ ok: true, rev: this.rev(), stored: [...new Set(stored)], rejected, added: added.length });
     }
 
     if (url.pathname === '/undo') {
@@ -387,7 +412,13 @@ export class Game extends DurableObject {
 
     if (url.pathname === '/meta') {
       if (body.gameId !== meta.gameId) return stale();
-      const m = body.meta || {}, next = { ...meta };
+      const m = body.meta && typeof body.meta === 'object' ? body.meta : {}, next = { ...meta };
+      // A final game's team names, Saved teams labels and records stay as they were at the final (until it's reopened):
+      // the records after it were worked out from them, so records typed or picked from Saved teams now (which already
+      // have this result) would count it twice, and a new name would give this result to another team. frozen: what was left.
+      const staysFinal = meta.status === 'final' && (m.status == null || m.status === 'final');
+      const frozen = staysFinal ? ['names', 'saved', 'records', 'district'].filter(k => m[k] != null) : [];
+      if (frozen.length) { delete m.names; delete m.saved; delete m.records; delete m.district; }
       if (m.keepers === 1 || m.keepers === 2) next.keepers = m.keepers;
       if (m.period != null) next.period = clean(m.period, 4) || meta.period;
       const n = v => Math.max(0, Math.min(1e13, Number(v) || 0));
@@ -413,12 +444,14 @@ export class Game extends DurableObject {
       if (m.clock) next.clockAt = Date.now();
       if (m.names) next.names = Object.fromEntries(SIDES.map(s => [s, clean(m.names[s], 60) || meta.names[s]]));
       // Each side's Saved teams label, when it differs from the name shown ("FBCA Girls" for FBCA)
-      if (m.saved) next.saved = Object.fromEntries(SIDES.map(s => [s, clean(m.saved[s], 60)]));
+      // A side left out keeps what it had (a stat keeper of one team sends only its own); '' clears it
+      const side = (sent, was, fix) => Object.fromEntries(SIDES.map(s => [s, sent[s] == null ? (was || {})[s] ?? fix(null) : fix(sent[s])]));
+      if (m.saved && typeof m.saved === 'object') next.saved = side(m.saved, meta.saved, v => clean(v, 60));
       // Each side's mascot ("Eagles"), for the announcer pages
-      if (m.mascots) next.mascots = Object.fromEntries(SIDES.map(s => [s, clean(m.mascots[s], 40)]));
+      if (m.mascots && typeof m.mascots === 'object') next.mascots = side(m.mascots, meta.mascots, v => clean(v, 40));
       // Records: each team's going in (typed on the stat pages), whether it's a district game, and the scorebug's
       // final score. The records after the final are worked out below.
-      if (m.records) next.records = cleanRecords(m.records);
+      if (m.records && typeof m.records === 'object') next.records = side(m.records, meta.records, r => cleanRecords({ home: r }).home);
       if (m.district != null) { if (m.district) next.district = true; else delete next.district; }
       if (m.score) { const pts = v => Math.max(0, Math.min(999, Math.round(Number(v)) || 0)); next.finalScore = { home: pts(m.score.home), away: pts(m.score.away) }; }
       if (next.status !== 'final') delete next.finalScore;
@@ -446,15 +479,20 @@ export class Game extends DurableObject {
         next.starters = Object.fromEntries(SIDES.map(s => [s, Array.isArray(m.starters[s])
           ? [...new Set(m.starters[s].filter(idOk))].slice(0, 5) : (was[s] || [])]));
       }
-      const after = this.recordsAfter(next, this.events());
-      if (after) next.recordsAfter = after; else delete next.recordsAfter;
+      // The records after the final: worked out when the game is marked final (from the records going in, which are then
+      // frozen), again only if the final score or the practice switch changes, and taken away when it's reopened.
+      if (next.status !== 'final') delete next.recordsAfter;
+      else if (meta.status !== 'final' || m.score || m.practice != null) {
+        const after = this.recordsAfter(next, this.events());
+        if (after) next.recordsAfter = after; else delete next.recordsAfter;
+      }
       this.put('meta', next);
       this.send({ t: 'meta', rev: this.bump(), meta: next });
       if (next.status === 'final' && meta.status !== 'final') this.archiveCurrent(); // marked final: into Past games now
       // Saved teams follow the records: when they're typed, and at (or after reopening) the final
       if (m.records || m.district != null || m.score || m.practice != null || m.status != null) this.saveRecords(next);
       await this.pushSoon();
-      return json({ ok: true, rev: this.rev(), meta: next });
+      return json({ ok: true, rev: this.rev(), meta: next, ...(frozen.length ? { frozen } : {}) });
     }
 
     if (url.pathname === '/logo') {
@@ -500,7 +538,13 @@ export class Game extends DurableObject {
     if (url.pathname === '/reset') {
       // The last game's Lock Screen banners come down, and its channels are deleted (alarm)
       const was = this.get('push');
-      if (was && was.channels) { this.put('pushOld', { channels: was.channels, state: bannerState(this.get('name') || this.sport, meta, this.events()) }); this.sql.exec("DELETE FROM kv WHERE k = 'push'"); await this.pushSoon(0); }
+      // Kept in a list, so two new games close together don't lose the first one's channels; an ended banner needs
+      // only its channels deleted.
+      if (was && was.channels) {
+        this.put('pushOld', [...this.oldBanners(), { id: was.gameId || newId(), channels: was.channels, ended: !!was.ended,
+          state: bannerState(this.get('name') || this.sport, meta, this.events()) }].slice(-10));
+        this.sql.exec("DELETE FROM kv WHERE k = 'push'"); await this.pushSoon(0);
+      }
       if (body.archive !== false) this.archiveCurrent();
       else this.sql.exec('DELETE FROM archive WHERE id = ?', meta.gameId); // a test game, saved when it was marked final
       const next = defaultMeta(this.sport);
@@ -598,7 +642,48 @@ export class Game extends DurableObject {
 
   async alarm() {
     if (this.get('name') === 'push') return this.phonesAlarm();
-    try { await this.pushTick(); } catch (e) { console.error('push', e.stack || e); }
+    try { await this.pushTick(); } catch (e) { console.error('push', e.stack || e); await this.alarmIn(pushBackoff(2)); }
+  }
+
+  // An alarm in ms from now, unless one is due sooner
+  async alarmIn(ms) {
+    const at = await this.ctx.storage.getAlarm(), when = Date.now() + Math.max(0, ms);
+    if (at == null || at > when) await this.ctx.storage.setAlarm(when);
+  }
+
+  // The banners of earlier games still to come down (POST /reset). Before it was a list: one game's.
+  oldBanners() { const o = this.get('pushOld'); return !o ? [] : Array.isArray(o) ? o : [{ id: 'old', ...o }]; }
+
+  // One push to each of the game's channels. Answers: the channels it didn't reach and should be tried again (Apple busy,
+  // 429 or 5xx, or no answer at all), and a note of each answer in log (GET /pushlog). Other refusals aren't tried again.
+  async toChannels(env, channels, p, log) {
+    const again = {};
+    for (const w of ENVS) if (channels[w]) {
+      let r;
+      try { r = await broadcast(env, w, channels[w], p); } catch (e) { r = { status: 0, reason: String(e.message || e).slice(0, 80) }; }
+      if (r.status !== 200) console.error(`broadcast ${w}: ${r.status} ${r.reason}`);
+      if (r.status === 0 || r.status === 429 || r.status >= 500) again[w] = channels[w];
+      if (log) {
+        const l = log[w] = log[w] || { ok: 0, failed: 0 };
+        if (r.status === 200) l.ok++; else l.failed++;
+        Object.assign(l, { at: Date.now(), event: p.aps.event, status: r.status, reason: r.reason || '' });
+      }
+    }
+    return again;
+  }
+  // Channels deleted, as well as they can be (a channel left over does no harm)
+  async dropChannels(env, channels) {
+    for (const w of ENVS) if (channels && channels[w]) {
+      try { await deleteChannel(env, w, channels[w]); } catch (e) { console.error('delete channel', w, e.message); }
+    }
+  }
+  // The game's banners have come down: no channels in meta.push any more
+  clearMetaPush(gameId) {
+    const m = this.meta();
+    if (m.gameId !== gameId || !m.push) return;
+    const next = { ...m }; delete next.push;
+    this.put('meta', next);
+    this.send({ t: 'meta', rev: this.bump(), meta: next });
   }
 
   async pushTick() {
@@ -606,38 +691,62 @@ export class Game extends DurableObject {
     if (!PUSH_GAMES.includes(game) || !pushReady(env)) return;
     this.sport = sportOf(game);
     const now = Date.now(), secs = Math.floor(now / 1000);
+    let soon = 0; // ms to the next look, when one is needed
+    const later = ms => { ms = Math.max(50, ms); if (!soon || ms < soon) soon = ms; };
+    const done = async () => { if (soon) await this.alarmIn(soon); };
 
-    // The last game's banners: ended now, and its channels deleted
-    const old = this.get('pushOld');
-    if (old) {
-      for (const w of ENVS) if (old.channels[w]) {
-        await broadcast(env, w, old.channels[w], payload('end', old.state, { 'dismissal-date': secs }));
-        await deleteChannel(env, w, old.channels[w]);
+    // The last games' banners: ended now, and their channels deleted. Tried again later if Apple didn't take the end.
+    const olds = this.oldBanners();
+    if (olds.length) {
+      const results = {};
+      for (const o of olds) {
+        const left = o.ended ? {} : await this.toChannels(env, o.channels, payload('end', o.state, { 'dismissal-date': secs }));
+        const tries = (o.tries || 0) + 1;
+        // channels: the ones still to get the end; all: every one of them, deleted at the end
+        if (Object.keys(left).length && tries < PUSH_TRIES) { results[o.id] = { ...o, all: o.all || o.channels, channels: left, tries }; later(pushBackoff(tries - 1)); }
+        else { results[o.id] = null; await this.dropChannels(env, o.all || o.channels); }
       }
-      this.sql.exec("DELETE FROM kv WHERE k = 'pushOld'");
+      // Another new game may have been started while Apple was answering: its entry is kept as it is
+      const keep = this.oldBanners().map(o => o.id in results ? results[o.id] : o).filter(Boolean);
+      if (keep.length) this.put('pushOld', keep); else this.sql.exec("DELETE FROM kv WHERE k = 'pushOld'");
     }
 
     const meta = this.meta(), events = this.events(), final = meta.status === 'final';
     let ps = this.get('push');
     if (!ps || ps.gameId !== meta.gameId) ps = { gameId: meta.gameId };
-    // A practice game: nothing goes to phones. Made a practice after its banners started: they come down now,
-    // and its channels go, so it starts fresh if it's made a real game again.
+    // Saved only while it's still this game: a new game may have started while Apple was answering
+    const same = () => this.meta().gameId === meta.gameId;
+    const save = () => { if (same()) this.put('push', ps); };
+
+    // A practice game: nothing goes to phones. Made a practice after its banners started: they come down once it has
+    // stayed a practice for PUSH_HOLD (a switch tapped by mistake changes nothing), and its channels go.
     if (meta.practice) {
       if (ps.channels) {
-        const st = bannerState(game, meta, events, now);
-        for (const w of ENVS) if (ps.channels[w]) {
-          await broadcast(env, w, ps.channels[w], payload('end', st, { 'dismissal-date': secs }));
-          await deleteChannel(env, w, ps.channels[w]);
-        }
-        this.put('push', { gameId: meta.gameId });
-        const next = { ...this.meta() };
-        delete next.push;
-        this.put('meta', next);
-        this.send({ t: 'meta', rev: this.bump(), meta: next });
+        if (!ps.practiceAt) { ps.practiceAt = now; ps.tries = 0; save(); later(PUSH_HOLD); return done(); }
+        if (now - ps.practiceAt < PUSH_HOLD) { later(ps.practiceAt + PUSH_HOLD - now); return done(); }
+        const left = ps.ended ? {} : await this.toChannels(env, ps.endLeft || ps.channels,
+          payload('end', bannerState(game, meta, events, now), { 'dismissal-date': secs }), ps.log = ps.log || {});
+        ps.tries = (ps.tries || 0) + 1;
+        if (Object.keys(left).length && ps.tries < PUSH_TRIES) { ps.endLeft = left; save(); later(pushBackoff(ps.tries - 1)); return done(); }
+        await this.dropChannels(env, ps.channels);
+        if (!same()) return done();
+        ps = { gameId: meta.gameId, starts: ps.starts || 0, log: ps.log };
+        this.put('push', ps);
+        this.clearMetaPush(meta.gameId);
       }
-      return;
+      return done();
     }
-    if (ps.ended) return;
+    if (ps.practiceAt) { delete ps.practiceAt; delete ps.endLeft; ps.tries = 0; save(); }
+
+    // Reopened after its banners ended (overtime after a FINAL that stayed up): new channels, and the banner starts again.
+    if (ps.ended && !final) {
+      const was = ps.channels;
+      ps = { gameId: meta.gameId, starts: ps.starts || 0, log: ps.log };
+      this.put('push', ps);
+      this.clearMetaPush(meta.gameId);
+      await this.dropChannels(env, was);
+    }
+    if (ps.ended) return done();
     const state = bannerState(game, meta, events, now);
 
     if (!ps.channels) {
@@ -645,70 +754,108 @@ export class Game extends DurableObject {
       // The clock alone never starts it: the scorebug shares the gym clock, which runs for a JV game before ours (a banner
       // at 4:10 for a 6:00 game, 2026-12-10).
       const lastAt = Math.max(meta.liveAt || 0, ...events.map(e => e.at || 0));
-      if (final || !(events.length || meta.liveAt) || now - lastAt > 30 * 60000) return;
-      if (ps.waitUntil && now < ps.waitUntil) return;
+      if (final || !(events.length || meta.liveAt) || now - lastAt > 30 * 60000) return done();
+      if (ps.waitUntil && now < ps.waitUntil) return done();
+      // Started MAX_STARTS times already (reopened, or switched back from practice, again and again): phones aren't alerted again
+      if ((ps.starts || 0) >= MAX_STARTS) return done();
       // PUSH_TEST: '1' (local testing, .dev.vars) any game. 'sandbox' or 'production' (a deployed test: wrangler deploy
       // --var PUSH_TEST:sandbox) any game, but only phones in that environment get it: 'sandbox' reaches builds run from
       // Xcode; 'production' reaches TestFlight and App Store phones, so use it only before a version with the banner is
       // released (then only testers have it). A plain deploy turns it off.
       const testing = env.PUSH_TEST === '1' || ENVS.includes(env.PUSH_TEST);
-      const start = testing ? now : await scheduledNow(game, now);
-      if (!start) { ps.waitUntil = now + 10 * 60000; this.put('push', ps); return; }
+      let start = 0;
+      try { start = testing ? now : await scheduledNow(game, now); }
+      catch (e) { console.error('schedule', e.message); ps.waitUntil = now + 60000; save(); return done(); }
+      if (!start) { ps.waitUntil = now + 10 * 60000; save(); return done(); }
       const channels = {};
       for (const w of ENVS.includes(env.PUSH_TEST) ? [env.PUSH_TEST] : ENVS) {
         try { channels[w] = await createChannel(env, w); } catch (e) { console.error(e.message); }
       }
-      if (!Object.keys(channels).length) { ps.waitUntil = now + 5 * 60000; this.put('push', ps); return; }
-      ps = { gameId: meta.gameId, channels, last: { s: JSON.stringify(state), at: now } };
+      if (!Object.keys(channels).length) { ps.waitUntil = now + 5 * 60000; save(); return done(); }
+      // A new game, or a practice, while the channels were being made: they're not this game's
+      const m2 = this.meta();
+      if (m2.gameId !== meta.gameId || m2.practice || this.get('push') && this.get('push').channels) { await this.dropChannels(env, channels); return done(); }
+      ps = { gameId: meta.gameId, channels, last: { s: JSON.stringify(state), at: now }, starts: (ps.starts || 0) + 1, log: ps.log };
       this.put('push', ps);
       // The app follows the channel too (a phone that opens the app during the game)
-      const next = { ...this.meta(), push: channels };
+      const next = { ...m2, push: channels };
       this.put('meta', next);
       this.send({ t: 'meta', rev: this.bump(), meta: next });
       // Started on every registered phone, joined to the channel
-      const attrs = attributes(game, meta), title = `${attrs.homeName} vs ${attrs.awayName}`;
+      const attrs = attributes(game, m2), title = `${attrs.homeName} vs ${attrs.awayName}`;
       const starts = Object.fromEntries(Object.entries(channels).map(([w, ch]) => [w, payload('start', state, {
         'attributes-type': 'GameActivityAttributes', attributes: attrs, 'input-push-channel': ch,
         alert: { title, body: 'Live on FBCA.TV. Follow the score here.' } })]));
-      await this.env.GAME.get(this.env.GAME.idFromName('push')).fetch('https://stat-keeper/push/start', { method: 'POST', body: JSON.stringify(starts) });
-      return;
+      try { await this.env.GAME.get(this.env.GAME.idFromName('push')).fetch('https://stat-keeper/push/start', { method: 'POST', body: JSON.stringify(starts) }); }
+      catch (e) { console.error('push/start', e.message); }
+      return done();
     }
 
     // Started: send what changed, 5 seconds apart at most (Apple turned faster ones down: 429 TooManyRequests), and every
-    // 10 minutes anyway (ahead of the stale date).
+    // 10 minutes anyway (ahead of the stale date). At the final the banner shows Final at once, and ends once the game has
+    // stayed final for PUSH_HOLD.
     // A running clock's moment of reaching 0:00 moves by a few milliseconds with each scorebug report: under a second
     // doesn't count as a change.
+    if (final && !ps.finalAt) { ps.finalAt = now; ps.tries = 0; save(); }
+    if (!final && ps.finalAt) { delete ps.finalAt; delete ps.endLeft; ps.tries = 0; save(); }
+    const ending = final && now - ps.finalAt >= PUSH_HOLD;
+    if (final && !ending) later(ps.finalAt + PUSH_HOLD - now);
     const s = JSON.stringify({ ...state, ...(state.clockRef != null ? { clockRef: Math.round(state.clockRef) } : {}) }), last = ps.last || { s: '', at: 0 };
-    if (!final && s === last.s && now - last.at < 10 * 60000) return;
-    if (now - last.at < PUSH_GAP) { await this.ctx.storage.setAlarm(last.at + PUSH_GAP); return; }
-    const p = final ? payload('end', state, { 'dismissal-date': secs + FINAL_STAYS_MIN * 60 }) : payload('update', state);
-    for (const w of ENVS) if (ps.channels[w]) {
-      const r = await broadcast(env, w, ps.channels[w], p);
-      if (r.status !== 200) console.error(`broadcast ${w}: ${r.status} ${r.reason}`);
-      // Apple's answer, for GET /pushlog: how many went through or were turned down, and the latest answer
-      const log = (ps.log = ps.log || {})[w] = ps.log[w] || { ok: 0, failed: 0 };
-      if (r.status === 200) log.ok++; else log.failed++;
-      Object.assign(log, { at: now, event: p.aps.event, status: r.status, reason: r.reason || '' });
+    if (!ending && s === last.s && now - last.at < 10 * 60000) return done();
+    if (now - last.at < PUSH_GAP) { later(last.at + PUSH_GAP - now); return done(); }
+    const p = ending ? payload('end', state, { 'dismissal-date': secs + FINAL_STAYS_MIN * 60 }) : payload('update', state);
+    const left = await this.toChannels(env, ending ? ps.endLeft || ps.channels : ps.channels, p, ps.log = ps.log || {});
+    const missed = Object.keys(left).length > 0;
+    ps.tries = missed ? (ps.tries || 0) + 1 : 0;
+    if (ending) {
+      // Ended only once Apple took the end (or after PUSH_TRIES tries); until then only the channels it missed are tried again
+      if (missed && ps.tries < PUSH_TRIES) { ps.endLeft = left; later(pushBackoff(ps.tries - 1)); }
+      else { ps.ended = true; delete ps.endLeft; ps.tries = 0; }
+      ps.last = { s, at: now };
+    } else {
+      // An update Apple didn't take goes again (the same state to a channel that had it does no harm)
+      ps.last = { s: missed && ps.tries < PUSH_TRIES ? '' : s, at: now };
+      if (missed && ps.tries < PUSH_TRIES) later(Math.max(PUSH_GAP, pushBackoff(ps.tries - 1)));
     }
-    ps.last = { s, at: now };
-    if (final) ps.ended = true;
-    this.put('push', ps);
+    // A new game started while Apple was answering: this one's banners are already on their way down (pushOld)
+    if (this.meta().gameId === meta.gameId && this.get('push')) this.put('push', ps);
+    return done();
   }
 
   // The phones whose banners start on their own (only in the object named "push")
   phonesTables() {
     this.sql.exec('CREATE TABLE IF NOT EXISTS phones (token TEXT PRIMARY KEY, env TEXT NOT NULL, at INTEGER NOT NULL)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS outbox (id INTEGER PRIMARY KEY AUTOINCREMENT, token TEXT NOT NULL, env TEXT NOT NULL, body TEXT NOT NULL)');
+    // A start push that didn't get through is tried again: how many times so far, and not before when
+    try { this.sql.exec('ALTER TABLE outbox ADD COLUMN tries INTEGER NOT NULL DEFAULT 0'); } catch (e) { /* already there */ }
+    try { this.sql.exec('ALTER TABLE outbox ADD COLUMN after INTEGER NOT NULL DEFAULT 0'); } catch (e) { /* already there */ }
+    // Registrations per address (POST /push/register): k is the address and the window, gone after exp
+    this.sql.exec('CREATE TABLE IF NOT EXISTS reglimit (k TEXT PRIMARY KEY, n INTEGER NOT NULL, exp INTEGER NOT NULL)');
     if (this.get('name') !== 'push') this.put('name', 'push');
+  }
+  // One more registration from this address: false when it has had its share (REG_PER_WINDOW, REG_PER_DAY)
+  regAllowed(ip) {
+    const now = Date.now(), w = Math.floor(now / REG_WINDOW), d = Math.floor(now / 86400000);
+    this.sql.exec('DELETE FROM reglimit WHERE exp < ?', now);
+    const keys = [['w:' + w + ':' + ip, (w + 1) * REG_WINDOW, REG_PER_WINDOW], ['d:' + d + ':' + ip, (d + 1) * 86400000, REG_PER_DAY]];
+    for (const [k, , max] of keys) { const r = this.sql.exec('SELECT n FROM reglimit WHERE k = ?', k).toArray()[0]; if (r && r.n >= max) return false; }
+    for (const [k, exp] of keys) this.sql.exec('INSERT INTO reglimit (k, n, exp) VALUES (?, 1, ?) ON CONFLICT(k) DO UPDATE SET n = n + 1', k, exp);
+    return true;
   }
   async phones(request, url) {
     this.phonesTables();
+    if (url.pathname === '/push/register') {
+      const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
+      if (!this.regAllowed(ip)) return json({ error: 'Too many registrations from this address. Try again later.' }, 429);
+    }
     const body = await request.json().catch(() => null);
     if (!body || typeof body !== 'object') return json({ error: 'Send JSON' }, 400);
-    const tokenOk = t => typeof t === 'string' && /^[0-9a-f]{64,400}$/i.test(t);
+    // Apple's tokens are bytes in hex: an even number of hex digits, 32 bytes or more
+    const tokenOk = t => typeof t === 'string' && t.length % 2 === 0 && /^[0-9a-f]{64,400}$/i.test(t);
     if (url.pathname === '/push/register') {
       if (!tokenOk(body.token) || !ENVS.includes(body.env)) return json({ error: 'Send a token and env' }, 400);
-      if (tokenOk(body.old) && body.old !== body.token) this.sql.exec('DELETE FROM phones WHERE token = ?', body.old.toLowerCase());
+      if (body.old != null && body.old !== '' && !tokenOk(body.old)) return json({ error: 'old must be a token' }, 400);
+      if (tokenOk(body.old) && body.old.toLowerCase() !== body.token.toLowerCase()) this.sql.exec('DELETE FROM phones WHERE token = ?', body.old.toLowerCase());
       this.sql.exec('INSERT INTO phones (token, env, at) VALUES (?, ?, ?) ON CONFLICT(token) DO UPDATE SET env = excluded.env, at = excluded.at',
         body.token.toLowerCase(), body.env, Date.now());
       this.sql.exec('DELETE FROM phones WHERE token NOT IN (SELECT token FROM phones ORDER BY at DESC LIMIT ?)', MAX_PHONES);
@@ -726,24 +873,28 @@ export class Game extends DurableObject {
   }
   async phonesAlarm() {
     this.phonesTables();
-    const batch = this.sql.exec('SELECT id, token, env, body FROM outbox ORDER BY id LIMIT 40').toArray();
+    const batch = this.sql.exec('SELECT id, token, env, body, tries FROM outbox WHERE after <= ? ORDER BY id LIMIT 40', Date.now()).toArray();
     for (let i = 0; i < batch.length; i += 8) {
       await Promise.all(batch.slice(i, i + 8).map(async j => {
-        try {
-          const r = await toDevice(this.apns(), j.env, j.token, JSON.parse(j.body));
-          // Apple's answer, for GET /pushlog?game=push
-          const log = this.get('startLog', {}), l = log[j.env] = log[j.env] || { ok: 0, failed: 0 };
-          if (r.status === 200) l.ok++; else l.failed++;
-          Object.assign(l, { at: Date.now(), status: r.status, reason: r.reason || '' });
-          this.put('startLog', log);
-          // A phone that deleted the app, or a token that's no good: forgotten
-          if (r.status !== 200) console.error(`start ${j.env}: ${r.status} ${r.reason}`);
-          if (r.status === 410 || (r.status === 400 && /BadDeviceToken|DeviceTokenNotForTopic/.test(r.reason))) this.sql.exec('DELETE FROM phones WHERE token = ?', j.token);
-        } catch (e) { console.error('start', e.message); }
-        this.sql.exec('DELETE FROM outbox WHERE id = ?', j.id);
+        let r;
+        try { r = await toDevice(this.apns(), j.env, j.token, JSON.parse(j.body)); }
+        catch (e) { console.error('start', e.message); r = { status: 0, reason: String(e.message || e).slice(0, 80) }; }
+        // Apple's answer, for GET /pushlog?game=push
+        const log = this.get('startLog', {}), l = log[j.env] = log[j.env] || { ok: 0, failed: 0 };
+        if (r.status === 200) l.ok++; else l.failed++;
+        Object.assign(l, { at: Date.now(), status: r.status, reason: r.reason || '' });
+        this.put('startLog', log);
+        if (r.status !== 200) console.error(`start ${j.env}: ${r.status} ${r.reason}`);
+        // A phone that deleted the app, or a token that's no good: forgotten
+        if (r.status === 410 || (r.status === 400 && /BadDeviceToken|DeviceTokenNotForTopic/.test(r.reason))) this.sql.exec('DELETE FROM phones WHERE token = ?', j.token);
+        // No answer, or Apple busy (429, 5xx): tried again a little later, up to PUSH_TRIES times
+        const again = r.status === 0 || r.status === 429 || r.status >= 500;
+        if (again && j.tries + 1 < PUSH_TRIES) this.sql.exec('UPDATE outbox SET tries = tries + 1, after = ? WHERE id = ?', Date.now() + pushBackoff(j.tries), j.id);
+        else this.sql.exec('DELETE FROM outbox WHERE id = ?', j.id);
       }));
     }
-    if (this.sql.exec('SELECT COUNT(*) AS n FROM outbox').one().n) await this.ctx.storage.setAlarm(Date.now() + 500);
+    const next = this.sql.exec('SELECT MIN(after) AS a, COUNT(*) AS n FROM outbox').one();
+    if (next.n) await this.ctx.storage.setAlarm(Math.max(Date.now() + 500, next.a || 0));
   }
 
   // The pages ask for the whole game when they notice they missed a change.
@@ -754,12 +905,24 @@ export class Game extends DurableObject {
 }
 
 const TV_GAMES = ['basketball', 'soccer', 'baseball', 'softball'], TV_SHOW_MS = 12 * 3600000;
+// The /tv answers, kept in this worker's memory for as long as they'd be cached (Cloudflare's cache does nothing on
+// workers.dev): Roku viewers polling at once cost the games one read between them, per Cloudflare location. A miss
+// already being worked out is shared too.
+const tvMemo = new Map();
 const tvAnswer = async (url, env, origin) => {
   const want = url.searchParams.get('game') || 'auto', practiceOk = url.searchParams.get('practice') === '1';
   if (want !== 'auto' && !TV_GAMES.includes(want)) return json({ error: 'Bad game name' }, 400, origin);
-  const key = new Request('https://tv.cache/' + want + (practiceOk ? '?p' : ''));
-  const cache = caches.default, hit = await cache.match(key);
-  if (hit) return withCors(hit, origin);
+  const memoKey = want + (practiceOk ? '?p' : ''), ttl = (want === 'auto' ? 30 : 5) * 1000;
+  let memo = tvMemo.get(memoKey);
+  if (!memo || Date.now() > memo.until) {
+    memo = { until: Date.now() + ttl, text: tvBody(want, practiceOk, env) };
+    tvMemo.set(memoKey, memo);
+    memo.text.catch(() => tvMemo.delete(memoKey));
+  }
+  const text = await memo.text;
+  return new Response(text, { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=' + ttl / 1000, ...cors(origin) } });
+};
+const tvBody = async (want, practiceOk, env) => {
   const read = async g => {
     const r = await env.GAME.get(env.GAME.idFromName(g)).fetch(new Request('https://do/state?game=' + g));
     return r.ok ? r.json() : null;
@@ -775,9 +938,7 @@ const tvAnswer = async (url, env, origin) => {
     const st = await read(want).catch(() => null);
     if (usable(st)) body = tvView(want, st);
   }
-  const res = new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=' + (want === 'auto' ? 30 : 5) } });
-  await cache.put(key, res.clone());
-  return withCors(res, origin);
+  return JSON.stringify(body);
 };
 
 export default {
@@ -806,6 +967,10 @@ export default {
     if (!/^[a-z0-9-]+$/.test(game)) return json({ error: 'Bad game name' }, 400, origin);
     const stub = env.GAME.get(env.GAME.idFromName(game));
 
+    // Reading needs no key, so only the games the pages and apps read can be read (and /pushlog?game=push): a made-up name
+    // would otherwise make a new game object.
+    const reading = url.pathname === '/ws' || request.method === 'GET' && ['/state', '/archive', '/logo', '/season', '/pushlog'].includes(url.pathname);
+    if (reading && !PUSH_GAMES.includes(game) && !(game === 'push' && url.pathname === '/pushlog')) return json({ error: 'No such game' }, 404, origin);
     if (url.pathname === '/ws') {
       if (request.headers.get('Upgrade') !== 'websocket') return json({ error: 'WebSocket only' }, 426, origin);
       return stub.fetch(request);

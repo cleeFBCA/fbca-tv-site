@@ -86,3 +86,25 @@ latest-play change to the channel. The final ends it; a new game deletes the cha
   its banners down and deletes its channels. The app doesn't show practice games either.
 - Testing outside a scheduled game: a copy of the worker with the secret `PUSH_TEST = 1` skips the schedule
   check. Apple needs HTTP/2, so `wrangler dev` can't reach it; test on a deployed copy.
+- The final: the banner shows Final at once and ends once the game has stayed final 90 seconds, so a FINAL taken back for
+  overtime keeps it going. A game reopened after its banner ended gets new channels and starts again (one more alert on
+  each phone). Switching a game to practice takes its banners down only once it has stayed a practice 90 seconds. A game
+  alerts phones at most 3 times.
+- A push Apple turns down with 429 or 5xx, or that gets no answer, is tried again (5 s, 10 s, 20 s … up to 5 minutes,
+  8 tries): updates, the end at the final, a practice's end, the last game's end at a new game, and each phone's start.
+  The game counts as ended only once Apple has taken the end. GET /pushlog shows finalAt, practiceAt, tries and starts.
+- Local testing with a stand-in for Apple: `APNS_TEST_URL=http://127.0.0.1:PORT` in `.dev.vars` (with any P-256 test key
+  as `APNS_KEY` and `PUSH_TEST=1`) sends every Apple request there. Never set it on the deployed worker.
+- `POST /push/register` is open to the app, so it's limited per address: 600 per 10 minutes and 5,000 a day (a gym's
+  Wi-Fi shares one address); more get 429. Tokens must be hex, an even number of digits, 64 to 400. Still to do: Apple's
+  App Attest in the app, so only the real app can register (today a script within those limits could add fake phones,
+  which Apple turns down and the stat keeper then forgets).
+
+## Limits
+
+- Reading the game (GET /state, /archive, /logo, /season, /pushlog and /ws) works only for basketball, soccer, baseball
+  and softball (and /pushlog?game=push); any other name is 404, so made-up names don't make new game objects.
+- Roku's GET /tv answers are kept in the worker's memory for 5 seconds (30 for ?game=auto), since Cloudflare's cache
+  does nothing on workers.dev: Roku viewers at one Cloudflare location share one read of the game.
+- POST /events takes up to 3,000 plays a time (the game's limit). The answer's `stored` lists every id the page can
+  forget, and `rejected` the ones turned down for good (`bad`: not a valid play, `full`: the game has 3,000 plays).

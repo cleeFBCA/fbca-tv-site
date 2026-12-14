@@ -33,7 +33,17 @@ const SPORT_NAME = { basketball: 'Basketball', soccer: 'Soccer', baseball: 'Base
 const zero = keys => Object.fromEntries(keys.map(k => [k, 0]));
 const ORD = n => n + (['th', 'st', 'nd', 'rd'][(n % 100 - 20) % 10] || ['th', 'st', 'nd', 'rd'][n % 100] || 'th');
 const halfName = per => { const x = /^([TB])(\d+)$/.exec(per || ''); return x ? (x[1] === 'T' ? 'Top ' : 'Bot ') + ORD(+x[2]) : per || ''; };
-const PER_ORD = { '1Q': '1st', '2Q': '2nd', '3Q': '3rd', '4Q': '4th', OT: 'OT', OT2: '2OT', OT3: '3OT', OT4: '4OT', '1H': '1st half', '2H': '2nd half', OT1: 'OT', };
+const PER_ORD = { '1Q': '1st', '2Q': '2nd', '3Q': '3rd', '4Q': '4th', OT: 'OT', OT2: '2OT', OT3: '3OT', OT4: '4OT', '1H': '1st half', '2H': '2nd half', OT1: 'OT', SO: 'Shootout', };
+// A soccer penalty shootout (period SO): each kick is a 'pkm' with note 'SO goal' or 'SO miss', never in the score (as in
+// boxscore/live.js). Its tally: { home, away } kicks scored, or null with no shootout.
+const soKick = e => e.type === 'pkm' && (e.note === 'SO goal' || e.note === 'SO miss');
+const pksPer = so => 'PKs ' + so.away + '-' + so.home;
+const shootout = evs => {
+  const kicks = evs.filter(soKick); if (!kicks.length) return null;
+  const out = { home: 0, away: 0 };
+  for (const e of kicks) if (e.note === 'SO goal' && out[e.side] != null) out[e.side]++;
+  return out;
+};
 const pct = (m, a) => a ? Math.round(100 * m / a) + '%' : '–';
 
 // "FORT BEND CHRISTIAN ACADEMY" → "FBCA"; a short name stays as it is
@@ -102,7 +112,7 @@ const basketballPlays = (m, evs, names) => {
 };
 
 const soccerPlays = (m, evs, names) => {
-  const out = [], used = new Set(), sc = { home: 0, away: 0 }, list = evs.filter(e => names[e.side] && S_TITLE[e.type]);
+  const out = [], used = new Set(), sc = { home: 0, away: 0 }, so = { home: 0, away: 0 }, list = evs.filter(e => names[e.side] && S_TITLE[e.type]);
   const nm = (side, id) => nameOnly(m, side, id, names[side]);
   list.forEach((e, i) => {
     if (used.has(e.id)) return;
@@ -126,15 +136,20 @@ const soccerPlays = (m, evs, names) => {
       case 'foul': desc = 'Foul on ' + who; break;
       case 'offside': desc = who + ' offside'; break;
       case 'yc': desc = 'Yellow card for ' + who; break;
-      case 'rc': desc = 'Red card for ' + who; break;
+      case 'rc': desc = (e.note === '2Y' ? 'Second yellow, red card for ' : 'Red card for ') + who; break;
       case 'throw': desc = 'Throw-in for ' + team; break;
       case 'fk': desc = 'Free kick for ' + team; break;
       case 'goalkick': desc = 'Goal kick for ' + team; break;
       case 'hand': desc = 'Handball on ' + who; break;
-      case 'pkm': desc = who + ' misses a penalty kick'; break;
+      case 'pkm':
+        if (!soKick(e)) { desc = who + ' misses a penalty kick'; break; }
+        if (e.note === 'SO goal' && so[e.side] != null) so[e.side]++;
+        desc = who + (e.note === 'SO goal' ? ' scores' : ' misses') + ' in the shootout (PKs ' + so.away + '-' + so.home + ')'; break;
       default: desc = who;
     }
-    out.push({ title: e.type === 'goal' && e.note === 'PK' ? 'Penalty Kick Goal' : S_TITLE[e.type], desc,
+    const title = soKick(e) ? (e.note === 'SO goal' ? 'Shootout Kick Scored' : 'Shootout Kick Missed')
+      : e.type === 'goal' && e.note === 'PK' ? 'Penalty Kick Goal' : e.type === 'rc' && e.note === '2Y' ? 'Second Yellow, Red Card' : S_TITLE[e.type];
+    out.push({ title, desc,
                when: [e.min ? e.min + "'" : '', PER_ORD[e.period] || e.period].filter(Boolean).join(' · '), side,
                score: goal ? sc.away + '-' + sc.home : '', big: goal || e.type === 'rc' });
   });
@@ -154,6 +169,7 @@ const courtGame = (sport, st, now) => {
                     score: sport === 'soccer' ? tot.goal : 2 * tot.m2 + 3 * tot.m3 + tot.mft };
   }
   if (sport === 'soccer') { sides.home.score += sides.away.tot.og; sides.away.score += sides.home.tot.og; }
+  const so = sport === 'soccer' ? shootout(evs) : null;
   const names = { home: (m.names && m.names.home) || 'FBCA', away: (m.names && m.names.away) || 'Opponent' };
   const plays = sport === 'soccer' ? soccerPlays(m, evs, names) : basketballPlays(m, evs, names);
 
@@ -170,7 +186,8 @@ const courtGame = (sport, st, now) => {
   const A = sides.away.tot, H = sides.home.tot;
   const team = sport === 'soccer'
     ? [['Shots', A.goal + A.sog + A.shot, H.goal + H.sog + H.shot], ['Shots on goal', A.goal + A.sog, H.goal + H.sog], ['Saves', A.save, H.save],
-       ['Corners', A.corner, H.corner], ['Fouls', A.foul, H.foul], ['Offsides', A.offside, H.offside], ['Yellow cards', A.yc, H.yc], ['Red cards', A.rc, H.rc]]
+       ['Corners', A.corner, H.corner], ['Fouls', A.foul, H.foul], ['Offsides', A.offside, H.offside], ['Yellow cards', A.yc, H.yc], ['Red cards', A.rc, H.rc],
+       ...(so ? [['Shootout (PKs)', so.away, so.home]] : [])]
     : [['FG', (A.m2 + A.m3) + '-' + (A.m2 + A.m3 + A.x2 + A.x3), (H.m2 + H.m3) + '-' + (H.m2 + H.m3 + H.x2 + H.x3)],
        ['FG %', pct(A.m2 + A.m3, A.m2 + A.m3 + A.x2 + A.x3), pct(H.m2 + H.m3, H.m2 + H.m3 + H.x2 + H.x3)],
        ['3PT', A.m3 + '-' + (A.m3 + A.x3), H.m3 + '-' + (H.m3 + H.x3)], ['FT', A.mft + '-' + (A.mft + A.xft), H.mft + '-' + (H.mft + H.xft)],
@@ -193,9 +210,10 @@ const courtGame = (sport, st, now) => {
   const line = { cols: [...idx.map(label), 'T'], away: [...idx.map(i => per.away[i] || 0), sides.away.score], home: [...idx.map(i => per.home[i] || 0), sides.home.score] };
 
   // The clock: basketball's time left and soccer's match minute, both from the scorebug; the app ticks it between asks
-  let clock = { kind: 'none', ms: 0, run: false, per: PER_ORD[m.period] || m.period || '' };
+  // In a shootout the period line carries its tally ("PKs 4-3", away first); the score never includes it.
+  let clock = { kind: 'none', ms: 0, run: false, per: so ? pksPer(so) : PER_ORD[m.period] || m.period || '' };
   const c = m.clock;
-  if (c && m.status !== 'final' && m.status !== 'half') {
+  if (c && m.status !== 'final' && m.status !== 'half' && m.period !== 'SO') {
     const ran = c.run ? Math.max(0, now - (c.startedAt || now)) : 0;
     if (sport === 'soccer' && (c.run || c.base)) {
       const half = m.halfMin || 40, ot = m.otMin || 10, start = { '1H': 0, '2H': half, OT1: 2 * half, OT2: 2 * half + ot }[m.period] || 0;

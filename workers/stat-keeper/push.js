@@ -9,8 +9,10 @@
 //      alone, which also runs for a JV game before ours), the game makes its
 //      channels and the banner is started on every registered phone, already joined to the channel. Phones that open
 //      the app during the game join the channel the same way.
-//   3. Each change to the score, clock, period or latest play goes to the channel (a second or so apart at most),
-//      and the final ends the banner; it stays on the Lock Screen half an hour.
+//   3. Each change to the score, clock, period or latest play goes to the channel (5 seconds apart at most). At the
+//      final the banner shows Final at once and ends once the game has stayed final 90 seconds (a FINAL taken back for
+//      overtime doesn't end it); it then stays on the Lock Screen half an hour. A game reopened after that starts again.
+//      A push Apple turns down (429, 5xx) or that gets no answer is tried again, a little later each time.
 //   4. A new game (POST /reset) clears the last one's banners and deletes its channels.
 //
 // The banner's content is GameActivityAttributes in the app (GameActivity.swift), filled the way the app's
@@ -23,6 +25,10 @@ export const ENVS = ['production', 'sandbox'];
 const HOST = { production: 'https://api.push.apple.com', sandbox: 'https://api.sandbox.push.apple.com' };
 const MANAGE = { production: 'https://api-manage-broadcast.push.apple.com:2196', sandbox: 'https://api-manage-broadcast.sandbox.push.apple.com:2195' };
 export const STALE_MIN = 20, FINAL_STAYS_MIN = 30;
+// APNS_TEST_URL (local testing only, .dev.vars: a stand-in for Apple on this computer, e.g. http://127.0.0.1:18800)
+// takes the place of both of Apple's addresses. Never set it on a deployed worker.
+const host = (env, which) => env.APNS_TEST_URL || HOST[which];
+const manage = (env, which) => env.APNS_TEST_URL || MANAGE[which];
 
 export const pushReady = env => !!(env.APNS_KEY && env.APNS_KEY_ID && env.APNS_TEAM_ID && env.APNS_BUNDLE);
 
@@ -63,13 +69,13 @@ async function apple(env, url, { method = 'POST', headers = {}, body } = {}) {
 
 export async function createChannel(env, which) {
   // Message storage 1: Apple keeps the latest push for phones that were offline, so they catch up when they're back.
-  const r = await apple(env, `${MANAGE[which]}/1/apps/${env.APNS_BUNDLE}/channels`,
+  const r = await apple(env, `${manage(env, which)}/1/apps/${env.APNS_BUNDLE}/channels`,
     { headers: { 'content-type': 'application/json' }, body: { 'message-storage-policy': 1, 'push-type': 'LiveActivity' } });
   if (r.status !== 201 && r.status !== 200 || !r.channel) throw new Error(`${which} channel: ${r.status} ${r.reason}`);
   return r.channel;
 }
 export const deleteChannel = (env, which, id) =>
-  apple(env, `${MANAGE[which]}/1/apps/${env.APNS_BUNDLE}/channels`, { method: 'DELETE', headers: { 'apns-channel-id': id } });
+  apple(env, `${manage(env, which)}/1/apps/${env.APNS_BUNDLE}/channels`, { method: 'DELETE', headers: { 'apns-channel-id': id } });
 
 // Apple requires apns-expiration on a broadcast (without it, every one is turned down). Our channels keep the latest push
 // (message storage 1), so a phone that was offline gets it when it's back, until it expires: an update after STALE_MIN
@@ -77,12 +83,12 @@ export const deleteChannel = (env, which, id) =>
 export const broadcast = (env, which, channel, payload) => {
   const secs = Math.floor(Date.now() / 1000), event = payload && payload.aps && payload.aps.event;
   const expires = secs + (event === 'end' ? FINAL_STAYS_MIN : STALE_MIN) * 60;
-  return apple(env, `${HOST[which]}/4/broadcasts/apps/${env.APNS_BUNDLE}`, {
+  return apple(env, `${host(env, which)}/4/broadcasts/apps/${env.APNS_BUNDLE}`, {
     headers: { 'apns-channel-id': channel, 'apns-push-type': 'liveactivity', 'apns-priority': '10', 'apns-expiration': String(expires),
                'content-type': 'application/json' }, body: payload });
 };
 
-export const toDevice = (env, which, token, payload) => apple(env, `${HOST[which]}/3/device/${token}`, {
+export const toDevice = (env, which, token, payload) => apple(env, `${host(env, which)}/3/device/${token}`, {
   headers: { 'apns-push-type': 'liveactivity', 'apns-topic': env.APNS_BUNDLE + '.push-type.liveactivity', 'apns-priority': '10',
              'content-type': 'application/json' }, body: payload });
 
@@ -101,7 +107,10 @@ export async function scheduledNow(game, now = Date.now()) {
 
 // ---- The banner's content, as LiveActivityController.state() in the app works it out
 
-const PERIODS = { '1Q': '1st', '2Q': '2nd', '3Q': '3rd', '4Q': '4th', OT: 'OT', OT2: '2OT', OT3: '3OT', OT4: '4OT', '1H': '1st half', '2H': '2nd half', OT1: 'OT' };
+const PERIODS = { '1Q': '1st', '2Q': '2nd', '3Q': '3rd', '4Q': '4th', OT: 'OT', OT2: '2OT', OT3: '3OT', OT4: '4OT', '1H': '1st half', '2H': '2nd half', OT1: 'OT', SO: 'Shootout' };
+// A soccer penalty shootout (period SO): each kick is a 'pkm' with note 'SO goal' or 'SO miss', never in the score (as in
+// boxscore/live.js). With kicks taken, the banner's period line carries the tally, "PKs 4-3" (away first).
+const soKick = e => e.type === 'pkm' && (e.note === 'SO goal' || e.note === 'SO miss');
 const BASKETBALL = { m2: 'made a 2-pointer', x2: 'missed a 2-pointer', m3: 'made a 3-pointer', x3: 'missed a 3-pointer', mft: 'made a free throw',
   xft: 'missed a free throw', oreb: 'offensive rebound', dreb: 'defensive rebound', ast: 'assist', stl: 'steal', blk: 'block', to: 'turnover', pf: 'foul', timeout: 'timeout' };
 const SOCCER = { goal: 'GOAL', ast: 'assist', sog: 'shot on target', shot: 'shot off target', save: 'save', corner: 'corner kick', foul: 'foul',
@@ -169,14 +178,14 @@ export function bannerState(game, meta, events, now = Date.now()) {
   const c = m.clock || {}, half = (m.halfMin || 40) * 60000, ot = (m.otMin || 10) * 60000;
   const fresh = m.clockSrc === 'scorebug' && now - (m.clockAt || 0) < 150000;
   let running = false, ref = null, text = '';
-  if (c.run && status !== 'final' && status !== 'half') {
+  if (c.run && status !== 'final' && status !== 'half' && period !== 'SO') { // no match clock in a shootout
     if (game === 'soccer') { running = true; ref = (c.startedAt || 0) - (c.base || 0) - ({ '2H': half, OT1: 2 * half, OT2: 2 * half + ot }[period] || 0); }
     else if (fresh) { running = true; ref = (c.startedAt || 0) + (c.base || 0); }
   }
   if (!running) {
     if (status === 'final') text = 'Final';
     else if (status === 'half') text = 'Half';
-    else if (m.clock && game === 'soccer' && (c.run || c.base)) {
+    else if (m.clock && game === 'soccer' && period !== 'SO' && (c.run || c.base)) {
       const ms = (c.base || 0) + (c.run ? Math.max(0, now - (c.startedAt || now)) : 0), hm = m.halfMin || 40, om = m.otMin || 10;
       const start = { '1H': 0, '2H': hm, OT1: 2 * hm, OT2: 2 * hm + om }[period || '1H'] || 0, len = period.startsWith('OT') ? om : hm;
       const into = Math.floor(ms / 60000) + 1;
@@ -193,12 +202,16 @@ export function bannerState(game, meta, events, now = Date.now()) {
     let what = (game === 'soccer' ? SOCCER : BASKETBALL)[e.type] || e.type;
     if (e.type === 'timeout' && e.note) what += ` (${e.note})`;
     if (game === 'soccer' && e.type === 'goal' && e.note === 'PK') what = 'PENALTY KICK GOAL';
+    if (game === 'soccer' && soKick(e)) what = e.note === 'SO goal' ? 'shootout kick scored' : 'shootout kick missed';
+    if (game === 'soccer' && e.type === 'rc' && e.note === '2Y') what = 'second yellow, red card';
     let who = playerName(e.side, e.player);
     if (e.type === 'og') { const own = teamName(m, e.side); who = e.player === 'team' ? own + ' defender' : who + ` (${own})`; }
     lastPlay = e.type === 'timeout' ? what[0].toUpperCase() + what.slice(1) : who + ' · ' + what.toLowerCase();
     side = e.side;
   } else if (m.liveAt) lastPlay = 'Game start'; // "Start the game" pressed, no plays yet
-  return { homeScore: score.home, awayScore: score.away, period: PERIODS[period] || period, ...base, clockRunning: running,
+  const kicks = game === 'soccer' ? events.filter(soKick) : [];
+  const pks = kicks.length ? 'PKs ' + ['away', 'home'].map(s => kicks.filter(e => e.side === s && e.note === 'SO goal').length).join('-') : '';
+  return { homeScore: score.home, awayScore: score.away, period: pks || PERIODS[period] || period, ...base, clockRunning: running,
            ...(ref != null ? { clockRef: swiftDate(ref) } : {}), clockText: running ? '' : text, lastPlay, lastPlaySide: side };
 }
 
