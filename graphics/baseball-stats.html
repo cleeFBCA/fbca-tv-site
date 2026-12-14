@@ -397,7 +397,7 @@
   const GAME = (qs.get('game') === 'softball' || qs.get('game') === 'baseball') ? qs.get('game') : store.get('eota-baseball-sport', 'baseball');
   const SPORT = GAME === 'softball' ? 'Softball' : 'Baseball';
   const SIDES = ['home', 'away'], SHOW = ['away', 'home']; // visitors on the left (they bat first), home on the right
-  const LS = { key: 'eota-stats-key', pending: 'eota-' + GAME + '-stats-pending', cache: 'eota-' + GAME + '-stats-cache' };
+  const LS = { key: 'eota-stats-key', pending: 'eota-' + GAME + '-stats-pending', cache: 'eota-' + GAME + '-stats-cache', mine: 'eota-' + GAME + '-stats-mine' };
   const $ = id => document.getElementById(id);
   const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
   const rid = () => (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now()).replace(/[^a-zA-Z0-9]/g, '').slice(0, 16);
@@ -410,18 +410,42 @@
   let key = store.get(LS.key, '');
   let ws = null, wsOpen = false, lastPong = 0, sending = false, sendErr = '', tab = 'plays';
   let adj = null; // a play waiting for where the runners went: { k: 'pa'|'br', code, moves, rbi, err, runner }
+  // The plays recorded on this device: id → { act: what was tapped, prev: the play it followed }. Undo last takes back
+  // only these, and a queued one is worked out again if another device's play lands before it.
+  let mine = store.get(LS.mine, null) || { gameId: '', plays: {} };
+  const saveMine = () => store.set(LS.mine, mine);
+  let clash = ''; // two devices recorded plays at the same moment: said on the Plays tab until the next play here
+
+  // Two changes to the game's details, the later on top. The batting orders and starting pitchers are kept per team,
+  // as the stat keeper keeps them: a change to one team's order leaves the other team's as it is.
+  const mergeMeta = (a, b) => {
+    const out = { ...a, ...b };
+    for (const k of ['order', 'sp']) if (a && a[k] && b[k]) out[k] = { ...a[k], ...b[k] };
+    return out;
+  };
+  // Draws a part of the page only when what it shows has changed: a button rebuilt between a finger's press and its
+  // release loses the tap, and an open menu closes.
+  const redraw = (node, sig, build) => { if (node._sig === sig) return; node._sig = sig; build(); };
+  // A second tap on the same button within 350 ms is a double tap: ignored. The pads (and the lineup beside them) also
+  // ignore taps for 400 ms after the runner panel closes, since they move up under the finger.
+  let padsQuiet = 0; const lastTap = {};
+  const once = (name, fn, pad) => (...a) => {
+    const now = Date.now();
+    if ((pad && now < padsQuiet) || now - (lastTap[name] || 0) < 350) return;
+    lastTap[name] = now; fn(...a);
+  };
 
   // ---- The game as this device sees it: the worker's copy plus plays not sent yet ----
   const view = () => {
     if (!server) return null;
-    const meta = { ...server.meta };
+    let meta = { ...server.meta };
     let events = server.events.slice();
     const have = new Set(events.map(e => e.id));
     for (const p of pending) {
       if (p.body.gameId !== server.meta.gameId) continue;
       if (p.kind === 'events') for (const e of p.body.events) if (!have.has(e.id)) { events.push({ ...e, unsent: true }); have.add(e.id); }
       if (p.kind === 'undo') events = events.filter(e => !p.body.ids.includes(e.id));
-      if (p.kind === 'meta') Object.assign(meta, p.body.meta);
+      if (p.kind === 'meta') meta = mergeMeta(meta, p.body.meta);
     }
     if (!meta.order) meta.order = { home: [], away: [] };
     return { meta, events };
@@ -442,74 +466,176 @@
   const savePending = () => store.set(LS.pending, pending);
   const setServer = st => {
     if (server && st.meta.gameId !== server.meta.gameId) {
-      pending = pending.filter(p => p.body.gameId === st.meta.gameId); savePending(); adj = null;
+      // A season stats add for the game before still goes
+      pending = pending.filter(p => p.kind === 'season' || p.body.gameId === st.meta.gameId); savePending(); adj = null;
       toast('A new game was started.');
     }
     server = { rev: st.rev, meta: st.meta, events: st.events };
     store.set(LS.cache, server);
+    afterServer();
+  };
+  // The worker's copy changed (a play from here or from another device, an undo, a resync)
+  const afterServer = () => {
+    if (!server) return;
+    if (mine.gameId !== server.meta.gameId) { mine = { gameId: server.meta.gameId, plays: {} }; saveMine(); }
+    rebase(); checkClash();
+  };
+  // Another device's play landed before plays still queued here: each queued play is worked out again on top of it,
+  // from the same tap, so the count, outs and bases it carries follow the game as it is now. (The one being sent
+  // right now can't change.)
+  const rebase = () => {
+    const v = view(); if (!v) return;
+    let events = server.events.slice(), redone = 0, moved = false;
+    const have = new Set(events.map(e => e.id));
+    pending.forEach((p, j) => {
+      if (p.kind === 'season' || p.body.gameId !== server.meta.gameId) return;
+      if (p.kind === 'undo') { events = events.filter(e => !p.body.ids.includes(e.id)); return; }
+      if (p.kind !== 'events') return;
+      p.body.events.forEach((e, k) => {
+        if (have.has(e.id)) return;
+        const m = mine.plays[e.id], prev = events.length ? events[events.length - 1].id : '';
+        // Once one is redone, every queued play after it is too (each carries the situation after the one before)
+        if (m && m.act && (moved || m.prev !== prev) && !(j === 0 && sending)) {
+          try { e = BB.apply(v.meta, BB.current(events), m.act, () => p.body.events[k].id, p.body.events[k].at); p.body.events[k] = e; m.prev = prev; redone++; moved = true; } catch (x) { /* kept as it was */ }
+        }
+        events.push(e); have.add(e.id);
+      });
+    });
+    if (redone) {
+      savePending(); saveMine();
+      toast('A play from another device came in first: ' + redone + (redone === 1 ? ' play recorded here was' : ' plays recorded here were') + ' redone after it. Check the count, outs and bases.');
+    }
+  };
+  // A play from here and one from another device stored at the same moment: the later one carries a situation that
+  // never saw the other (a ball or an out can be lost). Said once, on the Plays tab.
+  const clashSeen = new Set();
+  const checkClash = () => {
+    const ev = server.events;
+    for (let i = Math.max(0, ev.length - 30); i < ev.length; i++) {
+      const m = mine.plays[ev[i].id]; if (!m || clashSeen.has(ev[i].id)) continue;
+      const before = i ? ev[i - 1].id : '';
+      if (before !== m.prev && !mine.plays[before]) {
+        clashSeen.add(ev[i].id);
+        clash = 'Two devices recorded plays at the same moment (' + ev[i].period + '). Check the count, outs, bases and score, and tap them to fix.';
+      }
+    }
   };
   const enqueue = (kind, payload) => {
     if (!server) return;
     const body = { gameId: server.meta.gameId, ...payload }, last = pending[pending.length - 1];
     const lastBusy = sending && pending.length === 1;
     if (kind === 'events' && last && last.kind === 'events' && !lastBusy && last.body.gameId === body.gameId) last.body.events.push(...payload.events);
-    else if (kind === 'meta' && last && last.kind === 'meta' && !lastBusy && last.body.gameId === body.gameId) last.body.meta = { ...last.body.meta, ...payload.meta };
+    else if (kind === 'meta' && last && last.kind === 'meta' && !lastBusy && last.body.gameId === body.gameId) last.body.meta = mergeMeta(last.body.meta, payload.meta);
     else pending.push({ kind, body });
     savePending(); render(); flush();
   };
-  let retryTimer = 0;
+  let retryTimer = 0, ctl = null;
+  // Sends the queue in order. A send with no answer in 8 seconds is given up and tried again; coming back online or
+  // reconnecting tries again at once.
   const flush = async () => {
     if (sending || !pending.length || !server) return;
     if (!key) { sendErr = 'key'; render(); return; }
-    sending = true;
+    sending = true; clearTimeout(retryTimer);
     const job = pending[0];
+    // At most 200 plays in one send (the stat keeper takes no more)
+    const body = job.kind === 'events' ? { ...job.body, events: job.body.events.slice(0, 200) } : job.body;
+    const c = ctl = new AbortController(); c.startedAt = Date.now();
+    const timer = setTimeout(() => c.abort(), 8000);
     try {
-      const r = await fetch(API + '/' + job.kind + '?game=' + GAME, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key }, body: JSON.stringify(job.body) });
+      const r = await fetch(API + '/' + job.kind + '?game=' + GAME, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key }, body: JSON.stringify(body), signal: c.signal });
       const data = await r.json().catch(() => ({}));
+      clearTimeout(timer);
       if (r.status === 401) { sending = false; sendErr = 'badkey'; render(); return; }
       if (r.status === 409 && data.state) { sending = false; setServer(data.state); sendErr = ''; render(); flush(); return; }
+      // A season stats add the stat keeper turns down (too big, say): said, and not tried again
+      if (job.kind === 'season' && r.status >= 400 && r.status < 500 && r.status !== 408 && r.status !== 429) {
+        pending.shift(); savePending(); sending = false;
+        toast("Couldn't add the game to " + job.body.name + "'s season stats: " + (data.error || 'error ' + r.status) + '. Mark it final again to try again.');
+        render(); flush(); return;
+      }
       if (!r.ok) throw new Error(data.error || 'Error ' + r.status);
-      if (job.kind === 'events') { const have = new Set(server.events.map(e => e.id)); server.events.push(...job.body.events.filter(e => !have.has(e.id))); }
-      if (job.kind === 'undo') server.events = server.events.filter(e => !job.body.ids.includes(e.id));
-      if (job.kind === 'meta' && data.meta) server.meta = data.meta;
+      sendErr = '';
+      if (job.kind === 'events') {
+        // Only the plays the stat keeper says it stored leave the queue; any other goes again
+        const stored = new Set(Array.isArray(data.stored) ? data.stored : body.events.map(e => e.id));
+        const have = new Set(server.events.map(e => e.id));
+        server.events.push(...body.events.filter(e => stored.has(e.id) && !have.has(e.id)));
+        job.body.events = job.body.events.filter(e => !stored.has(e.id));
+        const refused = body.events.length - body.events.filter(e => stored.has(e.id)).length;
+        if (!job.body.events.length) pending.shift();
+        if (refused) { sendErr = 'refused'; store.set(LS.cache, server); savePending(); throw new Error('refused'); }
+      } else {
+        if (job.kind === 'undo') server.events = server.events.filter(e => !job.body.ids.includes(e.id));
+        if (job.kind === 'meta' && data.meta) server.meta = data.meta;
+        if (job.kind === 'season') { if (data.teams) seasons = data.teams; toast('Added the game to ' + job.body.name + "'s season stats."); }
+        pending.shift();
+      }
       store.set(LS.cache, server);
-      pending.shift(); savePending(); sendErr = '';
+      savePending();
+      checkClash();
     } catch (e) {
-      sending = false; sendErr = 'offline'; render();
-      clearTimeout(retryTimer); retryTimer = setTimeout(flush, 2000);
+      clearTimeout(timer);
+      sending = false; if (sendErr !== 'refused') sendErr = 'offline'; render();
+      clearTimeout(retryTimer); retryTimer = setTimeout(flush, c.kicked ? 0 : 2000);
       return;
     }
     sending = false; render();
     if (pending.length) flush();
   };
+  // Try the queue again now: a send that has hung for a while is given up and made again (a play sent twice is
+  // stored once).
+  const kick = () => {
+    if (sending && ctl && Date.now() - ctl.startedAt > 1500) { ctl.kicked = true; ctl.abort(); }
+    else if (!sending) { clearTimeout(retryTimer); flush(); }
+  };
+  let wsTry = 0, wsStart = 0, wsTimer = 0, stalled = false;
   const connect = () => {
-    try { ws = new WebSocket(API.replace(/^http/, 'ws') + '/ws?game=' + GAME); } catch (e) { setTimeout(connect, 3000); return; }
-    ws.onopen = () => { wsOpen = true; lastPong = Date.now(); render(); flush(); };
-    ws.onclose = () => { wsOpen = false; render(); setTimeout(connect, 2000); };
-    ws.onerror = () => {};
-    ws.onmessage = e => {
-      lastPong = Date.now();
+    clearTimeout(wsTimer);
+    let s; try { s = new WebSocket(API.replace(/^http/, 'ws') + '/ws?game=' + GAME); } catch (e) { retryWs(); return; }
+    ws = s; wsStart = Date.now();
+    s.onopen = () => { if (ws !== s) return; wsOpen = true; lastPong = Date.now(); render(); kick(); };
+    s.onclose = () => { if (ws !== s) return; ws = null; wsOpen = false; render(); retryWs(); };
+    s.onerror = () => {};
+    s.onmessage = e => {
+      if (ws !== s) return;
+      lastPong = Date.now(); wsTry = 0; stalled = false;
       if (e.data === 'pong') return;
       let m; try { m = JSON.parse(e.data); } catch (err) { return; }
       if (m.t === 'season') { loadSeasons(); return; }
       if (m.t === 'state') { setServer(m); render(); return; }
-      if (!server || m.rev !== server.rev + 1) { ws.send('sync'); return; }
+      if (!server || m.rev !== server.rev + 1) { s.send('sync'); return; }
       server.rev = m.rev;
       if (m.t === 'add') { const have = new Set(server.events.map(x => x.id)); server.events.push(...m.events.filter(x => !have.has(x.id))); }
       if (m.t === 'del') server.events = server.events.filter(x => !m.ids.includes(x.id));
       if (m.t === 'meta') server.meta = m.meta;
-      store.set(LS.cache, server); render();
+      store.set(LS.cache, server);
+      if (m.t !== 'meta') afterServer();
+      render();
     };
   };
+  // Connect again: at once the first time, then 2, 4, 8 … up to 30 seconds apart until something comes in
+  const retryWs = () => { clearTimeout(wsTimer); const d = wsTry ? Math.min(30000, 2000 * 2 ** (wsTry - 1)) : 0; wsTry++; wsTimer = setTimeout(connect, d); };
+  // Lets go of a connection without waiting for it to close (a dead one can take minutes to say so)
+  const dropWs = () => { const s = ws; ws = null; wsOpen = false; if (s) { s.onopen = s.onclose = s.onmessage = null; try { s.close(); } catch (e) { /* gone */ } } };
+  const reconnectNow = () => { dropWs(); wsTry = 0; retryWs(); render(); };
+  // Keep-alive: a ping every 10 seconds. No answer for 25 seconds is a stalled connection (it would go on saying Live
+  // while nothing came in): the page says so and connects again. Stuck connecting: the same.
   setInterval(() => {
-    if (!ws || ws.readyState !== 1) return;
-    if (Date.now() - lastPong > 40000) { ws.close(); return; }
-    ws.send('ping');
-  }, 15000);
-  addEventListener('online', () => { flush(); if (ws && ws.readyState !== 1) ws.close(); });
+    if (!ws) return;
+    const stuck = (ws.readyState === 1 && Date.now() - lastPong > 25000) || (ws.readyState !== 1 && Date.now() - wsStart > 10000);
+    if (stuck) { stalled = true; dropWs(); render(); retryWs(); }
+    else if (ws.readyState === 1) ws.send('ping');
+  }, 10000);
+  addEventListener('online', () => { kick(); if (!ws || ws.readyState !== 1) reconnectNow(); });
   let wake = null;
   const keepAwake = () => { if (!wake && navigator.wakeLock) navigator.wakeLock.request('screen').then(w => { wake = w; w.onrelease = () => wake = null; }).catch(() => {}); };
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && wake === null && server) keepAwake(); });
+  // Back on the page (the tablet woke, or the tab came back): catch up with the game at once
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible') return;
+    if (wake === null && server) keepAwake();
+    if (ws && ws.readyState === 1 && Date.now() - lastPong < 25000) ws.send('sync'); else reconnectNow();
+    kick();
+  });
 
   // ---- Recording ----
   const describe = (v, e) => {
@@ -523,6 +649,7 @@
     if (e.type === 'pc') return 'Pitching change: ' + who(v, e.side, e.player);
     if (e.type === 'fix') return d.what === 'batter' ? 'Batter: ' + who(v, e.side, e.player)
       : d.what === 'cr' ? 'Courtesy runner: ' + who(v, e.side, e.player) + ' for ' + who(v, e.side, d.from) + ' on ' + ordinal(d.base + 1)
+      : d.what === 'pr' ? 'Pinch runner: ' + who(v, e.side, e.player) + ' for ' + who(v, e.side, d.from) + ' on ' + ordinal(d.base + 1)
       : 'Situation fixed by hand';
     return e.type;
   };
@@ -531,6 +658,9 @@
     if (v.meta.status === 'final') { toast('This game is final. Tap "Final" again to reopen it first.'); return; }
     let ev;
     try { ev = BB.apply(v.meta, BB.current(v.events), act, rid); } catch (e) { toast(e.message); return; }
+    if (mine.gameId !== v.meta.gameId) mine = { gameId: v.meta.gameId, plays: {} };
+    mine.plays[ev.id] = { act, prev: v.events.length ? v.events[v.events.length - 1].id : '' }; saveMine();
+    clash = '';
     enqueue('events', { events: [ev] });
     if (navigator.vibrate) navigator.vibrate(15);
     keepAwake();
@@ -587,12 +717,12 @@
   const RUN_PAD = ['SB', 'CS', 'WP', 'PB', 'BK', 'PK', 'E', 'ADV', 'OUT'];
   $('padPitch').replaceChildren(...PITCH_PAD.map(([p, l, c]) => {
     const b = el('button', 'act ' + c, l);
-    b.onclick = () => p === 'HBP' ? record({ k: 'pa', code: 'HBP' }) : record({ k: 'pitch', p });
+    b.onclick = once('pitch' + p, () => p === 'HBP' ? record({ k: 'pa', code: 'HBP' }) : record({ k: 'pitch', p }), true);
     return b;
   }));
   $('padPlay').replaceChildren(...PLAY_PAD.map(([code, c]) => {
     const b = el('button', 'act ' + c, BB.RESULTS[code].l);
-    b.onclick = () => {
+    b.onclick = once('play' + code, () => {
       const v = view(); if (!v) return;
       const sit = BB.current(v.events);
       // With nobody on, an out or a hit only moves the batter: no need to ask (except an error, a choice or a double play)
@@ -600,27 +730,29 @@
       const moves = BB.defaultMoves(sit, code);
       adj = { k: 'pa', code, moves, rbi: BB.defaultRbi(code, moves), err: BB.RESULTS[code].err ? 1 : 0, rbiSet: false };
       render(); $('adj').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-    };
+    }, true);
     return b;
   }));
   $('padRun').replaceChildren(...RUN_PAD.map(code => {
     const b = el('button', 'act', BB.RUNS[code]);
-    b.onclick = () => {
+    b.onclick = once('run' + code, () => {
       const v = view(); if (!v) return;
       const sit = BB.current(v.events);
       // A balk moves every runner up exactly one base: it records at once
       if (code === 'BK') { record({ k: 'br', code }); return; }
       adj = { k: 'br', code, moves: BB.runMoves(sit, code), err: code === 'E' ? 1 : 0 };
       render(); $('adj').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-    };
+    }, true);
     return b;
   }));
 
   const renderAdj = (v, sit) => {
     const box = $('adj');
-    if (!adj) { box.hidden = true; return; }
+    if (!adj) { box.hidden = true; box._sig = ''; return; }
     box.hidden = false;
     const bat = BB.batting(sit), batter = BB.batterOf(v.meta, sit);
+    const sig = JSON.stringify([adj, sit.bases, sit.o, batter, v.meta.rosters[bat]]);
+    if (box._sig === sig) return; box._sig = sig;
     const title = adj.k === 'pa' ? BB.RESULTS[adj.code].l : BB.RUNS[adj.code];
     const rows = [];
     const seg = (cur, from, set) => {
@@ -653,8 +785,8 @@
     if (adj.k === 'pa') foot.append(stepper('RBI', () => adj.rbi, n => { adj.rbi = n; adj.rbiSet = true; }));
     foot.append(stepper('Errors', () => adj.err, n => { adj.err = n; }));
     const ok = el('button', 'primary', 'Record ' + title), no = el('button', null, 'Cancel');
-    ok.onclick = () => { const a = adj; adj = null; record(a.k === 'pa' ? { k: 'pa', code: a.code, moves: a.moves, rbi: a.rbi, err: a.err } : { k: 'br', code: a.code, moves: a.moves, err: a.err }); render(); };
-    no.onclick = () => { adj = null; render(); };
+    ok.onclick = () => { if (!adj) return; const a = adj; adj = null; padsQuiet = Date.now() + 400; record(a.k === 'pa' ? { k: 'pa', code: a.code, moves: a.moves, rbi: a.rbi, err: a.err } : { k: 'br', code: a.code, moves: a.moves, err: a.err }); render(); };
+    no.onclick = () => { adj = null; padsQuiet = Date.now() + 400; render(); };
     foot.append(ok, no);
     const outs = (adj.moves.r || []).filter((d, i) => sit.bases[i] && d === 0).length + (adj.k === 'pa' && adj.moves.b === 0 ? 1 : 0);
     box.replaceChildren(el('h3', null, title + ': where did everyone end up?'),
@@ -670,7 +802,16 @@
     change(next, sit, v);
     record({ k: 'fix', sit: next });
   };
-  const runner = (v, sit) => ({ id: 'team', pit: BB.pitcherOf(v.meta, sit), ue: false });
+  // A runner put on by hand. In extra innings, the first one on an empty diamond with no outs is the tiebreaker runner
+  // (NFHS softball, and baseball where it's played): the batter due last in the order, and a run he scores is unearned.
+  const runner = (v, sit) => {
+    const pit = BB.pitcherOf(v.meta, sit);
+    if (sit.inn > (v.meta.innings || 7) && !sit.o && !sit.bases.some(Boolean)) {
+      const ord = BB.battersOf(v.meta, BB.batting(sit)), up = sit.up[BB.batting(sit)] || 0;
+      return { id: ord.length ? ord[(up + ord.length - 1) % ord.length].id : 'team', pit, ue: true };
+    }
+    return { id: 'team', pit, ue: false };
+  };
   const segRow = (label, values, cur, pick) => {
     const row = el('div', 'fixrow'), seg = el('div', 'fixseg');
     values.forEach(([val, text]) => { const b = el('button', val === cur ? 'on' : null, text); b.type = 'button'; b.onclick = () => { pick(val); seg.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); }; seg.append(b); });
@@ -750,13 +891,18 @@
       enqueue('meta', { meta: { status: '' } }); return;
     }
     const dec = await openDecisions(v); if (!dec) return; // cancelled
+    if (view().meta.status === 'final') return; // a second tap while the decisions were open
     enqueue('meta', { meta: { status: 'final', dec } });
-    addGameToSeason({ ...v, meta: { ...v.meta, status: 'final', dec } });
+    if (v.meta.practice) toast('Final. A practice: it isn\'t added to the season stats.');
+    else addGameToSeason({ ...v, meta: { ...v.meta, status: 'final', dec } });
   };
-  $('btnUndo').onclick = () => {
+  // Takes back the last play, if it was recorded on this device (another device's play: Undo next to it in the list)
+  $('btnUndo').onclick = once('undo', () => {
     const v = view(); if (!v || !v.events.length) return;
-    const e = v.events[v.events.length - 1]; undo(e.id); toast('Undid: ' + describe(v, e));
-  };
+    const e = v.events[v.events.length - 1];
+    if (!mine.plays[e.id]) { toast('The last play came from another device. Take it back there, or with Undo next to it in the list.'); return; }
+    undo(e.id); toast('Undid: ' + describe(v, e));
+  });
 
   // ---- Drawing ----
   const render = () => {
@@ -776,15 +922,16 @@
     if (document.activeElement !== $('practiceNow')) $('practiceNow').checked = practice;
     const c = $('conn'), waiting = pending.reduce((a, p) => a + (p.kind === 'events' ? p.body.events.length : 1), 0);
     if (sendErr === 'key' || sendErr === 'badkey') { c.className = 'conn bad'; c.textContent = sendErr === 'key' ? 'Add the key in Setup' : 'Wrong key'; }
-    else if (!wsOpen || sendErr === 'offline') { c.className = 'conn bad'; c.textContent = 'Offline' + (waiting ? ' · ' + waiting + ' waiting' : ''); }
+    else if (!wsOpen || sendErr === 'offline') { c.className = 'conn bad'; c.textContent = (stalled && !wsOpen ? 'Reconnecting' : 'Offline') + (waiting ? ' · ' + waiting + ' waiting' : ''); }
     else if (waiting) { c.className = 'conn wait'; c.textContent = 'Sending ' + waiting + '…'; }
     else { c.className = 'conn ok'; c.textContent = 'Live'; }
     const warn = $('playsWarn');
-    warn.hidden = !(sendErr || !v);
+    warn.hidden = !(sendErr || !v || clash);
     warn.textContent = !v ? 'Connecting to the stats server…'
+      : sendErr === 'refused' ? 'The stat keeper didn\'t take some plays. They\'re saved on this device and being sent again; if this stays, tell Mr. Lee.'
       : sendErr === 'key' ? 'Plays are saved on this device but can\'t send until you add the stat keeper key in Setup.'
       : sendErr === 'badkey' ? 'That stat keeper key is wrong. Plays are saved on this device; fix the key in Setup to send them.'
-      : sendErr === 'offline' ? 'No connection. Keep going: plays are saved on this device and send when it reconnects.' : '';
+      : sendErr === 'offline' ? 'No connection. Keep going: plays are saved on this device and send when it reconnects.' : clash;
     if (!v) return;
     const sit = BB.current(v.events), names = v.meta.names, fin = v.meta.status === 'final';
     $('score').textContent = names.away + ' ' + sit.score.away + ' – ' + sit.score.home + ' ' + names.home + (fin ? ' · FINAL' : '');
@@ -797,18 +944,18 @@
 
   const renderPlays = (v, sit, fin) => {
     const stats = BB.compute(v.meta, v.events);
-    $('sInn').replaceChildren((sit.top ? '▲' : '▼') + sit.inn, el('small', null, halfName(sit)));
-    $('sCnt').replaceChildren(sit.b + '-' + sit.s, el('small', null, 'Count'));
+    redraw($('sInn'), (sit.top ? '▲' : '▼') + sit.inn, () => $('sInn').replaceChildren((sit.top ? '▲' : '▼') + sit.inn, el('small', null, halfName(sit))));
+    redraw($('sCnt'), sit.b + '-' + sit.s, () => $('sCnt').replaceChildren(sit.b + '-' + sit.s, el('small', null, 'Count')));
     [...$('sOuts').children].forEach((i, n) => i.classList.toggle('on', sit.o > n));
     $('sOuts').setAttribute('aria-label', sit.o + ' outs');
     ['b1', 'b2', 'b3'].forEach((id, i) => $(id).classList.toggle('on', !!sit.bases[i]));
     const bat = BB.batting(sit), fld = BB.fielding(sit), batter = BB.batterOf(v.meta, sit), pit = BB.pitcherOf(v.meta, sit);
     const line = BB.todayLine(stats.bat[bat][batter]);
     const pr = (k, val, sub) => { const r = el('div', 'row'); r.append(el('span', null, k), el('b', null, val)); if (sub) r.append(el('span', null, sub)); return r; };
-    $('sWho').replaceChildren(
-      pr('AB', batter ? who(v, bat, batter) : 'No batting order: set it on the Lineups tab', line ? '(' + line + ')' : ''),
-      pr('P', pit ? who(v, fld, pit) : 'No pitcher: pick the starting pitcher on the Lineups tab, or tap the pitcher in the lineup below', pit ? 'P: ' + (sit.np[pit] || 0) : ''),
-      pr('Due', [1, 2].map(n => BB.onDeck(v.meta, sit, n)).filter(Boolean).map(id => lastName((player(v, bat, id) || {}).name)).join(', ') || '–'));
+    const whoRows = [['AB', batter ? who(v, bat, batter) : 'No batting order: set it on the Lineups tab', line ? '(' + line + ')' : ''],
+      ['P', pit ? who(v, fld, pit) : 'No pitcher: pick the starting pitcher on the Lineups tab, or tap the pitcher in the lineup below', pit ? 'P: ' + (sit.np[pit] || 0) : ''],
+      ['Due', [1, 2].map(n => BB.onDeck(v.meta, sit, n)).filter(Boolean).map(id => lastName((player(v, bat, id) || {}).name)).join(', ') || '–']];
+    redraw($('sWho'), JSON.stringify(whoRows), () => $('sWho').replaceChildren(...whoRows.map(x => pr(...x))));
     $('sRun').textContent = sit.bases.some(Boolean) ? 'Runners: ' + sit.bases.map((r, i) => r ? ['1st', '2nd', '3rd'][i] + ' ' + who(v, bat, r.id) : '').filter(Boolean).join(' · ') : 'Bases empty';
     $('grpRun').hidden = !sit.bases.some(Boolean);
     renderMonitor(v, stats);
@@ -818,14 +965,18 @@
     $('btnFinal').textContent = fin ? 'Final (tap to reopen)' : 'Mark final';
     $('btnFinal').classList.toggle('final-on', fin);
     $('btnUndo').disabled = !v.events.length;
-    $('log').replaceChildren(...v.events.slice(-15).reverse().map(e => {
-      const li = el('li');
-      li.append(el('span', 'per', e.period), el('span', 'what', describe(v, e)));
-      if (e.unsent) li.append(el('span', 'unsent', 'not sent'));
-      const u = el('button', 'sm undo1', 'Undo'); u.type = 'button'; u.title = 'Take back this play' + (e === v.events[v.events.length - 1] ? '' : ' and the plays after it'); u.onclick = () => undoFrom(v, e); li.append(u);
-      return li;
-    }));
-    if (!v.events.length) $('log').append(el('li', null, 'No plays yet. Set the lineups, then record the first pitch.'));
+    const shown = v.events.slice(-15).reverse();
+    redraw($('log'), shown.map(e => e.id + (e.unsent ? '*' : '') + describe(v, e)).join('|'), () => {
+      $('log').replaceChildren(...shown.map((e, n) => {
+        const li = el('li');
+        li.append(el('span', 'per', e.period), el('span', 'what', describe(v, e)));
+        if (e.unsent) li.append(el('span', 'unsent', 'not sent'));
+        // The game as it is at the tap, not as it was drawn
+        const u = el('button', 'sm undo1', 'Undo'); u.type = 'button'; u.title = 'Take back this play' + (n === 0 ? '' : ' and the plays after it'); u.onclick = once('undo' + e.id, () => { const now = view(); if (now) undoFrom(now, e); }); li.append(u);
+        return li;
+      }));
+      if (!v.events.length) $('log').append(el('li', null, 'No plays yet. Set the lineups, then record the first pitch.'));
+    });
   };
 
   // ---- Lineup monitor (as on the scorebug control page): the order, the batter up boxed in gold, the pitcher now ----
@@ -838,21 +989,25 @@
     if (lmPrev && lmPrev.bat !== M.bat) for (const k in lmChg) delete lmChg[k];
     lmPrev = { bat: M.bat, fld: M.fld, ids: M.rows.map(r => r.id), pit: M.pit && M.pit.id };
     const chip = side => { const c = el('i', 'chip'); c.style.background = colorOf(v, side); return c; };
-    $('lmHead').replaceChildren(chip(M.bat), nm(M.bat) + ' batting', el('small', null, (M.top ? 'Top ' : 'Bottom ') + ordinal(M.inn)));
-    $('lmList').replaceChildren(...(M.rows.length ? M.rows.map(r => {
-      const d = el('button', 'r' + (r.up ? ' up' : '') + (r.deck ? ' deck' : '')); d.type = 'button'; d.title = 'Put in a sub for ' + r.name;
-      d.append(el('span', 'n', String(r.slot)), el('span', 'p', r.pos), el('b', null, (r.num ? '#' + r.num + ' ' : '') + r.name), el('span', 'l', r.line));
-      d.onclick = () => openSub(v, M.bat, r);
-      flash(d, r.slot); return d;
-    }) : [el('p', 'hint warn', 'No batting order for ' + nm(M.bat) + ' yet: set it on the Lineups tab.')]));
-    if (M.sub) { const d = el('div', 'r up'); d.append(el('span', 'n', '–'), el('span', 'p', 'PH'), el('b', null, (M.sub.num ? '#' + M.sub.num + ' ' : '') + M.sub.name), el('span', 'l', '')); $('lmList').append(d); }
-    const k = el('span', 'k'); k.append(chip(M.fld), 'P');
-    const pw = el('div'); pw.append(el('b', null, M.pit ? (M.pit.num ? '#' + M.pit.num + ' ' : '') + M.pit.name : 'No pitcher set'), el('small', null, M.pit ? M.pit.line : ''));
-    const np = el('div', 'np'); if (M.pit) np.append(String(M.pit.np), el('small', null, M.pit.np === 1 ? ' pitch' : ' pitches'));
-    const lp = $('lmPit'); lp.className = 'lmp'; lp.style.animationDelay = ''; lp.replaceChildren(k, pw, np); flash(lp, 'P');
-    lp.title = 'Pitching change'; lp.onclick = () => openPitch(v, M.fld, M.pit && M.pit.id);
+    redraw($('lmHead'), JSON.stringify([M.bat, nm(M.bat), M.top, M.inn, colorOf(v, M.bat)]), () => $('lmHead').replaceChildren(chip(M.bat), nm(M.bat) + ' batting', el('small', null, (M.top ? 'Top ' : 'Bottom ') + ordinal(M.inn))));
+    // Drawn again only when a row changes (a tap on a row opens the sub for the game as it is at the tap)
+    redraw($('lmList'), JSON.stringify([M.bat, nm(M.bat), M.rows, M.sub]), () => {
+      $('lmList').replaceChildren(...(M.rows.length ? M.rows.map(r => {
+        const d = el('button', 'r' + (r.up ? ' up' : '') + (r.deck ? ' deck' : '')); d.type = 'button'; d.title = 'Put in a sub for ' + r.name;
+        d.append(el('span', 'n', String(r.slot)), el('span', 'p', r.pos), el('b', null, (r.num ? '#' + r.num + ' ' : '') + r.name), el('span', 'l', r.line));
+        d.onclick = once('sub', () => openSub(view() || v, M.bat, r), true);
+        flash(d, r.slot); return d;
+      }) : [el('p', 'hint warn', 'No batting order for ' + nm(M.bat) + ' yet: set it on the Lineups tab.')]));
+      if (M.sub) { const d = el('div', 'r up'); d.append(el('span', 'n', '–'), el('span', 'p', 'PH'), el('b', null, (M.sub.num ? '#' + M.sub.num + ' ' : '') + M.sub.name), el('span', 'l', '')); $('lmList').append(d); }
+    });
+    redraw($('lmPit'), JSON.stringify([M.fld, M.pit, colorOf(v, M.fld)]), () => {
+      const k = el('span', 'k'); k.append(chip(M.fld), 'P');
+      const pw = el('div'); pw.append(el('b', null, M.pit ? (M.pit.num ? '#' + M.pit.num + ' ' : '') + M.pit.name : 'No pitcher set'), el('small', null, M.pit ? M.pit.line : ''));
+      const np = el('div', 'np'); if (M.pit) np.append(String(M.pit.np), el('small', null, M.pit.np === 1 ? ' pitch' : ' pitches'));
+      const lp = $('lmPit'); lp.className = 'lmp'; lp.style.animationDelay = ''; lp.replaceChildren(k, pw, np); flash(lp, 'P');
+      lp.title = 'Pitching change'; lp.onclick = once('pitch-change', () => openPitch(view() || v, M.fld, M.pit && M.pit.id), true);
+    });
   };
-  setInterval(() => { if (tab === 'plays' && Object.values(lmChg).some(t => Date.now() - t < 4600)) render(); }, 1000);
   // A sub in one spot of the batting order (a pinch hitter, a pinch runner, a defensive change), saved to the lineup
   const openSub = (v, side, r) => {
     const roster = (v.meta.rosters[side] || []).slice().sort((a, b) => (parseInt(a.num, 10) || 999) - (parseInt(b.num, 10) || 999));
@@ -869,6 +1024,7 @@
     // The lineup stays as it is.
     const sitNow = BB.current((view() || v).events), onBase = sitNow.bases.findIndex(b => b && b.id === r.id);
     const crOk = onBase >= 0 && (r.pos === 'P' || r.pos === 'C' || r.id === BB.pitcherOf(v.meta, sitNow, side));
+    if (onBase >= 0) pos.value = 'PR'; // on base: most likely a pinch runner
     if (crOk) {
       pos.add(new Option('CR: courtesy runner', 'CR'), 0); pos.value = 'CR';
       const busy = new Set([BB.pitcherOf(v.meta, sitNow, side), ...sitNow.bases.filter(Boolean).map(b => b.id)]);
@@ -878,6 +1034,7 @@
       el('p', 'hint', v.meta.names[side] + ', batting ' + ordinal(r.slot) + ': ' + (r.num ? '#' + r.num + ' ' : '') + r.name + (r.pos ? ' (' + r.pos + ')' : '') + '. Their stats stay with them.'),
       el('label', null, 'Coming in'), who, el('label', null, 'Position'), pos);
     if (crOk) $('subBody').append(el('p', 'hint', 'On ' + ordinal(onBase + 1) + ' now. A courtesy runner (CR) runs for this player, and the lineup stays as it is. Runs and steals from here count for the courtesy runner.'));
+    else if (onBase >= 0) $('subBody').append(el('p', 'hint', 'On ' + ordinal(onBase + 1) + ' now. A pinch runner (PR) takes this place on base and in the batting order. Runs and steals from here count for the pinch runner.'));
     if (who.options.length < 2) $('subBody').append(el('p', 'hint warn', 'Everyone on the roster is already in the order. Add the player in Setup first.'));
     $('subOk').onclick = () => {
       if (!who.value) { who.focus(); return; }
@@ -890,6 +1047,9 @@
       list[i] = { id: who.value, pos: flexIn ? (['PH', 'PR', 'DP', 'FLEX'].includes(pos.value) ? '' : pos.value) : pos.value };
       const out = flexIn ? list.filter((o, j) => j === i || o.id !== who.value) : list;
       enqueue('meta', { meta: { order: { [side]: out } } });
+      // A pinch runner also takes the runner's place on base (a play, so Undo takes it back)
+      const baseNow = pos.value === 'PR' ? BB.current(now.events).bases.findIndex(b => b && b.id === r.id) : -1;
+      if (baseNow >= 0) record({ k: 'pr', base: baseNow, id: who.value });
       orderDraft = null; $('subDlg').close();
       const p = roster.find(x => x.id === who.value);
       toast((p ? p.name : 'Sub') + ' in for ' + r.name + ', batting ' + ordinal(r.slot) + (flexIn ? '. The lineup is down to 9.' : ''));
@@ -916,13 +1076,14 @@
   };
 
   // ---- Lineups ----
-  let orderDraft = null; // edits not saved yet
+  let orderDraft = null, draftGen = 0; // edits not saved yet
   const renderLineups = v => {
-    if (!orderDraft) orderDraft = { home: (v.meta.order.home || []).map(o => ({ ...o })), away: (v.meta.order.away || []).map(o => ({ ...o })), sp: { home: '', away: '', ...(v.meta.sp || {}) } };
-    $('lineups').replaceChildren(...SHOW.map(side => {
+    if (!orderDraft) { orderDraft = { home: (v.meta.order.home || []).map(o => ({ ...o })), away: (v.meta.order.away || []).map(o => ({ ...o })), sp: { home: '', away: '', ...(v.meta.sp || {}) } }; draftGen++; }
+    // The menus are drawn again only for a new draft or new rosters, never under a finger or an open menu
+    redraw($('lineups'), JSON.stringify([draftGen, v.meta.rosters, v.meta.names, v.meta.colors]), () => $('lineups').replaceChildren(...SHOW.map(side => {
       const card = el('div', 'card'), roster = (v.meta.rosters[side] || []).slice().sort((a, b) => (parseInt(a.num, 10) || 999) - (parseInt(b.num, 10) || 999));
       const h = el('h3', 'tc', v.meta.names[side] + (side === 'away' ? ' (bats first)' : '')); h.style.setProperty('--tc', colorOf(v, side));
-      const add = el('button', null, 'Add a spot'); add.onclick = () => { if (orderDraft[side].length < 12) orderDraft[side].push({ id: '', pos: '' }); renderLineups(v); };
+      const add = el('button', null, 'Add a spot'); add.onclick = () => { if (orderDraft[side].length < 12) orderDraft[side].push({ id: '', pos: '' }); draftGen++; renderLineups(view() || v); };
       h.append(add); card.append(h);
       const ord = orderDraft[side];
       while (ord.length < 9) ord.push({ id: '', pos: '' });
@@ -941,7 +1102,7 @@
       spRow.append(el('b', null, 'SP'), sp, el('span', 'hint', 'Starting pitcher')); card.append(spRow);
       if (!roster.length) card.append(el('p', 'hint warn', 'No roster yet: add it in Setup first.'));
       return card;
-    }));
+    })));
   };
   $('btnOrder').onclick = () => {
     if (!orderDraft) return;
@@ -982,7 +1143,7 @@
   };
 
   // ---- Season stats ----
-  let seasons = null, seaPick = '', seaDraft = null, seaNote = '';
+  let seasons = null, seaPick = '', seaDraft = null, seaNote = '', seaGen = 0;
   const seaFetch = async body => {
     const r = await fetch(API + '/season?game=' + GAME, body ? { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key }, body: JSON.stringify(body) } : { cache: 'no-store' });
     const d = await r.json().catch(() => ({}));
@@ -992,15 +1153,15 @@
   const loadSeasons = async () => { try { await seaFetch(); } catch (e) { seaNote = "Couldn't load season stats (" + e.message + ')'; } if (tab === 'season') render(); };
   const recOf = name => (seasons || []).find(t => t.name.toLowerCase() === String(name || '').toLowerCase());
   const seasonName = (v, side) => ((v.meta.saved || {})[side]) || v.meta.names[side];
-  const addGameToSeason = async v => {
-    if (!v || !key) return;
+  // The final game into each team's season stats: queued and sent like the plays, so it goes when the connection is
+  // back (the header counts it while it waits)
+  const addGameToSeason = v => {
+    if (!v) return;
     const st = BB.compute(v.meta, v.events);
     for (const side of SIDES) {
       const players = BB.gamePlayers(v.meta, st, side); if (!players.length) continue;
-      try { await seaFetch({ action: 'game', name: seasonName(v, side), id: v.meta.gameId, at: Math.max(...v.events.map(e => e.at || 0), v.meta.startedAt || 0), opp: v.meta.names[BB.other(side)], players }); }
-      catch (e) { toast("Couldn't add the game to " + seasonName(v, side) + "'s season stats: " + e.message); return; }
+      enqueue('season', { action: 'game', name: seasonName(v, side), id: v.meta.gameId, at: Math.max(...v.events.map(e => e.at || 0), v.meta.startedAt || 0), opp: v.meta.names[BB.other(side)], players });
     }
-    toast('Added to both teams\' season stats.');
   };
   const BAT_EDIT = ['G', 'PA', 'AB', 'H', '2B', '3B', 'HR', 'RBI', 'R', 'BB', 'SO', 'HBP', 'SAC', 'SF', 'SB', 'CS'];
   const PIT_EDIT = [['G', 'G'], ['GS', 'GS'], ['IP', 'outs'], ['BF', 'BF'], ['NP', 'NP'], ['H', 'H'], ['R', 'R'], ['ER', 'ER'], ['BB', 'BB'], ['SO', 'SO'], ['HBP', 'HBP'], ['HR', 'HR'], ['W', 'W'], ['L', 'L'], ['SV', 'SV'], ['BK', 'BK']];
@@ -1016,9 +1177,12 @@
     $('seaHead').textContent = seaPick + (rec && rec.source ? ' · ' + rec.source : '');
     if (!seaDraft || seaDraft.name !== seaPick) {
       seaDraft = { name: seaPick, asOf: rec ? rec.asOf : 0, players: JSON.parse(JSON.stringify((rec && rec.base && rec.base.players) || [])) };
+      seaGen++;
     }
-    $('seaAsOf').value = seaDraft.asOf ? new Date(seaDraft.asOf - new Date(seaDraft.asOf).getTimezoneOffset() * 60000).toISOString().slice(0, 10) : '';
+    if (document.activeElement !== $('seaAsOf')) $('seaAsOf').value = seaDraft.asOf ? new Date(seaDraft.asOf - new Date(seaDraft.asOf).getTimezoneOffset() * 60000).toISOString().slice(0, 10) : '';
     // Typed-in totals: one row per player, batting then pitching
+    // The typed-in totals are drawn again only for a new draft (typing in them is never wiped by a play coming in)
+    if ($('seaBat')._sig !== seaGen) { $('seaBat')._sig = seaGen;
     const inp = (val, cls, set) => { const i = el('input', cls); i.value = val; i.inputMode = cls ? 'text' : 'decimal'; i.onchange = () => { set(i.value); $('seaNote').textContent = 'Not saved yet.'; }; return i; };
     const bt = el('table', 'box'), bh = el('tr');
     ['#', 'Player', ...BAT_EDIT].forEach(x => bh.append(el('th', null, x))); bt.append(bh);
@@ -1038,17 +1202,18 @@
       pt.append(tp);
     });
     $('seaBat').replaceChildren(bt); $('seaPit').replaceChildren(pt);
+    }
     $('seaDelete').hidden = !rec;
     $('seaNote').textContent = seaNote;
     // Games recorded here
     const games = (rec && rec.games) || [];
-    $('seaGames').replaceChildren(...(games.length ? games.slice().reverse().map(g => {
+    redraw($('seaGames'), JSON.stringify([seaPick, rec && rec.asOf, games.map(g => [g.id, g.at, g.opp])]), () => $('seaGames').replaceChildren(...(games.length ? games.slice().reverse().map(g => {
       const li = el('li'), what = el('span', 'what'), counts = !rec.asOf || g.at > rec.asOf;
       what.append('vs ' + (g.opp || '?'), el('small', null, new Date(g.at).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) + ' · ' + (counts ? 'adds to the totals' : 'on or before the totals date: already in them')));
       const del = el('button', 'danger', 'Take out');
       del.onclick = async () => { if (!confirm('Take this game out of ' + rec.name + '\'s season stats?')) return; try { await seaFetch({ action: 'dropgame', name: rec.name, id: g.id }); render(); } catch (e) { toast("Couldn't: " + e.message); } };
       li.append(what, del); return li;
-    }) : [el('li', 'hint', 'None yet. A game is added when it\'s marked final.')]));
+    }) : [el('li', 'hint', 'None yet. A game is added when it\'s marked final.')])));
     // The season with today's game
     const side = SIDES.find(s => seasonName(v, s) === seaPick);
     const st = BB.compute(v.meta, v.events);
@@ -1060,19 +1225,19 @@
   };
   $('seaTeam').onchange = e => { seaPick = e.target.value; seaDraft = null; seaNote = ''; render(); };
   $('seaNew').onclick = () => { const n = (prompt('Team name for season stats (as the stat keeper shows it, or its Save as name):') || '').trim(); if (n) { seaPick = n; seaDraft = null; const s = $('seaTeam'); s.dataset.sig = ''; if (!seasons) seasons = []; if (!recOf(n)) seasons.push({ name: n, base: { players: [] }, games: [] }); render(); } };
-  $('seaAddRow').onclick = () => { if (seaDraft) { seaDraft.players.push({ num: '', name: '', bat: BB.zero(BB.BAT_KEYS), pit: BB.zero(BB.PIT_KEYS) }); render(); } };
+  $('seaAddRow').onclick = () => { if (seaDraft) { seaDraft.players.push({ num: '', name: '', bat: BB.zero(BB.BAT_KEYS), pit: BB.zero(BB.PIT_KEYS) }); seaGen++; render(); } };
   $('seaFromRoster').onclick = () => {
     const v = view(); if (!v || !seaDraft) return;
     const side = SIDES.find(s => seasonName(v, s) === seaPick); if (!side) { toast('That team isn\'t in today\'s game.'); return; }
     for (const p of v.meta.rosters[side] || []) if (!seaDraft.players.some(x => BB.nameKey(x.name) === BB.nameKey(p.name))) seaDraft.players.push({ num: p.num, name: p.name, bat: BB.zero(BB.BAT_KEYS), pit: BB.zero(BB.PIT_KEYS) });
-    render();
+    seaGen++; render();
   };
   $('seaAsOf').onchange = e => { if (seaDraft) seaDraft.asOf = e.target.value ? new Date(e.target.value + 'T23:59:59').getTime() : 0; };
   $('seaFile').onchange = async e => {
     const f = e.target.files[0]; if (!f || !seaDraft) return;
     try {
       const players = BB.parseGameChanger(await f.text());
-      seaDraft.players = players; seaDraft.asOf = f.lastModified || Date.now(); seaDraft.source = 'GameChanger';
+      seaDraft.players = players; seaDraft.asOf = f.lastModified || Date.now(); seaDraft.source = 'GameChanger'; seaGen++;
       seaNote = 'Read ' + players.length + ' players from ' + f.name + '. Check the date, then Save totals.';
     } catch (err) { seaNote = 'Couldn\'t read that file: ' + err.message; }
     e.target.value = ''; render();
@@ -1212,6 +1377,8 @@
   $('practiceNow').onchange = e => {
     const on = e.target.checked;
     if (!on && !confirm('Make this a real game? If a game is on the schedule now, the score can start right away on phones with the FBCA.TV app.')) { e.target.checked = true; return; }
+    const v = view();
+    if (on && v && v.events.length && !confirm('Make this game a practice? Its score comes off phones (Lock Screen, Dynamic Island), the records don\'t change at the final, and it isn\'t added to the season stats.')) { e.target.checked = false; return; }
     enqueue('meta', { meta: { practice: on } });
     toast(on ? 'Practice game: nothing goes to phones.' : 'Real game: phones follow it.');
   };
@@ -1220,15 +1387,18 @@
     const kind = document.querySelector('input[name="nextKind"]:checked');
     if (!kind) { toast('Pick "A real game" or "A practice" for the new game first.'); return; }
     const practice = kind.value === 'practice';
-    if (!confirm('Start a new game? Every play is cleared for the scorebug too.' + ($('saveGame').checked ? ' This game is saved to Past games first.' : ' This game is NOT saved.'))) return;
+    const unsent = server ? pending.filter(p => p.kind === 'events' && p.body.gameId === server.meta.gameId).reduce((a, p) => a + p.body.events.length, 0) : 0;
+    if (!confirm((unsent ? unsent + (unsent === 1 ? ' play recorded here hasn\'t' : ' plays recorded here haven\'t') + ' reached the stat keeper yet, and starting a new game drops them. Wait for "Live" to keep them.\n\n' : '')
+      + 'Start a new game? Every play is cleared for the scorebug too.' + ($('saveGame').checked ? ' This game is saved to Past games first.' : ' This game is NOT saved.'))) return;
     if (!key) { tab = 'setup'; showTab(); toast('Add the stat keeper key first.'); return; }
     try {
       const r = await fetch(API + '/reset?game=' + GAME, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key }, body: JSON.stringify({ keepRosters: $('keepRosters').checked, archive: $('saveGame').checked, practice }) });
       const data = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(data.error || 'Error ' + r.status);
       const keepOrder = $('keepRosters').checked && server ? server.meta.order : null;
-      pending = []; savePending();
+      pending = pending.filter(p => p.kind === 'season'); savePending(); // a season stats add for the last game still goes
       server = { rev: data.rev, meta: data.meta, events: data.events }; store.set(LS.cache, server);
+      mine = { gameId: data.meta.gameId, plays: {} }; saveMine(); clash = '';
       if (keepOrder) enqueue('meta', { meta: { order: keepOrder } });
       for (const id of FIELDS) $(id).dataset.dirty = '';
       adj = null; orderDraft = null; toast(practice ? 'Practice game started. Nothing goes to phones.' : 'New game started.'); kind.checked = false; loadPast(); render();

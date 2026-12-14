@@ -99,7 +99,7 @@
   .grp { display: flex; align-items: center; gap: 8px; margin: 12px 0 6px; font-family: var(--font-display); font-weight: 800; font-size: 14px; letter-spacing: .1em; text-transform: uppercase; color: var(--chalk-dim); }
   .grp:first-of-type { margin-top: 4px; }
   .grp .tools { margin-left: auto; display: flex; gap: 6px; }
-  .grp .tools button { min-height: 36px; padding: 4px 12px; font-family: var(--font-body); font-size: 14px; letter-spacing: 0; text-transform: none; }
+  .grp .tools button, .grp button.to { min-height: 36px; padding: 4px 12px; font-family: var(--font-body); font-size: 14px; letter-spacing: 0; text-transform: none; }
   .grp .tools button.on { background: var(--gold); color: var(--pine); border-color: var(--gold); }
   .floor { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
   .slot { min-height: 64px; border: 1px dashed var(--line); border-radius: 8px; display: grid; place-items: center; font-size: 13px; color: var(--chalk-dim); }
@@ -350,7 +350,8 @@
   const PAD = [['m2', '2 ✓', 'made'], ['m3', '3 ✓', 'made'], ['mft', 'FT ✓', 'made'], ['pf', 'Foul', 'foul'],
                ['x2', '2 ✗', 'miss'], ['x3', '3 ✗', 'miss'], ['xft', 'FT ✗', 'miss'], ['to', 'TO', ''],
                ['oreb', 'O Reb', ''], ['dreb', 'D Reb', ''], ['ast', 'Ast', ''], ['stl', 'Stl', ''], ['blk', 'Blk', ''], ['tf', 'Tech', 'foul']];
-  const LS = { key: 'eota-stats-key', side: 'eota-stats-side', pending: 'eota-stats-pending', cache: 'eota-stats-cache' };
+  const LS = { key: 'eota-stats-key', side: 'eota-stats-side', pending: 'eota-stats-pending', cache: 'eota-stats-cache', own: 'eota-stats-own' };
+  const MAX_SEND = 200; // the stat keeper takes at most this many plays in one send
   const store = {
     get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
@@ -368,6 +369,12 @@
   let assist = null;                        // { side, scorer, until } after a made basket
   let lineup = null;                        // setting the floor: { side, kind: 'starters', draft: [ids] } or { side, kind: 'sub', out, in }
   let ws = null, wsOpen = false, lastPong = 0, sending = false, sendErr = '', tab = 'plays';
+  let joined = false;                       // the worker has sent this page the game since it opened (else it's the copy saved here)
+  let own = store.get(LS.own, { gameId: '', ids: [] }); // plays this device recorded, for Undo last: { gameId, ids }
+  const addOwn = ids => { if (!server) return; if (own.gameId !== server.meta.gameId) own = { gameId: server.meta.gameId, ids: [] }; own.ids.push(...ids); own.ids = own.ids.slice(-600); store.set(LS.own, own); };
+  // A second tap on the same button this soon after the first is a double tap: ignored.
+  let lastTap = { k: '', at: 0 };
+  const repeatTap = (k, ms = 400) => { const now = Date.now(), r = lastTap.k === k && now - lastTap.at < ms; lastTap = { k, at: now }; return r; };
 
   // ---- The game as this device sees it: the worker's copy plus plays not sent yet ----
   const view = () => {
@@ -491,12 +498,26 @@
 
   // ---- Sending ----
   const savePending = () => store.set(LS.pending, pending);
+  const timeText = t => new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  // Plays in groups the stat keeper takes in one send
+  const chunks = list => { const out = []; for (let i = 0; i < list.length; i += MAX_SEND) out.push(list.slice(i, i + MAX_SEND)); return out; };
   const setServer = st => {
+    joined = true;
     if (server && st.meta.gameId !== server.meta.gameId) {
-      const dropped = pending.filter(p => p.body.gameId === server.meta.gameId && p.kind === 'events').reduce((a, p) => a + p.body.events.length, 0);
-      pending = pending.filter(p => p.body.gameId === st.meta.gameId); savePending();
-      pick = {}; assist = null;
-      toast('A new game was started' + (dropped ? '. ' + dropped + ' unsent plays from the last game were dropped.' : '.'));
+      // A new game was started (here or on another device) while this device still had plays for the old one. Plays
+      // recorded after the new game started are most likely this game's (the page opened on the copy saved here while
+      // it was offline): the crew is asked whether they go into the new game. Older ones are the last game's.
+      const old = pending.filter(p => p.body.gameId !== st.meta.gameId && p.kind === 'events').flatMap(p => p.body.events);
+      const since = st.meta.startedAt || 0, late = old.filter(e => (e.at || 0) >= since);
+      pending = pending.filter(p => p.body.gameId === st.meta.gameId);
+      pick = {}; assist = null; lineup = null;
+      const carry = late.length && confirm('This device has ' + late.length + (late.length === 1 ? ' play' : ' plays') + ' recorded since a new game was started at '
+        + timeText(since) + ' (' + st.meta.names.home + ' vs ' + st.meta.names.away + ').\n\nOK: add them to this game.\nCancel: drop them (they were from the last game).');
+      if (carry) pending.unshift(...chunks(late).map(events => ({ kind: 'events', body: { gameId: st.meta.gameId, events } })));
+      own = { gameId: st.meta.gameId, ids: carry ? late.map(e => e.id) : [] }; store.set(LS.own, own);
+      savePending();
+      const dropped = old.length - (carry ? late.length : 0);
+      toast('A new game was started' + (carry ? '. ' + late.length + ' plays from this device were added to it' : '') + (dropped ? '. ' + dropped + ' unsent plays from the last game were dropped.' : '.'));
     }
     server = { rev: st.rev, meta: st.meta, events: st.events };
     store.set(LS.cache, server);
@@ -505,7 +526,7 @@
     if (!server) return;
     const body = { gameId: server.meta.gameId, ...payload }, last = pending[pending.length - 1];
     const lastBusy = sending && pending.length === 1; // the one being sent can't change
-    if (kind === 'events' && last && last.kind === 'events' && !lastBusy && last.body.gameId === body.gameId) last.body.events.push(...payload.events);
+    if (kind === 'events' && last && last.kind === 'events' && !lastBusy && last.body.gameId === body.gameId && last.body.events.length + payload.events.length <= MAX_SEND) last.body.events.push(...payload.events);
     else if (kind === 'meta' && last && last.kind === 'meta' && !lastBusy && last.body.gameId === body.gameId) {
       const st = last.body.meta.starters || payload.meta.starters ? { starters: { ...(last.body.meta.starters || {}), ...(payload.meta.starters || {}) } } : {};
       last.body.meta = { ...last.body.meta, ...payload.meta, ...st };
@@ -513,61 +534,110 @@
     else pending.push({ kind, body });
     savePending(); render(); flush();
   };
-  let retryTimer = 0;
+  // Each send gives up after 8 seconds (a stalled connection in the gym would otherwise hold up every play behind it)
+  // and is tried again. A play sent twice is stored once (the stat keeper goes by its id).
+  let retryTimer = 0, sendCtl = null, sendAt = 0;
   const flush = async () => {
     if (sending || !pending.length || !server) return;
     if (!key) { sendErr = 'key'; render(); return; }
     sending = true;
-    const job = pending[0];
+    const job = pending[0], ctl = sendCtl = new AbortController(), giveUp = setTimeout(() => ctl.abort(), 8000);
+    const sent = job.kind === 'events' ? job.body.events.slice(0, MAX_SEND) : null;
+    const body = sent ? { ...job.body, events: sent } : job.body;
+    sendAt = Date.now();
+    let retryIn = 2000;
     try {
       const r = await fetch(API + '/' + job.kind + '?game=' + GAME, {
-        method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key }, body: JSON.stringify(job.body)
+        method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key }, body: JSON.stringify(body), signal: ctl.signal
       });
       const data = await r.json().catch(() => ({}));
-      if (r.status === 401) { sending = false; sendErr = 'badkey'; render(); return; }
-      if (r.status === 409 && data.state) { sending = false; setServer(data.state); sendErr = ''; render(); flush(); return; }
+      if (r.status === 401) { clearTimeout(giveUp); sending = false; sendErr = 'badkey'; render(); return; }
+      if (r.status === 409 && data.state) { clearTimeout(giveUp); sending = false; setServer(data.state); sendErr = ''; render(); flush(); return; }
       if (!r.ok) throw new Error(data.error || 'Error ' + r.status);
-      // Fold the change into our copy now; the WebSocket echo of it is then a no-op.
-      if (job.kind === 'events') { const have = new Set(server.events.map(e => e.id)); server.events.push(...job.body.events.filter(e => !have.has(e.id))); }
-      if (job.kind === 'undo') server.events = server.events.filter(e => !job.body.ids.includes(e.id));
-      if (job.kind === 'meta' && data.meta) server.meta = data.meta;
+      // Fold the change into our copy now; the WebSocket echo of it is then a no-op. Only into the game it was for
+      // (a new game may have started while it was on its way).
+      const same = server.meta.gameId === job.body.gameId;
+      let done = true;
+      if (job.kind === 'events') {
+        // Only the plays the stat keeper says it stored leave the queue
+        const ok = new Set(Array.isArray(data.stored) ? data.stored : sent.map(e => e.id));
+        // Turned down for good (not a valid play, or the game is full): said, not kept as if saved
+        const no = new Set((Array.isArray(data.rejected) ? data.rejected : []).map(x => x && x.id));
+        if (no.size) toast(no.size + (no.size === 1 ? ' play was' : ' plays were') + ' turned down by the stats server' + ([...data.rejected].some(x => x && x.why === 'full') ? ': the game is full.' : '.'));
+        const stored = sent.filter(e => ok.has(e.id) && !no.has(e.id));
+        if (same) { const have = new Set(server.events.map(e => e.id)); server.events.push(...stored.filter(e => !have.has(e.id))); }
+        job.body.events = job.body.events.filter(e => !ok.has(e.id));
+        done = !job.body.events.length;
+        if (!sent.some(e => ok.has(e.id))) { sendErr = 'refused'; retryIn = 5000; throw new Error('refused'); }
+      }
+      if (same && job.kind === 'undo') server.events = server.events.filter(e => !job.body.ids.includes(e.id));
+      if (same && job.kind === 'meta' && data.meta) server.meta = data.meta;
       store.set(LS.cache, server);
-      pending.shift(); savePending(); sendErr = '';
+      const i = pending.indexOf(job);
+      if (done && i >= 0) pending.splice(i, 1);
+      savePending(); sendErr = '';
     } catch (e) {
-      sending = false; sendErr = 'offline'; render();
-      clearTimeout(retryTimer); retryTimer = setTimeout(flush, 2000);
+      clearTimeout(giveUp);
+      sending = false; if (sendErr !== 'refused') sendErr = 'offline'; savePending(); render();
+      clearTimeout(retryTimer); retryTimer = setTimeout(flush, retryIn);
       return;
     }
+    clearTimeout(giveUp);
     sending = false; render();
     if (pending.length) flush();
   };
+  // The connection is back (the network, or the WebSocket): send now. A send that's been out a while is given up and
+  // tried again rather than waited on.
+  const kick = () => {
+    if (sending && sendCtl && Date.now() - sendAt > 3000) { sendCtl.abort(); return; }
+    clearTimeout(retryTimer); flush();
+  };
 
   // ---- Live updates from the worker ----
+  // A socket that stops answering is dropped at once (its handlers taken off, so a late close can't confuse the new one)
+  // and a new one opened. Failed connections are tried again after 2, 4, 8, 16, then every 30 seconds.
+  let fails = 0, connTimer = 0;
+  const dropSocket = () => {
+    if (!ws) return;
+    const w = ws; ws = null; wsOpen = false;
+    w.onopen = w.onmessage = w.onclose = w.onerror = null;
+    try { w.close(); } catch (e) { /* already closed */ }
+  };
+  const reconnect = () => { clearTimeout(connTimer); connTimer = setTimeout(connect, Math.min(30000, 2000 * 2 ** Math.min(fails, 4))); fails++; };
   const connect = () => {
-    try { ws = new WebSocket(API.replace(/^http/, 'ws') + '/ws?game=' + GAME); } catch (e) { setTimeout(connect, 3000); return; }
-    ws.onopen = () => { wsOpen = true; lastPong = Date.now(); render(); flush(); };
-    ws.onclose = () => { wsOpen = false; render(); setTimeout(connect, 2000); };
-    ws.onerror = () => {};
-    ws.onmessage = e => {
+    clearTimeout(connTimer); dropSocket();
+    let w;
+    try { w = ws = new WebSocket(API.replace(/^http/, 'ws') + '/ws?game=' + GAME); } catch (e) { ws = null; reconnect(); return; }
+    w.onopen = () => { fails = 0; wsOpen = true; lastPong = Date.now(); render(); kick(); };
+    w.onclose = () => { if (ws !== w) return; ws = null; wsOpen = false; render(); reconnect(); };
+    w.onerror = () => {};
+    w.onmessage = e => {
       lastPong = Date.now();
       if (e.data === 'pong') return;
       let m; try { m = JSON.parse(e.data); } catch (err) { return; }
-      if (m.t === 'state') { setServer(m); render(); return; }
-      if (!server || m.rev !== server.rev + 1) { ws.send('sync'); return; } // missed one: get the whole game
+      if (m.t === 'state') { setServer(m); renderSoon(); return; }
+      if (!server || m.rev !== server.rev + 1) { w.send('sync'); return; } // missed one: get the whole game
       server.rev = m.rev;
       if (m.t === 'add') { const have = new Set(server.events.map(x => x.id)); server.events.push(...m.events.filter(x => !have.has(x.id))); }
       if (m.t === 'del') server.events = server.events.filter(x => !m.ids.includes(x.id));
       if (m.t === 'meta') server.meta = m.meta;
-      store.set(LS.cache, server); render();
+      store.set(LS.cache, server); renderSoon();
     };
   };
-  // Ping every 15 s; a connection that stops answering is replaced.
-  setInterval(() => {
+  // Ping every 15 s; a connection that hasn't answered in 40 s is replaced.
+  const checkSocket = () => {
     if (!ws || ws.readyState !== 1) return;
-    if (Date.now() - lastPong > 40000) { ws.close(); return; }
+    if (Date.now() - lastPong > 40000) { dropSocket(); render(); connect(); return; }
     ws.send('ping');
-  }, 15000);
-  addEventListener('online', () => { flush(); if (ws && ws.readyState !== 1) ws.close(); });
+  };
+  setInterval(checkSocket, 15000);
+  addEventListener('online', () => { kick(); if (!ws || ws.readyState !== 1) connect(); });
+  // Back on screen (a laptop waking, an iPad switching back to the tab): the whole game again, or a new connection.
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible') return;
+    if (ws && ws.readyState === 1 && Date.now() - lastPong <= 40000) { ws.send('sync'); kick(); }
+    else connect();
+  });
 
   // ---- Recording plays ----
   let wake = null;
@@ -591,7 +661,7 @@
     const ev = { id: rid(), side, player, type: type === 'tf' ? 'pf' : type, period: v.meta.period, at: Date.now() };
     if (type === 'tf') ev.note = 'T';
     const time = gameTime(v.meta); if (time) ev.min = time; // "3:42" left in the quarter
-    enqueue('events', { events: [ev] });
+    addOwn([ev.id]); enqueue('events', { events: [ev] }); loggedAt = Date.now();
     if (navigator.vibrate) navigator.vibrate(15);
     keepAwake();
     assist = (type === 'm2' || type === 'm3') && player !== 'team' ? { side, scorer: player, until: Date.now() + 7000 } : null;
@@ -626,7 +696,7 @@
       + ' seconds ago (probably from the scorebug). Add another?')) return;
     const ev = { id: rid(), side, player: 'team', type: 'timeout', period: v.meta.period, at: Date.now() };
     const time = gameTime(v.meta); if (time) ev.min = time;
-    enqueue('events', { events: [ev] });
+    addOwn([ev.id]); enqueue('events', { events: [ev] });
     if (navigator.vibrate) navigator.vibrate(15);
     toast(v.meta.names[side] + ' · Timeout', ev.id);
   };
@@ -638,7 +708,7 @@
     const evs = [];
     if (outId) evs.push({ id: stem + '-o', player: outId, type: 'out', ...stamp });
     if (inId) evs.push({ id: stem + '-i', player: inId, type: 'in', ...stamp });
-    enqueue('events', { events: evs });
+    addOwn(evs.map(e => e.id)); enqueue('events', { events: evs });
     if (navigator.vibrate) navigator.vibrate(15);
     keepAwake();
     toast(subText(v, side, outId, inId), evs.map(e => e.id));
@@ -660,14 +730,21 @@
     if (lineup.in && (lineup.out || floor.includes(null))) { logSub(side, lineup.out, lineup.in); lineup.out = lineup.in = null; }
     render();
   };
+  // A double tap counts once: the second tap on the same button within 400 ms is dropped (it used to pick the play
+  // again, so the next player tapped got a second basket).
+  // Just after a play is logged, a tap that would only start the next one is the second half of a double tap too (the
+  // first play hides Start the game, so the buttons move up a row under the finger).
+  let loggedAt = 0;
+  const justLogged = () => Date.now() - loggedAt < 300;
   const tapPlayer = (side, player) => {
+    if (repeatTap('pl:' + side + ':' + player) || (!lineup && !pick.type && justLogged())) return;
     if (lineup) { lineupTap(side, player); return; }
     if (pick.type) { logPlay(side, player, pick.type); pick = {}; }
     else pick = pick.side === side && pick.player === player ? {} : { side, player };
     render();
   };
   const tapAction = type => {
-    if (lineup) return;
+    if (lineup || repeatTap('act:' + type) || (!pick.player && justLogged())) return;
     if (pick.player) { logPlay(pick.side, pick.player, type); pick = {}; }
     else pick = pick.type === type ? {} : { type };
     render();
@@ -682,7 +759,23 @@
   $('toastUndo').onclick = () => { if (toastId) undo(toastId); $('toast').hidden = true; assist = null; render(); };
 
   // ---- Drawing ----
-  const render = () => {
+  // While a mouse button or finger is down, the page isn't redrawn: a button rebuilt between press and release loses
+  // its click in Chrome (no click is sent at all), and a scorebug clock update or a play's echo can come at any moment.
+  // The redraw waits for the release (or 2.5 s, for a press that never ends).
+  let pressed = false, held = false, pressTimer = 0, rafId = 0;
+  const unpress = () => {
+    if (!pressed) return;
+    pressed = false; clearTimeout(pressTimer);
+    if (held) setTimeout(() => { if (!pressed && held) render(); }, 60); // after the click has been handled
+  };
+  addEventListener('pointerdown', () => { pressed = true; clearTimeout(pressTimer); pressTimer = setTimeout(unpress, 2500); }, true);
+  addEventListener('pointerup', unpress, true);
+  addEventListener('pointercancel', unpress, true);
+  addEventListener('blur', unpress);
+  const render = () => { if (pressed) { held = true; return; } held = false; draw(); };
+  // Updates from the worker: one redraw per frame however many come in (the scorebug sends its clock several times a second)
+  const renderSoon = () => { if (!rafId) rafId = requestAnimationFrame(() => { rafId = 0; render(); }); };
+  const draw = () => {
     const v = view();
     // A practice game: the tag up top, and the switch in Setup
     const practice = !!(v && v.meta.practice);
@@ -700,14 +793,17 @@
     // Connection
     const c = $('conn'), waiting = pending.reduce((a, p) => a + (p.kind === 'events' ? p.body.events.length : 1), 0);
     if (sendErr === 'key' || sendErr === 'badkey') { c.className = 'conn bad'; c.textContent = sendErr === 'key' ? 'Add the key in Setup' : 'Wrong key'; }
+    else if (sendErr === 'refused') { c.className = 'conn bad'; c.textContent = 'Not stored · ' + waiting + ' waiting'; }
     else if (!wsOpen || sendErr === 'offline') { c.className = 'conn bad'; c.textContent = 'Offline' + (waiting ? ' · ' + waiting + ' waiting' : ''); }
     else if (waiting) { c.className = 'conn wait'; c.textContent = 'Sending ' + waiting + '…'; }
     else { c.className = 'conn ok'; c.textContent = 'Live'; }
     const warn = $('playsWarn');
-    warn.hidden = !(sendErr || !v);
+    warn.hidden = !(sendErr || !v || !joined);
     warn.textContent = !v ? 'Connecting to the stats server…'
       : sendErr === 'key' ? 'Plays are saved on this device but can\'t send until you add the stat keeper key in Setup.'
       : sendErr === 'badkey' ? 'That stat keeper key is wrong. Plays are saved on this device; fix the key in Setup to send them.'
+      : sendErr === 'refused' ? 'The stats server is turning down ' + waiting + ' plays. They\'re kept on this device and tried again; tell Mr. Lee.'
+      : !joined ? 'Not connected yet: this is the game as this device last saw it. Keep going: plays are kept here, and if a new game was started meanwhile you\'ll be asked where they go.'
       : sendErr === 'offline' ? 'No connection. Keep going: plays are saved on this device and send when it reconnects.' : '';
     if (!v) return;
     const t = tally(v), names = v.meta.names, two = v.meta.keepers === 2, sides = sidesShown(v);
@@ -753,10 +849,14 @@
       if (!t[side].players.length) {
         box.append(el('p', 'empty', 'No roster yet. Add players in Setup, or use TEAM for now.'));
       } else {
-        // On the floor: five spots, with the Starters and Sub buttons (or Save / Done while setting them)
-        const tools = el('div', 'tools'), b = (label, fn, cls) => { const x = el('button', cls || null, label); x.onclick = fn; tools.append(x); return x; };
+        // On the floor: five spots, with the Starters and Sub buttons (or Save / Done while setting them). A second tap on
+        // this row within half a second is dropped (a double click on Save starters used to land on Timeout), and Timeout
+        // keeps its own place on the left, kept but hidden while setting the floor, so nothing else ends up under it.
+        const tools = el('div', 'tools'), tap = fn => () => { if (!repeatTap('tool:' + side, 500)) fn(); };
+        const b = (label, fn, cls) => { const x = el('button', cls || null, label); x.onclick = tap(fn); tools.append(x); return x; };
+        const to = el('button', 'to', 'Timeout'); to.onclick = tap(() => logTimeout(side));
+        if (mode) { to.style.visibility = 'hidden'; to.tabIndex = -1; }
         if (!mode) {
-          b('Timeout', () => logTimeout(side));
           b('Starters', () => { pick = {}; lineup = { side, kind: 'starters', draft: startersOf(v, side).slice() }; render(); });
           b('Sub', () => { pick = {}; lineup = { side, kind: 'sub', out: null, in: null }; render(); });
         } else if (mode.kind === 'starters') {
@@ -766,7 +866,7 @@
           if (mode.out) b('Take out', () => { logSub(side, mode.out, null); mode.out = null; render(); });
           b('Done', () => { lineup = null; render(); }, 'on');
         }
-        const g1 = el('div', 'grp'); g1.append('On the floor', tools); box.append(g1);
+        const g1 = el('div', 'grp'); g1.append('On the floor', to, tools); box.append(g1);
         if (mode && mode.kind === 'starters') {
           const played = v.events.some(e => e.side === side);
           box.append(el('p', 'lu-hint' + (played ? ' warn' : ''), played
@@ -825,7 +925,7 @@
     // Recent plays, newest first (this keeper's team only, with two keepers)
     // A substitution's two halves show as one line.
     const mine = v.events.filter(e => sides.includes(e.side) && !(e.type === 'in' && v.events.some(x => x.id === e.id.replace(/-i$/, '-o'))));
-    $('btnUndo').disabled = !mine.length;
+    $('btnUndo').disabled = !ownLast(v);
     $('log').replaceChildren(...mine.slice(-12).reverse().map(e => {
       const li = el('li');
       li.append(el('span', 'per', e.period + (e.min ? ' ' + e.min : '')), el('span', 'what', playText(v, e)));
@@ -835,10 +935,19 @@
     }));
     if (!mine.length) $('log').append(el('li', null, 'No plays yet.'));
   };
+  // Undo last takes back this device's own last play, never the scorebug's timeouts or another device's plays (those
+  // have their own Undo in the list). A double click undoes one play, not two.
+  const ownLast = v => {
+    const ids = new Set(own.gameId === v.meta.gameId ? own.ids : []), shown = sidesShown(v);
+    for (let i = v.events.length - 1; i >= 0; i--) { const e = v.events[i]; if (ids.has(e.id) && shown.includes(e.side)) return e; }
+    return null;
+  };
+  let undoAt = 0;
   $('btnUndo').onclick = () => {
-    const v = view(); if (!v) return;
-    const mine = v.events.filter(e => sidesShown(v).includes(e.side));
-    if (mine.length) { const e = mine[mine.length - 1], text = playText(v, e); undo(subIds(v, e)); toast('Undid ' + text); }
+    const v = view(); if (!v || Date.now() - undoAt < 700) return;
+    undoAt = Date.now();
+    const e = ownLast(v);
+    if (e) { const text = playText(v, e); undo(subIds(v, e)); toast('Undid ' + text); }
   };
   setInterval(() => { if (assist && Date.now() >= assist.until) render(); }, 1000);
 
@@ -950,36 +1059,65 @@
   $('btnKey').onclick = () => { key = $('key').value.trim(); store.set(LS.key, key); sendErr = ''; render(); flush(); loadLibrary(); };
   for (const b of $('keepers').children) b.onclick = () => { const k = +b.dataset.k; pick = {}; enqueue('meta', { meta: { keepers: k } }); };
 
-  // "3 Jordan Lee", "#3 Jordan Lee", "3 - Jordan Lee", or just a name. Keeps each player's id
-  // (matched by number, then name) so their plays stay with them when the list is edited.
-  const parseRoster = (text, old) => text.split('\n').map(line => {
-    const m = line.trim().match(/^#?(\d{1,3})?\s*[-–.,:]?\s*(.*)$/);
-    return m ? { num: m[1] || '', name: m[2].trim() } : null;
-  }).filter(p => p && (p.num || p.name)).map(p => {
-    const same = old.find(o => p.num && o.num === p.num) || old.find(o => !p.num && o.name === p.name);
-    return { id: same ? same.id : rid(), ...p };
-  });
+  // "3 Jordan Lee", "#3 Jordan Lee", "3 - Jordan Lee", or just a name. Keeps each player's id so their plays stay with
+  // them when the list is edited: the same number and name, else the same name (a number fixed mid-game), else the
+  // same number (a name fixed). Each old player's id goes to one line at most.
+  const sameName = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
+  const parseRoster = (text, old) => {
+    const list = text.split('\n').map(line => {
+      const m = line.trim().match(/^#?(\d{1,3})?\s*[-–.,:]?\s*(.*)$/);
+      return m ? { num: m[1] || '', name: m[2].trim() } : null;
+    }).filter(p => p && (p.num || p.name));
+    const used = new Set(), ids = [];
+    const passes = [(p, o) => p.num === o.num && sameName(p.name, o.name), (p, o) => p.name && sameName(p.name, o.name), (p, o) => p.num && p.num === o.num];
+    for (const pass of passes) list.forEach((p, i) => {
+      if (ids[i]) return;
+      const o = old.find(x => !used.has(x.id) && pass(p, x));
+      if (o) { used.add(o.id); ids[i] = o.id; }
+    });
+    return list.map((p, i) => ({ id: ids[i] || rid(), ...p }));
+  };
+  // Numbers on more than one line of a roster (two players would share one line of stats)
+  const dupNums = list => { const seen = new Set(), out = new Set(); for (const p of list) if (p.num) { if (seen.has(p.num)) out.add(p.num); seen.add(p.num); } return [...out]; };
+  const SETUP_FIELDS = ['name', 'save', 'roster', 'color', 'mascot', 'overall', 'district'];
   $('btnRoster').onclick = () => {
     const v = view(); if (!v) return;
+    // Only the team or teams edited here are sent, so with two keepers one keeper's save doesn't put back the other
+    // team as this device last saw it. Nothing edited: both, as before.
+    const dirty = side => SETUP_FIELDS.some(f => $(f + Cap(side)).dataset.dirty === '1');
+    let sides = SIDES.filter(dirty);
+    if (!sides.length) sides = SIDES.slice();
+    // At the final the records have been worked out from the names and records going in: they stay as they are until
+    // the final is reopened on the scorebug (a saved team picked now carries the record after this game).
+    const final = v.meta.status === 'final';
     const base = side => [...(rosterBase[side] || []), ...(v.meta.rosters[side] || [])];
-    const rosters = { home: parseRoster($('rosterHome').value, base('home')), away: parseRoster($('rosterAway').value, base('away')) };
-    const names = { home: $('nameHome').value.trim() || 'FBCA', away: $('nameAway').value.trim() || 'Opponent' };
-    const colors = { home: $('colorHome').value.toUpperCase(), away: $('colorAway').value.toUpperCase() };
-    // Save as: the Saved teams label ("FBCA Girls"), when it's different from the name shown
-    const saved = Object.fromEntries(SIDES.map(side => { const t = $('save' + Cap(side)).value.trim(); return [side, t && t !== names[side] ? t : '']; }));
-    const mascots = Object.fromEntries(SIDES.map(side => [side, $('mascot' + Cap(side)).value.trim()]));
+    const rosters = Object.fromEntries(sides.map(side => [side, parseRoster($('roster' + Cap(side)).value, base(side))]));
+    const typedName = side => $('name' + Cap(side)).value.trim() || (side === 'home' ? 'FBCA' : 'Opponent');
+    const names = Object.fromEntries(SIDES.map(side => [side, final || !sides.includes(side) ? v.meta.names[side] : typedName(side)]));
+    const dups = sides.flatMap(side => dupNums(rosters[side]).map(n => names[side] + ' #' + n));
+    if (dups.length) { toast('Two players have the same number: ' + dups.join(', ') + '. Fix the roster and save again.'); return; }
+    const colors = Object.fromEntries(sides.map(side => [side, $('color' + Cap(side)).value.toUpperCase()]));
+    // Save as: the Saved teams label ("FBCA Girls"), when it's different from the name shown. The team not edited keeps
+    // its own (the stat keeper clears a label, mascot or record that isn't sent).
+    const was = { saved: v.meta.saved || {}, mascots: v.meta.mascots || {}, records: v.meta.records || {} };
+    const saved = Object.fromEntries(SIDES.map(side => { if (final || !sides.includes(side)) return [side, was.saved[side] || '']; const t = $('save' + Cap(side)).value.trim(); return [side, t && t !== names[side] ? t : '']; }));
+    const mascots = Object.fromEntries(SIDES.map(side => [side, sides.includes(side) ? $('mascot' + Cap(side)).value.trim() : was.mascots[side] || '']));
     // Records: "12-3" or "5-2-1" (any dash, spaces ignored); anything else is turned down here, before it's sent
-    const recFix = t => t.replace(/[\u2010-\u2015]/g, '-').replace(/\s/g, '');
-    const records = Object.fromEntries(SIDES.map(side => [side, Object.fromEntries(['overall', 'district'].map(f => [f, recFix($(f + Cap(side)).value)]))]));
-    const badRec = SIDES.flatMap(side => ['overall', 'district'].filter(f => records[side][f] && !/^\d{1,3}-\d{1,3}(-\d{1,3})?$/.test(records[side][f])).map(f => names[side] + ' ' + f));
+    const recFix = t => t.replace(/[‐-―]/g, '-').replace(/\s/g, '');
+    const records = Object.fromEntries(SIDES.map(side => [side, sides.includes(side)
+      ? Object.fromEntries(['overall', 'district'].map(f => [f, recFix($(f + Cap(side)).value)])) : { overall: (was.records[side] || {}).overall || '', district: (was.records[side] || {}).district || '' }]));
+    const badRec = final ? [] : SIDES.flatMap(side => ['overall', 'district'].filter(f => records[side][f] && !/^\d{1,3}-\d{1,3}(-\d{1,3})?$/.test(records[side][f])).map(f => names[side] + ' ' + f));
     if (badRec.length) { toast('Check the record for ' + badRec.join(' and ') + ': type it like 12-3 (or 5-2-1 with ties).'); return; }
-    for (const id of ['nameHome', 'nameAway', 'saveHome', 'saveAway', 'rosterHome', 'rosterAway', 'colorHome', 'colorAway', 'mascotHome', 'mascotAway', 'overallHome', 'overallAway', 'districtHome', 'districtAway']) $(id).dataset.dirty = '';
-    enqueue('meta', { meta: { names, saved, mascots, colors, rosters, records } });
-    $('rosterNote').textContent = 'Saved. ' + rosters.home.length + ' and ' + rosters.away.length + ' players.'; $('rosterNote').className = 'hint';
-    rosterBase.home = rosterBase.away = null;
+    for (const side of sides) for (const f of SETUP_FIELDS) $(f + Cap(side)).dataset.dirty = '';
+    const meta = { mascots, colors, rosters, ...(final ? {} : { names, saved, records }) };
+    enqueue('meta', { meta });
+    const count = sides.map(side => names[side] + ' ' + rosters[side].length).join(', ');
+    $('rosterNote').textContent = 'Saved. Players: ' + count + '.' + (final ? ' The game is final, so the team names and records stay as they were (reopen the final on the scorebug to change them).' : '');
+    $('rosterNote').className = final ? 'hint warn' : 'hint';
+    for (const side of sides) rosterBase[side] = null;
     // Every team with a name typed in goes into Saved teams, with or without players yet (its name and color, to pick
     // next time). The note says exactly which ones Saved teams now has, from the list the stat keeper sends back.
-    const teams = SIDES.filter(side => rosters[side].length || $('name' + Cap(side)).value.trim())
+    const teams = sides.filter(side => rosters[side].length || $('name' + Cap(side)).value.trim())
       .map(side => ({ name: saved[side] || names[side], team: names[side], mascot: mascots[side], color: colors[side], roster: rosters[side] }));
     if (teams.length && key) libFetch('POST', { action: 'save', teams })
       .then(() => {
@@ -1003,7 +1141,10 @@
   };
   $('btnGoUndo').onclick = () => { enqueue('meta', { meta: { live: false } }); toast('Not started yet: the first play (or Start the game) starts it.'); };
   $('practiceNow').onchange = e => {
-    const on = e.target.checked;
+    const on = e.target.checked, v = view();
+    // Made a practice mid-game: every phone's Lock Screen score comes down, and fbca.tv's box score and the Roku stop
+    // showing the game. Asked first, so a stray tap in Setup can't do it.
+    if (on && v && (v.events.length || v.meta.liveAt) && !confirm('Make this game a practice? It has started: every phone\'s Lock Screen score comes down now, and fbca.tv\'s box score and the Roku stop showing it. Turning it back off starts the phones again, with a new alert.')) { e.target.checked = false; return; }
     if (!on && !confirm('Make this a real game? If a game is on the schedule now, the score can start right away on phones with the FBCA.TV app.')) { e.target.checked = true; return; }
     enqueue('meta', { meta: { practice: on } });
     toast(on ? 'Practice game: nothing goes to phones.' : 'Real game: phones follow it.');
@@ -1013,7 +1154,11 @@
     const kind = document.querySelector('input[name="nextKind"]:checked');
     if (!kind) { toast('Pick "A real game" or "A practice" for the new game first.'); return; }
     const practice = kind.value === 'practice';
+    // Plays on this device that haven't reached the stat keeper yet are lost with the old game: said first, with how many
+    const unsent = pending.filter(p => p.kind === 'events').reduce((a, p) => a + p.body.events.length, 0);
     if (!confirm('Start a new game? Every play is cleared for both stat keepers and the scorebug.'
+      + (unsent ? '\n\n' + unsent + (unsent === 1 ? ' play on this device hasn\'t' : ' plays on this device haven\'t') + ' been sent yet (' + $('conn').textContent + '). '
+        + (unsent === 1 ? 'It is' : 'They are') + ' lost if you go ahead. Cancel and wait for "Live" to keep ' + (unsent === 1 ? 'it' : 'them') + '.\n' : '')
       + ($('saveGame').checked ? ' This game is saved to Past games first.' : ' This game is NOT saved (Save this game is unticked), and it comes out of Past games if it went in at the final.'))) return;
     if (!key) { tab = 'setup'; showTab(); toast('Add the stat keeper key first.'); return; }
     try {
@@ -1021,7 +1166,8 @@
       const data = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(data.error || 'Error ' + r.status);
       pending = []; savePending();
-      server = { rev: data.rev, meta: data.meta, events: data.events }; store.set(LS.cache, server);
+      server = { rev: data.rev, meta: data.meta, events: data.events }; store.set(LS.cache, server); joined = true;
+      own = { gameId: data.meta.gameId, ids: [] }; store.set(LS.own, own);
       for (const id of ['nameHome', 'nameAway', 'saveHome', 'saveAway', 'rosterHome', 'rosterAway', 'colorHome', 'colorAway', 'mascotHome', 'mascotAway', 'overallHome', 'overallAway', 'districtHome', 'districtAway']) $(id).dataset.dirty = '';
       pick = {}; assist = null; toast(practice ? 'Practice game started. Nothing goes to phones.' : 'New game started.'); kind.checked = false; render(); loadPast();
     } catch (e) { toast("Couldn't start a new game: " + e.message); }

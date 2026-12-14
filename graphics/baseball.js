@@ -11,11 +11,13 @@
     pitch  a pitch that doesn't end the plate appearance   data { p: B|C|S|F, pit, sit }
     pa     a plate appearance's result (side = batting team, player = batter)
            data { r: result code, p: last pitch ('' for an intentional walk), pit, outs, runs:[{id,pit,er}], rbi, err, lob?, sit }
-    br     running between pitches (side = batting team, player = the runner)  data { r, pit, outs, runs, err, lob?, sit }
+    br     running between pitches (side = batting team, player = the runner)  data { r, pit, outs, runs, err, lob?, sb?, cs?, sit }
+           (sb, cs: every runner credited with a stolen base or caught stealing, as on a double steal)
     pc     pitching change (side = fielding team, player = new pitcher)        data { from, sit }
     fix    the keeper corrected the situation by hand                          data { sit }
            or picked the batter by hand                                         data { what: 'batter', sit }
            or put in a courtesy runner (player = the runner)                   data { what: 'cr', base, from, sit }
+           or put in a pinch runner (player = the runner; the batting order changes too) data { what: 'pr', base, from, sit }
 
   Season stats: a team's totals as of a date (typed in, or imported from GameChanger), plus every
   game recorded here after that date, plus the game being played now.
@@ -148,9 +150,9 @@
   const BATTER_OUT_FIRST = { FO: 1, LO: 1, PO: 1, SF: 1, K: 1, KL: 1 };
   const noRunsOnThirdOut = (sit, code, moves, outs, batterPlays) => {
     if (!batterPlays || sit.o + outs < 3) return false;
-    // The batter out on a play he's out on: before reaching first. Out after a hit, a walk, an error or a fielder's
-    // choice, he had reached it.
-    if (!((moves.b || 0) > 0) && !((RESULTS[code] || {}).bat > 0)) {
+    // The batter put out: before reaching first, whatever the play (a dropped third strike or a fielder's choice with
+    // the batter thrown out at first too). Only a hit means he had reached it (thrown out stretching it: a time play).
+    if (!((moves.b != null ? moves.b : (RESULTS[code] || {}).bat || 0) > 0) && !(RESULTS[code] || {}).h) {
       // Caught in the air or struck out: the batter's out comes first, and it takes away every force. So it is the
       // third out only with two out already; a runner put out after it (doubled off on a sacrifice fly) is a time play.
       if (BATTER_OUT_FIRST[code]) return sit.o >= 2;
@@ -159,11 +161,18 @@
     const f = forced(sit.bases);
     return sit.bases.some((r, i) => r && f[i] && moves.r && moves.r[i] === 0);
   };
+  // A walk-off: in the bottom of the last inning or later, the game ends when the home team takes the lead, so only
+  // the runs up to the winning run count. A home run counts every run. (OBR 7.01(g), NFHS 4-2-3)
+  const walkOff = (meta, sit, runs, code) => {
+    const last = (meta && meta.innings) || 7, need = sit.score.away - sit.score.home + 1;
+    if (sit.top || sit.inn < last || code === 'HR' || need < 1 || runs.length <= need) return runs;
+    return runs.slice(0, need);
+  };
   const endHalf = sit => ({ ...sit, inn: sit.top ? sit.inn : sit.inn + 1, top: !sit.top, b: 0, s: 0, o: 0, bases: [null, null, null], bat: '' });
 
   // One action from the stat keeper → the event to store (with the situation after it).
   // act: { k: 'pitch', p } | { k: 'pa', code, moves, rbi, err, p } | { k: 'br', code, moves, err, runner } | { k: 'pc', id } | { k: 'fix', sit } | { k: 'bat', id }
-  //      | { k: 'cr', base, id }
+  //      | { k: 'cr', base, id } | { k: 'pr', base, id }
   const apply = (meta, sit0, act, idFn, at) => {
     const sit = clone(sit0), bat = batting(sit), fld = fielding(sit), pit = pitcherOf(meta, sit), batter = batterOf(meta, sit);
     const base = { id: idFn(), at: at || Date.now(), period: period(sit0) };
@@ -182,6 +191,7 @@
       count(p);
       const m = move(sit, moves, batter || 'team', pit, code);
       if (m.runs.length && noRunsOnThirdOut(sit, code, moves, m.outs, true)) m.runs = [];
+      m.runs = walkOff(meta, sit, m.runs, code);
       const rbi = Math.min(act.rbi != null ? act.rbi : defaultRbi(code, moves), m.runs.length);
       const err = act.err != null ? act.err : (RESULTS[code] && RESULTS[code].err ? 1 : 0);
       sit.bases = m.bases; sit.o += m.outs; sit.score[bat] += m.runs.length; sit.b = 0; sit.s = 0;
@@ -198,8 +208,16 @@
       const runnerIdx = act.runner != null ? act.runner : (moves.r || []).findIndex((d, i) => sit.bases[i] && d !== i + 1);
       const who = runnerIdx >= 0 && sit.bases[runnerIdx] ? sit.bases[runnerIdx].id : 'team';
       const m = move(sit, moves, null, pit, code);
+      m.runs = walkOff(meta, sit, m.runs, code);
       sit.bases = m.bases; sit.o += m.outs; sit.score[bat] += m.runs.length;
       const data = { r: code, pit, outs: m.outs, runs: m.runs, err: act.err != null ? act.err : (code === 'E' ? 1 : 0) };
+      // A steal or a runner caught stealing: every runner who went (a double steal credits both). A runner caught on a
+      // double steal takes the steal away from the others. (OBR 9.07(e))
+      if (code === 'SB' || code === 'CS') {
+        const went = sit0.bases.map((r, i) => r && moves.r && moves.r[i] != null ? { id: r.id, d: moves.r[i], i } : null).filter(Boolean);
+        data.cs = went.filter(x => x.d === 0).map(x => x.id);
+        data.sb = data.cs.length ? [] : went.filter(x => x.d > x.i + 1).map(x => x.id);
+      }
       let next = sit;
       if (sit.o >= 3) { data.lob = sit.bases.filter(Boolean).length; next = endHalf(sit); } // the batter leads off next time
       data.sit = next;
@@ -213,10 +231,11 @@
     }
     // A courtesy runner for the pitcher or catcher (NFHS): she takes that runner's place on base and the lineup stays as it
     // is. The runner is still charged to the pitcher who let her on; what she does from here (a run, a steal) is hers.
-    if (act.k === 'cr') {
+    // A pinch runner ('pr') takes the runner's place the same way, and comes into the batting order in his spot.
+    if (act.k === 'cr' || act.k === 'pr') {
       const r = sit.bases[act.base]; if (!r) throw new Error('No runner on that base.');
       const from = r.id; sit.bases[act.base] = { ...r, id: act.id };
-      return { ...base, side: bat, player: act.id, type: 'fix', data: { what: 'cr', base: act.base, from, sit } };
+      return { ...base, side: bat, player: act.id, type: 'fix', data: { what: act.k, base: act.base, from, sit } };
     }
     if (act.k === 'bat') { sit.bat = act.id; return { ...base, side: bat, player: act.id || 'team', type: 'fix', data: { what: 'batter', sit } }; }
     if (act.k === 'fix') return { ...base, side: bat, player: 'team', type: 'fix', data: { sit: { ...newSit(), ...clone(act.sit) } } };
@@ -274,7 +293,10 @@
         b.RBI += d.rbi || 0;
       }
       if (e.type === 'br' && d.r === 'BK' && d.pit) P(fld, d.pit).BK++; // a balk: every runner moves up one, charged to the pitcher
-      if (e.type === 'br' && e.player && e.player !== 'team') {
+      if (e.type === 'br' && (d.sb || d.cs)) {
+        for (const id of d.sb || []) if (id && id !== 'team') B(bat, id).SB++;
+        for (const id of d.cs || []) if (id && id !== 'team') B(bat, id).CS++;
+      } else if (e.type === 'br' && e.player && e.player !== 'team') { // plays recorded before sb and cs were kept
         if (d.r === 'SB') B(bat, e.player).SB++;
         if (d.r === 'CS') B(bat, e.player).CS++;
       }
