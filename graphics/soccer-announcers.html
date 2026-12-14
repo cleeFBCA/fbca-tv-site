@@ -115,6 +115,10 @@
   .plays li.sc { font-weight: 700; }
   .plays li.sc .s { color: var(--chalk); }
   [hidden] { display: none !important; }
+  /* Not live: a banner under the score, and the stats dimmed */
+  .stale { margin-top: 6px; padding: 6px 10px; border-radius: 6px; background: var(--tally); color: #fff; font-weight: 700; font-size: 15px; text-align: center; }
+  body.old main { opacity: .6; }
+  body { overflow-anchor: none; } /* the page keeps the reader's place itself (holdPlace), the same in every browser */
 
   /* ---------- Theme: dark charcoal panels, like the scorebug controls and stat keepers ----------
      Green = live connection.  Red = not connected, red cards.  Blue = selected.  Amber = highlights to mention. */
@@ -138,6 +142,7 @@
 <header class="top">
   <div class="wrap">
     <div class="sb" id="sb"></div>
+    <div class="stale" id="stale" role="alert" hidden></div>
     <div class="last" id="last"></div>
     <div class="tabs" role="tablist">
       <button data-tab="talk" class="on">Talk</button>
@@ -186,13 +191,32 @@
   };
 
   // ---------------- Live game from the stat keeper ----------------
+  // A ping every 10 seconds (the stat keeper answers "pong" without waking). Nothing heard for 22 seconds means the
+  // connection has stalled (an iPad waking from sleep, a dropped network): that socket is let go without waiting for it
+  // to close and a new one opens at once. A connection that fails is tried again after 2, 4, 8 ... up to 30 seconds.
+  // Coming back to the page checks the connection at once. While it isn't live, a banner over the stats says since when.
+  const PING_MS = 10000, STALL_MS = 22000, PROBE_MS = 5000, DIAL_MS = 10000;
   let game = null, ws = null, open = false, lastPong = 0, lastSeenId = '';
+  let fails = 0, retry = 0, dialedAt = 0, lastPing = 0, probeAt = 0, downSince = 0;
+  const drop = () => {
+    if (!ws) return;
+    const w = ws; ws = null; w.onopen = w.onclose = w.onmessage = w.onerror = null;
+    try { w.close(); } catch (e) { /* already closed */ }
+  };
+  // Not live: say so, and try again (at once after a stall, else after 2 s, 4 s, 8 s ... up to 30 s).
+  const lost = stalled => {
+    drop(); clearTimeout(retry); probeAt = 0;
+    if (open) { open = false; downSince = lastPong; }
+    render();
+    retry = setTimeout(connect, stalled ? 0 : Math.min(30000, 2000 * 2 ** Math.min(fails++, 4)));
+  };
   const connect = () => {
-    try { ws = new WebSocket(API.replace(/^http/, 'ws') + '/ws?game=' + GAME); } catch (e) { setTimeout(connect, 3000); return; }
-    ws.onopen = () => { open = true; lastPong = Date.now(); render(); };
-    ws.onclose = () => { open = false; render(); setTimeout(connect, 2000); };
-    ws.onmessage = e => {
-      lastPong = Date.now();
+    clearTimeout(retry); drop(); dialedAt = Date.now(); probeAt = 0;
+    let w; try { w = ws = new WebSocket(API.replace(/^http/, 'ws') + '/ws?game=' + GAME); } catch (e) { ws = null; lost(); return; }
+    w.onopen = () => { open = true; lastPong = lastPing = Date.now(); render(); };
+    w.onclose = w.onerror = () => lost();
+    w.onmessage = e => {
+      lastPong = Date.now(); probeAt = 0; fails = 0;
       if (e.data === 'pong') return;
       let m; try { m = JSON.parse(e.data); } catch (err) { return; }
       if (m.t === 'state') game = { rev: m.rev, meta: m.meta, events: m.events };
@@ -206,7 +230,53 @@
       render();
     };
   };
-  setInterval(() => { if (ws && ws.readyState === 1) { if (Date.now() - lastPong > 40000) ws.close(); else ws.send('ping'); } }, 15000);
+  // Every 2 seconds: ping when it's time, and notice a stall (nothing heard for 22 s, no answer to the check made on
+  // coming back to the page, or a connection that never opens).
+  setInterval(() => {
+    const now = Date.now();
+    if (!ws) return;
+    if (ws.readyState === 0) { if (now - dialedAt > DIAL_MS) lost(); return; }
+    if (ws.readyState !== 1) return;
+    if (now - lastPong > STALL_MS || (probeAt && now - probeAt > PROBE_MS)) { lost(true); return; }
+    if (now - lastPing >= PING_MS) { lastPing = now; ws.send('ping'); }
+  }, 2000);
+  // Back on the page (an iPad waking, a tab brought forward): reconnect now if it's down or has gone quiet, else ask
+  // for the whole game, which also shows the connection still answers.
+  const checkLive = () => {
+    if (!ws) { fails = 0; connect(); return; }
+    if (ws.readyState !== 1) return;
+    if (Date.now() - lastPong > PING_MS + 3000) { lost(true); return; }
+    probeAt = Date.now(); ws.send('sync');
+  };
+  // "Not live since 7:42 PM": over the stats while the connection is down, so old numbers aren't read as current.
+  const showLive = () => {
+    const down = !!game && !open, s = $('stale');
+    s.hidden = !down; document.body.classList.toggle('old', down);
+    if (down) s.textContent = `Not live since ${new Date(downSince || Date.now()).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}: these numbers may be old. Reconnecting…`;
+  };
+  // Keeps the reader's place when a pane is redrawn: the first line showing under the header stays where it was on
+  // screen (Safari has no scroll anchoring of its own). At the top of the page nothing is held, so new lines show.
+  // Lines are matched by data-k (a play's id, a Talk line's card and words); a card's heading is the fallback.
+  // held: the line last held and where it was meant to be, so the part of a pixel the browser rounds away each time
+  // doesn't add up over a game (used while the reader hasn't scrolled since).
+  let held = null;
+  const holdPlace = (pane, draw) => {
+    const top = document.querySelector('.top').getBoundingClientRect().bottom, was = [];
+    if (scrollY > 2) for (const n of [...pane.querySelectorAll('li[data-k]'), ...pane.querySelectorAll('.card[data-k]')]) {
+      const r = n.getBoundingClientRect();
+      if (r.bottom > top && r.top < innerHeight) was.push([n.dataset.k, held && held.k === n.dataset.k && held.sy === scrollY ? held.y : r.top]);
+    }
+    draw();
+    held = null;
+    if (!was.length) return;
+    const now = new Map(); pane.querySelectorAll('[data-k]').forEach(n => { if (!now.has(n.dataset.k)) now.set(n.dataset.k, n); });
+    const hit = was.find(([k]) => now.has(k));
+    if (!hit) return;
+    const d = now.get(hit[0]).getBoundingClientRect().top - hit[1];
+    if (Math.abs(d) >= .5) scrollBy(0, d);
+    held = { k: hit[0], y: hit[1], sy: scrollY };
+  };
+
 
   // ---------------- Everything the page shows, worked out from the plays ----------------
   const blank = () => Object.fromEntries(KEYS.map(k => [k, 0]));
@@ -304,6 +374,7 @@
   // ---------------- Drawing ----------------
   let tab = 'talk';
   const render = () => {
+    showLive();
     $('warn').hidden = !!game;
     $('warn').textContent = open ? 'Waiting for the game…' : 'Connecting to the live stats…';
     if (!game) return;
@@ -328,18 +399,20 @@
     const lp = A.plays[A.plays.length - 1];
     $('last').innerHTML = lp ? `Last: <b>${esc(lp.who)}</b> (${esc(A.T[lp.side].short)}) ${playWords(lp)}${lp.min ? ' · ' + esc(lp.min) + "'" : ''}` : 'No plays yet.';
     if (lp && lp.id !== lastSeenId) { if (lastSeenId) { $('last').classList.remove('flash'); void $('last').offsetWidth; $('last').classList.add('flash'); } lastSeenId = lp.id; }
-    if (tab === 'talk') renderTalk(A);
-    if (tab === 'players') renderPlayers(A);
-    if (tab === 'team') renderTeam(A);
-    if (tab === 'plays') renderPlays(A);
+    holdPlace(document.querySelector(`[data-pane=${tab}]`), () => {
+      if (tab === 'talk') renderTalk(A);
+      if (tab === 'players') renderPlayers(A);
+      if (tab === 'team') renderTeam(A);
+      if (tab === 'plays') renderPlays(A);
+    });
   };
   // The minute in the header keeps moving between plays.
   setInterval(() => { if (game && game.meta.clock && game.meta.clock.run) render(); }, 15000);
 
   const card = (title, items) => {
-    const c = el('div', 'card'); c.append(el('h2', null, title));
+    const c = el('div', 'card'); c.append(el('h2', null, title)); c.dataset.k = title;
     const ul = el('ul', 'say');
-    items.filter(Boolean).forEach(h => ul.append(html('li', null, h)));
+    items.filter(Boolean).forEach(h => { const li = html('li', null, h); li.dataset.k = title + '|' + h; ul.append(li); });
     if (!ul.children.length) ul.append(html('li', null, '<small>Nothing yet.</small>'));
     c.append(ul); return c;
   };
@@ -458,17 +531,29 @@
     pane.replaceChildren(c, q);
   };
 
+  // New plays go in at the top of the list already there (a line that didn't change keeps its element), so
+  // holdPlace can keep a reader who has scrolled down on the same play.
   const renderPlays = A => {
-    const pane = document.querySelector('[data-pane=plays]'), c = el('div', 'card'), ul = el('ul', 'plays');
-    c.append(el('h2', null, 'Plays, newest first'));
+    const pane = document.querySelector('[data-pane=plays]');
+    let ul = pane.querySelector('ul.plays');
+    if (!ul) { const c = el('div', 'card'); ul = el('ul', 'plays'); c.append(el('h2', null, 'Plays, newest first'), ul); pane.replaceChildren(c); }
+    const rows = [];
     for (const p of [...A.plays].reverse().slice(0, 150)) {
       const li = el('li', p.goal ? 'sc' : '');
       li.append(el('span', 'p', p.min ? p.min + "'" : p.period), html('span', null, `<span class="dot" style="--c:${esc(A.T[p.side].color)}"></span>${esc(p.who)} ${playWords(p)}`),
                 el('span', 's', p.goal ? `${A.T.home.short} ${p.score.home}–${p.score.away} ${A.T.away.short}` : ''));
-      ul.append(li);
+      li.dataset.k = p.id; rows.push(li);
     }
-    if (!ul.children.length) ul.append(el('li', null, 'No plays yet.'));
-    c.append(ul); pane.replaceChildren(c);
+    keepRows(ul, rows, 'No plays yet.');
+  };
+
+  // ul's lines become rows, in order: an unchanged line (same key and contents) stays, new ones go in where they belong.
+  const keepRows = (ul, rows, none) => {
+    const have = new Map(); for (const n of ul.children) if (n.dataset.k) have.set(n.dataset.k, n);
+    const want = rows.map(li => { const old = have.get(li.dataset.k); return old && old.className === li.className && old.innerHTML === li.innerHTML ? old : li; });
+    if (!want.length) want.push(el('li', null, none));
+    want.forEach((n, i) => { if (ul.children[i] !== n) ul.insertBefore(n, ul.children[i] || null); });
+    while (ul.children.length > want.length) ul.lastElementChild.remove();
   };
 
   document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
@@ -481,7 +566,8 @@
   let wake = null;
   const keepAwake = () => { if (!wake && navigator.wakeLock) navigator.wakeLock.request('screen').then(w => { wake = w; w.onrelease = () => wake = null; }).catch(() => {}); };
   document.addEventListener('click', keepAwake, { once: true });
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') keepAwake(); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { keepAwake(); checkLive(); } });
+  addEventListener('pageshow', e => { if (e.persisted) checkLive(); }); // back from the browser's page cache
   connect();
 })();
 </script>
