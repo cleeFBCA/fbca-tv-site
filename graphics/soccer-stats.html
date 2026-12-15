@@ -447,7 +447,10 @@
   let mine = store.get(LS.mine, { gameId: '', ids: [] });
   let shown = 'home';                       // team on screen on a phone with one keeper
   let pick = {};                            // { side, player } or { type }, waiting for the other half
-  let assist = null;                        // { side, scorer, goalId, at } after a goal, until answered
+  // The question after a play, until answered: { kind, side, scorer, goalId, at }. kind 'ast' after a goal (side: the
+  // scorer's team); 'save' after a shot on target (side: the other team, scorer: the shooter); 'sog' after a save (side:
+  // the other team, scorer: the keeper). goalId is the first play's id: the answer takes it with '-a' or '-s'.
+  let assist = null;
   let ws = null, wsOpen = false, lastPong = 0, sending = false, sendErr = '', tab = 'plays';
 
   const isMine = id => !!server && mine.gameId === server.meta.gameId && mine.ids.includes(id);
@@ -690,7 +693,8 @@
   }, 1000);
 
   // One play, and what goes with it: a second yellow brings its red card (id from the yellow's, note '2Y'), and an
-  // assist takes its goal's id with '-a' (link), so undoing the goal or the yellow takes those back too.
+  // assist takes its goal's id with '-a' (link), and a save or shot from the question takes its play's id with '-s', so
+  // undoing the goal, the yellow or the shot takes those back too. A play from the question (link) asks nothing more.
   const logPlay = (side, player, type, link) => {
     const v = view(); if (!v) return null;
     const so = v.meta.period === 'SO' && ['goal', 'pkg', 'pkm'].includes(type), pk = type === 'pkg' && !so;
@@ -708,7 +712,11 @@
     enqueue('events', { events: evs });
     if (navigator.vibrate) navigator.vibrate(15);
     keepAwake();
-    if (ev.type === 'goal' && !pk && player !== 'team') assist = { side, scorer: player, goalId: ev.id, at: performance.now() }; // no assist on a PK
+    const at = performance.now(), other = side === 'home' ? 'away' : 'home';
+    if (link) { /* answered a question: no new one */ }
+    else if (ev.type === 'goal' && !pk && player !== 'team') assist = { kind: 'ast', side, scorer: player, goalId: ev.id, at }; // no assist on a PK
+    else if (ev.type === 'sog' && !so) assist = { kind: 'save', side: other, scorer: player, shooterSide: side, goalId: ev.id, at };
+    else if (ev.type === 'save' && !so) assist = { kind: 'sog', side: other, scorer: player, shooterSide: side, goalId: ev.id, at };
     toast(who(v, side, player) + ' · ' + label(ev) + (ev.min ? ' · ' + ev.min + "'" : '') + (evs.length > 1 ? ' · 2nd yellow: red card' : ''), { undo: [ev.id] });
     return ev;
   };
@@ -716,7 +724,7 @@
   const undo = ids => {
     const v = view(); if (!v) return [];
     const want = new Set();
-    for (const id of ids) { want.add(id); for (const s of ['-a', '-r']) if (v.events.some(e => e.id === id + s)) want.add(id + s); }
+    for (const id of ids) { want.add(id); for (const s of ['-a', '-r', '-s']) if (v.events.some(e => e.id === id + s)) want.add(id + s); }
     const gone = v.events.filter(e => want.has(e.id)).map(({ unsent, ...e }) => e);
     // Not sent yet: just take it out. Otherwise ask the worker to remove it.
     const ask = [];
@@ -740,8 +748,8 @@
   // Puts undone plays back, as new plays (the stat keeper won't take an undone id again), links kept.
   const redo = list => {
     const ids = new Map(), out = [];
-    for (const e of [...list].sort((a, b) => /-[ar]$/.test(a.id) - /-[ar]$/.test(b.id))) {
-      const m = e.id.match(/^(.*)(-[ar])$/);
+    for (const e of [...list].sort((a, b) => /-[ars]$/.test(a.id) - /-[ars]$/.test(b.id))) {
+      const m = e.id.match(/^(.*)(-[ars])$/);
       const id = m ? (ids.get(m[1]) || rid()) + m[2] : rid();
       if (!m) ids.set(e.id, id);
       out.push({ ...e, id });
@@ -749,7 +757,7 @@
     if (!out.length) return;
     addMine(out.map(e => e.id)); enqueue('events', { events: out });
     const v = view();
-    toast('Put back ' + out.map(e => who(v, e.side, e.player) + ' · ' + label(e)).join(', '), { undo: out.filter(e => !/-[ar]$/.test(e.id) || !ids.size).map(e => e.id) });
+    toast('Put back ' + out.map(e => who(v, e.side, e.player) + ' · ' + label(e)).join(', '), { undo: out.filter(e => !/-[ars]$/.test(e.id) || !ids.size).map(e => e.id) });
   };
   const undoAndTell = ids => {
     const v = view(), gone = undo(ids);
@@ -929,18 +937,23 @@
     if (asking) {
       if (as.hidden) { as.style.minHeight = pad.offsetHeight ? pad.offsetHeight + 'px' : ''; as.hidden = false; pad.hidden = true; }
       if (!as.firstChild) { const row = el('div', 'row'); row.id = 'assistRow'; as.append(el('p'), row); }
-      setText(as.firstChild, 'Assist on that goal by ' + who(v, assist.side, assist.scorer) + '?');
-      const a = assist;
-      keyed(as.lastChild, [...t[a.side].players.filter(p => p.id !== a.scorer).map(p => ({ key: p.id, p })), { key: 'none' }], it => {
+      const a = assist, by = who(v, a.kind === 'ast' ? a.side : a.shooterSide, a.scorer);
+      setText(as.firstChild, a.kind === 'ast' ? 'Assist on that goal by ' + by + '?'
+        : a.kind === 'save' ? 'Saved? Who stopped the shot by ' + by + ':' : 'Who took the shot ' + by + ' saved?');
+      // For a save, whoever has made saves (the keeper) comes first; a player sent off isn't listed.
+      let list = t[a.side].players.filter(p => (a.kind !== 'ast' || p.id !== a.scorer) && !(a.kind !== 'ast' && (p.rc > 0 || p.yc >= 2)));
+      if (a.kind === 'save') list = [...list].sort((x, y) => y.save - x.save);
+      keyed(as.lastChild, [...list.map(p => ({ key: p.id, p })), { key: 'none' }], it => {
         const b = el('button');
         b.onclick = () => {
           const cur = assist; if (!cur || performance.now() - cur.at < 400 || !once('assist')) return;
           assist = null;
-          if (b._it.key !== 'none') logPlay(cur.side, b._it.p.id, 'ast', cur.goalId + '-a');
+          if (b._it.key !== 'none') logPlay(cur.side, b._it.p.id, cur.kind, cur.goalId + (cur.kind === 'ast' ? '-a' : '-s'));
           render();
         };
         return b;
-      }, (b, it) => setText(b, it.key === 'none' ? 'No assist' : (it.p.num ? '#' + it.p.num + ' ' : '') + lastName(it.p.name)));
+      }, (b, it) => setText(b, it.key === 'none' ? { ast: 'No assist', save: 'No save (blocked)', sog: 'Skip' }[assist ? assist.kind : 'ast'] || 'Skip'
+        : (it.p.num ? '#' + it.p.num + ' ' : '') + lastName(it.p.name)));
     } else if (!as.hidden) { as.hidden = true; pad.hidden = false; }
 
     // Recent plays, newest first (this keeper's team only, with two keepers)
