@@ -1,0 +1,649 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>EOTA Volleyball Announcer Stats</title>
+<link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAEH0lEQVR42u2WS2xVVRSG/3/tc24vbS99UUoFLgq0xYpIkRSkEA3MfATFCDhgYBz4SoxxqImOjBGZiK+ZJkaQmBBifESDTkRTJTyKwYC1xdsCLdzb1r7u49xz9l4OemlT7MDEMOufNVnJ2uvLztrrz2Zi9RLcSgluseYB84D/L+9mIOEUS6p0a7NL1rmKMpC0VscL+GNQfuo2uWKp5j/KlNVWTvUlIQKn6GhyD6+3VQvUNxDCulJpY7W2Jd3wpAxP0ggIkAABgDc6TKVzAHQqFB1NdluzCyKQ6Enz527vbD8H/pa4j/IyBBHuWe4GRjmS5dSRad2UTotTVnH4mQIFAJbVaCwm352Td7/3MhNsaVRrNTPBsTw3rXRv7S4ao9ZhYJTOsaoCRzrNoU6vMo4De4KldXjtqN/VJyIz9y7NYPtakPAMsgVW1+Lgt8xM8MDeYjFCT9osqrSnU+b8FbQsBUBr9c6lUNXyWnalFMCO1ujJDqXhU+noxb7YHEMey6pn8MInsVRGysq0L8NXHyk+ttG+d9zzPY152Lwq6ur3t78ZE+CdfcG6JF4+5HX1m5GsAth1rw2KyBbcjjW6OOGnJzj9EEoACjyDP69Lb7o0qaFJCUMLxWQe1XEsSiAR1wsDAiAIGY/hUkZ+v0qAd9S7+1td3xDT4+y4Sx5abz8+4U0DSntARWRx+Nngx1fyv71RaFvhLg6yPI7qSkQOJChoWAgReAIhoCjzVAQAdrbZ2gb56qzZ/40vBrs2RiKwOtceVFeoc6iuRNzH0CQLRWxYYeOe5ENGlvUL1Tl4nvqm9GCcQzyGRzdEhTGe6JbTKdOdCjc3YUPSnUrJLIASnsHu98u6r4lvdCzHe1bYyHFNox75RQohayu0GIFEw0Isq9EgpGdI4oEW27qc4xP69t5QEVbEVMjd7dGpVGw2QGEVOhWA78ETNtagL4Mn2m1tpV4dwevHYqpoX+kiC3ej+PGNlsRkASJKIFdkNq/bW11dpQ5PcgZQHgOJz54PcgEaqvHSp7HPT5p9H/r79xYB/NojB4/7l0e4arG7vd6NB0hWIB+iPqEPrrdhxKc/il0cNCIw1CPPBVvu5p5N0Qc/+DND7r2O3uvIjMM3yAa4b7VdlNDOXjnXz/NX5Otz5vII1y53O9uss8gV+dcgR3PY0mRHI/PlGZ5OmWyAiTxGczzc6fVfQ/tKN2uTfQOhOuXWZrut2eWKAHBhQBqqdNNqe/Sktziht9VoEGJBDEdPmb5hRo6eqCpDC2LGhVThC4zRQsgZL3IK6+gUqSEpRkzWqRAVcc0VODQhA6Ncl3ShpVV8ccb0pMU66o0j/5ZTRI6zzI4EWTLFyyO8lJHEAiTi2tKozY1qhPkiLgzIsTNeepwiM8ZGzmVwnHFVzv+L5gHzAPwDMNXxTQ6uySIAAAAASUVORK5CYII=">
+<link rel="apple-touch-icon" sizes="180x180" href="data:image/png;base64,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">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0F1012">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;700;800&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<!--
+  Live volleyball stats for the Eagles on the Air play-by-play and color announcers. Read-only: it listens to the
+  same eota-stat-keeper game the stat crew enters rallies into (graphics/volleyball-stats.html), and works the match
+  out with the same rules engine (graphics/volleyball.js), so it updates the moment a rally is recorded. Built for a
+  phone first, works on a laptop. Laid out like the basketball announcer page.
+
+  Tabs: Talk (ready-to-read lines: the score, sets, who's serving, runs, set point, who's on the court, leaders,
+  hitting, serving, how the points were won, milestones), Players (each player's match as a sentence and raw
+  numbers), Team (side by side, and the set scores), Plays (the rallies with the running score).
+  ?api=http://localhost:8787 points it at a local copy of the worker.
+-->
+<style>
+  :root {
+    --pine: #0F1012; --field: #1A1B1E; --turf: #2A2C31; --line: #3A3D44;
+    --chalk: #F1F2F4; --chalk-dim: #A3A7AF; --tally: #F43B3B; --ok: #22D865;
+    --cue: #2F7BFF; --gold-hi: #FFB21E; --head: #D5D8DE;
+    --font-display: 'Big Shoulders Display', Impact, 'Arial Narrow', sans-serif;
+    --font-body: 'Barlow', system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: var(--pine); color: var(--chalk); font-family: var(--font-body); font-size: 17px; line-height: 1.4; -webkit-tap-highlight-color: transparent; overflow-anchor: none; }
+  button { font: 600 15px var(--font-body); color: var(--chalk); background: linear-gradient(#32343A, #282A2F); border: 1px solid #43464E; border-radius: 8px; padding: 8px 10px; cursor: pointer; min-height: 42px; box-shadow: inset 0 1px 0 rgba(255,255,255,.07); }
+  button:focus-visible { outline: 2px solid var(--cue); outline-offset: 1px; }
+
+  /* Score header: always in view */
+  .top { position: sticky; top: 0; z-index: 5; background: #141518; border-bottom: 1px solid #2C2E33; padding: 8px 14px 8px; padding-top: max(8px, env(safe-area-inset-top)); }
+  .wrap { max-width: 980px; margin: 0 auto; }
+  .sb { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; }
+  .tm { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .tm.R { flex-direction: row-reverse; text-align: right; }
+  .chip { flex: none; width: 10px; align-self: stretch; border-radius: 3px; background: var(--c); box-shadow: 0 0 0 1px rgba(255,255,255,.45); }
+  .tm .nm { font-family: var(--font-display); font-weight: 800; font-size: 22px; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tm .nm .short { display: none; }
+  @media (max-width: 640px) { .tm .nm .full { display: none; } .tm .nm .short { display: inline; } }
+  .tm .masc { font-size: 14px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.1; }
+  .tm .sub { font-size: 13px; color: var(--chalk-dim); white-space: nowrap; }
+  .tm .sub i { font-style: normal; }
+  .tm .sub b.srv { color: var(--gold-hi); letter-spacing: .06em; }
+  @media (max-width: 480px) { .tm .sub span { display: block; } .tm .sub span i { display: none; } }
+  .tm .meta { min-width: 0; }
+  .mid { text-align: center; }
+  .score { font-family: var(--font-display); font-weight: 800; font-size: 44px; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .score .ball { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--gold-hi); vertical-align: middle; margin: 0 6px; visibility: hidden; }
+  .score .ball.on { visibility: visible; }
+  .per { font-size: 13px; font-weight: 700; letter-spacing: .1em; color: var(--chalk-dim); text-transform: uppercase; }
+  .conn { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--tally); margin-right: 5px; vertical-align: 1px; }
+  .conn.ok { background: var(--ok); box-shadow: 0 0 6px rgba(34,216,101,.7); }
+  .last { margin-top: 6px; font-size: 14px; color: var(--chalk-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; border-radius: 6px; padding: 2px 6px; }
+  .last b { color: var(--chalk); }
+  .last.flash { animation: flash 1.6s ease-out; }
+  @keyframes flash { 0% { background: rgba(255,178,30,.35); } 100% { background: transparent; } }
+  .tabs { display: flex; gap: 6px; margin-top: 8px; }
+  .tabs button { flex: 1; min-height: 38px; padding: 4px 6px; }
+  .tabs button.on { color: #fff; background: #3A3D44; border-color: #6B7079; box-shadow: inset 0 -3px 0 #fff; }
+
+  main { max-width: 980px; margin: 0 auto; padding: 12px 14px 60px; }
+  .warn { color: var(--gold-hi); font-size: 15px; }
+  .card { background: linear-gradient(#1D1E22, #17181B); border: 1px solid #2C2E33; border-radius: 10px; padding: 12px 14px; margin-bottom: 12px; box-shadow: 0 6px 18px rgba(0,0,0,.35); }
+  .card h2 { font-family: var(--font-display); font-weight: 800; text-transform: uppercase; letter-spacing: .08em; font-size: 17px; color: var(--head); margin: 0 0 6px; }
+  .say { list-style: none; margin: 0; padding: 0; }
+  .say li { padding: 7px 0; border-top: 1px solid rgba(243,239,226,.1); font-size: 18px; }
+  .say li:first-child { border-top: 0; }
+  .say li small { display: block; font-size: 13px; color: var(--chalk-dim); }
+  .say .big { font-size: 21px; font-weight: 700; }
+  .say .hot { color: var(--gold-hi); font-weight: 700; }
+  .dot { display: inline-block; width: 10px; height: 10px; border-radius: 2px; background: var(--c); margin-right: 6px; vertical-align: 0; box-shadow: 0 0 0 1px rgba(255,255,255,.45); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 720px) { .grid2 { grid-template-columns: 1fr; } }
+
+  /* On the court: front row over back row, as the announcers see it from the side */
+  .court { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin-top: 4px; }
+  .court div { background: #24262B; border: 1px solid #34373E; border-radius: 6px; padding: 5px 6px; font-size: 15px; line-height: 1.2; min-height: 44px; }
+  .court div small { display: block; font-size: 11px; letter-spacing: .08em; color: var(--chalk-dim); }
+  .court div.fr { border-top: 2px solid #6B7079; }
+  .court div.srv { border-color: var(--gold-hi); }
+  .court div.lib { background: #2A2433; }
+  .court .tag { font-size: 11px; font-weight: 700; color: var(--gold-hi); margin-left: 4px; }
+
+  /* Players */
+  .pl { padding: 9px 0; border-top: 1px solid rgba(243,239,226,.1); }
+  .pl:first-of-type { border-top: 0; }
+  .pl .who { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+  .pl .who b { font-size: 19px; }
+  .pl .who > span { font-family: var(--font-display); font-weight: 800; font-size: 26px; font-variant-numeric: tabular-nums; }
+  .pl .who > span small { font-size: 13px; font-family: var(--font-body); color: var(--chalk-dim); font-weight: 600; margin-left: 3px; }
+  .pl .line { font-size: 16px; }
+  .pl .raw { font-size: 13px; color: var(--chalk-dim); font-variant-numeric: tabular-nums; }
+  .pl .tag { display: inline-block; font-size: 12px; font-weight: 700; padding: 1px 7px; border-radius: 10px; margin-left: 6px; background: rgba(255,178,30,.2); color: var(--gold-hi); vertical-align: 2px; }
+  .pl .tag.lib { background: rgba(160,120,255,.22); color: #cdb8ff; }
+  .pl .tag.on { background: rgba(34,216,101,.18); color: #8ff0b4; }
+  .pl.dnp { color: var(--chalk-dim); }
+
+  /* Team comparison */
+  table.cmp { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  table.cmp td { padding: 7px 4px; border-top: 1px solid rgba(243,239,226,.1); font-size: 17px; }
+  table.cmp tr:first-child td, table.cmp tr:nth-child(2) td { border-top: 0; }
+  table.cmp td:first-child { text-align: left; font-weight: 700; }
+  table.cmp td:last-child { text-align: right; font-weight: 700; }
+  table.cmp td.lbl { text-align: center; font-size: 13px; letter-spacing: .08em; color: var(--chalk-dim); text-transform: uppercase; width: 34%; }
+  table.cmp tr.head td { font-family: var(--font-display); font-weight: 800; font-size: 19px; letter-spacing: .05em; text-transform: uppercase; color: var(--head); padding-bottom: 10px; vertical-align: bottom; }
+  table.cmp tr.head td.vs { font-size: 15px; color: var(--chalk-dim); letter-spacing: .12em; }
+  table.cmp small { font-size: 13px; color: var(--chalk-dim); font-weight: 600; }
+  .bar { display: flex; height: 5px; margin-top: 3px; background: rgba(243,239,226,.1); border-radius: 3px; overflow: hidden; }
+  table.qs { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; text-align: center; }
+  table.qs th, table.qs td { padding: 6px 4px; border-top: 1px solid rgba(243,239,226,.1); }
+  table.qs th { font-size: 12px; color: var(--chalk-dim); border-top: 0; letter-spacing: .08em; }
+  table.qs td:first-child, table.qs th:first-child { text-align: left; }
+  table.qs td.t { font-weight: 800; }
+  table.qs td.w { font-weight: 800; color: var(--chalk); }
+  table.qs td.l { color: var(--chalk-dim); }
+
+  /* Plays */
+  .plays { list-style: none; margin: 0; padding: 0; }
+  .plays li { display: grid; grid-template-columns: 30px 1fr auto; gap: 8px; align-items: baseline; padding: 7px 0; border-top: 1px solid rgba(243,239,226,.1); font-size: 16px; }
+  .plays li .p { font-size: 12px; color: var(--chalk-dim); }
+  .plays li .s { font-variant-numeric: tabular-nums; color: var(--chalk-dim); font-size: 14px; white-space: nowrap; }
+  .plays li.sc { font-weight: 700; }
+  .plays li.sc .s { color: var(--chalk); }
+  .plays li.note { color: var(--chalk-dim); font-size: 15px; }
+  .plays li.end { color: var(--gold-hi); font-weight: 800; }
+  .plays li small { color: var(--chalk-dim); font-weight: 500; }
+  [hidden] { display: none !important; }
+  /* Not live: a banner under the score, and the stats dimmed */
+  .stale { margin-top: 6px; padding: 6px 10px; border-radius: 6px; background: var(--tally); color: #fff; font-weight: 700; font-size: 15px; text-align: center; }
+  body.old main { opacity: .6; }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div class="sb" id="sb"></div>
+    <div class="stale" id="stale" role="alert" hidden></div>
+    <div class="last" id="last"></div>
+    <div class="tabs" role="tablist">
+      <button data-tab="talk" class="on">Talk</button>
+      <button data-tab="players">Players</button>
+      <button data-tab="team">Team</button>
+      <button data-tab="plays">Plays</button>
+    </div>
+  </div>
+</header>
+<main>
+  <p class="warn" id="warn">Connecting to the live stats…</p>
+  <section data-pane="talk"></section>
+  <section data-pane="players" hidden></section>
+  <section data-pane="team" hidden></section>
+  <section data-pane="plays" hidden></section>
+</main>
+
+<script src="volleyball.js"></script>
+<script>
+(() => {
+  const VB = window.EotaVolleyball;
+  const qs = new URLSearchParams(location.search);
+  const API = (qs.get('api') || 'https://eota-stat-keeper.clee-625.workers.dev').replace(/\/$/, '');
+  const GAME = 'volleyball';
+  const SIDES = ['home', 'away'];
+  const other = VB.other;
+  const $ = id => document.getElementById(id);
+  const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+  const html = (tag, cls, h) => { const n = el(tag, cls); n.innerHTML = h; return n; };
+  const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const plural = (n, one, many) => n + ' ' + (n === 1 ? one : (many || one + 's'));
+  const pct = (m, a) => a ? Math.round(100 * m / a) + '%' : '-';
+  const num = v => Number.isInteger(v) ? String(v) : v.toFixed(1);
+  const ord = n => n + (['th', 'st', 'nd', 'rd'][(n % 100 - 20) % 10] || ['th', 'st', 'nd', 'rd'][n % 100] || 'th');
+  const lastName = n => { const w = String(n || '').trim().split(/\s+/); return w.length > 1 ? w[w.length - 1] : w[0] || ''; };
+  const list = bits => bits.length < 3 ? bits.join(' and ') : bits.slice(0, -1).join(', ') + ', and ' + bits[bits.length - 1];
+  const initials = name => {
+    const words = String(name).toUpperCase().replace(/[^A-Z0-9 ]/g, ' ').split(/\s+/).filter(Boolean);
+    const main = words.filter(w => !['THE', 'OF', 'AND', 'AT'].includes(w)), use = main.length ? main : words;
+    return use.length > 1 ? use.map(w => w[0]).join('') : (use[0] || '');
+  };
+
+  // ---------------- Live game from the stat keeper ----------------
+  // The same connection as the other announcer pages: a ping every 10 seconds, a stalled socket (nothing heard for 22
+  // seconds) let go and a new one opened at once, a failed one tried again after 2, 4, 8 ... up to 30 seconds, and a
+  // check on coming back to the page. While it isn't live, a banner over the stats says since when.
+  const PING_MS = 10000, STALL_MS = 22000, PROBE_MS = 5000, DIAL_MS = 10000;
+  let game = null, ws = null, open = false, lastPong = 0, lastSeenId = '';
+  let fails = 0, retry = 0, dialedAt = 0, lastPing = 0, probeAt = 0, downSince = 0;
+  const drop = () => {
+    if (!ws) return;
+    const w = ws; ws = null; w.onopen = w.onclose = w.onmessage = w.onerror = null;
+    try { w.close(); } catch (e) { /* already closed */ }
+  };
+  const lost = stalled => {
+    drop(); clearTimeout(retry); probeAt = 0;
+    if (open) { open = false; downSince = lastPong; }
+    render();
+    retry = setTimeout(connect, stalled ? 0 : Math.min(30000, 2000 * 2 ** Math.min(fails++, 4)));
+  };
+  const connect = () => {
+    clearTimeout(retry); drop(); dialedAt = Date.now(); probeAt = 0;
+    let w; try { w = ws = new WebSocket(API.replace(/^http/, 'ws') + '/ws?game=' + GAME); } catch (e) { ws = null; lost(); return; }
+    w.onopen = () => { open = true; lastPong = lastPing = Date.now(); render(); };
+    w.onclose = w.onerror = () => lost();
+    w.onmessage = e => {
+      lastPong = Date.now(); probeAt = 0; fails = 0;
+      if (e.data === 'pong') return;
+      let m; try { m = JSON.parse(e.data); } catch (err) { return; }
+      if (m.t === 'state') game = { rev: m.rev, meta: m.meta, events: m.events };
+      else if (!game || m.rev !== game.rev + 1) { ws.send('sync'); return; }
+      else {
+        game.rev = m.rev;
+        if (m.t === 'add') { const have = new Set(game.events.map(x => x.id)); game.events.push(...m.events.filter(x => !have.has(x.id))); }
+        if (m.t === 'del') game.events = game.events.filter(x => !m.ids.includes(x.id));
+        if (m.t === 'meta') game.meta = m.meta;
+      }
+      render();
+    };
+  };
+  setInterval(() => {
+    const now = Date.now();
+    if (!ws) return;
+    if (ws.readyState === 0) { if (now - dialedAt > DIAL_MS) lost(); return; }
+    if (ws.readyState !== 1) return;
+    if (now - lastPong > STALL_MS || (probeAt && now - probeAt > PROBE_MS)) { lost(true); return; }
+    if (now - lastPing >= PING_MS) { lastPing = now; ws.send('ping'); }
+  }, 2000);
+  const checkLive = () => {
+    if (!ws) { fails = 0; connect(); return; }
+    if (ws.readyState !== 1) return;
+    if (Date.now() - lastPong > PING_MS + 3000) { lost(true); return; }
+    probeAt = Date.now(); ws.send('sync');
+  };
+  const showLive = () => {
+    const down = !!game && !open, s = $('stale');
+    s.hidden = !down; document.body.classList.toggle('old', down);
+    if (down) s.textContent = `Not live since ${new Date(downSince || Date.now()).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}: these numbers may be old. Reconnecting…`;
+  };
+  // Keeps the reader's place when a pane is redrawn (Safari has no scroll anchoring of its own): the first line
+  // showing under the header stays where it was. At the top of the page nothing is held, so new lines show.
+  let held = null;
+  const holdPlace = (pane, draw) => {
+    const top = document.querySelector('.top').getBoundingClientRect().bottom, was = [];
+    if (scrollY > 2) for (const n of [...pane.querySelectorAll('li[data-k]'), ...pane.querySelectorAll('.card[data-k]')]) {
+      const r = n.getBoundingClientRect();
+      if (r.bottom > top && r.top < innerHeight) was.push([n.dataset.k, held && held.k === n.dataset.k && held.sy === scrollY ? held.y : r.top]);
+    }
+    draw();
+    held = null;
+    if (!was.length) return;
+    const now = new Map(); pane.querySelectorAll('[data-k]').forEach(n => { if (!now.has(n.dataset.k)) now.set(n.dataset.k, n); });
+    const hit = was.find(([k]) => now.has(k));
+    if (!hit) return;
+    const d = now.get(hit[0]).getBoundingClientRect().top - hit[1];
+    if (Math.abs(d) >= .5) scrollBy(0, d);
+    held = { k: hit[0], y: hit[1], sy: scrollY };
+  };
+
+  // ---------------- Everything the page shows, worked out from the plays ----------------
+  // The rules engine replays the match one play at a time (the same way the stat keeper and scorebug do), and along
+  // the way this keeps what announcers talk about: runs, leads, side-outs, how each point was won, each rally's line.
+  const EARNED = { K: 1, A: 1, B: 1 }, ERRS = { SE: 1, AE: 1, BHE: 1, RE: 1, NET: 1 };
+  const flowOf = () => ({ lc: 0, ties: 0, leader: '', big: { home: { by: 0 }, away: { by: 0 } }, best: { side: '', n: 0 } });
+  const analyze = g => {
+    const meta = g.meta, names = meta.names || { home: 'Home', away: 'Away' }, colors = meta.colors || { home: '#17402B', away: '#1F3A93' };
+    const T = {};
+    for (const side of SIDES) {
+      const roster = (meta.rosters || {})[side] || [];
+      // FBCA (home on the stat keeper) shows in gold here, which reads better than its green on this dark page.
+      T[side] = { side, name: names[side] || side, short: initials(names[side] || side) || side.toUpperCase(), color: side === 'home' ? '#F2C14E' : colors[side],
+                  roster, byId: new Map(roster.map(p => [p.id, p])),
+                  so: { opp: 0, won: 0 }, how: { earned: 0, K: 0, A: 0, B: 0, oppErr: 0, other: 0 }, kSet: {} };
+    }
+    const sit = VB.newSit(), plays = [], flows = {};
+    let matchBest = { side: '', n: 0, set: 0 };
+    for (const e of g.events) {
+      const d = VB.dataOf(e), wasSet = sit.set, wasLive = sit.live && !sit.over, srvSide = sit.serve, srv = VB.server(sit);
+      VB.apply(meta, sit, e);
+      if (sit.set !== wasSet && sit.live) flows[sit.set] = flowOf();
+      const f = flows[sit.set];
+      const row = { e, d, set: sit.set || 1, sc: { ...sit.sc }, sets: { ...sit.sets } };
+      if (e.type === 'pt' && wasLive && SIDES.includes(e.side)) {
+        const win = e.side, t = T[win], how = d.how || 'P';
+        // Side-out: the receiving team winning the rally
+        if (srvSide) { const recv = other(srvSide); T[recv].so.opp++; if (win === recv) T[recv].so.won++; }
+        if (EARNED[how]) { t.how.earned++; t.how[how]++; } else if (ERRS[how]) t.how.oppErr++; else t.how.other++;
+        if (how === 'K') { const id = d.by || e.player; (t.kSet[id] = t.kSet[id] || {})[row.set] = ((t.kSet[id] || {})[row.set] || 0) + 1; }
+        row.pt = true; row.srv = srv; row.srvSide = srvSide;
+        if (f) {
+          const m = sit.sc.home - sit.sc.away, leader = m > 0 ? 'home' : m < 0 ? 'away' : '';
+          if (leader && f.leader && leader !== f.leader) f.lc++;
+          if (!leader) f.ties++;
+          if (leader) { f.leader = leader; if (Math.abs(m) > f.big[leader].by) f.big[leader] = { by: Math.abs(m), sc: { ...sit.sc } }; }
+          if (sit.run.n > f.best.n) f.best = { ...sit.run };
+          if (sit.run.n > matchBest.n) matchBest = { ...sit.run, set: sit.set };
+        }
+        if (!sit.live) row.ended = sit.over ? 'match' : 'set';
+      }
+      plays.push(row);
+    }
+    const st = VB.tally(meta, g.events);
+    for (const side of SIDES) {
+      const t = T[side];
+      t.tot = st[side].tot;
+      // Everyone on the roster, plus anyone with stats who isn't on it any more
+      const ids = [...t.roster.map(p => p.id), ...Object.keys(st[side].players).filter(id => !t.byId.has(id))];
+      t.players = ids.map(id => ({ id, num: (t.byId.get(id) || {}).num || '', name: (t.byId.get(id) || {}).name || 'Unknown player', ...(st[side].players[id] || VB.blankLine()) }))
+        .map(p => ({ ...p, blk: p.blk ?? (p.bs + p.ba / 2), hit: p.hit === undefined ? (p.att ? (p.k - p.ae) / p.att : null) : p.hit }));
+    }
+    return { meta, T, sit, plays, flows, matchBest, sp: VB.setPoint(meta, sit) };
+  };
+
+  const nm = p => p ? (p.num ? '#' + p.num + ' ' : '') + p.name : '';
+  const who = (A, side, id) => { if (!id || id === 'team') return ''; const p = A.T[side].byId.get(id); return p ? nm(p) : 'a player not on the roster'; };
+  const whoShort = (A, side, id) => { const p = id && A.T[side].byId.get(id); return p ? (p.num ? '#' + p.num + ' ' : '') + lastName(p.name) : ''; };
+  const hp = v => VB.hitPct(v);
+  // A player's match as one sentence an announcer can read on air.
+  const sentence = p => {
+    const bits = [];
+    if (p.k || p.att) bits.push(plural(p.k, 'kill') + (p.att ? ` (hitting ${hp(p.hit)} on ${plural(p.att, 'attempt')})` : ''));
+    if (p.ast) bits.push(plural(p.ast, 'assist'));
+    if (p.sa) bits.push(plural(p.sa, 'ace'));
+    if (p.blk) bits.push(num(p.blk) + ' ' + (p.blk === 1 ? 'block' : 'blocks'));
+    if (p.dig) bits.push(plural(p.dig, 'dig'));
+    return bits.length ? list(bits) + '.' : 'No kills, assists, aces, blocks or digs yet.';
+  };
+  const raw = p => [`${num(p.pts)} PTS`, `${p.k} K`, `${p.ae} E`, `${p.att} TA`, `${hp(p.hit) || '-'} PCT`, `${p.ast} AST`, `${p.sa} SA`, `${p.se} SE`,
+                    `${num(p.blk)} BLK (${p.bs} solo, ${p.ba} assisted)`, `${p.dig} DIG`, `${p.re} RE`, `${p.bhe} BHE`].join(' · ');
+  const leaders = (t, k) => { const top = Math.max(0, ...t.players.map(p => p[k])); return top ? t.players.filter(p => p[k] === top) : []; };
+  // Double-doubles in volleyball: ten or more in two of kills, assists, digs (and blocks or aces, rarely)
+  const DD = [['k', 'kills'], ['ast', 'assists'], ['dig', 'digs'], ['blk', 'blocks'], ['sa', 'aces']];
+  const doubles = p => DD.filter(([k]) => p[k] >= 10);
+
+  // What the score line over everything says
+  const status = A => {
+    const s = A.sit;
+    if (s.over) return 'Final';
+    if (!s.set) return 'Before the match';
+    if (!s.live) return 'End of set ' + s.set;
+    return 'Set ' + s.set + (VB.target(A.meta, s.set) === 15 ? ' · first to 15' : '');
+  };
+
+  // ---------------- Drawing ----------------
+  let tab = 'talk';
+  const render = () => {
+    showLive();
+    $('warn').hidden = !!game;
+    $('warn').textContent = open ? 'Waiting for the match…' : 'Connecting to the live stats…';
+    if (!game) return;
+    const A = analyze(game), L = 'away', R = 'home', s = A.sit; // the broadcast convention: home on the right
+    const team = (side, cls) => {
+      const t = A.T[side], d = el('div', 'tm ' + cls);
+      d.style.setProperty('--c', t.color);
+      const m = el('div', 'meta');
+      const n = el('div', 'nm'); n.append(el('span', 'full', t.name), el('span', 'short', t.short)); m.append(n);
+      const masc = ((A.meta.mascots || {})[side] || '').trim(); if (masc) m.append(el('div', 'masc', masc));
+      const left = Math.max(0, VB.MAX_TO - s.to[side]);
+      m.append(html('div', 'sub', `Sets ${s.sets[side]}${s.set && !s.over ? `<span><i> · </i>${plural(left, 'TO')} left</span>` : ''}`));
+      if (s.live && s.serve === side) m.append(html('div', 'sub', '<b class="srv">SERVING</b>'));
+      d.append(el('i', 'chip'), m);
+      return d;
+    };
+    const mid = el('div', 'mid');
+    mid.append(html('div', 'score', `<i class="ball${s.live && s.serve === L ? ' on' : ''}"></i>${s.sc[L]}-${s.sc[R]}<i class="ball${s.live && s.serve === R ? ' on' : ''}"></i>`));
+    mid.append(html('div', 'per', `<span class="conn${open ? ' ok' : ''}"></span>${esc(status(A))}`));
+    $('sb').replaceChildren(team(L, 'L'), mid, team(R, 'R'));
+    const lp = [...A.plays].reverse().find(r => r.e.type === 'pt');
+    $('last').innerHTML = lp ? `Last: <b>${playLine(A, lp)}</b> (${esc(A.T[lp.e.side].short)} point)` : 'No rallies yet.';
+    if (lp && lp.e.id !== lastSeenId) { if (lastSeenId) { $('last').classList.remove('flash'); void $('last').offsetWidth; $('last').classList.add('flash'); } lastSeenId = lp.e.id; }
+    holdPlace(document.querySelector(`[data-pane=${tab}]`), () => {
+      if (tab === 'talk') renderTalk(A);
+      if (tab === 'players') renderPlayers(A);
+      if (tab === 'team') renderTeam(A);
+      if (tab === 'plays') renderPlays(A);
+    });
+  };
+
+  // One rally in words: "Kill by #7 Smith, set by #3 Jones"
+  const playLine = (A, r) => {
+    const e = r.e, d = r.d, win = e.side, lose = other(win), how = d.how || 'P';
+    const by = who(A, win, d.by || e.player), err = who(A, lose, d.err);
+    if (how === 'K') return esc('Kill' + (by ? ' by ' + by : '') + (d.ast ? ', set by ' + whoShort(A, win, d.ast) : ''));
+    if (how === 'A') return esc('Ace' + (by ? ' by ' + by : '') + (d.rec ? ', aced ' + whoShort(A, lose, d.rec) : ''));
+    if (how === 'B') {
+      const two = Array.isArray(d.blk) && d.blk.length ? d.blk.map(id => whoShort(A, win, id)).filter(Boolean) : [];
+      return esc((two.length ? 'Block by ' + list(two) : 'Block' + (by ? ' by ' + by : '')) + (d.err ? ', on ' + whoShort(A, lose, d.err) : ''));
+    }
+    if (ERRS[how]) return esc(VB.HOW[how][0] + (err ? ' by ' + err : '') + ` (${A.T[lose].short})`);
+    if (how === 'PEN') return esc('Penalty point');
+    return esc(by ? 'Point, ' + by : 'Point');
+  };
+
+  const card = (title, items, extra) => {
+    const c = el('div', 'card'); c.append(el('h2', null, title)); c.dataset.k = title;
+    const ul = el('ul', 'say');
+    items.filter(Boolean).forEach(h => { const li = html('li', null, h); li.dataset.k = title + '|' + h; ul.append(li); });
+    if (!ul.children.length && !extra) ul.append(html('li', null, '<small>Nothing yet.</small>'));
+    c.append(ul); if (extra) c.append(extra); return c;
+  };
+  const tshort = (A, side) => `<span class="dot" style="--c:${esc(A.T[side].color)}"></span>${esc(A.T[side].short)}`;
+  const tname = (A, side) => `<span class="dot" style="--c:${esc(A.T[side].color)}"></span>${esc(A.T[side].name)}`;
+  const scoreOf = (A, sc) => { const w = sc.home >= sc.away ? 'home' : 'away'; return `${Math.max(sc.home, sc.away)}-${Math.min(sc.home, sc.away)}`; };
+
+  // Who's on the court for one team: front row over back row, as the positions sit on the floor (4 3 2 over 5 6 1)
+  const courtGrid = (A, side) => {
+    const s = A.sit, ids = VB.court(s, side), g = el('div', 'court');
+    if (!ids.some(Boolean)) return null;
+    for (const pos of [4, 3, 2, 5, 6, 1]) {
+      const id = ids[pos - 1], p = A.T[side].byId.get(id), isLib = s.lib[side].id && s.lib[side].id === id, srv = s.live && s.serve === side && pos === 1;
+      const c = el('div', (VB.front(pos) ? 'fr' : '') + (srv ? ' srv' : '') + (isLib ? ' lib' : ''));
+      c.append(el('small', null, VB.POS_NAME[pos]));
+      c.append(document.createTextNode(p ? (p.num ? '#' + p.num + ' ' : '') + lastName(p.name) : id ? '?' : ''));
+      if (srv) c.append(el('span', 'tag', 'SERVING')); else if (isLib) c.append(el('span', 'tag', 'LIBERO'));
+      g.append(c);
+    }
+    return g;
+  };
+
+  const renderTalk = A => {
+    const { T, sit: s, meta } = A, sc = s.sc, now = [];
+    const tgt = VB.target(meta, s.set || 1), bo = VB.bestOf(meta);
+    // Right now
+    if (s.over) {
+      const w = s.winner, l = other(w);
+      now.push(`<span class="big">${tshort(A, w)} wins the match ${s.sets[w]}-${s.sets[l]}</span>`);
+      now.push('Sets: ' + s.hist.map(h => `${h.away}-${h.home}`).join(', ') + ` <small>${esc(T.away.short)} first, ${esc(T.home.short)} second</small>`);
+    } else if (!s.set) {
+      now.push(`<span class="big">Best of ${bo}</span> <small>Sets to 25, win by 2${bo === 5 ? '; a 5th set is to 15' : ''}. First to ${VB.toWin(meta)} sets wins.</small>`);
+    } else if (!s.live) {
+      const h = s.hist[s.hist.length - 1] || sc, w = h.home > h.away ? 'home' : 'away', n = s.set + 1;
+      now.push(`<span class="big">${tshort(A, w)} wins set ${s.set}, ${scoreOf(A, h)}</span>`);
+      now.push(s.sets.home === s.sets.away ? `The match is tied at ${s.sets.home} set${s.sets.home === 1 ? '' : 's'} apiece` : `${tshort(A, s.sets.home > s.sets.away ? 'home' : 'away')} leads the match ${Math.max(s.sets.home, s.sets.away)}-${Math.min(s.sets.home, s.sets.away)} in sets`);
+      const nf = VB.nextFirst(meta, s);
+      now.push(`Set ${n} is next${VB.target(meta, n) === 15 ? ', the deciding set, to 15' : ''}` + (nf ? ` <small>${esc(T[nf].short)} serves first (the team that received first in set ${s.set})</small>` : VB.deciding(meta, n) ? ' <small>First serve goes by a coin toss</small>' : ''));
+    } else {
+      now.push(`<span class="big">${sc.home === sc.away ? `Tied at ${sc.home}` : `${tshort(A, sc.home > sc.away ? 'home' : 'away')} leads ${Math.max(sc.home, sc.away)}-${Math.min(sc.home, sc.away)}`} in set ${s.set}</span>`);
+      now.push(s.sets.home === s.sets.away ? `Sets tied ${s.sets.home}-${s.sets.away}` : `${esc(T[s.sets.home > s.sets.away ? 'home' : 'away'].short)} leads ${Math.max(s.sets.home, s.sets.away)}-${Math.min(s.sets.home, s.sets.away)} in sets`);
+      if (A.sp) now.push(`<span class="hot">${A.sp.match ? 'Match point' : 'Set point'}, ${esc(T[A.sp.side].short)}</span>` + (A.sp.side !== s.serve ? ' <small>on the other team\'s serve</small>' : ''));
+      if (tgt === 15) now.push('The deciding set: first to 15, win by 2');
+      // The server, and how many straight points they've served (the run's first point was the side-out)
+      const srv = VB.server(s), streak = s.run.side === s.serve ? s.run.n - 1 : 0;
+      if (s.serve) now.push(`${tshort(A, s.serve)} serving${srv ? ': ' + esc(who(A, s.serve, srv)) : ''}` + (streak >= 2 ? ` <span class="hot">${streak} straight points on serve</span>` : ''));
+      if (s.run.n >= 3) now.push(`<span class="hot">${esc(T[s.run.side].short)} on a ${s.run.n}-0 run</span>`);
+      const tl = SIDES.map(side => `${esc(T[side].short)} ${Math.max(0, VB.MAX_TO - s.to[side])}`).join(', ');
+      now.push(`Timeouts left: ${tl}` + (s.subs.home + s.subs.away ? ` <small>Subs this set: ${SIDES.map(side => `${esc(T[side].short)} ${s.subs[side]} of ${VB.MAX_SUBS}`).join(', ')}</small>` : ''));
+      // Who's hot this set
+      for (const side of SIDES) {
+        const top = Object.entries(T[side].kSet).map(([id, by]) => [id, by[s.set] || 0]).sort((x, y) => y[1] - x[1])[0];
+        if (top && top[1] >= 4) now.push(`<span class="hot">${esc(whoShort(A, side, top[0]))}</span> has ${top[1]} kills for ${esc(T[side].short)} this set`);
+      }
+    }
+    // On the court
+    const courts = el('div', 'grid2');
+    for (const side of s.over ? [] : ['away', 'home']) {
+      const g = courtGrid(A, side);
+      if (!g) continue;
+      const c = el('div'); c.append(html('div', null, `<b>${tname(A, side)}</b>` + (s.libs[side].length ? ` <small style="color:var(--chalk-dim)">Libero: ${s.libs[side].map(id => esc(whoShort(A, side, id))).join(', ')}</small>` : '')), g);
+      courts.append(c);
+    }
+    // Watch: milestones and big games
+    const watch = [];
+    for (const side of SIDES) for (const p of T[side].players) {
+      const dd = doubles(p), tag = `(${esc(T[side].short)})`;
+      if (dd.length >= 2) watch.push(`<span class="hot">${esc(nm(p))}</span> ${tag} has a ${dd.length >= 3 ? 'triple' : 'double'}-double: ${dd.map(([k, w]) => num(p[k]) + ' ' + w).join(', ')}`);
+      else {
+        const near = DD.slice(0, 3).filter(([k]) => p[k] >= 7);
+        if (near.length >= 2) watch.push(`${esc(nm(p))} ${tag} is close to a double-double: ${near.map(([k, w]) => num(p[k]) + ' ' + w).join(', ')}`);
+      }
+      if (p.k >= 10 && !dd.some(([k]) => k === 'k')) watch.push(`${esc(nm(p))} ${tag} has <span class="hot">${p.k} kills</span>` + (p.att >= 10 ? ` <small>hitting ${hp(p.hit)}</small>` : ''));
+      if (p.ast >= 20 && !dd.some(([k]) => k === 'ast')) watch.push(`${esc(nm(p))} ${tag} has <span class="hot">${p.ast} assists</span>`);
+      if (p.sa >= 3) watch.push(`${esc(nm(p))} ${tag} has <span class="hot">${p.sa} aces</span>`);
+      if (p.blk >= 3) watch.push(`${esc(nm(p))} ${tag} has <span class="hot">${num(p.blk)} blocks</span>`);
+      if (p.dig >= 15 && !dd.some(([k]) => k === 'dig')) watch.push(`${esc(nm(p))} ${tag} has <span class="hot">${p.dig} digs</span>`);
+    }
+    if (s.live) for (const side of SIDES) if (s.subs[side] >= VB.MAX_SUBS - 3) watch.push(`${esc(T[side].short)} has used ${s.subs[side]} of its ${VB.MAX_SUBS} subs this set`);
+    // Leaders
+    const lead = [];
+    for (const side of SIDES) {
+      const parts = [['k', 'K'], ['ast', 'AST'], ['sa', 'ACE'], ['blk', 'BLK'], ['dig', 'DIG']].map(([k, lbl]) => {
+        const l = leaders(T[side], k);
+        if (!l.length || (k !== 'k' && l[0][k] < 2)) return '';
+        return `${l.length > 2 ? l.length + ' tied at' : l.map(p => esc(lastName(p.name))).join('/')} ${num(l[0][k])} ${lbl}`;
+      }).filter(Boolean);
+      if (parts.length) lead.push(`${tshort(A, side)}: ${parts.join(' · ')}`);
+    }
+    // Hitting
+    const hit = SIDES.map(side => {
+      const t = T[side].tot;
+      if (!t.att) return '';
+      return `${tshort(A, side)} hitting ${hp(t.hit)} <small>${plural(t.k, 'kill')}, ${plural(t.ae, 'error')}, ${plural(t.att, 'attempt')}</small>`;
+    });
+    // Serving and passing
+    const serve = SIDES.map(side => {
+      const t = T[side].tot;
+      if (!t.sva) return '';
+      return `${tshort(A, side)}: ${plural(t.sa, 'ace')}, ${plural(t.se, 'service error')} <small>${pct(t.sva - t.se, t.sva)} of serves in (${t.sva - t.se} of ${t.sva}), ${plural(t.srvPts, 'point')} on its serve</small>`;
+    });
+    for (const side of SIDES) if (T[side].so.opp) serve.push(`${tshort(A, side)} sided out on ${pct(T[side].so.won, T[side].so.opp)} of the other team's serves <small>${T[side].so.won} of ${T[side].so.opp}${T[side].tot.re ? `; ${plural(T[side].tot.re, 'receive error')}` : ''}</small>`);
+    // How the points came
+    const pts = SIDES.map(side => {
+      const h = T[side].how, tot = h.earned + h.oppErr + h.other;
+      if (!tot) return '';
+      const kinds = [h.K && plural(h.K, 'kill'), h.A && plural(h.A, 'ace'), h.B && plural(h.B, 'block')].filter(Boolean);
+      return `${tshort(A, side)}: ${h.earned} earned${kinds.length ? ` (${list(kinds)})` : ''}, ${h.oppErr} from ${esc(T[other(side)].short)} errors` + (h.other ? `, ${h.other} other` : '') + ` <small>${pct(h.earned, tot)} of its points earned</small>`;
+    });
+    // Match flow
+    const flow = [];
+    s.hist.forEach((h, i) => { const w = h.home > h.away ? 'home' : 'away'; flow.push(`${esc(T[w].short)} won set ${i + 1}, ${scoreOf(A, h)}`); });
+    const f = A.flows[s.set];
+    if (f && s.set) {
+      for (const side of SIDES) if (f.big[side].by >= 3) flow.push(`${esc(T[side].short)}'s biggest lead in set ${s.set}: ${f.big[side].by} <small>at ${f.big[side].sc.away}-${f.big[side].sc.home} (${esc(T.away.short)}-${esc(T.home.short)})</small>`);
+      if (f.best.n >= 3) flow.push(`Longest run in set ${s.set}: ${esc(T[f.best.side].short)} ${f.best.n}-0`);
+      flow.push(`Set ${s.set}: ${plural(f.lc, 'lead change')}, ${plural(f.ties, 'tie')}`);
+    }
+    if (A.matchBest.n >= 4 && s.set > 1) flow.push(`Longest run of the match: ${esc(T[A.matchBest.side].short)} ${A.matchBest.n}-0 <small>in set ${A.matchBest.set}</small>`);
+
+    const pane = document.querySelector('[data-pane=talk]');
+    const two = el('div', 'grid2'), two2 = el('div', 'grid2');
+    two.append(card('Leaders', lead), card('Hitting', hit));
+    two2.append(card('Serving and passing', serve), card('How the points came', pts));
+    const parts = [card('Right now', now)];
+    if (courts.children.length) parts.push(card('On the court', [], courts));
+    parts.push(card('Watch', watch), two, two2, card('Match flow', flow));
+    pane.replaceChildren(...parts);
+  };
+
+  const renderPlayers = A => {
+    const pane = document.querySelector('[data-pane=players]'), two = el('div', 'grid2'), s = A.sit;
+    for (const side of ['away', 'home']) {
+      const t = A.T[side], c = el('div', 'card'), on = new Set(VB.onCourt(s, side));
+      c.append(html('h2', null, `${tname(A, side)} · ${plural(t.tot.k, 'kill')}`));
+      const played = p => ['k', 'ae', 'att', 'ast', 'sa', 'se', 'sva', 'bs', 'ba', 'dig', 're', 'bhe'].some(k => p[k]);
+      const rows = [...t.players].sort((x, y) => played(y) - played(x) || y.pts - x.pts || y.k - x.k || y.ast + y.dig - (x.ast + x.dig));
+      for (const p of rows) {
+        const d = el('div', 'pl' + (played(p) ? '' : ' dnp'));
+        const w = el('div', 'who'), b = el('b', null, nm(p));
+        if (s.live && on.has(p.id)) b.append(el('span', 'tag on', s.serve === side && VB.server(s) === p.id ? 'SERVING' : 'ON COURT'));
+        if (s.libs[side].includes(p.id)) b.append(el('span', 'tag lib', 'LIBERO'));
+        const dd = doubles(p); if (dd.length >= 2) b.append(el('span', 'tag', dd.length >= 3 ? 'TRIPLE-DOUBLE' : 'DOUBLE-DOUBLE'));
+        w.append(b, html('span', null, `${num(p.pts)}<small>PTS</small>`));
+        d.append(w);
+        if (played(p)) d.append(el('div', 'line', lastName(p.name) + ': ' + sentence(p)), el('div', 'raw', raw(p)));
+        else d.append(el('div', 'raw', 'No stats yet'));
+        c.append(d);
+      }
+      if (!rows.length) c.append(el('p', 'raw', 'No roster entered on the stat keeper page.'));
+      two.append(c);
+    }
+    pane.replaceChildren(two);
+  };
+
+  const ROWS = [
+    ['Kills', t => [t.tot.k, '', t.tot.k]], ['Attack errors', t => [t.tot.ae, '', t.tot.ae]], ['Attempts', t => [t.tot.att, '', t.tot.att]],
+    ['Hitting', t => [hp(t.tot.hit) || '-', '', Math.max(0, t.tot.hit || 0)]], ['Assists', t => [t.tot.ast, '', t.tot.ast]],
+    ['Aces', t => [t.tot.sa, '', t.tot.sa]], ['Service errors', t => [t.tot.se, '', t.tot.se]], ['Serves in', t => [pct(t.tot.sva - t.tot.se, t.tot.sva), '', t.tot.sva ? (t.tot.sva - t.tot.se) / t.tot.sva : 0]],
+    ['Blocks', t => [num(t.tot.blk), '', t.tot.blk]], ['Digs', t => [t.tot.dig, '', t.tot.dig]], ['Receive errors', t => [t.tot.re, '', t.tot.re]],
+    ['Ball-handling errors', t => [t.tot.bhe, '', t.tot.bhe]], ['Side-outs', t => [`${t.so.won}/${t.so.opp}`, pct(t.so.won, t.so.opp), t.so.opp ? t.so.won / t.so.opp : 0]],
+    ['Points earned', t => [t.how.earned, '', t.how.earned]], ['Points from errors', t => [t.how.oppErr, '', t.how.oppErr]]
+  ];
+  const barColor = c => { const n = parseInt(String(c).slice(1), 16); return (.2126 * (n >> 16) + .7152 * (n >> 8 & 255) + .0722 * (n & 255)) / 255 < .3 ? `color-mix(in srgb, ${c} 55%, #fff)` : c; };
+  const renderTeam = A => {
+    const pane = document.querySelector('[data-pane=team]'), L = A.T.away, R = A.T.home, s = A.sit;
+    // Set scores first: what announcers reach for most
+    const q = el('div', 'card'); q.append(el('h2', null, 'Set scores')); q.dataset.k = 'sets';
+    const n = Math.max(s.set, s.hist.length), sets = [];
+    for (let i = 1; i <= n; i++) sets.push(s.hist[i - 1] || (i === s.set ? s.sc : null));
+    const qt = el('table', 'qs'), head = el('tr');
+    head.append(el('th', null, ''), ...sets.map((x, i) => el('th', null, 'S' + (i + 1))), el('th', null, 'SETS'));
+    qt.append(head);
+    for (const t of [L, R]) {
+      const tr = el('tr'); tr.append(html('td', null, `<span class="dot" style="--c:${esc(t.color)}"></span>${esc(t.short)}`));
+      sets.forEach((x, i) => { const done = !!s.hist[i], mine = x ? x[t.side] : 0, theirs = x ? x[other(t.side)] : 0; tr.append(el('td', done ? (mine > theirs ? 'w' : 'l') : '', x ? mine : '')); });
+      tr.append(el('td', 't', s.sets[t.side])); qt.append(tr);
+    }
+    q.append(n ? qt : el('p', 'raw', 'Set 1 hasn\'t started.'));
+    const c = el('div', 'card'), tbl = el('table', 'cmp'), names = el('tr', 'head'); c.dataset.k = 'cmp';
+    names.append(html('td', null, tname(A, 'away')), el('td', 'lbl vs', 'vs'), html('td', null, tname(A, 'home')));
+    tbl.append(names);
+    for (const [label, fn] of ROWS) {
+      const [lv, lp, ln] = fn(L), [rv, rp, rn] = fn(R), tr = el('tr');
+      const mid = html('td', 'lbl', esc(label) + ((ln + rn) > 0 ? `<div class="bar"><i style="width:${100 * ln / (ln + rn)}%;background:${esc(barColor(L.color))}"></i><i style="width:${100 * rn / (ln + rn)}%;background:${esc(barColor(R.color))}"></i></div>` : ''));
+      tr.append(html('td', null, `${esc(lv)} <small>${esc(lp)}</small>`), mid, html('td', null, `<small>${esc(rp)}</small> ${esc(rv)}`));
+      tbl.append(tr);
+    }
+    c.append(tbl);
+    pane.replaceChildren(q, c);
+  };
+
+  // New rallies go in at the top of the list already there (a line that didn't change keeps its element), so
+  // holdPlace can keep a reader who has scrolled down on the same rally.
+  const renderPlays = A => {
+    const pane = document.querySelector('[data-pane=plays]');
+    let ul = pane.querySelector('ul.plays');
+    if (!ul) { const c = el('div', 'card'); ul = el('ul', 'plays'); c.append(el('h2', null, 'Rallies, newest first'), ul); pane.replaceChildren(c); }
+    const rows = [], T = A.T, sc = r => `${T.away.short} ${r.sc.away}-${r.sc.home} ${T.home.short}`;
+    const dot = side => SIDES.includes(side) ? `<span class="dot" style="--c:${esc(T[side].color)}"></span>` : '';
+    const add = (key, cls, set, text, right) => {
+      const li = el('li', cls); li.append(el('span', 'p', 'S' + set), html('span', null, text), el('span', 's', right || ''));
+      li.dataset.k = key; rows.push(li);
+    };
+    for (const r of [...A.plays].reverse()) {
+      if (rows.length >= 200) break;
+      const e = r.e, d = r.d;
+      if (r.ended) {
+        const w = e.side, l = other(w);
+        add(e.id + '-end', 'end', r.set, r.ended === 'match' ? `${esc(T[w].name)} wins the match, ${r.sets[w]}-${r.sets[l]}` : `${esc(T[w].name)} wins set ${r.set}, ${r.sc[w]}-${r.sc[l]}`, `Sets ${r.sets.away}-${r.sets.home}`);
+      }
+      if (r.pt) add(e.id, 'sc', r.set, dot(e.side) + playLine(A, r) + (r.srv ? ` <small>${esc(whoShort(A, r.srvSide, r.srv))} serving</small>` : ''), sc(r));
+      else if (e.type === 'set') add(e.id, 'note', r.set, `Set ${r.set} starts: ${dot(e.side)}${esc(SIDES.includes(e.side) ? T[e.side].short : '')} serves first`);
+      else if (e.type === 'sub') add(e.id, 'note', r.set, `${dot(e.side)}Sub: ${esc(whoShort(A, e.side, e.player) || 'a player')} in for ${esc(whoShort(A, e.side, d.out) || 'a player')}`);
+      else if (e.type === 'lib') add(e.id, 'note', r.set, d.in ? `${dot(e.side)}Libero ${esc(whoShort(A, e.side, d.in))} in for ${esc(whoShort(A, e.side, d.for) || 'a back-row player')}` : `${dot(e.side)}Libero off`);
+      else if (e.type === 'to') add(e.id, 'note', r.set, `${dot(e.side)}Timeout, ${esc(SIDES.includes(e.side) ? T[e.side].name : '')}`, sc(r));
+      else if (e.type === 'fix') add(e.id, 'note', r.set, 'The stat keeper corrected the score', sc(r));
+    }
+    keepRows(ul, rows, 'No rallies yet.');
+  };
+
+  const keepRows = (ul, rows, none) => {
+    const have = new Map(); for (const n of ul.children) if (n.dataset.k) have.set(n.dataset.k, n);
+    const want = rows.map(li => { const old = have.get(li.dataset.k); return old && old.className === li.className && old.innerHTML === li.innerHTML ? old : li; });
+    if (!want.length) want.push(el('li', null, none));
+    want.forEach((n, i) => { if (ul.children[i] !== n) ul.insertBefore(n, ul.children[i] || null); });
+    while (ul.children.length > want.length) ul.lastElementChild.remove();
+  };
+
+  document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
+    tab = b.dataset.tab;
+    document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b));
+    document.querySelectorAll('[data-pane]').forEach(p => p.hidden = p.dataset.pane !== tab);
+    render(); scrollTo(0, 0);
+  });
+  // Keep the phone awake while it's open.
+  let wake = null;
+  const keepAwake = () => { if (!wake && navigator.wakeLock) navigator.wakeLock.request('screen').then(w => { wake = w; w.onrelease = () => wake = null; }).catch(() => {}); };
+  document.addEventListener('click', keepAwake, { once: true });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { keepAwake(); checkLive(); } });
+  addEventListener('pageshow', e => { if (e.persisted) checkLive(); });
+  connect();
+})();
+</script>
+</body>
+</html>
