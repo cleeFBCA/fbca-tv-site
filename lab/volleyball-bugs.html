@@ -445,7 +445,7 @@
       p: "Today's bug exactly as it is, with the momentum strip tucked under it: the set's last 30 rallies as ticks in the winning team's color, away's ticks raised a little and home's lowered, so a run reads as a block of one color. RUN 4-0 shows at the right once a team scores three straight. The whole bug moves up 30 pixels to make room.",
       draw: () => { const last = S.rallies.filter(r => r.set === S.set).slice(-30), r = run();
         const ticks = Array.from({ length: 30 }, (_, i) => { const x = last[i]; return x ? `<i class="${x.w}" style="${cvar(x.w)}"></i>` : '<i class="e"></i>'; }).join('');
-        const strip = `<div class="mstrip"><span class="k">SET ${S.set} RALLIES</span><div class="ticks">${ticks}</div><span class="run ${r.n >= 3 && S.live ? '' : 'off'}" style="${r.side ? cvar(r.side) : ''}">RUN ${r.n}-0 ${esc(r.side ? S.T[r.side].short : '')}</span></div>`;
+        const strip = `<div class="mstrip"><span class="k">MOMENTUM</span><div class="ticks">${ticks}</div><span class="run ${r.n >= 3 && S.live ? '' : 'off'}" style="${r.side ? cvar(r.side) : ''}">RUN ${r.n}-0 ${esc(r.side ? S.T[r.side].short : '')}</span></div>`;
         const bug = D[0].draw().replace('<div class="now D">', '<div class="now nowm D">');
         return bug.slice(0, -6) + strip + '</div>'; } }
   ];
