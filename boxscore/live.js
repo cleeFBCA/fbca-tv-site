@@ -1,7 +1,7 @@
 /* EOTA live box score: reads the current game from the stat keeper (workers/stat-keeper) and keeps it current.
    Used by fbca.tv/boxscore and the live card on the home page.
 
-   Which game: the soccer, basketball, baseball and softball stat keepers are each read once; the one with the most recent activity
+   Which game: the soccer, basketball, baseball, softball and volleyball stat keepers are each read once; the one with the most recent activity
    (a play, a clock check-in from the scorebug, or a new game) is shown. Then one WebSocket keeps it live: the stat
    keeper pushes each play as it's recorded, so a page never has to ask again. That matters for Cloudflare's free
    plan (100,000 requests a day for the whole account): a viewer costs one connection plus a keep-alive every
@@ -15,22 +15,24 @@
    its start to 3 hours after (cancelled and postponed games never do), and only with stats recorded for it. The
    scorebug tells the stat keeper when the game is at halftime or final (meta.status), and the LIVE tag follows.
 
-   ?skapi=http://localhost:PORT points at a local stat keeper for testing; ?game=soccer|basketball|baseball|softball picks one.
-   Baseball and softball use graphics/baseball.js (EotaBaseball) for their stats, as the stat keeper and scorebug do. */
+   ?skapi=http://localhost:PORT points at a local stat keeper for testing; ?game=soccer|basketball|baseball|softball|volleyball picks one.
+   Baseball and softball use graphics/baseball.js (EotaBaseball) for their stats, as the stat keeper and scorebug do, and
+   volleyball uses graphics/volleyball.js (EotaVolleyball). */
 (() => {
   const params = new URLSearchParams(location.search), practiceOk = params.get('practice') === '1';
   const local = params.get('skapi');
   const API = local && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(local) ? local : 'https://eota-stat-keeper.clee-625.workers.dev';
   const WS = API.replace(/^http/, 'ws');
-  const GAMES = ['basketball', 'soccer', 'baseball', 'softball'];
+  const GAMES = ['basketball', 'soccer', 'baseball', 'softball', 'volleyball'];
   const BALL = sport => sport === 'baseball' || sport === 'softball';
-  const SPORT_NAME = { basketball: 'Basketball', soccer: 'Soccer', baseball: 'Baseball', softball: 'Softball' };
+  const VB = sport => sport === 'volleyball';
+  const SPORT_NAME = { basketball: 'Basketball', soccer: 'Soccer', baseball: 'Baseball', softball: 'Softball', volleyball: 'Volleyball' };
   const SHOW_MS = 12 * 3600000;  // fbca.tv/boxscore keeps the last game up this long
   const LIVE_LEAD_MIN = 5, LIVE_DURATION_HRS = 3; // the home page's live window
   const STATS_LEAD_MS = 2 * 3600000; // stats recorded from 2 hours before the start count as this game's
 
   // ---------- The schedule ----------
-  const sportOfScheduled = g => /soccer/i.test(g.sport || '') ? 'soccer' : /basketball/i.test(g.sport || '') ? 'basketball' : /softball/i.test(g.sport || '') ? 'softball' : /baseball/i.test(g.sport || '') ? 'baseball' : '';
+  const sportOfScheduled = g => /soccer/i.test(g.sport || '') ? 'soccer' : /basketball/i.test(g.sport || '') ? 'basketball' : /softball/i.test(g.sport || '') ? 'softball' : /baseball/i.test(g.sport || '') ? 'baseball' : /volleyball/i.test(g.sport || '') ? 'volleyball' : '';
   const isOff = g => /^(cancell?ed|postponed)$/i.test(g.status || '');
   // The scheduled soccer or basketball game in its live window now, if any: { sport, start, game }.
   const liveScheduled = (games, now = Date.now()) => {
@@ -196,9 +198,82 @@
     return { title: e.type, runs: 0, rbi: 0, d };
   };
 
+  // ---------- Volleyball: the same rules and stats as the stat keeper and scorebug (graphics/volleyball.js) ----------
+  // The score is sets won; the set under way shows in the middle of the scoreboard. The same words and numbers are in the
+  // app (LiveStats.swift), the Lock Screen banner (workers/stat-keeper/push.js) and Roku (workers/stat-keeper/tv.js).
+  const VB_PLAYS = ['pt', 'to', 'sub', 'set'];
+  const computeVb = (sport, st) => {
+    const V = window.EotaVolleyball, m = st.meta, evs = st.events || [], sit = V.replay(m, evs), T = V.tally(m, evs), out = { sport, meta: m, sides: {}, vb: { sit } };
+    const numOf = p => { const n = parseInt(p.num, 10); return Number.isNaN(n) ? 999 : n; };
+    for (const side of ['home', 'away']) {
+      const roster = (m.rosters && m.rosters[side]) || [], lines = T[side].players;
+      const players = roster.map(p => ({ ...p, ...(lines[p.id] || { ...V.blankLine(), blk: 0, hit: null }), any: !!lines[p.id] }))
+        .sort((a, b) => numOf(a) - numOf(b) || String(a.num).length - String(b.num).length || String(a.name).localeCompare(String(b.name)));
+      out.sides[side] = { name: (m.names && m.names[side]) || (side === 'home' ? 'FBCA' : 'Opponent'), color: (m.colors && m.colors[side]) || '#333333',
+                          players, tot: T[side].tot, score: sit.sets[side] };
+    }
+    const plays = evs.filter(e => VB_PLAYS.includes(e.type) && out.sides[e.side]);
+    out.latest = plays.length ? plays[plays.length - 1] : null;
+    out.plays = evs.length; out.events = evs;
+    return out;
+  };
+  // Each play's situation after it (to number the sets and give the score after every rally): from the play's own
+  // data.sit when it has one, else by replaying.
+  const vbAfter = g => {
+    if (g.vb.after && g.vb.after.n === g.events.length) return g.vb.after.map;
+    const V = window.EotaVolleyball, sit = V.newSit(), map = new Map();
+    for (const e of g.events) { V.apply(g.meta, sit, e); map.set(e.id, V.clone(sit)); }
+    g.vb.after = { n: g.events.length, map };
+    return map;
+  };
+  const vbSetName = n => 'Set ' + n;
+  // A play in words: { title, who, what, desc, score (after, away-home), side, big, mark }
+  const vbWords = (g, e) => {
+    const V = window.EotaVolleyball, d = V.dataOf(e), sit = vbAfter(g).get(e.id) || g.vb.sit, other = e.side === 'home' ? 'away' : 'home';
+    const team = s => g.sides[s].name, who = (s, id) => playerName(g, s, id), sc = sit.sc;
+    const out = { side: e.side, score: sc.away + '-' + sc.home, set: sit.set, big: false, mark: '' };
+    if (e.type === 'pt') {
+      const how = V.HOW[d.how] ? d.how : 'P', label = V.HOW[how][0], kind = V.HOW[how][1];
+      out.title = label;
+      if (kind === 'by') {
+        out.who = how === 'B' && Array.isArray(d.blk) && d.blk.length ? d.blk.slice(0, 3).map(id => who(e.side, id)).join(' & ') : who(e.side, d.by || e.player);
+        out.what = label.toLowerCase() + (how === 'K' && d.ast ? ', set by ' + who(e.side, d.ast) : '');
+        out.desc = [out.who, how === 'K' && d.ast ? 'set by ' + who(e.side, d.ast) : '', how === 'A' && d.rec ? 'on ' + who(other, d.rec) : ''].filter(Boolean).join(' · ');
+      } else if (kind === 'err') {
+        const by = d.err && d.err !== 'team' ? who(other, d.err) + ' (' + team(other) + ')' : team(other);
+        out.who = team(e.side); out.what = 'point on a ' + label.toLowerCase() + ' by ' + by; out.desc = label + ' by ' + by;
+      } else { out.who = team(e.side); out.what = how === 'PEN' ? 'penalty point' : 'point'; out.desc = how === 'PEN' ? 'Penalty point for ' + team(e.side) : ''; }
+      // The rally that won a set (or the match)
+      const idx = g.events.indexOf(e), before = idx > 0 ? vbAfter(g).get(g.events[idx - 1].id) : null;
+      if (!sit.live && sit.hist.length && before && before.live) {
+        {
+          const h = sit.hist[sit.hist.length - 1], w = h.home > h.away ? 'home' : 'away';
+          out.big = true;
+          out.mark = sit.over ? team(sit.winner) + ' wins the match ' + Math.max(sit.sets.home, sit.sets.away) + '-' + Math.min(sit.sets.home, sit.sets.away)
+            : vbSetName(sit.hist.length) + ' to ' + team(w) + ', ' + Math.max(h.home, h.away) + '-' + Math.min(h.home, h.away);
+        }
+      }
+    } else if (e.type === 'to') {
+      out.title = 'Timeout'; out.who = team(e.side); out.what = 'timeout' + (e.note ? ' (' + e.note + ')' : ''); out.desc = team(e.side) + ' ' + out.what;
+    } else if (e.type === 'sub') {
+      out.title = 'Substitution'; out.who = who(e.side, e.player); out.what = 'in for ' + who(e.side, d.out); out.desc = out.who + ' in for ' + who(e.side, d.out);
+    } else if (e.type === 'set') {
+      out.title = vbSetName(sit.set) + ' begins'; out.who = team(e.side); out.what = 'serves first'; out.desc = team(e.side) + ' serves first'; out.score = '';
+    } else { out.title = V.label(e); out.who = team(e.side); out.what = out.title.toLowerCase(); out.desc = out.title; }
+    return out;
+  };
+  // The middle of the scoreboard: the set under way and its points (away-home), or the set just finished
+  const vbBoard = g => {
+    const t = g.vb.sit;
+    if (t.live) return { per: vbSetName(t.set), pts: t.sc.away + '-' + t.sc.home };
+    if (t.hist.length && !t.over) { const h = t.hist[t.hist.length - 1]; return { per: 'End of set ' + t.hist.length, pts: h.away + '-' + h.home }; }
+    return { per: t.set ? vbSetName(t.set) : 'Set 1', pts: '' };
+  };
+
   // Players and team totals for both sides, the score, and the latest play.
   const compute = (sport, st) => {
     if (BALL(sport)) return computeBall(sport, st);
+    if (VB(sport)) return computeVb(sport, st);
     const m = st.meta, keys = sport === 'soccer' ? S_KEYS : B_KEYS, out = { sport, meta: m, sides: {} };
     for (const side of ['home', 'away']) {
       const roster = (m.rosters && m.rosters[side]) || [], players = new Map(roster.map(p => [p.id, { ...p, ...zero(keys), any: false }]));
@@ -323,9 +398,9 @@
                    oreb: 'offensive rebound', dreb: 'defensive rebound', ast: 'assist', stl: 'steal', blk: 'block', to: 'turnover', pf: 'foul', timeout: 'timeout' };
   const S_PLAY = { goal: 'GOAL', ast: 'assist', sog: 'shot on target', shot: 'shot off target', save: 'save', corner: 'corner kick', foul: 'foul', offside: 'offside', yc: 'yellow card', rc: 'red card', og: 'OWN GOAL',
                    throw: 'throw-in', fk: 'free kick', goalkick: 'goal kick', hand: 'handball', pkm: 'missed penalty kick' };
-  const PERIOD = { '1Q': '1st quarter', '2Q': '2nd quarter', '3Q': '3rd quarter', '4Q': '4th quarter', OT: 'Overtime', OT2: '2nd overtime', OT3: '3rd overtime', OT4: '4th overtime',
+  const PERIOD = { S1: 'Set 1', S2: 'Set 2', S3: 'Set 3', S4: 'Set 4', S5: 'Set 5', '1Q': '1st quarter', '2Q': '2nd quarter', '3Q': '3rd quarter', '4Q': '4th quarter', OT: 'Overtime', OT2: '2nd overtime', OT3: '3rd overtime', OT4: '4th overtime',
                    '1H': '1st half', '2H': '2nd half', OT1: 'Overtime', SO: 'Shootout', };
-  const PER_SHORT = { '1Q': '1Q', '2Q': '2Q', '3Q': '3Q', '4Q': '4Q', OT: 'OT', OT2: '2OT', OT3: '3OT', OT4: '4OT', '1H': '1H', '2H': '2H', OT1: 'OT', SO: 'SO', };
+  const PER_SHORT = { S1: 'S1', S2: 'S2', S3: 'S3', S4: 'S4', S5: 'S5', '1Q': '1Q', '2Q': '2Q', '3Q': '3Q', '4Q': '4Q', OT: 'OT', OT2: '2OT', OT3: '3OT', OT4: '4OT', '1H': '1H', '2H': '2H', OT1: 'OT', SO: 'SO', };
   // A penalty shootout (soccer, period SO): each kick is a 'pkm' with note 'SO goal' or 'SO miss' (graphics/soccer-stats.html).
   // Its kicks never count in the score or in anyone's goals; the tally shows beside the score as "PKs 4-3".
   const soKick = e => e.type === 'pkm' && (e.note === 'SO goal' || e.note === 'SO miss');
@@ -354,6 +429,10 @@
       return { when: halfName(e.period), who: e.type === 'pc' || e.player !== 'team' ? playerName(g, e.side, e.player) : g.sides[e.side].name,
                what: (e.type === 'pc' ? 'now pitching' : w.title.toLowerCase()) + runs, team: g.sides[e.side].name, side: e.side, big: w.d.r === 'HR' };
     }
+    if (VB(g.sport)) {
+      const w = vbWords(g, e);
+      return { when: [vbSetName(w.set || 1), w.score].filter(Boolean).join(', '), who: w.who, what: w.what, team: g.sides[e.side].name, side: e.side, big: w.big };
+    }
     let words = (g.sport === 'soccer' ? S_PLAY : B_PLAY)[e.type] || e.type;
     // A timeout: the team's name, then "timeout (2 left)" (the scorebug sends how many are left).
     if (e.type === 'timeout' && e.note) words += ' (' + e.note + ')';
@@ -373,6 +452,7 @@
   const clockText = g => {
     if (g.pregame) return '';
     if (BALL(g.sport)) { const t = g.ball.sit; return (t.top ? '▲ ' : '▼ ') + ORD(t.inn); } // the inning, as on the scorebug
+    if (VB(g.sport)) return vbBoard(g).pts; // the set's points, away-home
     const m = g.meta, c = m.clock;
     if (!c) return '';
     if (g.sport === 'soccer') {
@@ -622,6 +702,15 @@
       cmp: t => [['Runs', t.R], ['Hits', t.H], ['Errors', t.E, null, false, true], ['Home runs', t.HR], ['Walks', t.BB], ['Strikeouts', t.SO, null, false, true],
                  ['Stolen bases', t.SB], ['Left on base', t.LOB, null, false, true], ['Pitches thrown', t.NP, null, false, true]]
     },
+    // Volleyball: the same stats as the scorebug's team stats (graphics/volleyball.js tally). kind 'hit': hitting
+    // percentage, shown as .312.
+    volleyball: {
+      cmp: t => [['Kills', t.k], ['Hitting %', t.hit, null, 'hit'], ['Aces', t.sa], ['Blocks', t.blk], ['Digs', t.dig], ['Assists', t.ast],
+                 ['Attack errors', t.ae, null, false, true], ['Service errors', t.se, null, false, true], ['Serve-receive errors', t.re, null, false, true],
+                 ['Ball-handling errors', t.bhe, null, false, true]],
+      cols: ['K', 'E', 'TA', 'PCT', 'A', 'SA', 'SE', 'RE', 'DIG', 'B', 'PTS'],
+      row: p => [p.k, p.ae, p.att, window.EotaVolleyball.hitPct(p.hit), p.ast, p.sa, p.se, p.re, p.dig, p.blk, p.pts]
+    },
     soccer: {
       cmp: t => [['Shots', t.goal + t.sog + t.shot], ['Shots on goal', t.goal + t.sog], ['Corners', t.corner], ['Fouls', t.foul, null, false, true],
                  ['Offsides', t.offside, null, false, true], ['Saves', t.save], ['Yellow cards', t.yc, null, false, true], ['Red cards', t.rc, null, false, true]],
@@ -676,7 +765,7 @@
       return d;
     };
     const t9 = g.ball && g.ball.sit;
-    const mid = el('div', 'mid'), clk = el('div', 'clk', '–'), per = el('div', 'per', t9 ? null : PERIOD[g.meta.period] || g.meta.period || '');
+    const mid = el('div', 'mid'), clk = el('div', 'clk', '–'), per = el('div', 'per', t9 ? null : g.vb ? vbBoard(g).per : PERIOD[g.meta.period] || g.meta.period || '');
     // Baseball: the count (balls-strikes) and the outs as two dots, as on TV
     if (t9) {
       per.classList.add('bc'); per.setAttribute('aria-label', 'Count ' + t9.b + '-' + t9.s + ', ' + t9.o + (t9.o === 1 ? ' out' : ' outs'));
@@ -696,6 +785,12 @@
     // The score, with that team's timeouts left under it as dots (lit for each one left), as on the scorebug.
     const sc = side => {
       const d = el('div', 'sc'); d.append(el('span', 'n', g.sides[side].score));
+      // Volleyball: the score is sets won (labeled), and the team serving gets a dot, as on the scorebug
+      if (g.vb) {
+        const srv = g.vb.sit.live && g.vb.sit.serve === side && g.status !== 'final', lab = el('div', 'vsl' + (srv ? ' srv' : ''), 'Sets');
+        if (srv) lab.title = g.sides[side].name + ' serving';
+        d.append(lab);
+      }
       const t = timeoutsLeft(g);
       if (t) {
         const left = t[side] || 0, dots = el('div', 'tos');
@@ -719,14 +814,14 @@
     S.cmp(A.tot).forEach(([label, av, aa, isPct, lowGood], i) => {
       const [, hv, ha] = rowsH[i];
       const r = el('div', 'row'), mid2 = el('div'), bar = el('div', 'bar2'), lf = el('i'), rf = el('i');
-      const shoot = isPct === true, share = isPct === 'share';
+      const shoot = isPct === true, share = isPct === 'share', hit = isPct === 'hit';
       const val = (v, a, cls) => {
         const d = el('div', 'v ' + cls);
-        d.append(shoot ? v + '-' + a : share ? (v == null ? '–' : Math.round(100 * v) + '%') : String(v));
+        d.append(shoot ? v + '-' + a : share ? (v == null ? '–' : Math.round(100 * v) + '%') : hit ? (window.EotaVolleyball.hitPct(v) || '–') : String(v));
         if (shoot) d.append(el('small', null, pct(v, a)));
         return d;
       };
-      const hs = shoot ? (ha ? hv / ha : 0) : hv || 0, as = shoot ? (aa ? av / aa : 0) : av || 0, tot = hs + as;
+      const hs = shoot ? (ha ? hv / ha : 0) : hit ? Math.max(0, hv || 0) : hv || 0, as = shoot ? (aa ? av / aa : 0) : hit ? Math.max(0, av || 0) : av || 0, tot = hs + as;
       // Away's share fills from the left, home (FBCA gold) the rest from the right; nothing yet on either side shows an even, dimmed split.
       lf.style.cssText = `width:${tot ? 100 * as / tot : 50}%;background:${barInk(bars, 'away')}`; rf.style.background = bars.home;
       if (!tot) bar.classList.add('none');
@@ -830,6 +925,48 @@
     if (g.status === 'final') card.append(markRow(g, { label: 'Final', score: { home: g.sides.home.score, away: g.sides.away.score } }));
     const halves = [...new Set(plays.map(e => e.period))].sort((a, b) => halfIdx(b) - halfIdx(a));
     for (const h of halves) { card.append(el('h2', 'gh', halfName(h))); plays.filter(e => e.period === h).reverse().forEach(e => card.append(ballPlayItem(g, bars, e))); }
+    return card;
+  };
+
+  // ---------- Volleyball: the sets line score and the play-by-play by set ----------
+  // Each set's points (the loser's dimmed in a finished set; the set under way marked), then sets won
+  const vbLineCard = g => {
+    const t = g.vb.sit, sets = [...t.hist, ...(t.live ? [t.sc] : [])], n = Math.max(1, sets.length), card = el('div', 'card'), tbl = el('table', 'qt ls'), hr = el('tr');
+    hr.append(el('th'), ...Array.from({ length: n }, (_, i) => el('th', t.live && i === sets.length - 1 ? 'now' : null, String(i + 1))), el('th', 'rhe', 'S'));
+    tbl.append(hr);
+    for (const side of ['away', 'home']) {
+      const tr = el('tr'), nm = el('td'), qn = el('div', 'qn'), o = side === 'home' ? 'away' : 'home'; qn.append(mark(g, side), el('span', null, g.sides[side].name)); nm.append(qn);
+      const cell = i => { const x = sets[i]; if (!x) return el('td', 'zero', '');
+        const done = i < t.hist.length; return el('td', done && x[side] < x[o] ? 'zero' : null, x[side]); };
+      tr.append(nm, ...Array.from({ length: n }, (_, i) => cell(i)), el('td', 'tot', t.sets[side]));
+      tbl.append(tr);
+    }
+    const w = el('div', 'scroll'); w.append(tbl); card.append(w); return card;
+  };
+  // One play: the team's mark and a bar (a point) or dots (a timeout or sub), the title, the score after a rally (the
+  // winner's number bright), and what happened.
+  const vbPlayItem = (g, bars, e) => {
+    const w = vbWords(g, e), side = e.side, pt = e.type === 'pt', row = el('div', 'pp' + (w.big ? ' score' : ''));
+    row.style.setProperty('--tc', bars[side]);
+    const rail = el('div', 'rail'); rail.append(mark(g, side), el('i', pt ? 'bar' : 'dots')); row.append(rail);
+    const body = el('div', 'pb'), top = el('div', 'pt'), sit = vbAfter(g).get(e.id) || g.vb.sit;
+    top.append(el('b', null, w.title));
+    if (pt) { const nums = el('span', 'ps'), an = el('span', null, sit.sc.away), hn = el('span', null, sit.sc.home); (side === 'home' ? an : hn).classList.add('dim'); nums.append(an, hn); top.append(nums); }
+    body.append(top, el('div', 'pw', pt ? g.sides[side].name + ' point' : vbSetName(sit.set || 1)), ...(w.desc ? [el('div', 'pd', w.desc)] : []));
+    if (w.mark) body.append(el('div', 'pd vm', w.mark));
+    row.append(body);
+    return row;
+  };
+  const vbPlayCard = g => {
+    const plays = (g.events || []).filter(e => VB_PLAYS.includes(e.type) && e.type !== 'set' && g.sides[e.side]); if (!plays.length) return null;
+    const bars = barsOf(g), card = el('section', 'card gc'), after = vbAfter(g), t = g.vb.sit;
+    if (g.status === 'final' || t.over) card.append(markRow(g, { label: 'Final', score: { home: t.sets.home, away: t.sets.away } }));
+    const setOf = e => (after.get(e.id) || t).set || 1, nums = [...new Set(plays.map(setOf))].sort((a, b) => b - a);
+    for (const n of nums) {
+      card.append(el('h2', 'gh', vbSetName(n)));
+      const h = t.hist[n - 1]; if (h) card.append(markRow(g, { label: 'End of set ' + n, score: h }));
+      plays.filter(e => setOf(e) === n).reverse().forEach(e => card.append(vbPlayItem(g, bars, e)));
+    }
     return card;
   };
 
@@ -1326,6 +1463,7 @@
       const mu = g.status !== 'final' && ballMatchupCard(g); if (mu) parts.push(mu);
       const s = el('section'); s.append(el('h2', 'h', 'Line score'), ballLineCard(g)); parts.push(s);
     }
+    if (VB(g.sport)) { const s = el('section'); s.append(el('h2', 'h', 'Sets'), vbLineCard(g)); parts.push(s); }
     // Team stats. Away's numbers on the left, home's (FBCA) on the right, like the scoreboard above.
     const cmp = cmpCard(g);
     if (collapseTeamStats) {
@@ -1336,7 +1474,7 @@
     const players = el('section'); players.append(el('h2', 'h', 'Players'), BALL(g.sport) ? ballTables(g) : playerTables(g));
     parts.push(players);
     // Soccer on fbca.tv/boxscore (not the home page's compact box score): every play, newest first
-    const pbp = !head && (g.sport === 'soccer' ? soccerPlayCard(g) : BALL(g.sport) ? ballPlayCard(g) : null);
+    const pbp = !head && (g.sport === 'soccer' ? soccerPlayCard(g) : BALL(g.sport) ? ballPlayCard(g) : VB(g.sport) ? vbPlayCard(g) : null);
     if (pbp) { const s = el('section'); s.append(el('h2', 'h', 'Play-by-play'), pbp); parts.push(s); }
     // The date, time and venue from the schedule (fbca.tv/boxscore; not the home page's compact box score)
     const info = !head && gameInfo(g); if (info) parts.push(section('Game Information', info));
@@ -1417,8 +1555,33 @@
     const q = v => { const t = v == null ? '' : String(v); return /[",\r\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
     return '\ufeff' + rows.map(r => r.map(q).join(',')).join('\r\n') + '\r\n';
   };
+  const vbCsv = g => {
+    const V = window.EotaVolleyball, H = g.sides.home, A = g.sides.away, t = g.vb.sit, S = SPORT.volleyball, rows = [];
+    const date = gameDate(g).toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+    rows.push(['Volleyball box score', date], [A.name, A.score + ' sets'], [H.name, H.score + ' sets'], []);
+    const sets = [...t.hist, ...(t.live ? [t.sc] : [])];
+    rows.push(['Sets', ...sets.map((_, i) => 'Set ' + (i + 1)), 'Sets won']);
+    for (const side of ['away', 'home']) rows.push([g.sides[side].name, ...sets.map(x => x[side]), t.sets[side]]);
+    rows.push([], ['Team stats', A.name, H.name]);
+    const cA = S.cmp(A.tot);
+    S.cmp(H.tot).forEach(([label, hv, , kind], i) => { const av = cA[i][1], f = v => kind === 'hit' ? V.hitPct(v) : v; rows.push([label, f(av), f(hv)]); });
+    rows.push([], ['Team', '#', 'Player', ...S.cols]);
+    for (const tm of [A, H]) {
+      for (const p of tm.players) rows.push([tm.name, p.num, p.name, ...S.row(p)]);
+      rows.push([tm.name, '', 'Team total', ...S.row(tm.tot)]);
+    }
+    rows.push([], ['Play-by-play'], ['Set', 'Score after', 'Team', 'Play', 'Details']);
+    for (const e of g.events || []) {
+      if (!VB_PLAYS.includes(e.type) || e.type === 'set' || !g.sides[e.side]) continue;
+      const w = vbWords(g, e);
+      rows.push([vbSetName(w.set || 1), e.type === 'pt' ? A.name + ' ' + w.score.split('-')[0] + ', ' + H.name + ' ' + w.score.split('-')[1] : '', g.sides[e.side].name, w.title, w.desc + (w.mark ? ' (' + w.mark + ')' : '')]);
+    }
+    const q = v => { const x = v == null ? '' : String(v); return /[",\r\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; };
+    return '\ufeff' + rows.map(r => r.map(q).join(',')).join('\r\n') + '\r\n';
+  };
   const csv = g => {
     if (BALL(g.sport)) return ballCsv(g);
+    if (VB(g.sport)) return vbCsv(g);
     const S = SPORT[g.sport], H = g.sides.home, A = g.sides.away, soccer = g.sport === 'soccer', rows = [];
     const date = gameDate(g).toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
     // Away first, then home (FBCA), as on the page.

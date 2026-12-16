@@ -82,6 +82,12 @@
 .ebx .board .tos[hidden] { display: none; }
 .ebx .board .tos i { width: 7px; height: 7px; border-radius: 50%; background: rgba(23,24,27,.16); }
 .ebx .board .tos i.on { background: #17181b; }
+/* Volleyball: SETS under the score (it's sets won), with a dot for the team serving, as on the scorebug */
+.ebx .board .vsl { display: flex; align-items: center; gap: 5px; font: 800 11px var(--font-display); letter-spacing: .14em; text-transform: uppercase; opacity: .6; }
+.ebx .board .vsl.srv { opacity: 1; }
+.ebx .board .vsl.srv::after { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--gold-on, #EAAF0F); }
+.ebx table.qt.ls th.now { color: var(--gold-on, #EAAF0F); }
+.ebx .pd.vm { font-weight: 700; color: var(--gold-on, #EAAF0F); }
 
 /* The latest play */
 .ebx .play { display: flex; align-items: center; gap: 12px; padding: 12px 14px; }
