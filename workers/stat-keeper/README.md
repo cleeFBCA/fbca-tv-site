@@ -73,7 +73,8 @@ Put `STAT_KEY=some-test-key` in `.dev.vars` (ignored by git), run
 phones register their push-to-start token (`POST /push/register`), and when a game on fbca.tv's schedule
 gets going (a play, or the clock running) the game makes an Apple broadcast channel in each environment
 (`meta.push`), starts the banner on every registered phone, then sends each score, clock, period and
-latest-play change to the channel. The final ends it; a new game deletes the channels.
+latest-play change to the channel. The final ends it; a new game deletes the channels. Basketball, soccer, baseball,
+softball and volleyball games have banners (volleyball: sets won, "Set 3", the set's points where the clock goes).
 
 - The key is the secret `APNS_KEY` (`npx wrangler secret put APNS_KEY < AuthKey_7SKQ3LN7ZY.p8`); the Key ID,
   Team ID and bundle ID are `[vars]` in `wrangler.toml`. The .p8 zip is kept in OneDrive
@@ -102,8 +103,8 @@ latest-play change to the channel. The final ends it; a new game deletes the cha
 
 ## Limits
 
-- Reading the game (GET /state, /archive, /logo, /season, /pushlog and /ws) works only for basketball, soccer, baseball
-  and softball (and /pushlog?game=push); any other name is 404, so made-up names don't make new game objects.
+- Reading the game (GET /state, /archive, /logo, /season, /pushlog and /ws) works only for basketball, soccer, baseball,
+  softball and volleyball (and /pushlog?game=push); any other name is 404, so made-up names don't make new game objects.
 - Roku's GET /tv answers are kept in the worker's memory for 5 seconds (30 for ?game=auto), since Cloudflare's cache
   does nothing on workers.dev: Roku viewers at one Cloudflare location share one read of the game.
 - POST /events takes up to 3,000 plays a time (the game's limit). The answer's `stored` lists every id the page can

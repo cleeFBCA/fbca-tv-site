@@ -3,7 +3,9 @@
   app asks every 10 seconds while its stats panel is up. Everything is worked out here and sent ready to draw (text,
   not raw plays), so BrightScript only places it on screen. The numbers are the same as fbca.tv/boxscore's: the same
   stat keys, columns and play words as boxscore/live.js, and baseball and softball use graphics/baseball.js, as the
-  stat pages, scorebug and box score do.
+  stat pages, scorebug and box score do. Volleyball uses graphics/volleyball.js the same way: its score is sets won,
+  clock kind 'none' with per "Set 3" / "End of set 2" / "Final", line cols 1..n then 'S' (the set being played shows
+  its points so far), and setScore (volleyball only) the points in the set being played.
 
   Shape (every field is plain text or numbers):
     { ok, sport, sportName, status: '' | 'half' | 'final', pregame (no Start yet and no plays: clock per 'Pregame', ball null), updated (ms),
@@ -19,17 +21,20 @@
       leaders: [{ cat: 'Points', away: { num, name, val, unit, sub } | null, home: … }],
       court: { away: [{ name, line }], home: […] } | null   basketball: who's on the floor (from the starters and subs),
       win: { home, away (percent), pts: [[x, homePct]], len } | null   basketball: win probability, now and after
-                 each basket (x = game minutes gone; len = the game's minutes so far, 32 plus any overtime) }
+                 each basket (x = game minutes gone; len = the game's minutes so far, 32 plus any overtime),
+      setScore: { away, home, serve: 'home' | 'away' | '' } | null   volleyball only: the set being played (between
+                 sets, the last set's points; serve '' then), null pregame }
       away/home also carry logo: the team's logo (PNG from /logo) or '', and record: "12-3 · 4-1 District" or ''
     or { ok: false, none: true } when there's no game to show.
 */
 import BB from '../../graphics/baseball.js';
+import VB from '../../graphics/volleyball.js';
 
 const B_KEYS = ['m2', 'x2', 'm3', 'x3', 'mft', 'xft', 'oreb', 'dreb', 'ast', 'stl', 'blk', 'to', 'pf'];
 const S_KEYS = ['goal', 'ast', 'sog', 'shot', 'save', 'corner', 'foul', 'offside', 'yc', 'rc', 'og'];
 const LOGO_URL = 'https://eota-stat-keeper.clee-625.workers.dev/logo';
 const BALL = sport => sport === 'baseball' || sport === 'softball';
-const SPORT_NAME = { basketball: 'Basketball', soccer: 'Soccer', baseball: 'Baseball', softball: 'Softball' };
+const SPORT_NAME = { basketball: 'Basketball', soccer: 'Soccer', baseball: 'Baseball', softball: 'Softball', volleyball: 'Volleyball' };
 const zero = keys => Object.fromEntries(keys.map(k => [k, 0]));
 const ORD = n => n + (['th', 'st', 'nd', 'rd'][(n % 100 - 20) % 10] || ['th', 'st', 'nd', 'rd'][n % 100] || 'th');
 const halfName = per => { const x = /^([TB])(\d+)$/.exec(per || ''); return x ? (x[1] === 'T' ? 'Top ' : 'Bot ') + ORD(+x[2]) : per || ''; };
@@ -378,20 +383,111 @@ const ballGame = (sport, st) => {
   return { names, sides, plays, box: { away: table('away'), home: table('home') }, team, line, clock, ball, bars, leaders, court: null };
 };
 
+// ---------- Volleyball ----------
+// The same words and numbers as fbca.tv/boxscore and the app (the volleyball box score spec), from graphics/volleyball.js:
+// replay gives the situation, tally the stats. The score is sets won; the set being played is in the line score.
+const VB_ERR = ['SE', 'AE', 'BHE', 'RE', 'NET'];
+const vbNames = m => ({ home: (m.names && m.names.home) || 'FBCA', away: (m.names && m.names.away) || 'Opponent' });
+const vbWho = (m, side, id, team) => { const p = id && id !== 'team' && roster(m, side).find(x => x.id === id); return p ? withNum(p) : team; };
+// Every play shown, oldest first: pt, to, sub and set (lineup, lib, st and fix aren't plays). Each has the Roku's fields
+// and the one-liner's (who, what: "#10 Ava Reed · kill, set by #14 Young", for the latest play and the Lock Screen).
+// A rally that wins a set is big, and is followed by a closing row ("Set 2 to FBCA, 25-21"; the last one "FBCA wins
+// the match 3-2"), marked close: true.
+export const vbPlays = (m, evs) => {
+  const names = vbNames(m), out = [], sit = VB.newSit();
+  for (const e of evs || []) {
+    const d = VB.dataOf(e), side = e.side, team = names[side], wasLive = sit.live && !sit.over, before = { ...sit.sets };
+    VB.apply(m, sit, e);
+    if (!names[side]) continue;
+    const who = id => vbWho(m, side, id, team), set = Math.max(1, sit.set || 1), when = 'Set ' + set;
+    if (e.type === 'pt') {
+      const how = VB.HOW[d.how] ? d.how : 'P', label = VB.HOW[how][0], lose = VB.other(side);
+      const sc = (d.sit && d.sit.sc) || sit.sc;
+      let w = team, what, desc;
+      if (how === 'K' || how === 'A' || how === 'B') {
+        const blk = how === 'B' && Array.isArray(d.blk) && d.blk.length ? d.blk.slice(0, 3) : null;
+        w = blk ? blk.map(id => vbWho(m, side, id, team)).join(' & ') : who(d.by || e.player);
+        const extra = how === 'K' && d.ast ? 'set by ' + vbWho(m, side, d.ast, team) : how === 'A' && d.rec ? 'on ' + vbWho(m, lose, d.rec, names[lose]) : '';
+        what = label.toLowerCase() + (how === 'K' && d.ast ? ', ' + extra : '');
+        desc = [w, extra].filter(Boolean).join(' · ');
+      } else if (VB_ERR.includes(how)) {
+        const p = d.err && d.err !== 'team' && roster(m, lose).find(x => x.id === d.err), by = p ? withNum(p) + ' (' + names[lose] + ')' : names[lose];
+        what = 'point on a ' + label.toLowerCase() + ' by ' + by; desc = label + ' by ' + by;
+      } else { what = how === 'PEN' ? 'penalty point' : 'point'; desc = how === 'PEN' ? 'Penalty point for ' + team : team; }
+      const won = wasLive && sit.sets[side] > before[side];
+      out.push({ title: label, desc, when, side, score: sc.away + '-' + sc.home, big: won, who: w, what, at: when + ', ' + sc.away + '-' + sc.home });
+      if (won) {
+        const last = sit.hist[sit.hist.length - 1] || sc, lo = VB.other(side);
+        out.push({ title: sit.over ? 'Final' : 'End of set ' + set, close: true, when, side, big: true,
+                   desc: sit.over ? team + ' wins the match ' + sit.sets[side] + '-' + sit.sets[lo] : 'Set ' + set + ' to ' + team + ', ' + last[side] + '-' + last[lo],
+                   score: sit.over ? sit.sets.away + '-' + sit.sets.home : last.away + '-' + last.home });
+      }
+    } else if (e.type === 'to') {
+      const what = 'timeout' + (e.note ? ' (' + e.note + ')' : '');
+      out.push({ title: 'Timeout', desc: team + ' ' + what, when, side, score: '', big: false, who: team, what, at: when + ', ' + sit.sc.away + '-' + sit.sc.home });
+    } else if (e.type === 'sub') {
+      if (!e.player || e.player === 'team') continue;
+      const what = 'in for ' + who(d.out);
+      out.push({ title: 'Substitution', desc: who(e.player) + ' ' + what, when, side, score: '', big: false, who: who(e.player), what, at: when + ', ' + sit.sc.away + '-' + sit.sc.home });
+    } else if (e.type === 'set') {
+      if (sit.set !== set || !sit.live) continue; // a set started after the match was won changes nothing
+      out.push({ title: 'Set ' + set + ' begins', desc: team + ' serves first', when, side, score: '', big: false, who: team, what: 'serves first', at: when });
+    }
+  }
+  return out;
+};
+// What the scoreboard's middle says: "Set 3" while a set is on, "End of set 2" between sets, "Final" once won
+export const vbPeriod = (m, sit) => m.status === 'final' || sit.over ? 'Final' : sit.live ? 'Set ' + sit.set
+  : sit.hist.length ? 'End of set ' + sit.hist.length : 'Set 1';
+const vbNum = v => Math.round(v * 10) / 10; // 4.5 blocks, 7.5 points
+const volleyballGame = (sport, st) => {
+  const m = st.meta, evs = st.events || [], sit = VB.replay(m, evs), T = VB.tally(m, evs), names = vbNames(m);
+  const sides = {};
+  for (const side of ['home', 'away']) sides[side] = { score: sit.sets[side] || 0, tot: T[side].tot };
+  // Liberos: anyone named a libero in a lineup this match gets an L after the name
+  const libs = { home: new Set(), away: new Set() };
+  for (const e of evs) if (e.type === 'lineup' && libs[e.side]) for (const id of VB.dataOf(e).libs || []) libs[e.side].add(id);
+  const players = side => roster(m, side).slice().sort(byNum).map(p => ({ ...p, ...(T[side].players[p.id] || { ...VB.blankLine(), blk: 0, hit: null }) }));
+  const row = x => [x.k, x.ae, x.att, VB.hitPct(x.hit), x.ast, x.sa, x.se, x.re, x.dig, vbNum(x.blk), vbNum(x.pts)];
+  const table = side => ({ title: names[side], cols: ['K', 'E', 'TA', 'PCT', 'A', 'SA', 'SE', 'RE', 'DIG', 'B', 'PTS'],
+    rows: players(side).map(p => [shortName(p) + (libs[side].has(p.id) ? ' L' : ''), ...row(p)]), total: ['Team', ...row(T[side].tot)] });
+  const A = T.away.tot, H = T.home.tot, hit = x => VB.hitPct(x.hit) || '–';
+  const team = [['Kills', A.k, H.k], ['Hitting %', hit(A), hit(H)], ['Aces', A.sa, H.sa], ['Blocks', vbNum(A.blk), vbNum(H.blk)], ['Digs', A.dig, H.dig],
+    ['Assists', A.ast, H.ast], ['Attack errors', A.ae, H.ae], ['Service errors', A.se, H.se], ['Serve-receive errors', A.re, H.re], ['Ball-handling errors', A.bhe, H.bhe]];
+  // Sets: columns 1..n (every set started), then S (sets won); the set being played shows its points so far
+  const sets = [...sit.hist, ...(sit.live ? [sit.sc] : [])], n = Math.max(1, sets.length), cell = (side, i) => sets[i] ? sets[i][side] : '';
+  const line = { cols: [...Array.from({ length: n }, (_, i) => String(i + 1)), 'S'],
+                 away: [...Array.from({ length: n }, (_, i) => cell('away', i)), sit.sets.away], home: [...Array.from({ length: n }, (_, i) => cell('home', i)), sit.sets.home] };
+  const clock = { kind: 'none', ms: 0, run: false, per: vbPeriod(m, sit) };
+  // The points in the set being played (or the last set's, between sets), away-home, and who's serving
+  const last = sit.live ? sit.sc : sit.hist[sit.hist.length - 1];
+  const setScore = last ? { away: last.away, home: last.home, serve: sit.live && sit.serve ? sit.serve : '' } : null;
+  const bars = [['Kills', A.k, H.k], ['Hitting %', hit(A), hit(H), Math.max(0, A.hit || 0), Math.max(0, H.hit || 0)], ['Aces', A.sa, H.sa],
+    ['Blocks', vbNum(A.blk), vbNum(H.blk)], ['Digs', A.dig, H.dig]].map(([l, a, h, an, hn]) => [l, String(a), String(h), an != null ? an : a, hn != null ? hn : h]);
+  const leaders = leadersOf([['Kills', 'K', p => p.k, p => (p.att ? VB.hitPct(p.hit) + ' PCT · ' : '') + p.att + ' TA'],
+    ['Aces', 'SA', p => p.sa, p => p.se + ' SE'], ['Blocks', 'B', p => vbNum(p.blk), p => p.bs + ' solo · ' + p.ba + ' assisted'],
+    ['Digs', 'DIG', p => p.dig, p => p.re + ' RE']], players);
+  const all = vbPlays(m, evs), plays = all.map(({ who, what, at, close, ...p }) => p);
+  // The latest play is the newest rally, timeout, sub or set start (not a closing row)
+  const lp = [...all].reverse().find(p => !p.close);
+  const latest = lp ? { title: lp.title, desc: lp.desc, when: lp.at, side: lp.side } : null;
+  return { names, sides, plays, latest, box: { away: table('away'), home: table('home') }, team, line, clock, ball: null, bars, leaders, court: null, setScore };
+};
+
 // The whole answer for one game's state, or none
 export const tvView = (sport, st, now = Date.now()) => {
   if (!st || !st.meta || !st.meta.names) return { ok: false, none: true };
-  const m = st.meta, g = BALL(sport) ? ballGame(sport, st) : courtGame(sport, st, now);
+  const m = st.meta, g = BALL(sport) ? ballGame(sport, st) : sport === 'volleyball' ? volleyballGame(sport, st) : courtGame(sport, st, now);
   const logo = s => { const l = m.logos && m.logos[s]; return l && l.v ? LOGO_URL + '?game=' + sport + '&side=' + s + '&v=' + encodeURIComponent(l.v) : ''; };
   // Each team's record, as the box score shows it: "12-3 · 4-1 District" (after the final, the records with this game)
   const recs = (m.status === 'final' && m.recordsAfter) || m.records || {};
   const record = s => { const r = recs[s] || {}; return [r.overall, r.district && r.district + ' District'].filter(Boolean).join(' \u00b7 '); };
   const side = s => ({ name: g.names[s], abbr: abbr(g.names[s]), color: (m.colors && m.colors[s]) || (s === 'home' ? '#0B5A2A' : '#444444'), score: g.sides[s].score, logo: logo(s), record: record(s) });
-  const plays = g.plays.slice(-30).reverse(), latest = plays[0] || null, pregame = isPregame(st);
+  const plays = g.plays.slice(-30).reverse(), latest = g.latest !== undefined ? g.latest : plays[0] || null, pregame = isPregame(st);
   // Pregame, the Roku shows "PREGAME" where the period goes, and no clock (or baseball count and bases)
   return { ok: true, sport, sportName: SPORT_NAME[sport] || sport, status: m.status || '', pregame, updated: latestAt(st),
            away: side('away'), home: side('home'), clock: pregame ? { kind: 'none', ms: 0, run: false, per: 'Pregame' } : g.clock, latest, plays,
            box: g.box, team: g.team, line: g.line, ball: pregame ? null : g.ball,
-           bars: g.bars, leaders: g.leaders, court: g.court, win: g.win || null };
+           bars: g.bars, leaders: g.leaders, court: g.court, win: g.win || null, ...(g.setScore !== undefined ? { setScore: pregame ? null : g.setScore } : {}) };
 };
 export { latestAt };

@@ -18,9 +18,15 @@
 // The banner's content is GameActivityAttributes in the app (GameActivity.swift), filled the way the app's
 // LiveActivityController.state() fills it: keep the two in step.
 //
+// Volleyball (the volleyball box score spec): the score is sets won, the period "Set 3" ("End of set 2" between sets),
+// and the clock line the set's points, away-home ("18-15"), never running.
+//
 // Settings: APNS_KEY (secret: the .p8 key's text), APNS_KEY_ID, APNS_TEAM_ID, APNS_BUNDLE (wrangler.toml [vars]).
 
-export const PUSH_GAMES = ['basketball', 'soccer', 'baseball', 'softball']; // the games the app follows
+import VB from '../../graphics/volleyball.js';
+import { vbPlays, vbPeriod } from './tv.js';
+
+export const PUSH_GAMES = ['basketball', 'soccer', 'baseball', 'softball', 'volleyball']; // the games the app follows
 export const ENVS = ['production', 'sandbox'];
 const HOST = { production: 'https://api.push.apple.com', sandbox: 'https://api.sandbox.push.apple.com' };
 const MANAGE = { production: 'https://api-manage-broadcast.push.apple.com:2196', sandbox: 'https://api-manage-broadcast.sandbox.push.apple.com:2195' };
@@ -167,6 +173,15 @@ export function bannerState(game, meta, events, now = Date.now()) {
     } else if (m.liveAt) lastPlay = 'Game start';
     return { homeScore: sc.home || 0, awayScore: sc.away || 0, period: `${t.b || 0}-${t.s || 0} · ${t.o || 0} out`, ...base,
              clockRunning: false, clockText: (t.top === false ? '▼ ' : '▲ ') + ord(t.inn || 1), lastPlay, lastPlaySide: side };
+  }
+
+  if (game === 'volleyball') {
+    // The latest play as fbca.tv's box score words it: "#10 Ava Reed · kill, set by #14 Young", "FBCA · timeout (1 left)"
+    const t = VB.replay(m, events), lp = [...vbPlays(m, events)].reverse().find(p => !p.close);
+    const pts = t.live ? t.sc : t.hist[t.hist.length - 1];
+    return { homeScore: t.sets.home || 0, awayScore: t.sets.away || 0, period: vbPeriod(m, t), ...base, clockRunning: false,
+             clockText: pts ? pts.away + '-' + pts.home : '', lastPlay: lp ? lp.who + ' · ' + lp.what : m.liveAt ? 'Game start' : '',
+             lastPlaySide: lp ? lp.side : '' };
   }
 
   const score = { home: 0, away: 0 };
