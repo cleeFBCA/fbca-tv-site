@@ -8,7 +8,7 @@
 // stored in one place in order, and two stat keepers can write to the same game.
 //
 //   GET  /state?game=basketball         the game: { rev, meta, events }. Reading (GET and /ws) is only for the games
-//                 basketball, soccer, baseball and softball (and /pushlog?game=push): any other name is 404.
+//                 basketball, soccer, baseball, softball and volleyball (and /pushlog?game=push): any other name is 404.
 //   GET  /pushlog?game=basketball       the Lock Screen banner's pushes: started, the last state sent, Apple's answers
 //   GET  /ws?game=basketball            WebSocket: the game on connect, then each change
 //   POST /events  { gameId, events: [{ id, side, player, type, period, at, min?, note? }] }
@@ -23,6 +23,7 @@
 //                 counting down), clockSrc: the basketball scorebug shares its clock the way the soccer one does.
 //                 timeouts { home, away, max }: each team's timeouts left and the game's allotment, shared with
 //                 the clock (the box score shows them under the score).
+//                 Volleyball: bestOf 5 (varsity) or 3 (JV). Its plays carry data, as baseball's do (graphics/volleyball.js).
 //                 Both: status '' | 'half' | 'final', set from the scorebug's period (for the live box score).
 //                 records { home: { overall, district }, away }: each team's record going into the game ("12-3", or
 //                 "5-2-1" with ties; '' when not kept), typed on the stat pages. district: true for a district game.
@@ -86,9 +87,16 @@ const TYPES_BY_SPORT = {
   // are for the play-by-play only: no stats.
   soccer: ['goal', 'ast', 'sog', 'shot', 'save', 'corner', 'foul', 'offside', 'yc', 'rc', 'og', 'throw', 'fk', 'goalkick', 'hand', 'pkm'],
   // Baseball and softball (graphics/baseball.js): every pitch and play, each carrying the situation after it in data.
-  baseball: ['pitch', 'pa', 'br', 'pc', 'fix']
+  baseball: ['pitch', 'pa', 'br', 'pc', 'fix'],
+  // Volleyball (graphics/volleyball.js): set starts, lineups, rallies (pt), stats with no point, subs, libero, timeouts,
+  // corrections. Each carries its details in data, and the situation after it in data.sit.
+  volleyball: ['set', 'lineup', 'pt', 'st', 'sub', 'lib', 'to', 'fix']
 };
-const sportOf = game => /^soccer/.test(game || '') ? 'soccer' : /^(baseball|softball)/.test(game || '') ? 'baseball' : 'basketball';
+const sportOf = game => /^soccer/.test(game || '') ? 'soccer' : /^(baseball|softball)/.test(game || '') ? 'baseball'
+  : /^volleyball/.test(game || '') ? 'volleyball' : 'basketball';
+// The games the pages read (GET and /ws need no key, so a made-up name would make a new game object). Volleyball isn't
+// on phones (push.js) or the Roku app (tv.js) yet, so it's read here but not pushed.
+const READ_GAMES = [...PUSH_GAMES, 'volleyball'];
 const MAX_DATA = 3000; // a baseball play's details and situation, as JSON
 const MAX_SEASON = 400000; // one team's season record (typed or imported totals plus each game's lines)
 const SIDES = ['home', 'away'];
@@ -156,10 +164,11 @@ const cleanRoster = list => (Array.isArray(list) ? list : []).slice(0, MAX_ROSTE
 
 // Soccer also keeps a match clock (shared by every stat device, for goal minutes) and its half length.
 const defaultMeta = (sport = 'basketball') => ({
-  gameId: newId(), startedAt: Date.now(), keepers: 1, period: sport === 'soccer' ? '1H' : sport === 'baseball' ? 'T1' : '1Q',
+  gameId: newId(), startedAt: Date.now(), keepers: 1, period: sport === 'soccer' ? '1H' : sport === 'baseball' ? 'T1' : sport === 'volleyball' ? 'S1' : '1Q',
   names: { home: 'FBCA', away: 'Opponent' }, colors: { ...DEFAULT_COLORS }, rosters: { home: [], away: [] },
   ...(sport === 'soccer' ? { halfMin: 40, clock: { run: false, startedAt: 0, base: 0 } } : {}),
-  ...(sport === 'baseball' ? { innings: 7, order: { home: [], away: [] }, sp: { home: '', away: '' } } : {})
+  ...(sport === 'baseball' ? { innings: 7, order: { home: [], away: [] }, sp: { home: '', away: '' } } : {}),
+  ...(sport === 'volleyball' ? { bestOf: 5 } : {})  // varsity best of 5, JV best of 3
 });
 
 export class Game extends DurableObject {
@@ -202,6 +211,8 @@ export class Game extends DurableObject {
   scoreOf(events) {
     const score = { home: 0, away: 0 }, PTS = { m2: 2, m3: 3, mft: 1 };
     if (this.sport === 'baseball') { const last = [...events].reverse().find(e => e.data && e.data.sit); if (last) Object.assign(score, last.data.sit.score); }
+    // Volleyball: the match is decided by sets won, so that's the score kept (3-1)
+    else if (this.sport === 'volleyball') { const last = [...events].reverse().find(e => e.data && e.data.sit && e.data.sit.sets); if (last) for (const s of SIDES) score[s] = Math.max(0, Math.round(Number(last.data.sit.sets[s])) || 0); }
     else for (const e of events) {
       if (this.sport === 'soccer') { if (e.type === 'goal') score[e.side]++; if (e.type === 'og') score[e.side === 'home' ? 'away' : 'home']++; }
       else score[e.side] += PTS[e.type] || 0;
@@ -341,7 +352,7 @@ export class Game extends DurableObject {
                      type: e.type, period: clean(e.period, 4) || meta.period, at: Number(e.at) || Date.now(), ...(e.min ? { min: clean(e.min, 6) } : {}),
                      ...(e.note ? { note: clean(e.note, 20) } : {}) };
         let data = null;
-        if (this.sport === 'baseball') {
+        if (this.sport === 'baseball' || this.sport === 'volleyball') {
           const text = e.data && typeof e.data === 'object' ? JSON.stringify(e.data) : '';
           if (!text || text.length > MAX_DATA) { turnDown(e.id, 'bad'); continue; }
           data = text; ev.data = e.data;
@@ -426,6 +437,8 @@ export class Game extends DurableObject {
         if (m.halfMin != null) next.halfMin = Math.max(1, Math.min(90, Math.round(Number(m.halfMin)) || 40));
         if (m.clock) next.clock = { run: !!m.clock.run, startedAt: n(m.clock.startedAt), base: n(m.clock.base) };
         if (m.otMin != null) next.otMin = Math.max(1, Math.min(30, Math.round(Number(m.otMin)) || 10));
+      } else if (this.sport === 'volleyball') {
+        if (m.bestOf != null) next.bestOf = Number(m.bestOf) === 3 ? 3 : 5;
       } else {
         // Basketball counts down: base is the time left when it was sent (startedAt), len the quarter's length.
         if (m.qMin != null) next.qMin = Math.max(1, Math.min(20, Math.round(Number(m.qMin)) || 8));
@@ -549,7 +562,7 @@ export class Game extends DurableObject {
       else this.sql.exec('DELETE FROM archive WHERE id = ?', meta.gameId); // a test game, saved when it was marked final
       const next = defaultMeta(this.sport);
       if (body.practice) next.practice = true; // the stat page asks: a real game or a practice
-      if (body.keepRosters) { if (meta.innings) next.innings = meta.innings; next.rosters = meta.rosters; next.names = meta.names; if (meta.saved) next.saved = meta.saved; if (meta.mascots) next.mascots = meta.mascots; next.colors = meta.colors; next.keepers = meta.keepers; if (meta.halfMin) next.halfMin = meta.halfMin; if (meta.logos) next.logos = meta.logos; if (meta.records) next.records = meta.recordsAfter || meta.records; }
+      if (body.keepRosters) { if (meta.innings) next.innings = meta.innings; if (meta.bestOf) next.bestOf = meta.bestOf; next.rosters = meta.rosters; next.names = meta.names; if (meta.saved) next.saved = meta.saved; if (meta.mascots) next.mascots = meta.mascots; next.colors = meta.colors; next.keepers = meta.keepers; if (meta.halfMin) next.halfMin = meta.halfMin; if (meta.logos) next.logos = meta.logos; if (meta.records) next.records = meta.recordsAfter || meta.records; }
       else for (const side of SIDES) this.sql.exec('DELETE FROM kv WHERE k = ?', 'logo:' + side); // new teams: their logos come from the scorebug
       this.sql.exec('DELETE FROM events');
       this.put('seq', 0); this.put('meta', next);
@@ -970,7 +983,7 @@ export default {
     // Reading needs no key, so only the games the pages and apps read can be read (and /pushlog?game=push): a made-up name
     // would otherwise make a new game object.
     const reading = url.pathname === '/ws' || request.method === 'GET' && ['/state', '/archive', '/logo', '/season', '/pushlog'].includes(url.pathname);
-    if (reading && !PUSH_GAMES.includes(game) && !(game === 'push' && url.pathname === '/pushlog')) return json({ error: 'No such game' }, 404, origin);
+    if (reading && !READ_GAMES.includes(game) && !(game === 'push' && url.pathname === '/pushlog')) return json({ error: 'No such game' }, 404, origin);
     if (url.pathname === '/ws') {
       if (request.headers.get('Upgrade') !== 'websocket') return json({ error: 'WebSocket only' }, 426, origin);
       return stub.fetch(request);

@@ -9,10 +9,10 @@
 
 const CACHE = 'eota-graphics-v1';
 const PRECACHE = [
-  'index.html', 'basketball-scorebug.html', 'soccer-scorebug.html', 'baseball-scorebug.html',
-  'basketball-stats.html', 'soccer-stats.html', 'baseball-stats.html',
+  'index.html', 'basketball-scorebug.html', 'soccer-scorebug.html', 'baseball-scorebug.html', 'volleyball-scorebug.html',
+  'basketball-stats.html', 'soccer-stats.html', 'baseball-stats.html', 'volleyball-stats.html',
   'basketball-announcers.html', 'soccer-announcers.html', 'baseball-announcers.html',
-  'ready.js', 'one-control.js', 'version.js', 'teams.js', 'titlebar.js', 'titlebar.css', 'defense.js', 'defense.css', 'baseball.js', 'fbca-eagle.png', 'fbca-fb.png',
+  'ready.js', 'one-control.js', 'version.js', 'teams.js', 'titlebar.js', 'titlebar.css', 'defense.js', 'defense.css', 'baseball.js', 'volleyball.js', 'fbca-eagle.png', 'fbca-fb.png',
   'fonts/fonts.css',
   'fonts/big-shoulders-display-latin.woff2', 'fonts/big-shoulders-display-latin-ext.woff2',
   'fonts/barlow-400-latin.woff2', 'fonts/barlow-400-latin-ext.woff2', 'fonts/barlow-500-latin.woff2', 'fonts/barlow-500-latin-ext.woff2',

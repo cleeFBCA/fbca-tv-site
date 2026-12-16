@@ -157,6 +157,20 @@
         </a>
       </div>
     </article>
+    <article class="sport" data-sport="volleyball">
+      <div class="top"><h2>Volleyball</h2><span class="badge">Today</span></div>
+      <div class="body">
+        <a class="go main" href="volleyball-scorebug.html" target="_blank" rel="noopener">
+          <span class="ic"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 15h5M15 9v6"/></svg></span>
+          <span><b>Scorebug</b><small>The control page for the production laptop</small></span>
+        </a>
+        <div class="outs">Outputs for the switcher: <a href="volleyball-scorebug.html#bug" target="_blank" rel="noopener">Fill</a><a href="volleyball-scorebug.html#key" target="_blank" rel="noopener">Key</a></div>
+        <a class="go" href="volleyball-stats.html" target="_blank" rel="noopener">
+          <span class="ic"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/></svg></span>
+          <span><b>Stat keeper</b><small>Enter the plays during the match</small></span>
+        </a>
+      </div>
+    </article>
   </section>
 
   <footer>
@@ -168,7 +182,7 @@
   // Today's game on the schedule lights its sport's card (Central time, as on the scorebugs)
   (() => {
     const day = d => new Date(d).toLocaleDateString('en-US', { timeZone: 'America/Chicago' });
-    const kind = s => /basketball/i.test(s) ? 'basketball' : /soccer/i.test(s) ? 'soccer' : /softball/i.test(s) ? 'softball' : /baseball/i.test(s) ? 'baseball' : '';
+    const kind = s => /basketball/i.test(s) ? 'basketball' : /soccer/i.test(s) ? 'soccer' : /softball/i.test(s) ? 'softball' : /baseball/i.test(s) ? 'baseball' : /volleyball/i.test(s) ? 'volleyball' : '';
     fetch('/schedule.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(d => {
       const today = day(Date.now());
       const games = ((d && d.games) || []).filter(g => day(g.start) === today && kind(g.sport || '')).sort((a, b) => Date.parse(a.start) - Date.parse(b.start));

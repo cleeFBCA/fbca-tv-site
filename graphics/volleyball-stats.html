@@ -1,0 +1,1739 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>EOTA Volleyball Stat Keeper</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0F1012">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;700;800&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<!--
+  Volleyball stat keeper for Eagles on the Air.
+
+  Works on a tablet or laptop (a phone too). Each rally is one tap or two: the play (kill, ace, block, or the other
+  team's error) and the player, and the play decides which team gets the point. A kill then asks who set it, an ace
+  who was aced, and a block who blocked with them and whose attack it was. Digs and attack attempts are stats with
+  no point. Both teams' lineups are set for each set (Lineups tab), and the rotation, the server, subs, the libero and
+  timeouts are kept from the plays, so the court on the Plays tab always shows who's where.
+
+  The rules (scoring, rotation, subs, the libero, the stats) are in volleyball.js, shared with the scorebug. Plays go
+  to the eota-stat-keeper Cloudflare Worker (game "volleyball"), each with the situation after it. One stat keeper
+  (the default) keeps both teams; with two, each device logs the points its team wins. Plays are saved on the device
+  first, so a Wi-Fi dropout loses nothing. ?api=http://localhost:8787 for a local worker.
+-->
+<style>
+  :root {
+    --pine: #0F1012; --field: #1A1B1E; --turf: #2A2C31; --line: #3A3D44;
+    --chalk: #F1F2F4; --chalk-dim: #A3A7AF; --tally: #F43B3B; --ok: #22D865;
+    --cue: #2F7BFF; --wait: #FFB21E; --wait-ink: #1F1500; --head: #D5D8DE; --gold-hi: #F2C14E; --ball: #FFD23F;
+    --font-display: 'Big Shoulders Display', Impact, 'Arial Narrow', sans-serif;
+    --font-body: 'Barlow', system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: var(--pine); color: var(--chalk); font-family: var(--font-body); -webkit-tap-highlight-color: transparent; }
+  button { font: 600 16px var(--font-body); color: var(--chalk); background: linear-gradient(#32343A, #282A2F); border: 1px solid #43464E; border-radius: 8px; padding: 10px; cursor: pointer; min-height: 48px; touch-action: manipulation; box-shadow: inset 0 1px 0 rgba(255,255,255,.07); }
+  button:hover { background: linear-gradient(#3B3E45, #30333A); }
+  button:disabled { opacity: .45; cursor: default; }
+  button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible { outline: 2px solid var(--cue); outline-offset: 1px; }
+  button.primary { background: linear-gradient(color-mix(in srgb, var(--cue) 88%, #fff), var(--cue)); color: #fff; border-color: var(--cue); font-weight: 700; }
+  button.danger { background: rgba(244,59,59,.08); border: 1.5px solid var(--tally); color: #FF6B6B; font-weight: 700; }
+  button.danger:hover { background: var(--tally); color: #fff; }
+  button.ghost { background: transparent; min-height: 0; padding: 8px 12px; font-size: 14px; }
+  label { display: block; font-size: 13px; color: var(--chalk-dim); margin: 12px 0 4px; }
+  input, select, textarea { width: 100%; font: 500 16px var(--font-body); color: var(--chalk); background: #0F1012; border: 1px solid var(--line); border-radius: 6px; padding: 10px; }
+  textarea { min-height: 220px; resize: vertical; line-height: 1.5; }
+  .hint { font-size: 14px; color: var(--chalk-dim); margin: 8px 0 0; line-height: 1.4; }
+  .hint.warn { color: var(--wait); }
+  [hidden] { display: none !important; }
+
+  /* Top bar: title, connection, score, the sets */
+  .top { position: sticky; top: 0; z-index: 5; background: #141518; border-bottom: 1px solid #2C2E33; padding: 10px 16px 8px; padding-top: max(10px, env(safe-area-inset-top)); }
+  .top-row { max-width: 1180px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+  .top h1 { font-family: var(--font-display); font-weight: 800; font-size: 24px; letter-spacing: .04em; color: var(--gold-hi); margin: 0; text-transform: uppercase; }
+  .conn { font-size: 13px; font-weight: 700; padding: 4px 10px; border-radius: 999px; border: 1px solid currentColor; white-space: nowrap; }
+  .conn.ok { color: var(--ok); } .conn.wait { color: var(--wait); } .conn.bad { color: var(--tally); }
+  .practice-tag { font-size: 13px; font-weight: 800; letter-spacing: .08em; padding: 4px 10px; border-radius: 999px; color: #fff; background: #C2410C; white-space: nowrap; }
+  /* Long team names wrap rather than pushing the page sideways */
+  .score { margin-left: auto; min-width: 0; max-width: 100%; font-family: var(--font-display); font-weight: 800; font-size: 26px; line-height: 1.1; letter-spacing: .03em; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; text-align: right; }
+  .score small { font-family: var(--font-body); font-size: 12px; font-weight: 600; color: var(--chalk-dim); letter-spacing: 0; display: block; }
+  .score small b { color: var(--wait); }
+  .setrow { max-width: 1180px; margin: 8px auto 0; display: flex; gap: 6px; align-items: center; overflow-x: auto; }
+  .setrow .chip { flex: 0 0 auto; font-size: 13px; font-weight: 700; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); color: var(--chalk-dim); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .setrow .chip.now { color: #fff; border-color: var(--cue); }
+  .setrow .gap { flex: 1 0 8px; }
+  .setrow button { min-height: 38px; padding: 4px 14px; font-size: 15px; flex: 0 0 auto; }
+  .setrow button.on { background: linear-gradient(color-mix(in srgb, var(--cue) 88%, #fff), var(--cue)); color: #fff; border-color: var(--cue); }
+
+  main { max-width: 1180px; margin: 0 auto; padding: 12px 16px 24px; }
+  .tabs { display: flex; gap: 6px; margin-bottom: 12px; }
+  .tabs button { flex: 1; min-height: 42px; padding: 6px 4px; }
+  .tabs button.on { color: #fff; background: #3A3D44; border-color: #6B7079; box-shadow: inset 0 -3px 0 #fff; }
+
+  /* A notice slot of fixed height above the courts (a sending problem, Start the game, a set won), so the courts
+     never move when it comes or goes. */
+  .notice { height: 56px; margin: 0 0 8px; display: flex; align-items: center; overflow: hidden; }
+  .notice .hint { margin: 0; font-size: 13px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .gostart { display: flex; align-items: center; gap: 8px; width: 100%; height: 100%; padding: 4px 10px; border: 1px solid var(--line); border-radius: 10px; }
+  .gostart .gs-text { flex: 1 1 auto; font-size: 13px; line-height: 1.3; color: var(--chalk-dim); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .gostart .gs-text b { color: var(--chalk); }
+  .gostart button { min-height: 40px; padding: 4px 12px; flex: 0 0 auto; }
+  .gostart.won { border-color: var(--ok); }
+  .gostart.won .gs-text b { color: var(--ok); }
+
+  /* The two courts, the opponent on the left and our team on the right, side by side on every screen (an error
+     on one side is a point for the other, so both are always in reach) */
+  .teams { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .team { --tc: var(--turf); --tf: var(--chalk); min-width: 0; }
+  .team h2 { font-family: var(--font-display); font-weight: 800; font-size: 20px; letter-spacing: .06em; text-transform: uppercase; margin: 0; color: var(--head);
+             display: flex; align-items: baseline; gap: 4px 10px; border-left: 6px solid var(--tc); padding-left: 8px; min-width: 0; }
+  .team h2 span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .team h2 b { font-size: 34px; margin-left: auto; color: #fff; font-variant-numeric: tabular-nums; }
+  .tinfo { font-size: 13px; color: var(--chalk-dim); margin: 2px 0 0 14px; display: flex; flex-wrap: wrap; gap: 2px 10px; min-height: 18px; }
+  .tinfo .tag { font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; padding: 1px 7px; border-radius: 999px; background: var(--ball); color: #1a1400; }
+  .tinfo .tag.sp { background: var(--tally); color: #fff; }
+  /* The court as the team sees it from its own end line: the net on top, the front row (4, 3, 2) under it, the back
+     row (5, 6, 1) behind. Position 1 (right back) serves. */
+  .court { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 18px; padding-top: 8px; border-top: 4px solid #D9DBE0; }
+  .court::before { content: 'NET'; position: absolute; top: -16px; left: 50%; transform: translateX(-50%); font-size: 10px; font-weight: 800; letter-spacing: .25em; color: var(--chalk-dim); }
+  .court .attack { grid-column: 1 / -1; height: 0; border-top: 1px dashed rgba(241,242,244,.25); margin: 1px 0; }
+  .pl { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-height: 66px; padding: 6px 4px; line-height: 1.1; min-width: 0;
+        background: var(--tc); color: var(--tf); border-color: color-mix(in srgb, var(--tc) 65%, #fff); }
+  .pl:hover { background: color-mix(in srgb, var(--tc) 85%, #fff); }
+  .pl b { font-family: var(--font-display); font-size: 28px; font-weight: 800; }
+  .pl span { font-size: 13px; font-weight: 600; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pl i.pos { position: absolute; top: 3px; left: 6px; font-size: 11px; font-style: normal; font-weight: 700; opacity: .75; }
+  /* The server: a ball in the corner of position 1 */
+  .pl em.ball { position: absolute; top: 4px; right: 5px; width: 15px; height: 15px; border-radius: 50%; background: var(--ball); box-shadow: 0 0 0 2px rgba(0,0,0,.35), 0 0 10px rgba(255,210,63,.7); }
+  /* The libero wears a different jersey: shown light, with an L */
+  .pl.lib { background: #ECEDEF; color: #15161A; border-color: #fff; }
+  .pl.lib i.pos::after { content: ' L'; font-weight: 800; color: #C2410C; }
+  .pl.empty-cell { background: transparent; border-style: dashed; color: var(--chalk-dim); }
+  .pl.dim { opacity: .3; }
+  .pl.sel { outline: 3px solid #fff; outline-offset: 2px; box-shadow: 0 0 0 7px var(--wait); z-index: 1; }
+  .bench { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; align-items: center; }
+  .bench > small { font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--chalk-dim); margin-right: 4px; }
+  .bench .pl { min-height: 38px; min-width: 46px; padding: 2px 8px; flex-direction: row; gap: 4px; }
+  .bench .pl b { font-size: 18px; }
+  .bench .pl i.pos { position: static; font-size: 10px; }
+  .empty { font-size: 14px; color: var(--chalk-dim); padding: 10px; border: 1px dashed var(--line); border-radius: 8px; margin-top: 10px; }
+
+  /* Play buttons, each group under a small heading. Pinned to the bottom (portrait), or a column on the right
+     (landscape). The hint, the last play with its Undo, and the question after a play each have their own space,
+     so nothing covers a button. */
+  .pad { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+  .pad-head { grid-column: 1 / -1; font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--chalk-dim); margin: 4px 0 -2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* Six across: No-point stats and Team share a row (2 and 3 buttons), so they're placed by hand. Points won and
+     Opponent errors take one row each, so these are always rows 5 (headings) and 6 (buttons). */
+  .pad-head.g3 { grid-area: 5 / 1 / 6 / 3; }
+  .pad-head.g4 { grid-area: 5 / 3 / 6 / 7; }
+  .pad [data-act="dig"] { grid-area: 6 / 1; } .pad [data-act="att"] { grid-area: 6 / 2; }
+  .pad [data-act="SUB"] { grid-area: 6 / 3; } .pad [data-act="LIB"] { grid-area: 6 / 4; } .pad [data-act="TO"] { grid-area: 6 / 5; }
+  .act { min-height: 54px; font-size: 16px; font-weight: 700; padding: 6px 4px; line-height: 1.1; }
+  .act.made { color: var(--ok); }
+  .act.miss { color: #FF8A80; }
+  .act small { display: block; font-size: 11px; font-weight: 600; opacity: .85; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .act.tpt { background: var(--tc); color: var(--tf); border-color: color-mix(in srgb, var(--tc) 65%, #fff); }
+  .pad .act.sel { background: linear-gradient(color-mix(in srgb, var(--wait) 85%, #fff), var(--wait)); color: var(--wait-ink); border-color: var(--wait); outline: 3px solid #fff; outline-offset: 2px; position: relative; z-index: 1; }
+  .pick-hint { font-size: 14px; color: var(--chalk-dim); text-align: center; height: 38px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.35; }
+  .pick-hint b { color: var(--wait); }
+  .ptoast { height: 40px; display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; }
+  .ptoast span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--chalk); }
+  .ptoast button { flex: 0 0 auto; min-height: 36px; padding: 2px 16px; }
+  .assist { background: var(--field); border: 1px solid var(--wait); border-radius: 10px; padding: 10px; overflow-y: auto; }
+  .assist p { margin: 0 0 8px; font-size: 15px; font-weight: 600; }
+  .assist p.warnings { color: var(--wait); font-size: 14px; }
+  .assist .row { display: flex; flex-wrap: wrap; gap: 6px; }
+  .assist .row button { min-height: 48px; padding: 6px 12px; }
+  .assist .row button.skip { background: transparent; }
+  .dock { position: sticky; bottom: 0; z-index: 4; background: #141518; border-top: 1px solid #2C2E33; margin: 12px -16px 0; padding: 6px 16px max(6px, env(safe-area-inset-bottom)); }
+
+  .log { margin-top: 16px; }
+  .log h3, .card h3 { font-family: var(--font-display); text-transform: uppercase; letter-spacing: .08em; font-size: 17px; margin: 0 0 8px; color: var(--head); display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .log h3 button { min-height: 38px; padding: 4px 14px; font-family: var(--font-body); letter-spacing: 0; text-transform: none; font-size: 15px; }
+  .log ol { list-style: none; margin: 0; padding: 0; }
+  .log li { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-top: 1px solid rgba(243,239,226,.1); font-size: 15px; }
+  .log li .per { font-size: 12px; color: var(--chalk-dim); width: 64px; flex: 0 0 auto; font-variant-numeric: tabular-nums; }
+  .log li .what { flex: 1; min-width: 0; }
+  .log li .unsent { font-size: 12px; color: var(--wait); }
+  .log li button { min-height: 36px; padding: 2px 12px; font-size: 14px; background: transparent; }
+
+  .toast { position: fixed; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--chalk); color: var(--pine); font-weight: 700; padding: 10px 16px; border-radius: 10px; box-shadow: 0 6px 20px rgba(0,0,0,.4); display: flex; gap: 12px; align-items: center; max-width: calc(100% - 32px); z-index: 10; }
+  .toast button { min-height: 34px; padding: 2px 12px; background: var(--pine); color: var(--chalk); border: 0; }
+
+  /* Lineups */
+  .card { background: linear-gradient(#1D1E22, #17181B); border: 1px solid #2C2E33; border-radius: 10px; padding: 14px; margin-bottom: 14px; box-shadow: 0 6px 18px rgba(0,0,0,.35); }
+  .card h3.tc { border-left: 6px solid var(--tc); padding-left: 8px; justify-content: flex-start; }
+  .lu { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 220px); gap: 14px; align-items: start; }
+  @media (max-width: 1000px) and (min-width: 761px), (max-width: 480px) { .lu { grid-template-columns: 1fr; } }
+  .lu-row { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .lu-row b { flex: 0 0 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--tc); color: var(--tf); font-size: 14px; }
+  .lu-row b.l { background: #ECEDEF; color: #15161A; }
+  .lu-row select { flex: 1; min-width: 0; padding: 8px; }
+  .lu-row small { flex: 0 0 92px; font-size: 12px; color: var(--chalk-dim); line-height: 1.2; }
+  /* The starting spots: slot 1 at right back (serves first), 2 right front, 3 center front, 4 left front,
+     5 left back, 6 center back */
+  .mini { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding-top: 6px; margin-top: 16px; border-top: 4px solid #D9DBE0; }
+  .mini::before { content: 'NET'; position: absolute; top: -15px; left: 50%; transform: translateX(-50%); font-size: 10px; font-weight: 800; letter-spacing: .25em; color: var(--chalk-dim); }
+  .mini div { position: relative; min-height: 58px; border-radius: 6px; background: var(--tc); color: var(--tf); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 14px 2px 4px; text-align: center; line-height: 1.1; min-width: 0; }
+  .mini div i { position: absolute; top: 2px; left: 5px; font-size: 10px; font-style: normal; font-weight: 700; opacity: .8; }
+  .mini div b { font-family: var(--font-display); font-size: 20px; }
+  .mini div span { font-size: 11px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mini div.none { background: transparent; border: 1px dashed var(--line); color: var(--chalk-dim); }
+  .mini div em.ball { position: absolute; top: 3px; right: 4px; width: 12px; height: 12px; border-radius: 50%; background: var(--ball); }
+  .mini-cap { font-size: 12px; color: var(--chalk-dim); margin: 6px 0 0; text-align: center; }
+  .startset .seg { margin: 8px 0; }
+
+  /* Box score */
+  .scroll { overflow-x: auto; }
+  table.box { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  table.box th, table.box td { padding: 6px 8px; text-align: right; border-top: 1px solid rgba(243,239,226,.1); }
+  table.box th { color: var(--chalk-dim); font-weight: 600; font-size: 12px; border-top: 0; }
+  table.box th:nth-child(-n+2), table.box td:nth-child(-n+2) { text-align: left; }
+  table.box.sets th:nth-child(2), table.box.sets td:nth-child(2) { text-align: right; }
+  table.box tr.tot td { font-weight: 700; border-top: 2px solid var(--line); }
+  table.box td.now { color: var(--cue); font-weight: 700; }
+
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  @media (max-width: 760px) { .two { grid-template-columns: 1fr; } }
+  .seg { display: flex; gap: 6px; }
+  .seg button { flex: 1; }
+  .seg button.on { background: linear-gradient(color-mix(in srgb, var(--cue) 88%, #fff), var(--cue)); color: #fff; border-color: var(--cue); }
+  .seg button i { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 8px; background: var(--tc); border: 1px solid rgba(255,255,255,.5); vertical-align: -1px; }
+  .set-row { display: flex; gap: 8px; align-items: center; }
+  .set-row input { flex: 1; }
+  .set-row button { flex: 0 0 auto; }
+  .set-row select { flex: 1; min-width: 0; }
+  input.swatch { flex: 0 0 56px; width: 56px; padding: 4px; height: auto; cursor: pointer; }
+  .past-list { list-style: none; margin: 10px 0 0; padding: 0; }
+  .past-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid rgba(243,239,226,.1); font-size: 15px; }
+  .past-list li .what { flex: 1 1 220px; min-width: 0; }
+  .past-list li .what small { display: block; color: var(--chalk-dim); font-size: 13px; }
+  .past-list li button { min-height: 38px; padding: 4px 12px; font-size: 14px; }
+
+  /* Fix the score dialog */
+  dialog { background: var(--field); color: var(--chalk); border: 1px solid var(--line); border-radius: 12px; padding: 16px; width: min(440px, calc(100% - 24px)); }
+  dialog::backdrop { background: rgba(0,0,0,.6); }
+  dialog h3 { margin: 0 0 8px; font-family: var(--font-display); text-transform: uppercase; letter-spacing: .06em; }
+  .fixrow { display: flex; align-items: center; gap: 8px; margin: 8px 0; }
+  .fixrow > span { flex: 1; min-width: 0; font-weight: 600; }
+  .fixrow input { width: 80px; flex: 0 0 auto; }
+  .fixrow button { min-height: 40px; padding: 4px 12px; }
+  .fixrow small { color: var(--chalk-dim); }
+
+  /* A phone: the same six across, in smaller type, so both courts still show above the buttons */
+  @media (max-width: 560px) {
+    .top h1 { font-size: 18px; } .score { font-size: 22px; } .top-row { gap: 6px 10px; }
+    .notice { height: 48px; }
+    .teams { gap: 8px; }
+    .team h2 { font-size: 15px; padding-left: 6px; border-left-width: 4px; } .team h2 b { font-size: 26px; }
+    .tinfo { font-size: 11px; margin-left: 10px; gap: 0 6px; }
+    .court { gap: 4px; }
+    .court .pl { min-height: 52px; padding: 4px 2px; } .court .pl b { font-size: 21px; } .court .pl span { font-size: 10px; }
+    .pl i.pos { font-size: 9px; left: 4px; } .pl em.ball { width: 11px; height: 11px; top: 3px; right: 3px; }
+    .bench .pl { min-height: 32px; min-width: 38px; padding: 2px 5px; } .bench .pl b { font-size: 15px; }
+    .act { min-height: 46px; } .dock .pad { gap: 4px; } .dock .pad .act { font-size: 12px; padding: 4px 2px; }
+    .act small { font-size: 10px; }
+    .pad-head { font-size: 10px; }
+    .pick-hint { font-size: 13px; height: 35px; }
+    .tabs button { font-size: 14px; }
+  }
+  @media (min-width: 900px) and (min-aspect-ratio: 1/1) {
+    .playgrid { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 14px; align-items: start; }
+    .dock { top: calc(var(--toph, 150px) + 8px); bottom: auto; margin: 0; padding: 0; border-top: 0; background: transparent; }
+    .dock .pad { grid-template-columns: repeat(3, 1fr); }
+    .dock .pad-head.g3, .dock .pad-head.g4 { grid-area: auto / 1 / auto / -1; }
+    .dock .pad .act { grid-area: auto; }
+  }
+  /* A phone on its side: not enough height to pin the buttons */
+  @media (max-height: 520px) { .dock { position: static; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-row">
+    <h1>Volleyball stats</h1>
+    <span class="conn wait" id="conn" role="status">Connecting…</span>
+    <span class="practice-tag" id="practiceTag" hidden title="A practice game: no Lock Screen scores or phone alerts (Setup)">PRACTICE</span>
+    <div class="score" id="score"></div>
+  </div>
+  <div class="setrow" id="setrow"></div>
+</header>
+
+<main>
+  <div class="tabs" role="tablist">
+    <button data-tab="plays" class="on">Plays</button>
+    <button data-tab="lineups">Lineups</button>
+    <button data-tab="box">Box score</button>
+    <button data-tab="setup">Setup</button>
+  </div>
+
+  <section data-pane="plays">
+    <div class="notice"><p class="hint warn" id="playsWarn" hidden></p>
+      <div class="gostart" id="goStart" hidden><span class="gs-text" id="goStartText"></span><button class="primary" id="btnGoStart" type="button">Start the game</button><button class="ghost" id="btnGoUndo" type="button" hidden>Undo</button></div>
+      <div class="gostart" id="setNote" hidden><span class="gs-text" id="setNoteText"></span><button class="primary" id="btnSetNote" type="button"></button></div></div>
+    <div class="playgrid">
+      <div>
+        <div class="teams" id="teams"></div>
+        <div class="log">
+          <h3>Plays <button id="btnUndo">Undo my last</button></h3>
+          <ol id="log"></ol>
+        </div>
+      </div>
+      <div class="dock" id="dock">
+        <div class="pick-hint" id="hint"></div>
+        <div class="ptoast" id="ptoast" role="status"><span id="ptoastText"></span><button id="ptoastBtn" hidden>Undo</button></div>
+        <div class="assist" id="assist" hidden></div>
+        <div class="pad" id="pad"></div>
+      </div>
+    </div>
+  </section>
+
+  <section data-pane="lineups" hidden>
+    <p class="hint" id="luIntro" style="margin:0 0 10px"></p>
+    <div class="two" id="lineups"></div>
+    <div class="set-row" style="margin:0 0 14px;flex-wrap:wrap"><button id="btnLineups">Save lineups</button><span class="hint" id="luNote" style="margin:0"></span></div>
+    <div class="card startset" id="startCard">
+      <h3 id="startHead">Start set 1</h3>
+      <p class="hint" id="startNote" style="margin-top:0"></p>
+      <div class="seg" id="firstSeg"></div>
+      <div class="set-row"><button class="primary" id="btnStartSet">Start set 1</button></div>
+    </div>
+  </section>
+
+  <section data-pane="box" hidden>
+    <div class="set-row" style="margin-bottom:12px;flex-wrap:wrap"><button class="primary" id="btnCsv">Download spreadsheet</button></div>
+    <div class="card"><h3>Sets</h3><div class="scroll" id="setBox"></div></div>
+    <div id="boxes"></div>
+    <p class="hint">K kills, E attack errors, TA total attacks, Hit% hitting percentage ((kills minus errors) per attack), A assists, SA service aces, SE service errors, BS solo blocks, BA block assists, Dig digs, RE receive errors, BHE ball-handling errors, PTS points (kills, aces, solo blocks, and half a point for each block assist).</p>
+  </section>
+
+  <section data-pane="setup" hidden>
+    <div class="card">
+      <h3>Stat keeper key</h3>
+      <div class="set-row"><input id="key" type="password" autocomplete="off" placeholder="Paste the key from Mr. Lee"><button id="btnKey">Save</button></div>
+      <p class="hint" id="keyNote">Needed once on each device to send plays.</p>
+    </div>
+    <div class="card">
+      <h3>Match</h3>
+      <div class="seg" id="bestOf">
+        <button data-b="5">Varsity: best of 5</button>
+        <button data-b="3">JV: best of 3</button>
+      </div>
+      <p class="hint">Varsity plays sets to 25, and a 5th set to 15. JV plays all three sets to 25. Win by 2, no cap.</p>
+    </div>
+    <div class="card">
+      <h3>Stat keepers</h3>
+      <div class="seg" id="keepers">
+        <button data-k="1">One (keeps both teams)</button>
+        <button data-k="2">Two (one per team)</button>
+      </div>
+      <div id="mySideBox" hidden>
+        <label>This device keeps</label>
+        <div class="seg" id="mySide"></div>
+      </div>
+      <p class="hint">Both devices share this setting. With two keepers, each one logs the points its team wins (its kills, aces and blocks, and the other team's errors), so a rally is never logged twice. Each also keeps its team's digs, attacks, subs, libero, timeouts and lineup.</p>
+    </div>
+    <div class="card">
+      <h3>Teams and rosters</h3>
+      <div class="two">
+        <div>
+          <label for="libAway">Saved teams</label>
+          <div class="set-row"><select id="libAway"></select><button id="forgetAway" class="ghost">Forget</button></div>
+          <label for="nameAway">Opponent and its color</label><div class="set-row"><input id="nameAway" maxlength="60"><input type="color" id="colorAway" class="swatch" aria-label="Opponent's color"></div>
+          <label for="saveAway">Save as (optional)</label><input id="saveAway" maxlength="60" placeholder="Same as the team name">
+          <label for="mascotAway">Mascot (optional, shown on the announcer pages)</label><input id="mascotAway" maxlength="40" placeholder="Warriors">
+          <label for="overallAway">Record: overall and district (optional; blank is left off)</label><div class="set-row"><input id="overallAway" maxlength="9" placeholder="Overall 12-3" aria-label="The opponent's overall record"><input id="districtAway" maxlength="9" placeholder="District 4-1" aria-label="The opponent's district record"></div>
+          <label for="rosterAway">Roster: one player per line, number then name</label>
+          <textarea id="rosterAway" placeholder="1 Sam Ortiz&#10;4 Ellie Brooks"></textarea>
+        </div>
+        <div>
+          <label for="libHome">Saved teams</label>
+          <div class="set-row"><select id="libHome"></select><button id="forgetHome" class="ghost">Forget</button></div>
+          <label for="nameHome">Our team and its color</label><div class="set-row"><input id="nameHome" maxlength="60"><input type="color" id="colorHome" class="swatch" aria-label="Our team's color"></div>
+          <label for="saveHome">Save as (optional)</label><input id="saveHome" maxlength="60" placeholder="Same as the team name, or e.g. FBCA Girls">
+          <label for="mascotHome">Mascot (optional, shown on the announcer pages)</label><input id="mascotHome" maxlength="40" placeholder="Eagles">
+          <label for="overallHome">Record: overall and district (optional; blank is left off)</label><div class="set-row"><input id="overallHome" maxlength="9" placeholder="Overall 12-3" aria-label="Our team's overall record"><input id="districtHome" maxlength="9" placeholder="District 4-1" aria-label="Our team's district record"></div>
+          <label for="rosterHome">Roster: one player per line, number then name</label>
+          <textarea id="rosterHome" placeholder="2 Lucy Tran&#10;3 Jordan Lee&#10;5 Nora Kim"></textarea>
+        </div>
+      </div>
+      <div class="set-row" style="margin-top:10px"><button class="primary" id="btnRoster">Save teams and rosters</button></div>
+      <p class="hint" id="rosterNote">Saving also keeps each team in Saved teams for next time. The team name is what the box score and scorebug show; Save as is the name it's kept under, so the girls' varsity and JV can both show as "FBCA" (Save as "FBCA Varsity" and "FBCA JV"). A player's name can be fixed mid-match; their plays stay with them.</p>
+    </div>
+    <div class="card">
+      <h3>District game</h3>
+      <label style="display:flex;gap:8px;align-items:center;color:var(--chalk);font-size:15px"><input type="checkbox" id="districtGame" style="width:auto"> This match counts toward district records</label>
+      <p class="hint" id="recordNote"></p>
+    </div>
+    <div class="card">
+      <h3>Practice game</h3>
+      <label style="display:flex;gap:8px;align-items:center;color:var(--chalk);font-size:15px"><input type="checkbox" id="practiceNow" style="width:auto"> This match is a practice</label>
+      <p class="hint">For testing and training. While it's on, nothing goes to phones: no Lock Screen score, Dynamic Island or alert in the FBCA.TV app. Turn it off if the practice becomes the real match, and the phones pick it up from there.</p>
+    </div>
+    <div class="card">
+      <h3>New game</h3>
+      <div role="radiogroup" aria-label="The new game is" style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:8px;color:var(--chalk);font-size:15px">
+        <span>The new game is:</span>
+        <label style="display:flex;gap:6px;align-items:center"><input type="radio" name="nextKind" value="real" style="width:auto"> A real game</label>
+        <label style="display:flex;gap:6px;align-items:center"><input type="radio" name="nextKind" value="practice" style="width:auto"> A practice (nothing goes to phones)</label>
+      </div>
+      <label style="display:flex;gap:8px;align-items:center;color:var(--chalk);font-size:15px"><input type="checkbox" id="keepRosters" checked style="width:auto"> Keep the teams, rosters and match format</label>
+      <label style="display:flex;gap:8px;align-items:center;color:var(--chalk);font-size:15px"><input type="checkbox" id="saveGame" checked style="width:auto"> Save this game to Past games (untick for a test game)</label>
+      <div class="set-row" style="margin-top:10px"><button class="danger" id="btnReset">Start a new game</button></div>
+      <p class="hint">Clears every play for both keepers and the scorebug. Do this before the match, not between sets.</p>
+    </div>
+    <div class="card">
+      <h3>Past games <button id="pastRefresh" class="ghost" style="min-height:36px">Refresh</button></h3>
+      <p class="hint" style="margin-top:0">A game is saved here when it's marked final, and again when a new game starts. Download one as a spreadsheet, or delete a test game.</p>
+      <ol class="past-list" id="pastList"></ol>
+    </div>
+  </section>
+</main>
+
+<dialog id="fixDlg"><form method="dialog" id="fixForm"></form></dialog>
+<div class="toast" id="toast" hidden><span id="toastText"></span><button id="toastUndo">Undo</button></div>
+
+<script src="volleyball.js"></script>
+<script>
+(() => {
+  const V = window.EotaVolleyball;
+  const qs = new URLSearchParams(location.search);
+  const API = (qs.get('api') || 'https://eota-stat-keeper.clee-625.workers.dev').replace(/\/$/, '');
+  const GAME = 'volleyball';
+  const SIDES = V.SIDES, other = V.other;
+  const SHOW = ['away', 'home']; // on every tab: the opponent on the left, our team on the right
+  // A kill, ace or block asks one more thing (who set it, who was aced, who blocked with them). The rally is held on
+  // this device until it's answered, so its details go out in the one play (volleyball.js keeps them in the rally's
+  // data), and Undo takes it all back together. Unanswered, it goes out by itself after this long, so the score on
+  // the scorebug never waits on a question.
+  const HOLD_MS = 6000;
+  // What each play button does. won: a point for the player's team. err: the player's error, a point for the other
+  // team. stat: no point. team: a sub, the libero or a timeout.
+  const ACTS = {
+    K: { name: 'Kill', kind: 'won' }, A: { name: 'Ace', kind: 'won' }, B: { name: 'Block', kind: 'won' },
+    SE: { name: 'Service error', kind: 'err' }, AE: { name: 'Attack error', kind: 'err' }, BHE: { name: 'Ball-handling error', kind: 'err' },
+    RE: { name: 'Receive error', kind: 'err' }, NET: { name: 'Net or line fault', kind: 'err' },
+    dig: { name: 'Dig', kind: 'stat' }, att: { name: 'Attack attempt', kind: 'stat' },
+    SUB: { name: 'Sub', kind: 'team' }, LIB: { name: 'Libero', kind: 'team' }, TO: { name: 'Timeout', kind: 'team' }
+  };
+  // The play buttons in groups, each under its own small heading: [act, label, style]. Each group starts its own row
+  // (No-point stats and Team share one when six across), so a play is always found in the same place.
+  // P:away and P:home are a plain point for that team, with nothing more recorded.
+  const PAD_GROUPS = [
+    ['Points won', 'g1', [['K', 'Kill', 'made'], ['A', 'Ace', 'made'], ['B', 'Block', 'made'], ['P:away', 'Point', 'tpt'], ['P:home', 'Point', 'tpt']]],
+    ['Opponent errors', 'g2', [['SE', 'Service error', 'miss'], ['AE', 'Attack error', 'miss'], ['BHE', 'Ball handling', 'miss'], ['RE', 'Receive error', 'miss'], ['NET', 'Net or line', 'miss']]],
+    ['No-point stats', 'g3', [['dig', 'Dig', ''], ['att', 'Attack', '']]],
+    ['Team', 'g4', [['SUB', 'Sub', ''], ['LIB', 'Libero', ''], ['TO', 'Timeout', '']]]
+  ];
+  const PAD_ITEMS = PAD_GROUPS.flatMap(([head, g, list]) => [{ key: 'head-' + g, head, g },
+    ...list.map(([act, text, cls]) => ({ key: act, act, text, cls }))]);
+  // Same stat keeper key as the other sports; everything else kept separately.
+  // mine: the plays this device logged (for Undo my last), by game. held: a rally waiting on its question.
+  const LS = { key: 'eota-stats-key', side: 'eota-volleyball-stats-side', pending: 'eota-volleyball-stats-pending', cache: 'eota-volleyball-stats-cache',
+               mine: 'eota-volleyball-stats-mine', held: 'eota-volleyball-stats-held' };
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  };
+  const $ = id => document.getElementById(id);
+  const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+  const rid = () => (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now()).replace(/[^a-zA-Z0-9]/g, '').slice(0, 16);
+  const Cap = side => side === 'home' ? 'Home' : 'Away';
+  // Only touch the page when something changed, so a button under a finger is never swapped out.
+  const setText = (n, s) => { if (n.textContent !== s) n.textContent = s; };
+  const setCls = (n, c) => { if (n.className !== c) n.className = c; };
+  const setHidden = (n, h) => { if (n.hidden !== h) n.hidden = h; };
+  // A container's children kept from one drawing to the next by key: make builds a node once, update sets what
+  // changed. A redraw from a socket message or a timer then never removes the button being pressed.
+  const keyed = (box, items, make, update) => {
+    const was = box._keyed || new Map(), now = new Map();
+    items.forEach((it, i) => {
+      const n = was.get(it.key) || make(it);
+      n._it = it; update(n, it); now.set(it.key, n);
+      if (box.children[i] !== n) box.insertBefore(n, box.children[i] || null);
+    });
+    for (const [k, n] of was) if (!now.has(k)) n.remove();
+    for (const n of [...box.children]) if (!n._it || !now.has(n._it.key) || now.get(n._it.key) !== n) n.remove();
+    box._keyed = now;
+  };
+  // Draws a part of the page only when what it shows has changed (the lineup menus: an open menu would close).
+  const redraw = (node, sig, build) => { if (node._sig === sig) return; node._sig = sig; build(); };
+  // The same button twice within 400 ms is a double tap: the second is ignored.
+  let lastTap = { k: '', at: 0 };
+  const once = k => { const t = performance.now(), dup = lastTap.k === k && t - lastTap.at < 400; lastTap = { k, at: t }; return !dup; };
+
+  let server = store.get(LS.cache, null);   // the game as the worker last sent it: { rev, meta, events }
+  let metaRev = server ? server.rev : 0;    // the rev of the meta we hold; an older one is ignored
+  let pending = store.get(LS.pending, []);  // changes not sent yet, oldest first: { kind, body }
+  let key = store.get(LS.key, '');
+  let mySide = store.get(LS.side, 'home');
+  let mine = store.get(LS.mine, { gameId: '', ids: [] });
+  let pick = {};                            // { side, player } or { act }, waiting for the other half
+  // The rally waiting on its question: { gameId, ev }. A reload can't answer it, so one left from before goes out as it is.
+  let held = null, heldTimer = 0;
+  // The question under the courts, until answered: { kind, side, id?, at, ... } (see askSpec)
+  let ask = null;
+  let ws = null, wsOpen = false, lastPong = 0, sending = false, sendErr = '', tab = 'plays';
+
+  const isMine = id => !!server && mine.gameId === server.meta.gameId && mine.ids.includes(id);
+  const addMine = ids => {
+    if (!server) return;
+    if (mine.gameId !== server.meta.gameId) mine = { gameId: server.meta.gameId, ids: [] };
+    mine.ids.push(...ids); if (mine.ids.length > 3000) mine.ids = mine.ids.slice(-3000);
+    store.set(LS.mine, mine);
+  };
+
+  // ---- The game as this device sees it: the worker's copy, plays not sent yet, and the rally held for its question ----
+  const view = () => {
+    if (!server) return null;
+    const meta = { ...server.meta };
+    let events = server.events.slice();
+    const have = new Set(events.map(e => e.id));
+    for (const p of pending) {
+      if (p.body.gameId !== server.meta.gameId) continue;
+      if (p.kind === 'events') for (const e of p.body.events) if (!have.has(e.id)) { events.push({ ...e, unsent: true }); have.add(e.id); }
+      if (p.kind === 'undo') events = events.filter(e => !p.body.ids.includes(e.id));
+      if (p.kind === 'meta') Object.assign(meta, p.body.meta);
+    }
+    if (held && held.gameId === server.meta.gameId && !have.has(held.ev.id)) events.push({ ...held.ev, unsent: true });
+    return { meta, events };
+  };
+  const situation = v => V.replay(v.meta, v.events);
+  const DEFAULT_COLORS = { home: '#17402B', away: '#1F3A93' };
+  const colorOf = (v, side) => (v.meta.colors && /^#[0-9a-f]{6}$/i.test(v.meta.colors[side])) ? v.meta.colors[side] : DEFAULT_COLORS[side];
+  // White text on dark colors, dark text on light ones.
+  const textOn = hex => {
+    const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(c => c <= .03928 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4);
+    return .2126 * r + .7152 * g + .0722 * b > .35 ? '#0D2418' : '#FFFFFF';
+  };
+  const paint = (node, v, side) => {
+    const c = colorOf(v, side);
+    if (node.style.getPropertyValue('--tc') !== c) { node.style.setProperty('--tc', c); node.style.setProperty('--tf', textOn(c)); }
+    return node;
+  };
+  const lastName = n => { const w = String(n || '').trim().split(/\s+/); return w.length > 1 ? w[w.length - 1] : w[0] || ''; };
+  const player = (v, side, id) => (v.meta.rosters[side] || []).find(p => p.id === id);
+  const who = (v, side, id) => {
+    if (!id || id === 'team') return v.meta.names[side];
+    const p = player(v, side, id);
+    return p ? (p.num ? '#' + p.num + ' ' : '') + p.name : 'Removed player';
+  };
+  // "#7 Smith": for buttons and the play log
+  const short = (v, side, id) => {
+    if (!id || id === 'team') return v.meta.names[side];
+    const p = player(v, side, id);
+    return p ? (p.num ? '#' + p.num + ' ' : '') + lastName(p.name) : 'Removed player';
+  };
+  const byNumber = list => list.slice().sort((a, b) => (parseInt(a.num, 10) || 999) - (parseInt(b.num, 10) || 999));
+  const canLog = (v, side) => v.meta.keepers !== 2 || side === mySide;
+  // The team a play is logged for: the point's winner for a point, else the player's own team
+  const logSide = (act, side) => ACTS[act] && ACTS[act].kind === 'err' ? other(side) : side;
+  const waitingCount = () => pending.reduce((a, p) => a + (p.kind === 'events' ? p.body.events.length : 1), 0) + (held ? 1 : 0);
+  const setLabel = n => 'Set ' + n;
+  const pointsIn = sit => sit.sc.home + sit.sc.away;
+
+  // ---- Sending ----
+  const savePending = () => store.set(LS.pending, pending);
+  const saveHeld = () => store.set(LS.held, held);
+  const setServer = st => {
+    if (server && st.meta.gameId !== server.meta.gameId) {
+      const dropped = pending.filter(p => p.body.gameId === server.meta.gameId && p.kind === 'events').reduce((a, p) => a + p.body.events.length, 0);
+      pending = pending.filter(p => p.body.gameId === st.meta.gameId); savePending();
+      if (held && held.gameId !== st.meta.gameId) { held = null; saveHeld(); clearTimeout(heldTimer); }
+      pick = {}; ask = null; lu = null;
+      toast('A new game was started' + (dropped ? '. ' + dropped + ' unsent plays from the last game were dropped.' : '.'));
+    }
+    server = { rev: st.rev, meta: st.meta, events: st.events }; metaRev = st.rev;
+    store.set(LS.cache, server);
+  };
+  const enqueue = (kind, payload) => {
+    if (!server) return;
+    const body = { gameId: server.meta.gameId, ...payload }, last = pending[pending.length - 1];
+    const lastBusy = sending && pending.length === 1; // the one being sent can't change
+    if (kind === 'events' && last && last.kind === 'events' && !lastBusy && last.body.gameId === body.gameId) last.body.events.push(...payload.events);
+    else if (kind === 'meta' && last && last.kind === 'meta' && !lastBusy && last.body.gameId === body.gameId) last.body.meta = { ...last.body.meta, ...payload.meta };
+    else pending.push({ kind, body });
+    savePending(); render(); flush();
+  };
+  // The situation after a play, as it goes in its data (the worker keeps the score of the match from the last one).
+  // The whole thing is well under the worker's limit for a play; if a long set ever made it too big, who first played
+  // in each spot (orig) is the part left out.
+  const sitData = sit => { const s = V.clone(sit); if (JSON.stringify(s).length > 2500) delete s.orig; return s; };
+  // Each play's situation is worked out again just before it's sent, from every play before it as this device has
+  // them now: a play from the other stat keeper that landed first, or an undo, is then counted in it.
+  const refreshSits = job => {
+    const v = view(); if (!v) return;
+    const want = new Map(job.body.events.map(e => [e.id, e])), sit = V.newSit();
+    for (const e of v.events) {
+      V.apply(v.meta, sit, e);
+      const mineE = want.get(e.id);
+      if (mineE) mineE.data = { ...(mineE.data || {}), sit: sitData(sit) };
+    }
+  };
+  const removeJob = job => { const i = pending.indexOf(job); if (i >= 0) pending.splice(i, 1); };
+  let retryTimer = 0, inflight = null;
+  const flush = async () => {
+    if (sending || !pending.length || !server) return;
+    if (!key) { sendErr = 'key'; render(); return; }
+    clearTimeout(retryTimer);
+    sending = true;
+    const job = pending[0];
+    if (job.kind === 'events' && job.body.gameId === server.meta.gameId) { refreshSits(job); savePending(); }
+    // At most 200 plays a request: the stat keeper keeps no more than that from one.
+    const body = job.kind === 'events' ? { ...job.body, events: job.body.events.slice(0, 200) } : job.body;
+    // A send with no answer in 8 s is given up and tried again (a stalled connection in the gym).
+    const ctrl = new AbortController(), me = inflight = { ctrl, at: Date.now(), kicked: false };
+    const timer = setTimeout(() => ctrl.abort(), 8000);
+    let r, data;
+    try {
+      r = await fetch(API + '/' + job.kind + '?game=' + GAME, {
+        method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key }, body: JSON.stringify(body), signal: ctrl.signal
+      });
+      data = await r.json().catch(() => ({}));
+    } catch (e) {
+      clearTimeout(timer); if (inflight === me) inflight = null; sending = false;
+      if (pending.includes(job)) { sendErr = 'offline'; clearTimeout(retryTimer); retryTimer = setTimeout(flush, me.kicked ? 0 : 2000); }
+      else flush(); // dropped while it was out (a new game): go on with the rest
+      render();
+      return;
+    }
+    clearTimeout(timer); if (inflight === me) inflight = null; sending = false;
+    if (r.status === 401) { sendErr = 'badkey'; render(); return; }
+    if (r.status === 409 && data.state) { setServer(data.state); sendErr = ''; render(); flush(); return; }
+    if (!r.ok) { sendErr = 'server'; render(); clearTimeout(retryTimer); retryTimer = setTimeout(flush, 2000); return; }
+    // Fold the change into our copy now (if it's still this game); the WebSocket echo of it is then a no-op.
+    // The job is taken out by itself, never by position, so a send from before a new game can't drop a new play.
+    const live = job.body.gameId === server.meta.gameId;
+    if (job.kind === 'events') {
+      // stored: the ids this device can forget (in the game, or turned down for good: those are in rejected too).
+      const sent = body.events.map(e => e.id), stored = new Set(Array.isArray(data.stored) ? data.stored : sent);
+      const rejected = new Set((Array.isArray(data.rejected) ? data.rejected : []).map(x => x && x.id));
+      const kept = body.events.filter(e => stored.has(e.id) && !rejected.has(e.id)), missed = sent.filter(id => !stored.has(id));
+      if (live) { const have = new Set(server.events.map(e => e.id)); server.events.push(...kept.filter(e => !have.has(e.id))); }
+      if (rejected.size) toast(rejected.size + (rejected.size === 1 ? ' play was' : ' plays were') + ' turned down by the stats server (the game is full, or the play wasn\'t valid) and not saved.');
+      // Plays the stat keeper didn't answer for stay queued; after three tries they're dropped, and the crew is told.
+      const done = new Set(stored);
+      job.tries = missed.length ? (job.tries || 0) + 1 : 0;
+      if (missed.length && job.tries >= 3) {
+        missed.forEach(id => done.add(id));
+        toast(missed.length + (missed.length === 1 ? ' play was' : ' plays were') + ' turned down by the stats server and not saved.');
+      }
+      job.body.events = job.body.events.filter(e => !done.has(e.id));
+      if (!job.body.events.length) removeJob(job);
+    } else {
+      if (live && job.kind === 'undo') server.events = server.events.filter(e => !job.body.ids.includes(e.id));
+      if (live && job.kind === 'meta' && data.meta && (data.rev || 0) >= metaRev) { server.meta = data.meta; metaRev = data.rev || metaRev; }
+      removeJob(job);
+    }
+    store.set(LS.cache, server);
+    savePending(); sendErr = ''; render();
+    if (pending.length) flush();
+  };
+  // Send now: after a reconnect or the network coming back. A send out for over 2 s is given up and tried again at once.
+  const kick = () => {
+    if (sending) { if (inflight && Date.now() - inflight.at > 2000) { inflight.kicked = true; inflight.ctrl.abort(); } }
+    else { clearTimeout(retryTimer); flush(); }
+  };
+
+  // ---- Live updates from the worker ----
+  // Pinged every 5 s; a connection with no answer for 15 s is dropped and replaced at once. Reconnects that keep
+  // failing wait 2, 4, 8, 16, then 30 s.
+  const PING_MS = 5000, DEAD_MS = 15000;
+  let backoff = 0, connTimer = 0, connAt = 0;
+  const retryConnect = () => { clearTimeout(connTimer); const wait = Math.min(30000, 2000 * 2 ** backoff); backoff = Math.min(backoff + 1, 4); connTimer = setTimeout(connect, wait); };
+  const wsLive = () => !!ws && ws.readyState === 1 && wsOpen;
+  const connect = () => {
+    clearTimeout(connTimer);
+    if (ws) { const old = ws; old.onopen = old.onclose = old.onerror = old.onmessage = null; try { old.close(); } catch (e) {} }
+    wsOpen = false; connAt = Date.now();
+    let me;
+    try { me = ws = new WebSocket(API.replace(/^http/, 'ws') + '/ws?game=' + GAME); } catch (e) { ws = null; retryConnect(); return; }
+    me.onopen = () => { wsOpen = true; lastPong = Date.now(); render(); kick(); };
+    me.onclose = () => { if (ws !== me) return; wsOpen = false; render(); retryConnect(); };
+    me.onerror = () => {};
+    me.onmessage = e => {
+      if (ws !== me) return;
+      lastPong = Date.now(); backoff = 0;
+      if (e.data === 'pong') return;
+      let m; try { m = JSON.parse(e.data); } catch (err) { return; }
+      if (m.t === 'state') { setServer(m); renderSoon(); return; }
+      if (m.rev == null) return;
+      if (!server || m.rev !== server.rev + 1) { if (!server || m.rev > server.rev) me.send('sync'); return; } // missed one: get the whole game
+      server.rev = m.rev;
+      let changed = false;
+      if (m.t === 'add') { const have = new Set(server.events.map(x => x.id)), fresh = m.events.filter(x => !have.has(x.id)); if (fresh.length) { server.events.push(...fresh); changed = true; } }
+      if (m.t === 'del') { const n = server.events.length; server.events = server.events.filter(x => !m.ids.includes(x.id)); changed = n !== server.events.length; }
+      if (m.t === 'meta' && m.rev >= metaRev) { server.meta = m.meta; metaRev = m.rev; changed = true; }
+      store.set(LS.cache, server);
+      if (changed) renderSoon();
+    };
+  };
+  setInterval(() => {
+    if (ws && ws.readyState === 0 && Date.now() - connAt > DEAD_MS) { connect(); return; } // still connecting: try again
+    if (!ws || ws.readyState !== 1) return;
+    if (Date.now() - lastPong > DEAD_MS) { wsOpen = false; render(); connect(); return; }
+    ws.send('ping');
+  }, PING_MS);
+  addEventListener('online', () => { if (!wsLive()) connect(); kick(); });
+  // Back from sleep or another app: catch up at once (the socket may have died while the page was asleep).
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible') return;
+    if (wsLive() && Date.now() - lastPong < 2 * PING_MS) ws.send('sync'); else connect();
+    kick();
+  });
+  let wake = null;
+  const keepAwake = () => { if (!wake && navigator.wakeLock) navigator.wakeLock.request('screen').then(w => { wake = w; w.onrelease = () => wake = null; }).catch(() => {}); };
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && wake === null && server) keepAwake(); });
+
+  // ---- Recording plays ----
+  // One play, ready to send: it carries the situation after it (worked out again when it's sent)
+  const makeEv = (v, type, side, player, data, sitBefore) => {
+    const sit = sitBefore || situation(v);
+    const ev = { id: rid(), side, player: player || 'team', type, period: V.period(sit), at: Date.now(), data: { ...data } };
+    if (type === 'set') ev.period = 'S' + data.n;
+    ev.data.sit = sitData(V.apply(v.meta, V.clone(sit), ev));
+    return ev;
+  };
+  const send = evs => {
+    addMine(evs.map(e => e.id));
+    enqueue('events', { events: evs });
+    if (navigator.vibrate) navigator.vibrate(15);
+    keepAwake();
+  };
+  // The held rally goes out now: its question was answered, skipped, timed out, or another play came along.
+  const commitHeld = () => {
+    if (!held) return;
+    const ev = held.ev; held = null; saveHeld(); clearTimeout(heldTimer);
+    if (ask && ask.id === ev.id) ask = null;
+    if (server && ev && server.meta.gameId) enqueue('events', { events: [ev] });
+  };
+  const holdFor = ms => { clearTimeout(heldTimer); heldTimer = setTimeout(() => { commitHeld(); render(); }, ms); };
+  // A new play from a tap: the held one (if any) goes first, so the plays stay in the order they happened.
+  const begin = () => { commitHeld(); const v = view(); return v ? { v, sit: situation(v) } : null; };
+  const notLive = (v, sit) => {
+    if (sit.live) return false;
+    toast(sit.over ? 'The match is over. Mark it Final up top, or Undo the last point if it was a mistake.'
+      : sit.set ? setLabel(sit.set) + ' is over. Start ' + setLabel(sit.set + 1).toLowerCase() + ' on the Lineups tab.' : 'Set the lineups and start set 1 on the Lineups tab first.');
+    return true;
+  };
+  const otherKeeper = (v, side) => { toast('That point goes to ' + v.meta.names[side] + ': the other stat keeper logs it.'); };
+
+  // A rally. act: K A B (the player's team wins it), SE AE BHE RE NET (the player's error: the other team wins it),
+  // or P (a point for side with nothing more). side, player: who did it.
+  const logPoint = (act, side, playerId) => {
+    const b = begin(); if (!b) return;
+    const { v, sit } = b;
+    if (notLive(v, sit)) return;
+    const err = ACTS[act] && ACTS[act].kind === 'err', win = err ? other(side) : side;
+    if (!canLog(v, win)) { otherKeeper(v, win); return; }
+    const data = { how: act };
+    let credited = 'team';
+    if (act === 'K' || act === 'A' || act === 'B') { credited = playerId && playerId !== 'team' ? playerId : 'team'; if (credited !== 'team') data.by = credited; }
+    else if (err) data.err = playerId && playerId !== 'team' ? playerId : '';
+    const ev = makeEv(v, 'pt', win, credited, data, sit);
+    addMine([ev.id]);
+    const at = performance.now();
+    // Kill, ace and block ask one more thing: the rally waits here for it (HOLD_MS at most)
+    const q = act === 'K' && credited !== 'team' ? 'ast' : act === 'A' ? 'rec' : act === 'B' && credited !== 'team' ? 'blk' : '';
+    if (q) {
+      held = { gameId: server.meta.gameId, ev }; saveHeld(); holdFor(HOLD_MS);
+      ask = { kind: q, side: q === 'rec' ? other(win) : win, id: ev.id, by: credited, at };
+    } else enqueue('events', { events: [ev] });
+    if (navigator.vibrate) navigator.vibrate(15);
+    keepAwake();
+    toast(describe(v, ev), { undo: [ev.id] });
+  };
+  // Ace and service error with no player picked: the server (volleyball.js knows who's serving)
+  const logServe = act => {
+    const v = view(); if (!v) return;
+    const sit = situation(v);
+    if (!sit.serve) { notLive(v, sit); return; }
+    logPoint(act, sit.serve, V.server(sit) || 'team');
+  };
+  const logStat = (how, side, playerId) => {
+    const b = begin(); if (!b) return;
+    const { v, sit } = b;
+    if (notLive(v, sit)) return;
+    if (!canLog(v, side)) { toast('With two stat keepers, ' + v.meta.names[side] + '\'s stats are on the other device.'); return; }
+    if (playerId === 'team') return;
+    const ev = makeEv(v, 'st', side, playerId, { how }, sit);
+    send([ev]);
+    toast(describe(v, ev), { undo: [ev.id] });
+  };
+  const logTeamEv = (type, side, playerId, data) => {
+    const b = begin(); if (!b) return;
+    const { v, sit } = b;
+    const ev = makeEv(v, type, side, playerId, data, sit);
+    send([ev]);
+    toast(describe(v, ev), { undo: [ev.id] });
+  };
+  const logTimeout = side => {
+    const v = view(); if (!v) return;
+    const sit = situation(v);
+    if (notLive(v, sit)) return;
+    if (sit.to[side] >= V.MAX_TO) {
+      ask = { kind: 'confirm', side, at: performance.now(), text: v.meta.names[side] + ' has used both timeouts this set. Log another anyway?', yes: 'Log the timeout', run: () => logTeamEv('to', side, 'team', {}) };
+      return;
+    }
+    logTeamEv('to', side, 'team', {});
+  };
+  // A sub: the player going out (out) and the one coming in (inn). Warnings from the rules are shown, and the sub can
+  // still go in: the officials decide.
+  const trySub = (side, out, inn) => {
+    const v = view(); if (!v) return;
+    const warn = V.subCheck(situation(v), side, out, inn);
+    if (warn.length) ask = { kind: 'confirm', side, at: performance.now(), warn, text: short(v, side, inn) + ' in for ' + short(v, side, out) + '?', yes: 'Sub anyway', run: () => logTeamEv('sub', side, inn, { out }) };
+    else { ask = null; logTeamEv('sub', side, inn, { out }); }
+  };
+  // Sub, then a player: on the court, they're going out (who comes in is asked); on the bench, they're coming in.
+  const startSub = (side, id) => {
+    const v = view(); if (!v || id === 'team') return;
+    const sit = situation(v);
+    if (notLive(v, sit)) return;
+    if (!canLog(v, side)) { toast('With two stat keepers, ' + v.meta.names[side] + '\'s subs are on the other device.'); return; }
+    if (sit.libs[side].includes(id)) { toast('That\'s the libero: use Libero to take them off or swap them.'); return; }
+    const at = performance.now();
+    ask = sit.rot[side].includes(id) ? { kind: 'subin', side, out: id, at } : { kind: 'subout', side, inn: id, at };
+  };
+  // Libero, then a player: a back-row player, the libero goes in for them; the libero on the court, off (or a swap
+  // for the other libero); a libero on the bench, who they go in for is asked.
+  const startLib = (side, id) => {
+    const v = view(); if (!v || id === 'team') return;
+    const sit = situation(v);
+    if (notLive(v, sit)) return;
+    if (!canLog(v, side)) { toast('With two stat keepers, ' + v.meta.names[side] + '\'s libero is on the other device.'); return; }
+    const libs = sit.libs[side], L = sit.lib[side], at = performance.now();
+    if (!libs.length) { toast(v.meta.names[side] + ' has no libero in this set\'s lineup. Add one on the Lineups tab.'); return; }
+    if (L.id && L.id === id) { ask = { kind: 'liboff', side, lib: id, at }; return; }
+    if (libs.includes(id)) { ask = { kind: 'libfor', side, lib: id, at }; return; }
+    const slot = sit.rot[side].indexOf(id);
+    if (slot < 0) { toast(short(v, side, id) + ' isn\'t on the court.'); return; }
+    if (V.front(V.posOf(sit, side, slot))) { toast('The libero only goes in for a back-row player. ' + short(v, side, id) + ' is in the front row.'); return; }
+    if (libs.length === 1) logTeamEv('lib', side, 'team', { in: libs[0], for: id });
+    else ask = { kind: 'libwhich', side, forId: id, at };
+  };
+  const doPlay = (act, side, id) => {
+    const a = ACTS[act];
+    if (!a) return;
+    if (a.kind === 'won' || a.kind === 'err') {
+      if (id === 'team' && act !== 'A' && act !== 'SE') { toast('Tap a player for a ' + a.name.toLowerCase() + ', or use Point.'); return; }
+      logPoint(act, side, id);
+    } else if (a.kind === 'stat') logStat(act, side, id);
+    else if (act === 'SUB') { commitHeld(); startSub(side, id); }
+    else if (act === 'LIB') { commitHeld(); startLib(side, id); }
+    else if (act === 'TO') { commitHeld(); if (!canLog(view(), side)) toast('With two stat keepers, ' + view().meta.names[side] + '\'s timeouts are on the other device.'); else logTimeout(side); }
+  };
+  const tapPlayer = (side, id) => {
+    if (!id || !once('p:' + side + ':' + id)) return;
+    if (pick.act) { const a = pick.act; pick = {}; doPlay(a, side, id); }
+    else pick = pick.side === side && pick.player === id ? {} : { side, player: id };
+    render();
+  };
+  const tapAction = act => {
+    if (!once('a:' + act)) return;
+    const v = view(); if (!v) return;
+    if (/^P:/.test(act)) { pick = {}; logPoint('P', act.slice(2), 'team'); render(); return; }
+    if (act === 'TO' && !pick.player) {
+      commitHeld(); pick = {};
+      const sides = SHOW.filter(s => canLog(v, s));
+      if (sides.length === 1) logTimeout(sides[0]); else if (!notLive(v, situation(v))) ask = { kind: 'to', at: performance.now() };
+      render(); return;
+    }
+    // An ace or a service error is the server's: no player needed (one picked first is used instead)
+    if ((act === 'A' || act === 'SE') && !pick.player) { pick = {}; logServe(act); render(); return; }
+    if (pick.player) { const p = pick; pick = {}; doPlay(act, p.side, p.player); }
+    else pick = pick.act === act ? {} : { act };
+    render();
+  };
+  // Takes plays out. Returns what it took out (for Redo).
+  const undo = ids => {
+    const v = view(); if (!v) return [];
+    const want = new Set(ids);
+    const gone = v.events.filter(e => want.has(e.id)).map(({ unsent, ...e }) => e);
+    // The held rally: just dropped. Not sent yet: just taken out. Otherwise the worker is asked to remove it.
+    if (held && want.has(held.ev.id)) { want.delete(held.ev.id); held = null; saveHeld(); clearTimeout(heldTimer); }
+    if (ask && ids.includes(ask.id)) ask = null;
+    const askServer = [];
+    for (const id of want) {
+      let found = false;
+      for (let i = pending.length - 1; i >= 0 && !found; i--) {
+        const p = pending[i];
+        if (p.kind !== 'events' || (i === 0 && sending)) continue;
+        const j = p.body.events.findIndex(e => e.id === id);
+        if (j < 0) continue;
+        p.body.events.splice(j, 1); if (!p.body.events.length) pending.splice(i, 1);
+        found = true;
+      }
+      if (!found) askServer.push(id);
+    }
+    savePending();
+    if (askServer.length) enqueue('undo', { ids: askServer }); else render();
+    return gone;
+  };
+  // Puts undone plays back, as new plays (the stat keeper won't take an undone id again), with all their details.
+  const redo = list => {
+    commitHeld();
+    const out = list.map(e => ({ ...e, id: rid(), at: Date.now() }));
+    if (!out.length) return;
+    send(out);
+    const v = view();
+    toast('Put back: ' + out.map(e => describe(v, e)).join(', '), { undo: out.map(e => e.id) });
+  };
+  const undoAndTell = ids => {
+    const v = view(), gone = undo(ids);
+    if (gone.length) toast('Undid: ' + gone.map(e => describe(v, e)).join(', '), { redo: gone });
+  };
+
+  // What a play was, in words: for the play log, the toast and Undo
+  const describe = (v, e) => {
+    const d = V.dataOf(e), N = v.meta.names, s = e.side, lose = other(s), nm = id => short(v, s, id);
+    switch (e.type) {
+      case 'pt': {
+        const how = d.how || 'P', H = V.HOW[how] || V.HOW.P;
+        let t = N[s] + ' point';
+        if (how === 'K') t += ' · Kill ' + nm(d.by || e.player) + (d.ast ? ', set by ' + nm(d.ast) : '');
+        else if (how === 'A') t += ' · Ace ' + nm(d.by || e.player) + (d.rec ? ', ' + short(v, lose, d.rec) + ' aced' : '');
+        else if (how === 'B') t += ' · Block ' + (Array.isArray(d.blk) && d.blk.length ? d.blk.map(nm).join(' and ') : nm(d.by || e.player) + (held && held.ev.id === e.id ? '' : ' (solo)'))
+          + (d.err ? ' on ' + short(v, lose, d.err) : '');
+        else if (H[1] === 'err') t += ' · ' + H[0] + ' by ' + (d.err ? short(v, lose, d.err) + ' (' + N[lose] + ')' : N[lose]);
+        else if (how !== 'P') t += ' · ' + H[0];
+        return t;
+      }
+      case 'st': return V.label(e) + ' · ' + nm(e.player) + ' (' + N[s] + ')';
+      case 'sub': return 'Sub ' + N[s] + ': ' + nm(e.player) + ' in for ' + nm(d.out);
+      case 'lib': return d.in ? 'Libero ' + nm(d.in) + ' in' + (d.for ? ' for ' + nm(d.for) : '') + ' (' + N[s] + ')' : 'Libero off (' + N[s] + ')';
+      case 'to': return 'Timeout ' + N[s];
+      case 'set': return setLabel(d.n) + ' starts · ' + N[s] + ' serves first';
+      case 'lineup': return N[s] + ' lineup: ' + (d.order || []).filter(Boolean).map(nm).join(', ') + ((d.libs || []).length ? ' · libero ' + d.libs.map(nm).join(' and ') : '');
+      case 'fix': return 'Correction' + (d.sc ? ': ' + N.home + ' ' + d.sc.home + ', ' + N.away + ' ' + d.sc.away : '') + (d.serve ? ', ' + N[d.serve] + ' serving' : '');
+      default: return V.label(e);
+    }
+  };
+
+  // ---- Toast with Undo or Redo: in its own line above the play buttons on the Plays tab, at the bottom elsewhere ----
+  let toastTimer = 0, toastAct = null;
+  const clearToast = () => { toastAct = null; $('toast').hidden = true; setText($('ptoastText'), ''); $('ptoastBtn').hidden = true; };
+  const toast = (text, act) => {
+    toastAct = act || null;
+    for (const [t, b] of [['toastText', 'toastUndo'], ['ptoastText', 'ptoastBtn']]) {
+      $(t).textContent = text; $(b).hidden = !act; setText($(b), act && act.redo ? 'Redo' : 'Undo');
+    }
+    $('toast').hidden = tab === 'plays';
+    clearTimeout(toastTimer); toastTimer = setTimeout(clearToast, 6000);
+  };
+  const toastTap = () => {
+    if (!once('toast')) return;
+    const a = toastAct; clearToast();
+    if (a && a.undo) undoAndTell(a.undo);
+    else if (a && a.redo) redo(a.redo);
+  };
+  $('toastUndo').onclick = toastTap; $('ptoastBtn').onclick = toastTap;
+
+  // ---- Drawing ----
+  // While a mouse button or finger is down, the page isn't redrawn: a button rebuilt between press and release loses
+  // its click in Chrome (no click is sent at all), and a play from the other stat keeper can come at any moment.
+  // The redraw waits for the release (or 2.5 s, for a press that never ends).
+  let pressed = false, drawLater = false, pressTimer = 0, rafId = 0;
+  const unpress = () => {
+    if (!pressed) return;
+    pressed = false; clearTimeout(pressTimer);
+    if (drawLater) setTimeout(() => { if (!pressed && drawLater) render(); }, 60); // after the click has been handled
+  };
+  addEventListener('pointerdown', () => { pressed = true; clearTimeout(pressTimer); pressTimer = setTimeout(unpress, 2500); }, true);
+  addEventListener('pointerup', unpress, true);
+  addEventListener('pointercancel', unpress, true);
+  addEventListener('blur', unpress);
+  const render = () => { if (pressed) { drawLater = true; return; } drawLater = false; draw(); };
+  // Updates from the worker: one redraw per frame however many come in
+  const renderSoon = () => { if (!rafId) rafId = requestAnimationFrame(() => { rafId = 0; render(); }); };
+
+  const finalTap = () => {
+    if (!once('final')) return;
+    const v = view(); if (!v) return;
+    if (v.meta.status === 'final') {
+      if (confirm('Reopen the match? fbca.tv shows it live again, and the records go back to what they were going in.')) enqueue('meta', { meta: { status: '' } });
+      return;
+    }
+    commitHeld();
+    const sit = situation(view()), N = v.meta.names, sets = N.home + ' ' + sit.sets.home + ', ' + N.away + ' ' + sit.sets.away;
+    const msg = sit.over ? 'Mark the match final? ' + N[sit.winner] + ' wins, ' + Math.max(sit.sets.home, sit.sets.away) + '-' + Math.min(sit.sets.home, sit.sets.away) + ' in sets (' + sets + ').'
+      : 'The match isn\'t won yet (sets: ' + sets + '). Mark it final anyway?';
+    if (!confirm(msg + ' fbca.tv shows it as final, and the records update.')) return;
+    enqueue('meta', { meta: { status: 'final', score: { home: sit.sets.home, away: sit.sets.away } } });
+  };
+
+  const draw = () => {
+    const v = view();
+    const practice = !!(v && v.meta.practice);
+    setHidden($('practiceTag'), !practice);
+    // Connection
+    const c = $('conn'), waiting = waitingCount();
+    const conn = sendErr === 'key' ? ['bad', 'Add the key in Setup'] : sendErr === 'badkey' ? ['bad', 'Wrong key']
+      : !wsLive() || sendErr === 'offline' || sendErr === 'server' ? ['bad', 'Offline' + (waiting ? ' · ' + waiting + ' waiting' : '')]
+      : waiting ? ['wait', 'Sending ' + waiting + '…'] : ['ok', 'Live'];
+    setCls(c, 'conn ' + conn[0]); setText(c, conn[1]);
+    if (document.activeElement !== $('practiceNow')) $('practiceNow').checked = practice;
+    const warnText = !v ? 'Connecting to the stats server…'
+      : sendErr === 'key' ? 'Plays are saved on this device but can\'t send until you add the stat keeper key in Setup.'
+      : sendErr === 'badkey' ? 'That stat keeper key is wrong. Plays are saved on this device; fix the key in Setup to send them.'
+      : sendErr === 'offline' ? 'No connection. Keep going: plays are saved on this device and send when it reconnects.'
+      : sendErr === 'server' ? 'The stats server is having trouble. Plays are saved on this device and keep trying.' : '';
+    setHidden($('playsWarn'), !warnText); setText($('playsWarn'), warnText);
+    if (!v) { setHidden($('goStart'), true); setHidden($('setNote'), true); return; }
+    const sit = situation(v);
+    renderTop(v, sit);
+    renderNotice(v, sit, !!warnText);
+    if (tab === 'plays') renderPlays(v, sit);
+    if (tab === 'lineups') renderLineups(v, sit);
+    if (tab === 'box') renderBox(v, sit);
+    if (tab === 'setup') renderSetup(v);
+  };
+
+  const renderTop = (v, sit) => {
+    const N = v.meta.names, fin = v.meta.status === 'final', sp = V.setPoint(v.meta, sit);
+    // The match over: the sets won are the score. Before that, this set's points.
+    const sc = sit.over ? sit.sets : sit.sc;
+    const line = N.home + ' ' + sc.home + ' - ' + sc.away + ' ' + N.away + (fin ? ' · FINAL' : '');
+    const sub = sit.over ? 'Sets won · best of ' + V.bestOf(v.meta)
+      : (sit.set ? setLabel(sit.set) + (sit.live ? '' : ' over') : 'Before set 1') + ' · Sets ' + sit.sets.home + '-' + sit.sets.away + ' · best of ' + V.bestOf(v.meta);
+    const spText = sp ? (sp.match ? 'Match point ' : 'Set point ') + N[sp.side] : '';
+    const sig = line + sub + spText;
+    if ($('score').dataset.s !== sig) {
+      $('score').dataset.s = sig;
+      const small = el('small', null, sub); if (spText) small.append(' · ', el('b', null, spText));
+      $('score').replaceChildren(document.createTextNode(line), small);
+    }
+    // Each set's score so far, then Fix and Final
+    const chips = sit.hist.map((h, i) => ({ key: 's' + i, text: 'S' + (i + 1) + ' ' + h.home + '-' + h.away, now: false }));
+    if (sit.live) chips.push({ key: 's' + sit.hist.length, text: 'S' + sit.set + ' ' + sit.sc.home + '-' + sit.sc.away, now: true });
+    keyed($('setrow'), [...chips, { key: 'gap' }, { key: 'fix' }, { key: 'fin' }], it => {
+      if (it.key === 'gap') return el('span', 'gap');
+      if (it.key === 'fix') { const b = el('button', null, 'Fix score'); b.onclick = openFix; return b; }
+      if (it.key === 'fin') { const b = el('button'); b.onclick = finalTap; return b; }
+      return el('span', 'chip');
+    }, (n, it) => {
+      if (it.key === 'fin') { setText(n, fin ? 'Final (reopen)' : 'Final'); setCls(n, fin || sit.over ? 'on' : ''); return; }
+      if (it.key === 'fix') { n.disabled = !sit.set; return; }
+      if (it.key === 'gap') return;
+      setText(n, it.text); setCls(n, 'chip' + (it.now ? ' now' : ''));
+      n.title = N.home + ' first';
+    });
+  };
+
+  // The notice slot: a sending problem; else Start the game before the first play; else a set or the match won.
+  const renderNotice = (v, sit, warned) => {
+    const liveAt = v.meta.liveAt, fin = v.meta.status === 'final', preGame = !v.events.length && !fin;
+    setHidden($('goStart'), !preGame || warned);
+    if (preGame) {
+      setHidden($('btnGoStart'), !!liveAt); setHidden($('btnGoUndo'), !liveAt);
+      const html = liveAt
+        ? '<b>Match started ' + new Date(liveAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + '.</b> ' + (v.meta.practice ? 'A practice: nothing goes to phones.' : 'Phones show “Game start”, and fbca.tv\'s box score is open at 0-0.')
+        : '<b>Before the first serve:</b> press Start the game to put it on phones and fbca.tv\'s box score. Then set the lineups and start set 1 on the Lineups tab.';
+      if ($('goStartText').innerHTML !== html) $('goStartText').innerHTML = html;
+    }
+    const N = v.meta.names, last = sit.hist[sit.hist.length - 1];
+    let note = null;
+    if (!warned && !preGame && !sit.live) {
+      if (sit.over) note = { won: true, html: '<b>' + esc(N[sit.winner]) + ' wins the match ' + Math.max(sit.sets.home, sit.sets.away) + '-' + Math.min(sit.sets.home, sit.sets.away) + '.</b> ' + (fin ? 'Marked final.' : 'Mark it final when the officials sign off.'), btn: fin ? '' : 'Mark final', go: finalTap };
+      else if (sit.set && last) {
+        const w = last.home > last.away ? 'home' : 'away';
+        note = { won: true, html: '<b>' + setLabel(sit.set) + ' to ' + esc(N[w]) + ', ' + Math.max(last.home, last.away) + '-' + Math.min(last.home, last.away) + '.</b> Sets ' + sit.sets.home + '-' + sit.sets.away + '. Set the lineups for ' + setLabel(sit.set + 1).toLowerCase() + ' and start it on the Lineups tab.', btn: 'Lineups', go: () => { tab = 'lineups'; showTab(); } };
+      } else note = { won: false, html: '<b>No set under way.</b> Set both lineups and start set 1 on the Lineups tab.', btn: 'Lineups', go: () => { tab = 'lineups'; showTab(); } };
+    }
+    setHidden($('setNote'), !note);
+    if (note) {
+      setCls($('setNote'), 'gostart' + (note.won ? ' won' : ''));
+      if ($('setNoteText').innerHTML !== note.html) $('setNoteText').innerHTML = note.html;
+      setText($('btnSetNote'), note.btn); setHidden($('btnSetNote'), !note.btn);
+      $('btnSetNote').onclick = () => { if (once('setnote')) note.go(); };
+    }
+  };
+  const esc = s => String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
+
+  // Whether a player can finish the play picked (dimmed otherwise): a point must be one this device logs.
+  const fits = (v, sit, act, side, id) => {
+    const a = ACTS[act]; if (!a) return true;
+    if (!canLog(v, logSide(act, side))) return false;
+    if (act === 'LIB') return sit.libs[side].includes(id) || (sit.rot[side].includes(id) && !V.front(V.posOf(sit, side, sit.rot[side].indexOf(id))));
+    return true;
+  };
+  const COURT_ORDER = [4, 3, 2, 5, 6, 1]; // front row left to right, then the back row
+
+  const renderPlays = (v, sit) => {
+    const tal = V.tally(v.meta, v.events), sp = V.setPoint(v.meta, sit);
+    keyed($('teams'), SHOW.map(side => ({ key: side, side })), () => {
+      const box = el('div', 'team'), h = el('h2'), info = el('div', 'tinfo'), court = el('div', 'court'), bench = el('div', 'bench'), none = el('p', 'empty');
+      h.append(el('span'), el('b')); box.append(h, info, court, bench, none); return box;
+    }, (box, { side }) => {
+      paint(box, v, side); box.dataset.side = side;
+      const [h, info, court, bench, none] = box.children;
+      setText(h.firstChild, v.meta.names[side]); setText(h.lastChild, String(sit.sc[side]));
+      // Sets, subs used of 18, timeouts left of 2, and who's serving or at set point
+      const tags = [];
+      if (sit.live && sit.serve === side) tags.push(['tag', 'Serving']);
+      if (sp && sp.side === side) tags.push(['tag sp', sp.match ? 'Match point' : 'Set point']);
+      const infoItems = [{ key: 'sets', text: 'Sets ' + sit.sets[side] }, { key: 'subs', text: 'Subs ' + sit.subs[side] + '/' + V.MAX_SUBS },
+        { key: 'to', text: Math.max(0, V.MAX_TO - sit.to[side]) + ' TO left' }, ...tags.map(([cls, text]) => ({ key: text, text, cls }))];
+      keyed(info, infoItems, it => el('span'), (n, it) => { setText(n, it.text); setCls(n, it.cls || ''); });
+      const onCourt = V.court(sit, side), hasLineup = sit.rot[side].some(Boolean);
+      setHidden(court, !hasLineup); setHidden(none, hasLineup);
+      setText(none, 'No lineup yet. Set it on the Lineups tab.');
+      keyed(court, hasLineup ? [...COURT_ORDER.slice(0, 3).map(p => ({ key: 'p' + p, pos: p })), { key: 'attack' }, ...COURT_ORDER.slice(3).map(p => ({ key: 'p' + p, pos: p }))] : [], it => {
+        if (it.key === 'attack') return el('div', 'attack');
+        const b = el('button'); b.append(el('i', 'pos'), el('b'), el('span'), el('em', 'ball')); b.dataset.pos = it.pos;
+        b.onclick = () => tapPlayer(side, b._id);
+        return b;
+      }, (b, it) => {
+        if (it.key === 'attack') return;
+        const id = onCourt[it.pos - 1] || '', p = player(v, side, id), isLib = !!id && sit.libs[side].includes(id);
+        b._id = id;
+        const serving = it.pos === 1 && sit.live && sit.serve === side;
+        const dim = !!pick.act && id && !fits(v, sit, pick.act, side, id);
+        setCls(b, 'pl' + (id ? '' : ' empty-cell') + (isLib ? ' lib' : '') + (pick.side === side && pick.player === id && id ? ' sel' : '') + (dim ? ' dim' : ''));
+        const [pos, num, nm, ball] = b.children;
+        setText(pos, String(it.pos)); setText(num, p ? (p.num ? '#' + p.num : lastName(p.name).slice(0, 4)) : id ? '?' : '');
+        setText(nm, p ? lastName(p.name) : id ? 'Removed' : 'Empty'); setHidden(ball, !serving);
+        b.setAttribute('aria-label', V.POS_NAME[it.pos] + ': ' + (p ? who(v, side, id) : 'nobody') + (isLib ? ', libero' : '') + (serving ? ', serving' : ''));
+      });
+      // The bench: everyone else on the roster (subs come from here; a play can be credited to anyone)
+      const bn = byNumber((v.meta.rosters[side] || []).filter(p => !onCourt.includes(p.id)));
+      keyed(bench, bn.length ? [{ key: 'label' }, ...bn.map(p => ({ key: p.id, p }))] : [], it => {
+        if (it.key === 'label') return el('small', null, 'Bench');
+        const b = el('button'); b.append(el('b'), el('i', 'pos')); b.dataset.pid = it.p.id; b.onclick = () => tapPlayer(side, b._it.p.id); return b;
+      }, (b, it) => {
+        if (it.key === 'label') return;
+        const p = it.p, isLib = sit.libs[side].includes(p.id), dim = !!pick.act && !fits(v, sit, pick.act, side, p.id);
+        setCls(b, 'pl' + (pick.side === side && pick.player === p.id ? ' sel' : '') + (dim ? ' dim' : ''));
+        setText(b.firstChild, p.num ? '#' + p.num : lastName(p.name)); setText(b.lastChild, isLib ? 'L' : '');
+        b.setAttribute('aria-label', who(v, side, p.id) + (isLib ? ', libero' : '') + ', on the bench');
+      });
+    });
+
+    // The hint over the buttons
+    const hint = $('hint'), two = v.meta.keepers === 2;
+    const hintKey = JSON.stringify([pick, sit.live, two, mySide, pick.player ? who(v, pick.side, pick.player) : '', v.meta.names]);
+    if (hint.dataset.k !== hintKey) {
+      hint.dataset.k = hintKey;
+      const a = pick.act && ACTS[pick.act];
+      if (pick.player) hint.replaceChildren('Now tap what ', el('b', null, who(v, pick.side, pick.player)), ' did.');
+      else if (pick.act === 'SUB') hint.replaceChildren('Now tap the player ', el('b', null, 'going out'), ' (or the sub coming in, on the bench).');
+      else if (pick.act === 'LIB') hint.replaceChildren('Now tap the ', el('b', null, 'back-row player'), ' the libero goes in for, or the libero to take them off.');
+      else if (a && a.kind === 'err') hint.replaceChildren('Now tap who made the ', el('b', null, a.name.toLowerCase()), '. The point goes to the other team.');
+      else if (a) hint.replaceChildren('Now tap who: ', el('b', null, a.name), '.');
+      else if (!sit.live) hint.textContent = sit.over ? 'The match is over.' : 'No set under way: start the next set on the Lineups tab.';
+      else if (two) hint.replaceChildren('You log the points ', el('b', null, v.meta.names[mySide]), ' wins: its kills, aces and blocks, and the other team\'s errors. The other keeper logs the rest.');
+      else hint.textContent = 'Tap a play, then the player. Or the player, then the play. Ace and Service error go to the server.';
+    }
+    keyed($('pad'), PAD_ITEMS.filter(it => !/^P:/.test(it.key || '') || canLog(v, it.key.slice(2))), it => {
+      if (it.head) return el('div', 'pad-head ' + it.g, it.head);
+      const b = el('button'); b.dataset.act = it.act; b.onclick = () => tapAction(b._it.act);
+      if (/^P:/.test(it.act)) b.append(it.text, el('small')); else b.textContent = it.text;
+      b.setAttribute('aria-label', ACTS[it.act] ? ACTS[it.act].name : 'Point');
+      return b;
+    }, (b, it) => {
+      if (it.head) return;
+      setCls(b, 'act ' + it.cls + (pick.act === it.act ? ' sel' : ''));
+      if (/^P:/.test(it.act)) { const s = it.act.slice(2); paint(b, v, s); setText(b.lastChild, v.meta.names[s]); b.setAttribute('aria-label', 'Point ' + v.meta.names[s]); }
+      const off = !sit.live;
+      if (b.disabled !== off) b.disabled = off;
+    });
+    renderAsk(v, sit, tal);
+    renderLog(v);
+  };
+
+  // ---- The question after a play (or for a sub, the libero or a timeout): in place of the play buttons until it's
+  // answered, so it's never off screen. Taps in its first 400 ms are ignored (a double tap on the play). ----
+  const courtList = (v, sit, side, filter) => V.court(sit, side).filter(id => id && (!filter || filter(id)));
+  const askSpec = (v, sit, tal, a) => {
+    const N = v.meta.names, nm = (side, id) => short(v, side, id), item = (side, id, run) => ({ key: id, text: nm(side, id), run });
+    const setHeld = (f, next) => () => {
+      if (!held || held.ev.id !== a.id) return;
+      f(held.ev.data); saveHeld();
+      if (next) { ask = { ...next, at: performance.now() }; holdFor(HOLD_MS); } else commitHeld();
+    };
+    switch (a.kind) {
+      case 'ast': {
+        // Whoever has set the most this match first (the setter), then the rest on the court
+        const asts = id => ((tal[a.side].players[id] || {}).ast || 0);
+        const list = courtList(v, sit, a.side, id => id !== a.by).map((id, i) => ({ id, i })).sort((x, y) => asts(y.id) - asts(x.id) || x.i - y.i).map(x => x.id);
+        return { text: 'Kill by ' + nm(a.side, a.by) + '. Set by?', items: list.map(id => item(a.side, id, setHeld(d => { d.ast = id; }))), none: ['No assist', setHeld(() => {})] };
+      }
+      case 'rec': return { text: 'Ace. Who was aced (' + N[a.side] + ')?', items: courtList(v, sit, a.side).map(id => item(a.side, id, setHeld(d => { d.rec = id; }))), none: ['Skip', setHeld(() => {})] };
+      case 'blk': {
+        const front = [2, 3, 4].map(p => V.court(sit, a.side)[p - 1]).filter(id => id && id !== a.by);
+        const next = { kind: 'blkerr', side: other(a.side), id: a.id, by: a.by };
+        return { text: 'Block by ' + nm(a.side, a.by) + '. With a second blocker?', items: front.map(id => item(a.side, id, setHeld(d => { d.blk = [a.by, id]; delete d.by; }, next))),
+                 none: ['Solo block', setHeld(() => {}, next)] };
+      }
+      case 'blkerr': return { text: 'Whose attack was blocked (' + N[a.side] + ')?', items: courtList(v, sit, a.side).map(id => item(a.side, id, setHeld(d => { d.err = id; }))), none: ['Skip', setHeld(() => {})] };
+      case 'subin': {
+        // Who can come in: the bench, those who can come back to this spot first (the rules send a player back to
+        // the spot they first played this set), then fresh players, then the rest (they'd get a warning)
+        const slot = sit.rot[a.side].indexOf(a.out), o = sit.orig[a.side];
+        const rank = id => o[id] == null ? 1 : o[id] === slot ? 0 : 2;
+        const bench = byNumber((v.meta.rosters[a.side] || []).filter(p => !sit.rot[a.side].includes(p.id) && !sit.libs[a.side].includes(p.id))).sort((x, y) => rank(x.id) - rank(y.id));
+        return { text: 'Sub for ' + nm(a.side, a.out) + ' (' + N[a.side] + '): who comes in? ' + sit.subs[a.side] + ' of ' + V.MAX_SUBS + ' subs used.',
+                 items: bench.map(p => item(a.side, p.id, () => trySub(a.side, a.out, p.id))), none: ['Cancel', () => {}] };
+      }
+      case 'subout': {
+        const o = sit.orig[a.side][a.inn], list = sit.rot[a.side].filter(Boolean).map((id, i) => ({ id, first: sit.rot[a.side].indexOf(id) === o })).sort((x, y) => y.first - x.first).map(x => x.id);
+        return { text: nm(a.side, a.inn) + ' comes in for who?', items: list.map(id => item(a.side, id, () => trySub(a.side, id, a.inn))), none: ['Cancel', () => {}] };
+      }
+      case 'libwhich': return { text: 'Which libero goes in for ' + nm(a.side, a.forId) + '?', items: sit.libs[a.side].map(id => item(a.side, id, () => logTeamEv('lib', a.side, 'team', { in: id, for: a.forId }))), none: ['Cancel', () => {}] };
+      case 'libfor': return { text: 'Libero ' + nm(a.side, a.lib) + ' goes in for who? (back row)', items: V.backRow(sit, a.side).map(id => item(a.side, id, () => logTeamEv('lib', a.side, 'team', { in: a.lib, for: id }))), none: ['Cancel', () => {}] };
+      case 'liboff': {
+        const L = sit.lib[a.side], items = [{ key: 'off', text: 'Off: ' + nm(a.side, L.for) + ' back in', run: () => logTeamEv('lib', a.side, 'team', { in: '', for: L.for }) }];
+        for (const id of sit.libs[a.side]) if (id !== L.id) items.push({ key: id, text: 'Swap for libero ' + nm(a.side, id), run: () => logTeamEv('lib', a.side, 'team', { in: id, for: L.for }) });
+        return { text: 'Libero ' + nm(a.side, L.id) + ' (in for ' + nm(a.side, L.for) + '):', items, none: ['Cancel', () => {}] };
+      }
+      case 'to': return { text: 'Timeout for?', items: SHOW.map(s => ({ key: s, text: N[s] + ' (' + Math.max(0, V.MAX_TO - sit.to[s]) + ' left)', run: () => logTimeout(s) })), none: ['Cancel', () => {}] };
+      case 'confirm': return { text: a.text, warn: a.warn, items: [{ key: 'yes', text: a.yes, run: a.run }], none: ['Cancel', () => {}] };
+      default: return null;
+    }
+  };
+  const HELD_KINDS = ['ast', 'rec', 'blk', 'blkerr'];
+  const renderAsk = (v, sit, tal) => {
+    const as = $('assist'), pad = $('pad');
+    if (ask && HELD_KINDS.includes(ask.kind) && !(held && held.ev.id === ask.id)) ask = null;
+    const spec = ask && askSpec(v, sit, tal, ask);
+    if (spec) {
+      if (as.hidden) { as.style.minHeight = pad.offsetHeight ? pad.offsetHeight + 'px' : ''; as.hidden = false; pad.hidden = true; }
+      if (!as.firstChild) { const row = el('div', 'row'); as.append(el('p'), el('p', 'warnings'), row); }
+      const [q, w, row] = as.children;
+      setText(q, spec.text); setText(w, (spec.warn || []).join(' ')); setHidden(w, !(spec.warn || []).length);
+      const items = [...spec.items, { key: 'none', text: spec.none[0], run: spec.none[1], skip: true }];
+      keyed(row, items.map(it => ({ ...it, key: ask.kind + ':' + it.key })), it => {
+        const b = el('button');
+        b.onclick = () => {
+          const cur = ask; if (!cur || performance.now() - cur.at < 400 || !once('ask:' + b._it.key)) return;
+          ask = null;
+          b._it.run();
+          render();
+        };
+        return b;
+      }, (b, it) => { setText(b, it.text); setCls(b, it.skip ? 'skip' : ''); });
+    } else {
+      if (ask) ask = null;
+      if (!as.hidden) { as.hidden = true; pad.hidden = false; }
+    }
+  };
+
+  // Recent plays, newest first, with the score after each rally
+  const renderLog = v => {
+    const marks = new Map(), sit = V.newSit(), from = Math.max(0, v.events.length - 14);
+    v.events.forEach((e, i) => { V.apply(v.meta, sit, e); if (i >= from) marks.set(e.id, 'S' + Math.max(1, sit.set) + (e.type === 'pt' || e.type === 'fix' ? ' ' + sit.sc.home + '-' + sit.sc.away : '')); });
+    const shownEv = v.events.filter(e => v.meta.keepers !== 2 || e.side === mySide || e.type === 'set');
+    $('btnUndo').disabled = !shownEv.some(e => isMine(e.id));
+    const recent = v.events.slice(-12).reverse();
+    keyed($('log'), recent.length ? recent.map(e => ({ key: e.id, e })) : [{ key: 'none' }], it => {
+      const li = el('li');
+      if (it.key === 'none') { li.textContent = 'No plays yet.'; return li; }
+      const b = el('button', null, 'Undo'); b.onclick = () => { const e = li._it.e; if (once('undo:' + e.id)) undoAndTell([e.id]); };
+      li.append(el('span', 'per'), el('span', 'what'), el('span', 'unsent', 'not sent'), b);
+      return li;
+    }, (li, it) => {
+      if (it.key === 'none') return;
+      const e = it.e, [per, what, un, b] = li.children;
+      setText(per, marks.get(e.id) || e.period); setText(what, describe(v, e));
+      setText(un, held && held.ev.id === e.id ? 'waiting on the question' : 'not sent'); setHidden(un, !e.unsent);
+      // With two keepers, the other device's plays are theirs to undo
+      setHidden(b, v.meta.keepers === 2 && !isMine(e.id));
+    });
+  };
+  // Undo my last: the last play this device logged (another device's plays are theirs to undo), with Redo.
+  $('btnUndo').onclick = () => {
+    if (!once('undolast')) return;
+    const v = view(); if (!v) return;
+    const last = [...v.events].reverse().find(e => isMine(e.id));
+    if (!last) { toast('No plays from this device to undo.'); return; }
+    undoAndTell([last.id]);
+  };
+
+  // ---- Fix the score: this set's score, who's serving, and each team's rotation (a missed or extra rally) ----
+  const openFix = () => {
+    if (!once('fix')) return;
+    commitHeld();
+    const v = view(); if (!v) return;
+    const sit = situation(v), N = v.meta.names, f = $('fixForm');
+    if (!sit.set) return;
+    const sc = { ...sit.sc }, at = { ...sit.at };
+    let serve = sit.serve || 'home';
+    const rows = [], inputs = {}, serverLbl = {};
+    const showServer = side => { const s2 = V.clone(sit); s2.at = { ...at }; s2.lib = { home: { id: '', for: '' }, away: { id: '', for: '' } }; setText(serverLbl[side], 'Right back: ' + short(v, side, V.court(s2, side)[0])); };
+    f.replaceChildren(el('h3', null, 'Fix ' + setLabel(sit.set).toLowerCase()), el('p', 'hint', 'For a missed or extra rally. Undo is better when the play is still in the list. This changes the score, the serve and the rotation only: no stats.'));
+    for (const side of SHOW) {
+      const r = el('div', 'fixrow'), i = el('input'); i.type = 'number'; i.min = 0; i.max = 99; i.inputMode = 'numeric'; i.value = sc[side]; inputs[side] = i;
+      r.append(el('span', null, N[side] + ' points'), i); rows.push(r);
+      const r2 = el('div', 'fixrow'), lbl = el('small'), back = el('button', null, 'Back one'), ahead = el('button', null, 'Ahead one');
+      back.type = ahead.type = 'button'; serverLbl[side] = lbl;
+      back.onclick = () => { at[side] = (at[side] + 5) % 6; showServer(side); };
+      ahead.onclick = () => { at[side] = (at[side] + 1) % 6; showServer(side); };
+      const sp = el('span'); sp.append(lbl); r2.append(sp, back, ahead); rows.push(r2);
+    }
+    const seg = el('div', 'seg');
+    const segBtns = SHOW.map(side => { const b = el('button', side === serve ? 'on' : '', N[side] + ' serving'); b.type = 'button'; b.onclick = () => { serve = side; segBtns.forEach(x => x.classList.toggle('on', x === b)); }; return b; });
+    seg.append(...segBtns);
+    const ok = el('button', 'primary', 'Save'), no = el('button', null, 'Cancel'); ok.type = 'button'; no.type = 'button';
+    const foot = el('div', 'set-row'); foot.style.marginTop = '12px'; foot.append(ok, no);
+    f.append(...rows, seg, foot);
+    SHOW.forEach(showServer);
+    no.onclick = () => $('fixDlg').close();
+    ok.onclick = () => {
+      const n = x => Math.max(0, Math.min(99, parseInt(x, 10) || 0));
+      const data = { sc: { home: n(inputs.home.value), away: n(inputs.away.value) }, serve, at };
+      $('fixDlg').close();
+      logTeamEv('fix', serve, 'team', data);
+    };
+    $('fixDlg').showModal();
+  };
+
+  // ---- Lineups: each team's six in serving order and its liberos, for the next set ----
+  let lu = null, luGen = 0;
+  const luFrom = (sit, side) => ({ order: [0, 1, 2, 3, 4, 5].map(i => sit.lineup[side][i] || ''), libs: [0, 1].map(i => sit.libs[side][i] || '') });
+  const luProblems = d => {
+    const w = [], picked = d.order.filter(Boolean), libs = d.libs.filter(Boolean);
+    if (picked.length < 6) w.push((6 - picked.length) + (6 - picked.length === 1 ? ' spot is' : ' spots are') + ' empty.');
+    if (new Set(picked).size < picked.length) w.push('A player is in two spots.');
+    if (libs.some(id => picked.includes(id))) w.push('A libero is also in the six.');
+    if (libs.length === 2 && libs[0] === libs[1]) w.push('The same libero is picked twice.');
+    return w;
+  };
+  const luSame = (sit, side) => JSON.stringify(luFrom(sit, side)) === JSON.stringify(lu[side]);
+  const renderLineups = (v, sit) => {
+    const n = V.nextSet(v.meta, sit), N = v.meta.names;
+    if (!lu || lu.n !== n || lu.game !== v.meta.gameId) {
+      lu = { n, game: v.meta.gameId, home: luFrom(sit, 'home'), away: luFrom(sit, 'away'), dirty: {}, first: null }; luGen++;
+    }
+    // Not edited here: follows the lineup as sent (by the other stat keeper, say)
+    for (const side of SIDES) if (!lu.dirty[side] && !luSame(sit, side)) { lu[side] = luFrom(sit, side); luGen++; }
+    const underway = sit.live && pointsIn(sit) > 0;
+    setText($('luIntro'), sit.over ? 'The match is over.'
+      : underway ? setLabel(sit.set) + ' is under way. A change here corrects this set\'s lineup in place (for a mistake); subs and the libero go on the Plays tab.'
+      : 'Each team\'s six for ' + setLabel(n).toLowerCase() + ' in serving order: spot 1 serves first, from right back. The court shows where each one starts. Liberos are optional. It starts as the last set\'s lineup.');
+    redraw($('lineups'), JSON.stringify([luGen, v.meta.rosters, N, v.meta.colors, v.meta.keepers, mySide]), () => $('lineups').replaceChildren(...SHOW.map(side => {
+      const card = el('div', 'card'), mineSide = canLog(v, side);
+      const h = paint(el('h3', 'tc', N[side]), v, side); card.append(h);
+      paint(card, v, side);
+      const roster = byNumber(v.meta.rosters[side] || []);
+      const opts = () => [new Option('Pick a player', ''), ...roster.map(p => new Option((p.num ? '#' + p.num + ' ' : '') + p.name, p.id))];
+      const wrap = el('div', 'lu'), left = el('div'), right = el('div');
+      for (let i = 0; i < 6; i++) {
+        const row = el('div', 'lu-row'), s = el('select');
+        s.append(...opts()); s.value = lu[side].order[i]; s.disabled = !mineSide;
+        s.setAttribute('aria-label', N[side] + ' spot ' + (i + 1));
+        s.onchange = () => { lu[side].order[i] = s.value; lu.dirty[side] = true; $('luNote').textContent = 'Not saved yet.'; render(); };
+        row.append(el('b', null, String(i + 1)), s, el('small', null, V.POS_NAME[i + 1] + (i === 0 ? ', serves first' : ''))); left.append(row);
+      }
+      for (let i = 0; i < 2; i++) {
+        const row = el('div', 'lu-row'), s = el('select');
+        s.append(new Option(i ? 'No second libero' : 'No libero', ''), ...roster.map(p => new Option((p.num ? '#' + p.num + ' ' : '') + p.name, p.id)));
+        s.value = lu[side].libs[i]; s.disabled = !mineSide;
+        s.setAttribute('aria-label', N[side] + (i ? ' second libero' : ' libero'));
+        s.onchange = () => { lu[side].libs[i] = s.value; lu.dirty[side] = true; $('luNote').textContent = 'Not saved yet.'; render(); };
+        row.append(el('b', 'l', 'L'), s, el('small', null, i ? 'Second libero' : 'Libero')); left.append(row);
+      }
+      const mini = el('div', 'mini'); mini.dataset.side = side;
+      for (const pos of COURT_ORDER) { const c = el('div'); c.append(el('i', null, String(pos)), el('b'), el('span')); if (pos === 1) c.append(el('em', 'ball')); c.dataset.pos = pos; mini.append(c); }
+      right.append(mini, el('p', 'mini-cap', 'Where each spot starts. The ball: the first server.'));
+      wrap.append(left, right); card.append(wrap);
+      const warn = el('p', 'hint warn'); warn.dataset.warn = side; card.append(warn);
+      if (!mineSide) card.append(el('p', 'hint', 'The other stat keeper sets this lineup.'));
+      if (!roster.length) card.append(el('p', 'hint warn', 'No roster yet: add it in Setup first.'));
+      return card;
+    })));
+    // The court diagrams and warnings follow the menus at once
+    for (const side of SIDES) {
+      const mini = $('lineups').querySelector('.mini[data-side="' + side + '"]'); if (!mini) continue;
+      for (const c of mini.children) {
+        const id = lu[side].order[+c.dataset.pos - 1], p = player(v, side, id);
+        setCls(c, p ? '' : 'none');
+        setText(c.children[1], p ? (p.num ? '#' + p.num : '') : ''); setText(c.children[2], p ? lastName(p.name) : 'Spot ' + c.dataset.pos);
+      }
+      const w = $('lineups').querySelector('[data-warn="' + side + '"]');
+      if (w) setText(w, canLog(v, side) ? luProblems(lu[side]).join(' ') : '');
+    }
+    $('btnLineups').disabled = sit.over || !SIDES.some(s => canLog(v, s) && !luSame(sit, s));
+    // Start the set: who serves first (the rule's team picked; a coin toss for set 1 and the deciding set)
+    const rule = V.nextFirst(v.meta, sit), startable = !sit.over && !underway;
+    const restart = sit.live && !underway;
+    setHidden($('startCard'), !startable);
+    if (startable) {
+      if (lu.first == null) lu.first = restart ? sit.first : rule;
+      setText($('startHead'), restart ? setLabel(sit.set) + ' has started' : 'Start ' + setLabel(n).toLowerCase());
+      setText($('startNote'), restart ? N[sit.first] + ' serves first. To change it before the first rally, pick the other team and start it again.'
+        : rule ? 'By the rules, ' + N[rule] + ' serves first: ' + N[other(rule)] + ' served first in ' + setLabel(n - 1).toLowerCase() + '.'
+        : n === 1 ? 'Coin toss: pick the team that serves first.' : setLabel(n) + ' decides the match: a coin toss picks who serves first.');
+      keyed($('firstSeg'), SHOW.map(side => ({ key: side, side })), it => {
+        const b = el('button'); b.append(el('i'), el('span')); b.onclick = () => { lu.first = b._it.side; render(); }; return b;
+      }, (b, it) => { setCls(b, lu.first === it.side ? 'on' : ''); paint(b.firstChild, v, it.side); setText(b.lastChild, N[it.side] + ' serves'); });
+      setText($('btnStartSet'), restart ? 'Start ' + setLabel(sit.set).toLowerCase() + ' again' : 'Start ' + setLabel(n).toLowerCase());
+      $('btnStartSet').disabled = !lu.first;
+    }
+  };
+  // The lineup events for the teams changed here (each device sends only its own team's with two keepers)
+  const lineupEvents = (v, sit) => {
+    const evs = [];
+    let s = sit;
+    for (const side of SHOW) {
+      if (!canLog(v, side) || luSame(sit, side)) continue;
+      const ev = makeEv(v, 'lineup', side, 'team', { order: lu[side].order.slice(), libs: lu[side].libs.filter(Boolean) }, s);
+      s = V.apply(v.meta, V.clone(s), ev); evs.push(ev);
+    }
+    return { evs, sit: s };
+  };
+  $('btnLineups').onclick = () => {
+    if (!once('lineups') || !lu) return;
+    commitHeld();
+    const v = view(); if (!v) return;
+    const sit = situation(v), probs = SHOW.filter(s => canLog(v, s)).flatMap(s => luProblems(lu[s]).map(w => v.meta.names[s] + ': ' + w));
+    if (sit.live && pointsIn(sit) > 0 && !confirm(setLabel(sit.set) + ' is under way. Change the lineup in place? Use this only for a mistake in the lineup; a sub goes on the Plays tab.')) return;
+    if (probs.length && !confirm(probs.join('\n') + '\n\nSave anyway?')) return;
+    const { evs } = lineupEvents(v, sit);
+    if (!evs.length) { toast('Nothing changed to save.'); return; }
+    send(evs); lu.dirty = {};
+    $('luNote').textContent = 'Saved: ' + evs.map(e => v.meta.names[e.side]).join(' and ') + '.';
+  };
+  $('btnStartSet').onclick = () => {
+    if (!once('startset') || !lu || !lu.first) return;
+    commitHeld();
+    const v = view(); if (!v) return;
+    const sit = situation(v), n = sit.live && !pointsIn(sit) ? sit.set : V.nextSet(v.meta, sit);
+    if (!n) return;
+    const probs = SHOW.filter(s => canLog(v, s)).flatMap(s => luProblems(lu[s]).map(w => v.meta.names[s] + ': ' + w));
+    const others = SHOW.filter(s => !canLog(v, s) && !sit.lineup[s].some(Boolean)).map(s => v.meta.names[s] + ' has no lineup yet (the other stat keeper sets it).');
+    if ((probs.length || others.length) && !confirm([...probs, ...others].join('\n') + '\n\nStart ' + setLabel(n).toLowerCase() + ' anyway?')) return;
+    const { evs, sit: after } = lineupEvents(v, sit);
+    evs.push(makeEv(v, 'set', lu.first, 'team', { n }, after));
+    send(evs); lu.dirty = {};
+    enqueue('meta', { meta: { period: 'S' + n } });
+    toast(setLabel(n) + ' started: ' + v.meta.names[lu.first] + ' serves first.', { undo: evs.map(e => e.id) });
+    $('luNote').textContent = '';
+    tab = 'plays'; showTab();
+  };
+
+  // ---- Box score ----
+  const pts = n => Number.isInteger(n) ? String(n) : n.toFixed(1);
+  const COLS = [['K', L => L.k], ['E', L => L.ae], ['TA', L => L.att], ['Hit%', L => L.att ? V.hitPct(L.hit) : ''], ['A', L => L.ast], ['SA', L => L.sa], ['SE', L => L.se],
+                ['BS', L => L.bs], ['BA', L => L.ba], ['Dig', L => L.dig], ['RE', L => L.re], ['BHE', L => L.bhe], ['PTS', L => pts(L.pts)]];
+  // Each team's players with their lines: the roster in number order, then anyone with plays who's no longer on it
+  const boxRows = (meta, tal, side) => {
+    const roster = byNumber(meta.rosters[side] || []), ids = new Set(roster.map(p => p.id));
+    const rows = roster.map(p => ({ num: p.num, name: p.name, L: tal[side].players[p.id] || { ...V.blankLine(), hit: null } }));
+    for (const [id, L] of Object.entries(tal[side].players)) if (!ids.has(id)) rows.push({ num: '', name: 'Removed player', L });
+    return rows;
+  };
+  // Each set's score: the finished ones, then this set's so far
+  const setRows = sit => ({ sets: sit.live ? [...sit.hist, sit.sc] : sit.hist.slice(), live: sit.live });
+  const renderBox = (v, sit) => {
+    const tal = V.tally(v.meta, v.events), N = v.meta.names, { sets, live } = setRows(sit);
+    const t = el('table', 'box sets'), h = el('tr');
+    ['Team', ...sets.map((x, i) => 'S' + (i + 1)), 'Sets'].forEach((x, i) => h.append(el('th', null, x)));
+    t.append(h);
+    for (const side of SHOW) {
+      const tr = el('tr'); tr.append(el('td', null, N[side]));
+      sets.forEach((s, i) => tr.append(el('td', live && i === sets.length - 1 ? 'now' : null, String(s[side]))));
+      tr.append(el('td', null, String(sit.sets[side]))); t.append(tr);
+    }
+    $('setBox').replaceChildren(t);
+    $('boxes').replaceChildren(...SHOW.map(side => {
+      const card = el('div', 'card'), tbl = el('table', 'box'), head = el('tr');
+      card.append(paint(el('h3', 'tc', N[side] + ' · ' + sit.sets[side] + (sit.sets[side] === 1 ? ' set' : ' sets')), v, side));
+      ['#', 'Player', ...COLS.map(c => c[0])].forEach(x => head.append(el('th', null, x)));
+      tbl.append(head);
+      const row = (cls, num, name, L) => { const tr = el('tr', cls); tr.append(el('td', null, num), el('td', null, name), ...COLS.map(c => el('td', null, String(c[1](L))))); tbl.append(tr); };
+      boxRows(v.meta, tal, side).forEach(r => row('', r.num, r.name, r.L));
+      row('tot', '', 'Total', tal[side].tot);
+      const wrap = el('div', 'scroll'); wrap.append(tbl); card.append(wrap);
+      return card;
+    }));
+  };
+  // The box score as a spreadsheet (CSV): the sets, then each team's players
+  const csvOf = (meta, events) => {
+    const sit = V.replay(meta, events), tal = V.tally(meta, events), N = meta.names, { sets } = setRows(sit);
+    const cell = x => { const s = String(x == null ? '' : x); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+    const lines = [[N.away + ' at ' + N.home, new Date(meta.startedAt || Date.now()).toLocaleDateString('en-US')], [],
+      ['Team', ...sets.map((x, i) => 'Set ' + (i + 1)), 'Sets won']];
+    for (const side of SHOW) lines.push([N[side], ...sets.map(s => s[side]), sit.sets[side]]);
+    for (const side of SHOW) {
+      lines.push([], [N[side]], ['#', 'Player', ...COLS.map(c => c[0])]);
+      for (const r of boxRows(meta, tal, side)) lines.push([r.num, r.name, ...COLS.map(c => c[1](r.L))]);
+      lines.push(['', 'Total', ...COLS.map(c => c[1](tal[side].tot))]);
+    }
+    return lines.map(l => l.map(cell).join(',')).join('\r\n');
+  };
+  const downloadCsv = (meta, events) => {
+    const d = new Date(meta.startedAt || Date.now()), day = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    const name = ('volleyball ' + meta.names.away + ' at ' + meta.names.home + ' ' + day).replace(/[^\w ]+/g, '').replace(/\s+/g, '-');
+    const a = el('a'); a.href = URL.createObjectURL(new Blob([csvOf(meta, events)], { type: 'text/csv' })); a.download = name + '.csv';
+    document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  };
+  $('btnCsv').onclick = () => { const v = view(); if (v) downloadCsv(v.meta, v.events.map(({ unsent, ...e }) => e)); };
+
+  // ---- Saved teams: rosters kept by team name, shared by every stat device ----
+  let library = null, libNote = '';
+  const rosterBase = { home: null, away: null }; // a loaded saved roster: its players keep their ids
+  const libFetch = async (method, body) => {
+    const r = await fetch(API + '/library?game=' + GAME, {
+      method, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key }, body: body ? JSON.stringify(body) : undefined
+    });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(r.status === 401 ? 'wrong key' : d.error || 'error ' + r.status);
+    library = d.teams; libNote = '';
+  };
+  const loadLibrary = async () => {
+    if (!key) { library = null; libNote = 'Saved teams show once the key is saved.'; renderLibrary(); return; }
+    try { await libFetch('GET'); } catch (e) { libNote = "Couldn't load saved teams (" + e.message + ')'; }
+    renderLibrary();
+  };
+  const renderLibrary = () => {
+    for (const side of SIDES) {
+      const sel = $('lib' + Cap(side)), keep = sel.value;
+      const opts = [new Option(library ? (library.length ? 'Load a saved team…' : 'No saved teams yet') : libNote || 'Loading saved teams…', '')];
+      for (const t of library || []) opts.push(new Option(t.name + ' (' + t.roster.length + (t.roster.length === 1 ? ' player' : ' players') + (t.team ? ', shows as ' + t.team : '') + ')', t.name));
+      sel.replaceChildren(...opts);
+      sel.value = (library || []).some(t => t.name === keep) ? keep : '';
+      sel.disabled = !library || !library.length;
+      $('forget' + Cap(side)).disabled = !sel.value;
+    }
+  };
+  for (const side of SIDES) {
+    $('lib' + Cap(side)).addEventListener('change', e => {
+      const t = (library || []).find(x => x.name === e.target.value);
+      $('forget' + Cap(side)).disabled = !t;
+      if (!t) return;
+      // The name to show (FBCA), and the label it's saved under when that's different (FBCA JV)
+      $('name' + Cap(side)).value = t.team || t.name; $('save' + Cap(side)).value = t.team ? t.name : ''; $('save' + Cap(side)).dataset.dirty = '1';
+      $('roster' + Cap(side)).value = rosterText(t.roster);
+      $('mascot' + Cap(side)).value = t.mascot || ''; $('mascot' + Cap(side)).dataset.dirty = '1';
+      for (const f of ['overall', 'district']) { $(f + Cap(side)).value = t[f] || ''; $(f + Cap(side)).dataset.dirty = '1'; } // the records it has now
+      if (t.color) { $('color' + Cap(side)).value = t.color.toLowerCase(); $('color' + Cap(side)).dataset.dirty = '1'; }
+      $('name' + Cap(side)).dataset.dirty = '1'; $('roster' + Cap(side)).dataset.dirty = '1';
+      rosterBase[side] = t.roster;
+      const v = view(), played = v && v.events.some(ev => ev.side === side);
+      $('rosterNote').textContent = 'Loaded ' + t.name + '. Tap Save teams and rosters to use it.'
+        + (played ? ' This game already has plays for this side; start a new game first if this is a different team.' : '');
+      $('rosterNote').className = 'hint warn';
+    });
+    $('forget' + Cap(side)).onclick = async () => {
+      const name = $('lib' + Cap(side)).value;
+      if (!name || !confirm('Forget the saved roster for ' + name + '? The current game keeps its roster.')) return;
+      try { await libFetch('POST', { action: 'delete', name }); toast('Forgot ' + name + '.'); }
+      catch (e) { toast("Couldn't forget " + name + ': ' + e.message); }
+      renderLibrary();
+    };
+  }
+
+  const setField = (id, value) => { const f = $(id); if (document.activeElement !== f && f.dataset.dirty !== '1' && f.value !== value) f.value = value; };
+  const rosterText = list => (list || []).map(p => (p.num ? p.num + ' ' : '') + p.name).join('\n');
+  const renderSetup = v => {
+    setField('key', key);
+    $('keyNote').textContent = key ? (sendErr === 'badkey' ? 'That key was turned down. Check it with Mr. Lee.' : 'Key saved on this device.') : 'Needed once on each device to send plays.';
+    $('keyNote').className = 'hint' + (sendErr === 'badkey' || !key ? ' warn' : '');
+    for (const b of $('bestOf').children) b.classList.toggle('on', +b.dataset.b === V.bestOf(v.meta));
+    for (const b of $('keepers').children) b.classList.toggle('on', +b.dataset.k === v.meta.keepers);
+    $('mySideBox').hidden = v.meta.keepers !== 2;
+    keyed($('mySide'), SHOW.map(side => ({ key: side, side })), it => {
+      const b = el('button'); b.append(el('i'), el('span'));
+      b.onclick = () => { mySide = b._it.side; store.set(LS.side, mySide); pick = {}; ask = null; render(); };
+      return b;
+    }, (b, it) => { setCls(b, it.side === mySide ? 'on' : ''); paint(b.firstChild, v, it.side); setText(b.lastChild, v.meta.names[it.side]); });
+    setField('nameHome', v.meta.names.home); setField('nameAway', v.meta.names.away);
+    setField('saveHome', (v.meta.saved || {}).home || ''); setField('saveAway', (v.meta.saved || {}).away || '');
+    setField('mascotHome', (v.meta.mascots || {}).home || ''); setField('mascotAway', (v.meta.mascots || {}).away || '');
+    // Each team's records going into the match; after the final, the note says what they are now
+    const recs = v.meta.records || {};
+    for (const side of SIDES) for (const f of ['overall', 'district']) setField(f + Cap(side), (recs[side] || {})[f] || '');
+    if (document.activeElement !== $('districtGame')) $('districtGame').checked = !!v.meta.district;
+    const recLine = r => SIDES.map(side => { const x = (r || {})[side] || {}, t = [x.overall, x.district && x.district + ' district'].filter(Boolean).join(', '); return t ? v.meta.names[side] + ' ' + t : ''; }).filter(Boolean).join('; ');
+    $('recordNote').textContent = v.meta.status === 'final' && v.meta.recordsAfter
+      ? 'Final. Records now: ' + (recLine(v.meta.recordsAfter) || 'none kept') + '. Saved teams have them for the next match; reopening the final puts them back.'
+      : v.meta.practice ? 'A practice: the records don\'t change at the final.'
+      : 'At the final, each team\'s record updates by itself (the winner gets a win, the loser a loss; the district records too when this is ticked), and Saved teams keep them for the next match. A record left blank isn\'t kept.';
+    setField('colorHome', colorOf(v, 'home').toLowerCase()); setField('colorAway', colorOf(v, 'away').toLowerCase());
+    setField('rosterHome', rosterText(v.meta.rosters.home)); setField('rosterAway', rosterText(v.meta.rosters.away));
+  };
+  const FIELDS = ['name', 'save', 'roster', 'color', 'mascot', 'overall', 'district'];
+  for (const side of SIDES) for (const f of FIELDS) { const id = f + Cap(side); $(id).addEventListener('input', () => { $(id).dataset.dirty = '1'; $('rosterNote').textContent = 'Not saved yet.'; $('rosterNote').className = 'hint warn'; }); }
+  $('btnKey').onclick = () => { key = $('key').value.trim(); store.set(LS.key, key); sendErr = ''; render(); flush(); loadLibrary(); };
+  // Best of 5 or 3, shared by every device: once the match has started, ask first.
+  for (const b of $('bestOf').children) b.onclick = () => {
+    const n = +b.dataset.b, v = view(); if (!v || n === V.bestOf(v.meta)) return;
+    if (situation(v).set && !confirm('Change the match to best of ' + n + '? The sets already played stay as they are; what wins the match and the last set\'s target change.')) return;
+    enqueue('meta', { meta: { bestOf: n } });
+  };
+  // One or two keepers is shared by both devices: once the game has plays, ask first.
+  for (const b of $('keepers').children) b.onclick = () => {
+    const k = +b.dataset.k, v = view(); if (!v || k === v.meta.keepers) return;
+    if (v.events.length && !confirm(k === 2 ? 'Switch to two stat keepers? Both devices change at once, and each logs the points its team wins (pick the team under This device keeps).'
+      : 'Switch to one stat keeper? Both devices change at once and log everything.')) return;
+    pick = {}; ask = null; enqueue('meta', { meta: { keepers: k } });
+  };
+
+  // "3 Jordan Lee", "#3 Jordan Lee", "3 - Jordan Lee", or just a name. Keeps each player's id so their plays stay
+  // with them when the list is edited: matched by number and name, then by name (a number fixed), then by number
+  // (a name fixed). Each old player is matched once.
+  const parseRoster = (text, old) => {
+    const used = new Set(), free = o => !used.has(o.id), same = (a, b) => a.toLowerCase() === b.toLowerCase();
+    return text.split('\n').map(line => {
+      const m = line.trim().match(/^#?(\d{1,3})?\s*[-\u2013.,:]?\s*(.*)$/);
+      return m ? { num: m[1] || '', name: m[2].trim() } : null;
+    }).filter(p => p && (p.num || p.name)).map(p => {
+      const o = old.find(o => free(o) && p.num && o.num === p.num && same(o.name, p.name))
+        || old.find(o => free(o) && p.name && same(o.name, p.name))
+        || old.find(o => free(o) && p.num && o.num === p.num);
+      if (o) used.add(o.id);
+      return { id: o ? o.id : rid(), ...p };
+    });
+  };
+  $('btnRoster').onclick = () => {
+    const v = view(); if (!v) return;
+    // Only the side or sides edited here are sent, so this device can't put back an older copy of the other team.
+    const edited = SIDES.filter(side => FIELDS.some(f => $(f + Cap(side)).dataset.dirty === '1'));
+    if (!edited.length) { toast('Nothing changed to save.'); return; }
+    const base = side => [...(rosterBase[side] || []), ...(v.meta.rosters[side] || [])];
+    const rosters = Object.fromEntries(edited.map(side => [side, parseRoster($('roster' + Cap(side)).value, base(side))]));
+    const names = Object.fromEntries(edited.map(side => [side, $('name' + Cap(side)).value.trim() || (side === 'home' ? 'FBCA' : 'Opponent')]));
+    // Two players with the same number can't be told apart: fix it first.
+    for (const side of edited) {
+      const seen = new Set(), dup = new Set();
+      for (const p of rosters[side]) if (p.num) { const n = String(+p.num); if (seen.has(n)) dup.add('#' + p.num); seen.add(n); }
+      if (dup.size) { toast('Two players on ' + names[side] + ' wear ' + [...dup].join(' and ') + '. Fix the roster, then save.'); return; }
+    }
+    const colors = Object.fromEntries(edited.map(side => [side, $('color' + Cap(side)).value.toUpperCase()]));
+    // The stat keeper clears saved, mascots and records for a side left out, so those carry the other side as it is.
+    const keep = (side, f) => edited.includes(side) ? f() : null;
+    const saved = Object.fromEntries(SIDES.map(side => [side, keep(side, () => { const t = $('save' + Cap(side)).value.trim(); return t && t !== names[side] ? t : ''; }) ?? ((v.meta.saved || {})[side] || '')]));
+    const mascots = Object.fromEntries(SIDES.map(side => [side, keep(side, () => $('mascot' + Cap(side)).value.trim()) ?? ((v.meta.mascots || {})[side] || '')]));
+    // Records: "12-3" (any dash, spaces ignored); anything else is turned down here, before it's sent
+    const recFix = t => t.replace(/[\u2010-\u2015]/g, '-').replace(/\s/g, '');
+    const records = Object.fromEntries(SIDES.map(side => [side, keep(side, () => Object.fromEntries(['overall', 'district'].map(f => [f, recFix($(f + Cap(side)).value)])))
+      ?? { overall: ((v.meta.records || {})[side] || {}).overall || '', district: ((v.meta.records || {})[side] || {}).district || '' }]));
+    const badRec = edited.flatMap(side => ['overall', 'district'].filter(f => records[side][f] && !/^\d{1,3}-\d{1,3}(-\d{1,3})?$/.test(records[side][f])).map(f => names[side] + ' ' + f));
+    if (badRec.length) { toast('Check the record for ' + badRec.join(' and ') + ': type it like 12-3.'); return; }
+    for (const side of edited) { for (const f of FIELDS) $(f + Cap(side)).dataset.dirty = ''; rosterBase[side] = null; }
+    enqueue('meta', { meta: { names, saved, mascots, colors, rosters, records } });
+    $('rosterNote').textContent = 'Saved ' + edited.map(side => names[side] + ' (' + rosters[side].length + ' players)').join(' and ') + '.'; $('rosterNote').className = 'hint';
+    // Every edited team with a name typed in goes into Saved teams, with or without players yet. The note says exactly
+    // which ones Saved teams now has, from the list the stat keeper sends back.
+    const teams = edited.filter(side => rosters[side].length || $('name' + Cap(side)).value.trim())
+      .map(side => ({ name: saved[side] || names[side], team: names[side], mascot: mascots[side], color: colors[side], roster: rosters[side] }));
+    if (teams.length && key) libFetch('POST', { action: 'save', teams })
+      .then(() => {
+        const has = n => (library || []).some(t => t.name.toLowerCase() === n.toLowerCase());
+        const kept = teams.filter(t => has(t.name)).map(t => t.name), missed = teams.filter(t => !has(t.name)).map(t => t.name);
+        $('rosterNote').textContent += (kept.length ? ' Kept in Saved teams: ' + kept.join(' and ') + '.' : '')
+          + (missed.length ? ' Not added to Saved teams: ' + missed.join(' and ') + '. Add at least one player and save again.' : '');
+        if (missed.length) $('rosterNote').className = 'hint warn';
+        renderLibrary();
+      })
+      .catch(() => { $('rosterNote').textContent += " (Couldn't add them to Saved teams right now.)"; });
+  };
+  $('districtGame').onchange = e => {
+    enqueue('meta', { meta: { district: e.target.checked } });
+    toast(e.target.checked ? 'District match: the district records update at the final too.' : 'Not a district match: only the overall records update.');
+  };
+  // "Start the game": the match is on before its first play (stat keeper meta.liveAt)
+  $('btnGoStart').onclick = () => {
+    if (!once('gostart')) return;
+    enqueue('meta', { meta: { live: true } });
+    toast(view() && view().meta.practice ? 'Match started (a practice: nothing goes to phones).' : 'Match started: phones show “Game start”, and fbca.tv\'s box score is open.');
+  };
+  $('btnGoUndo').onclick = () => { if (!once('goundo')) return; enqueue('meta', { meta: { live: false } }); toast('Not started yet: the first play (or Start the game) starts it.'); };
+  $('practiceNow').onchange = e => {
+    const on = e.target.checked;
+    if (!on && !confirm('Make this a real match? If a game is on the schedule now, the score can start right away on phones with the FBCA.TV app.')) { e.target.checked = true; return; }
+    enqueue('meta', { meta: { practice: on } });
+    toast(on ? 'Practice match: nothing goes to phones.' : 'Real match: phones follow it.');
+  };
+  $('btnReset').onclick = async () => {
+    // Real or practice: asked each time, so a test game never reaches phones by mistake
+    const kind = document.querySelector('input[name="nextKind"]:checked');
+    if (!kind) { toast('Pick "A real game" or "A practice" for the new game first.'); return; }
+    commitHeld();
+    const practice = kind.value === 'practice', waiting = waitingCount();
+    if (!confirm('Start a new game? Every play is cleared for both stat keepers and the scorebug.'
+      + ($('saveGame').checked ? ' This game is saved to Past games first.' : ' This game is NOT saved (Save this game is unticked), and it comes out of Past games if it went in at the final.')
+      + (waiting ? '\n\nWAIT: ' + waiting + (waiting === 1 ? ' play or change from this device hasn\'t' : ' plays or changes from this device haven\'t') + ' reached the stats server yet, and will be lost. Cancel, and start the new game once this device shows Live.' : ''))) return;
+    if (!key) { tab = 'setup'; showTab(); toast('Add the stat keeper key first.'); return; }
+    try {
+      const r = await fetch(API + '/reset?game=' + GAME, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key }, body: JSON.stringify({ keepRosters: $('keepRosters').checked, archive: $('saveGame').checked, practice }) });
+      const data = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(data.error || 'Error ' + r.status);
+      // A send from the last game still out is given up; whatever it brings back can't touch the new game's queue.
+      pending = []; savePending(); if (inflight) inflight.ctrl.abort();
+      server = { rev: data.rev, meta: data.meta, events: data.events }; metaRev = data.rev; store.set(LS.cache, server);
+      for (const side of SIDES) for (const f of FIELDS) $(f + Cap(side)).dataset.dirty = '';
+      pick = {}; ask = null; lu = null; toast(practice ? 'Practice game started. Nothing goes to phones.' : 'New game started.'); kind.checked = false; loadPast(); render();
+    } catch (e) { toast("Couldn't start a new game: " + e.message); }
+  };
+
+  const showTab = () => {
+    // Leaving the Plays tab: a rally waiting on its question goes out as it is
+    if (tab !== 'plays' && held) commitHeld();
+    if (tab !== 'plays') { pick = {}; ask = null; }
+    document.querySelectorAll('.tabs button').forEach(b => { b.classList.toggle('on', b.dataset.tab === tab); b.setAttribute('aria-selected', b.dataset.tab === tab); });
+    document.querySelectorAll('[data-pane]').forEach(p => p.hidden = p.dataset.pane !== tab);
+    if (tab === 'plays') $('toast').hidden = true;
+    render();
+  };
+  document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { tab = b.dataset.tab; showTab(); if (tab === 'setup') { loadLibrary(); loadPast(); } });
+  // The header's height, for the play buttons' column in landscape (it sits just under it)
+  const top = document.querySelector('.top'), setTop = () => document.documentElement.style.setProperty('--toph', top.offsetHeight + 'px');
+  if (window.ResizeObserver) new ResizeObserver(setTop).observe(top);
+  setTop();
+
+  // ---- Past games (kept when a match is marked final or a new game starts) to download or delete ----
+  let pastList = null, pastNote = '';
+  const loadPast = async () => {
+    try {
+      const r = await fetch(API + '/archive?game=' + GAME, { cache: 'no-store' }), d = await r.json();
+      if (!r.ok) throw new Error(d.error || 'error ' + r.status);
+      pastList = d.games || []; pastNote = '';
+    } catch (e) { pastList = null; pastNote = "Couldn't load past games right now (" + e.message + ').'; }
+    renderPast();
+  };
+  const renderPast = () => {
+    const ol = $('pastList');
+    if (!pastList) { ol.replaceChildren(el('li', 'hint', pastNote || 'Loading past games…')); return; }
+    if (!pastList.length) { ol.replaceChildren(el('li', 'hint', 'No past games yet. Starting a new game saves the current one here.')); return; }
+    ol.replaceChildren(...pastList.map(g => {
+      const li = el('li'), what = el('span', 'what'), n = g.names || {}, sc = g.score || { home: 0, away: 0 };
+      what.append((n.home || 'Home') + ' ' + sc.home + ' - ' + sc.away + ' ' + (n.away || 'Away') + ' (sets)',
+        el('small', null, new Date(g.lastAt || g.savedAt).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }) + ' · ' + g.plays + ' plays'));
+      const dl = el('button', null, 'Download'), del = el('button', 'danger', 'Delete');
+      dl.onclick = async () => {
+        try {
+          const r = await fetch(API + '/archive?game=' + GAME + '&id=' + encodeURIComponent(g.id), { cache: 'no-store' }), d = await r.json();
+          if (!r.ok) throw new Error(d.error || 'error ' + r.status);
+          downloadCsv(d.meta, d.events || []);
+        } catch (e) { toast("Couldn't download that game: " + e.message); }
+      };
+      del.onclick = async () => {
+        if (!confirm('Delete this saved game for good? ' + (n.home || 'Home') + ' vs ' + (n.away || 'Away') + '. It leaves Past games here and on fbca.tv/boxscore.')) return;
+        if (!key) { toast('Add the stat keeper key first.'); return; }
+        try {
+          const r = await fetch(API + '/archive?game=' + GAME, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key }, body: JSON.stringify({ action: 'delete', id: g.id }) });
+          const d = await r.json().catch(() => ({}));
+          if (!r.ok) throw new Error(r.status === 401 ? 'wrong key' : d.error || 'error ' + r.status);
+          toast('Deleted that game.'); loadPast();
+        } catch (e) { toast("Couldn't delete it: " + e.message); }
+      };
+      li.append(what, dl, del); return li;
+    }));
+  };
+  $('pastRefresh').onclick = loadPast;
+
+  // A rally left waiting on its question when the page closed: it goes out as it is
+  const left = store.get(LS.held, null);
+  if (left && left.ev && server && left.gameId === server.meta.gameId) { pending.push({ kind: 'events', body: { gameId: left.gameId, events: [left.ev] } }); savePending(); }
+  store.set(LS.held, null);
+
+  if (!key) tab = 'setup';
+  showTab(); connect(); loadLibrary(); loadPast();
+})();
+</script>
+</body>
+</html>
