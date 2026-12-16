@@ -412,7 +412,7 @@ export const vbPlays = (m, evs) => {
         desc = [w, extra].filter(Boolean).join(' · ');
       } else if (VB_ERR.includes(how)) {
         const p = d.err && d.err !== 'team' && roster(m, lose).find(x => x.id === d.err), by = p ? withNum(p) + ' (' + names[lose] + ')' : names[lose];
-        what = 'point on a ' + label.toLowerCase() + ' by ' + by; desc = label + ' by ' + by;
+        what = 'point on ' + (/^[aeiou]/i.test(label) ? 'an ' : 'a ') + label.toLowerCase() + ' by ' + by; desc = label + ' by ' + by;
       } else { what = how === 'PEN' ? 'penalty point' : 'point'; desc = how === 'PEN' ? 'Penalty point for ' + team : team; }
       const won = wasLive && sit.sets[side] > before[side];
       out.push({ title: label, desc, when, side, score: sc.away + '-' + sc.home, big: won, who: w, what, at: when + ', ' + sc.away + '-' + sc.home });

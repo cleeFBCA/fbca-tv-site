@@ -241,7 +241,7 @@
         out.desc = [out.who, how === 'K' && d.ast ? 'set by ' + who(e.side, d.ast) : '', how === 'A' && d.rec ? 'on ' + who(other, d.rec) : ''].filter(Boolean).join(' · ');
       } else if (kind === 'err') {
         const by = d.err && d.err !== 'team' ? who(other, d.err) + ' (' + team(other) + ')' : team(other);
-        out.who = team(e.side); out.what = 'point on a ' + label.toLowerCase() + ' by ' + by; out.desc = label + ' by ' + by;
+        out.who = team(e.side); out.what = 'point on ' + (/^[aeiou]/i.test(label) ? 'an ' : 'a ') + label.toLowerCase() + ' by ' + by; out.desc = label + ' by ' + by;
       } else { out.who = team(e.side); out.what = how === 'PEN' ? 'penalty point' : 'point'; out.desc = how === 'PEN' ? 'Penalty point for ' + team(e.side) : ''; }
       // The rally that won a set (or the match)
       const idx = g.events.indexOf(e), before = idx > 0 ? vbAfter(g).get(g.events[idx - 1].id) : null;
