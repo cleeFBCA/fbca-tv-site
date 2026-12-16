@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex">
 <link rel="stylesheet" href="../graphics/fonts/fonts.css">
 <!--
-  Lab: eight looks for the volleyball scorebug, from the live one (the basketball family bar) to stacked corner bugs,
+  Lab: nine looks for the volleyball scorebug, from the live one (the basketball family bar) to stacked corner bugs,
   a set-by-set grid, a slim ribbon, a top-center tile, a server spotlight, a rotation tracker and a momentum strip.
   Look only: nothing connects to a game. One sample match drives every design, so the rally, timeout and set point
   buttons show how each one moves. Every bug is drawn at its real size on a 1920 x 1080 frame, scaled to fit,
@@ -238,12 +238,21 @@
   .mom .ticks i.away { transform: translateY(-3px); } .mom .ticks i.home { transform: translateY(3px); } .mom .ticks i.e { background: rgba(255,255,255,.08); animation: none; }
   @keyframes tick { from { opacity: 0; } }
   .mom .run { font-size: 22px; font-weight: 800; letter-spacing: .06em; color: var(--gold-hi); min-width: 160px; text-align: right; transition: opacity .3s; } .mom .run.off { opacity: 0; }
+  /* ===== 9. Now with momentum: the live bug with the rally strip under it ===== */
+  .nowm { top: 886px; height: auto; }
+  .nowm .bb { height: 118px; border-radius: 5px 5px 0 0; }
+  .nowm .mstrip { display: flex; align-items: center; gap: 14px; height: 30px; padding: 0 16px; background: linear-gradient(#141518, #0c0d0f); border-radius: 0 0 5px 5px; box-shadow: inset 0 1px 0 rgba(255,255,255,.08); }
+  .nowm .mstrip .k { font-family: var(--font-body); font-size: 13px; font-weight: 800; letter-spacing: .14em; color: rgba(255,255,255,.6); white-space: nowrap; }
+  .nowm .ticks { flex: 1; display: grid; grid-template-columns: repeat(30, 1fr); gap: 4px; height: 14px; }
+  .nowm .ticks i { border-radius: 2px; background: var(--c); box-shadow: 0 0 0 1px rgba(255,255,255,.18); animation: tick .35s ease-out; }
+  .nowm .ticks i.away { transform: translateY(-3px); } .nowm .ticks i.home { transform: translateY(3px); } .nowm .ticks i.e { background: rgba(255,255,255,.07); box-shadow: none; animation: none; }
+  .nowm .run { font-size: 21px; font-weight: 800; letter-spacing: .06em; color: var(--gold-hi); min-width: 150px; text-align: right; white-space: nowrap; transition: opacity .3s; } .nowm .run.off { opacity: 0; }
 </style>
 </head>
 <body>
 <main>
   <h1>Volleyball scorebug looks</h1>
-  <p class="sub">Eight scorebugs for volleyball, all in the family look (Big Shoulders and Barlow, the charcoal panels, team colors with the drifting stripes, the white score boxes, gold for what to notice). The first is the live bug, which is built on the basketball bar. The second is the scorebug agent's first draft from before it was switched to the basketball look. The other six are what bigger volleyball broadcasts commonly show: set-by-set scores, a slim corner line, a top-center tile, the server's name, the rotation, and runs. Use the buttons to play rallies and see each one move.</p>
+  <p class="sub">Nine scorebugs for volleyball, all in the family look (Big Shoulders and Barlow, the charcoal panels, team colors with the drifting stripes, the white score boxes, gold for what to notice). The first is the live bug, which is built on the basketball bar. The second is the scorebug agent's first draft from before it was switched to the basketball look. The other six are what bigger volleyball broadcasts commonly show: set-by-set scores, a slim corner line, a top-center tile, the server's name, the rotation, and runs. The ninth is the live bug with the momentum strip added under it. Use the buttons to play rallies and see each one move.</p>
 
   <div class="ctl" id="ctl">
     <div class="grp"><span>Rally</span><button class="pt" data-pt="away" id="ptA">Away point</button><button class="pt" data-pt="home" id="ptH">Home point</button><button id="auto">Auto play</button></div>
@@ -430,7 +439,15 @@
         return `<div class="mom D"><div class="line"><div class="tc logo" style="${cvar('away')}">${S.T.away.logo ? `<img src="${S.T.away.logo}" alt="">` : `<span class="ini">${esc(S.T.away.short)}</span>`}</div>${nm('away', 'L')}<div class="p num"><span data-v="${S.sc.away}">${S.sc.away}</span></div>
           <div class="mid"><span class="pill ${st.k === 'sp' ? 'gold' : ''}">${st.k === 'sp' || st.k === 'to' ? st.short : S.over ? 'FINAL' : 'SET ' + S.set}</span><span class="sets num"><small>SETS</small>${S.sets.away}-${S.sets.home}</span></div>
           <div class="p num"><span data-v="${S.sc.home}">${S.sc.home}</span></div>${nm('home', 'R')}<div class="tc logo" style="${cvar('home')}">${S.T.home.logo ? `<img src="${S.T.home.logo}" alt="">` : `<span class="ini">${esc(S.T.home.short)}</span>`}</div></div>
-          <div class="strip"><span class="k">SET ${S.set} RALLIES</span><div class="ticks">${ticks}</div><span class="run ${r.n >= 3 && S.live ? '' : 'off'}">RUN ${r.n}-0 ${esc(r.side ? S.T[r.side].short : '')}</span></div></div>`; } }
+          <div class="strip"><span class="k">SET ${S.set} RALLIES</span><div class="ticks">${ticks}</div><span class="run ${r.n >= 3 && S.live ? '' : 'off'}">RUN ${r.n}-0 ${esc(r.side ? S.T[r.side].short : '')}</span></div></div>`; } },
+
+    { id: 'nowm', h: '9. Now with momentum', tag: 'the live bug plus runs', zoom: [300, 866, 1320, 192],
+      p: "Today's bug exactly as it is, with the momentum strip tucked under it: the set's last 30 rallies as ticks in the winning team's color, away's ticks raised a little and home's lowered, so a run reads as a block of one color. RUN 4-0 shows at the right once a team scores three straight. The whole bug moves up 30 pixels to make room.",
+      draw: () => { const last = S.rallies.filter(r => r.set === S.set).slice(-30), r = run();
+        const ticks = Array.from({ length: 30 }, (_, i) => { const x = last[i]; return x ? `<i class="${x.w}" style="${cvar(x.w)}"></i>` : '<i class="e"></i>'; }).join('');
+        const strip = `<div class="mstrip"><span class="k">SET ${S.set} RALLIES</span><div class="ticks">${ticks}</div><span class="run ${r.n >= 3 && S.live ? '' : 'off'}" style="${r.side ? cvar(r.side) : ''}">RUN ${r.n}-0 ${esc(r.side ? S.T[r.side].short : '')}</span></div>`;
+        const bug = D[0].draw().replace('<div class="now D">', '<div class="now nowm D">');
+        return bug.slice(0, -6) + strip + '</div>'; } }
   ];
 
   // ---------------- Drawing: each design updates in place, so transitions run ----------------
