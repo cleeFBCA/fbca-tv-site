@@ -1,0 +1,497 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Volleyball Scorebug Lab</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="../graphics/fonts/fonts.css">
+<!--
+  Lab: eight looks for the volleyball scorebug, from the live one (the basketball family bar) to stacked corner bugs,
+  a set-by-set grid, a slim ribbon, a top-center tile, a server spotlight, a rotation tracker and a momentum strip.
+  Look only: nothing connects to a game. One sample match drives every design, so the rally, timeout and set point
+  buttons show how each one moves. Every bug is drawn at its real size on a 1920 x 1080 frame, scaled to fit,
+  with a close-up of the bug under it.
+-->
+<style>
+  :root { --bg: #0F1012; --card: #1A1B1E; --line: #2C2E33; --chalk: #F1F2F4; --dim: #A3A7AF; --gold: #EAAF0F; --gold-hi: #F2D54C;
+          --font-display: 'Big Shoulders Display', Impact, 'Arial Narrow', sans-serif; --font-body: 'Barlow', system-ui, sans-serif;
+          --hl: inset 0 2px 0 rgba(255,255,255,.5), inset 0 0 0 1.5px rgba(255,255,255,.2), inset 0 -12px 16px -10px rgba(0,0,0,.5);
+          --a: #5A2D82; --h: #0B5D1E; --charcoal: linear-gradient(#2e2f33, #17181b); }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--chalk); font-family: var(--font-body); }
+  main { max-width: 1400px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-family: var(--font-display); font-weight: 800; font-size: 32px; letter-spacing: .04em; text-transform: uppercase; color: var(--gold); margin: 0 0 4px; }
+  p.sub { color: var(--dim); margin: 0 0 14px; line-height: 1.5; max-width: 960px; }
+  a { color: var(--gold-hi); }
+
+  /* Controls: sticky, so the rally buttons stay in reach while scrolling through the designs */
+  .ctl { position: sticky; top: 0; z-index: 20; background: rgba(15,16,18,.96); backdrop-filter: blur(6px); border-bottom: 1px solid var(--line);
+         display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; padding: 10px 0; margin-bottom: 18px; font-size: 15px; }
+  .ctl .grp { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .ctl .grp > span { color: var(--dim); font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; margin-right: 2px; }
+  .ctl button { font: 600 14px var(--font-body); color: var(--chalk); background: linear-gradient(#32343A, #282A2F); border: 1px solid #43464E; border-radius: 7px; padding: 6px 10px; cursor: pointer; }
+  .ctl button:hover { border-color: #6B7079; }
+  .ctl button.on { background: #3A3D44; border-color: #9AA0A9; box-shadow: inset 0 -3px 0 var(--gold); }
+  .ctl button.pt { min-width: 118px; }
+  .ctl select { background: #111; color: var(--chalk); border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; font: inherit; }
+  .ctl label { display: flex; align-items: center; gap: 6px; }
+  .ctl .sep { width: 1px; align-self: stretch; background: var(--line); }
+
+  .opt { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px 16px; margin-bottom: 18px; }
+  .opt h2 { margin: 0 0 2px; font-family: var(--font-display); font-size: 24px; letter-spacing: .05em; text-transform: uppercase; color: #D5D8DE; }
+  .opt h2 small { font-family: var(--font-body); font-size: 13px; letter-spacing: .04em; color: var(--gold-hi); margin-left: 8px; vertical-align: 3px; }
+  .opt p { margin: 0 0 10px; color: var(--dim); font-size: 15px; line-height: 1.45; max-width: 1000px; }
+  .opt .pair { display: grid; grid-template-columns: 3fr 2fr; gap: 12px; align-items: start; }
+  @media (max-width: 860px) { .opt .pair { grid-template-columns: 1fr; } }
+  .frame, .zoom { position: relative; width: 100%; background: #000; border-radius: 6px; overflow: hidden; }
+  .frame { aspect-ratio: 16 / 9; }
+  .frame .scale, .zoom .scale { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; }
+  .lbl { font-size: 12px; color: var(--dim); letter-spacing: .08em; text-transform: uppercase; margin: 0 0 4px; font-weight: 700; }
+
+  /* The frame's backdrop: a gym in soft focus (court, net, crowd), or plain black */
+  .gym { position: absolute; inset: 0; background:
+      linear-gradient(180deg, transparent 52%, rgba(0,0,0,.25) 52.2%, transparent 53%),
+      radial-gradient(70% 40% at 50% 92%, rgba(255,214,150,.25), transparent 70%),
+      linear-gradient(180deg, #1a1d24 0%, #232733 30%, #3b3328 50%, #a77a45 51%, #c79457 72%, #8d6235 100%); }
+  .gym::before { content: ''; position: absolute; left: 0; right: 0; top: 38%; height: 14%; background:
+      repeating-linear-gradient(90deg, rgba(255,255,255,.18) 0 2px, transparent 2px 26px), repeating-linear-gradient(0deg, rgba(255,255,255,.18) 0 2px, transparent 2px 26px);
+      border-top: 6px solid #e8e8e8; border-bottom: 3px solid #e8e8e8; opacity: .55; filter: blur(1.2px); }
+  .gym::after { content: ''; position: absolute; left: 6%; right: 6%; top: 78%; height: 4px; background: rgba(255,255,255,.7); filter: blur(1px); }
+  body.black .gym { background: #000; } body.black .gym::before, body.black .gym::after { display: none; }
+
+  /* ===== Shared pieces ===== */
+  .D { font-family: var(--font-display); text-transform: uppercase; color: #fff; }
+  .D * { box-sizing: border-box; }
+  .num { font-variant-numeric: tabular-nums; }
+  /* A team-color panel with the fine drifting stripes the other bugs use */
+  .tc { position: relative; background: linear-gradient(rgba(255,255,255,.12), rgba(0,0,0,.22)), var(--c); overflow: hidden; }
+  .tc::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(115deg, rgba(255,255,255,.06) 0 2px, transparent 2px 9px); background-size: 200% 100%; animation: drift 14s linear infinite; pointer-events: none; }
+  @keyframes drift { to { background-position: -200% 0; } }
+  .logo { display: grid; place-items: center; }
+  .logo img { width: 86%; height: 86%; object-fit: contain; filter: drop-shadow(0 2px 3px rgba(0,0,0,.5)); }
+  .logo .ini { font-weight: 800; color: #fff; letter-spacing: .02em; }
+  .eota { display: block; aspect-ratio: 400 / 228; background: var(--gold); -webkit-mask: url(eota-mask.png) center / contain no-repeat; mask: url(eota-mask.png) center / contain no-repeat; }
+  .ball { display: inline-block; width: 1em; height: 1em; border-radius: 50%; background:
+      radial-gradient(circle at 30% 30%, #fff, #e9e9e9 55%, #bdbdbd); box-shadow: inset 0 0 0 .07em rgba(0,0,0,.35); position: relative; flex: none; }
+  .ball::before, .ball::after { content: ''; position: absolute; inset: 0; border-radius: 50%; border: .07em solid rgba(0,0,0,.45); }
+  .ball::before { clip-path: polygon(0 0, 100% 0, 100% 45%, 0 70%); transform: rotate(18deg) scale(.98); }
+  .ball::after { clip-path: polygon(50% 0, 100% 0, 100% 100%, 70% 100%); transform: rotate(-30deg) scale(.7); }
+  /* A number that changed: a quick pop */
+  .bump { animation: bump .45s cubic-bezier(.2,.9,.3,1.3); }
+  @keyframes bump { 0% { transform: scale(.6); opacity: .2; } 60% { transform: scale(1.12); opacity: 1; } 100% { transform: scale(1); } }
+  .fade { transition: opacity .35s, transform .35s; }
+
+  /* ===== 1. Now: the live bug (the basketball family bar) ===== */
+  .now { position: absolute; left: 300px; top: 916px; width: 1320px; height: 118px; filter: drop-shadow(0 8px 16px rgba(0,0,0,.55)); }
+  .now .bb { position: relative; width: 100%; height: 100%; display: grid; grid-template-columns: 112px 238px 170px 280px 170px 238px 112px; grid-template-rows: 36px 82px;
+             background: var(--charcoal); overflow: hidden; border-radius: 5px; }
+  .now .bb::before { content: ''; position: absolute; inset: 0; z-index: 7; border-radius: inherit; box-shadow: var(--hl); pointer-events: none; }
+  .now .nm { grid-row: 1; display: flex; align-items: center; padding: 0 16px; background: rgba(0,0,0,.35); border-bottom: 4px solid var(--c); font-size: 27px; font-weight: 800; letter-spacing: .04em; white-space: nowrap; overflow: hidden; }
+  .now .nm.L { grid-column: 1 / 3; } .now .nm.R { grid-column: 6 / 8; justify-content: flex-end; }
+  .now .cap { grid-row: 2; position: relative; display: grid; place-items: center; z-index: 0; }
+  .now .cap::before { content: ''; position: absolute; top: 0; bottom: 0; width: 350px; z-index: -1;
+    background: linear-gradient(rgba(255,255,255,.10), rgba(0,0,0,.18)), linear-gradient(var(--dir), var(--c) 0, var(--c) 24%, color-mix(in srgb, var(--c) 70%, transparent) 42%, transparent 94%); }
+  .now .cap.L { grid-column: 1; } .now .cap.L::before { left: 0; --dir: 90deg; }
+  .now .cap.R { grid-column: 7; } .now .cap.R::before { right: 0; --dir: 270deg; }
+  .now .cap img { width: 92px; height: 70px; object-fit: contain; } .now .cap .ini { font-size: 34px; font-weight: 800; }
+  .now .info { grid-row: 2; position: relative; z-index: 1; display: flex; flex-direction: column; justify-content: center; align-items: flex-end; padding: 0 16px; font-family: var(--font-body); font-weight: 700; font-size: 19px; letter-spacing: .06em; line-height: 1.2; color: rgba(255,255,255,.9); }
+  .now .info.L { grid-column: 2; } .now .info.R { grid-column: 6; align-items: flex-start; }
+  .now .info .srv { color: var(--gold-hi); display: flex; align-items: center; gap: 6px; transition: opacity .3s; } .now .info .srv.off { opacity: 0; }
+  .now .info b { color: var(--gold-hi); }
+  .now .sc { grid-row: 1 / 3; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 92px; font-weight: 800; line-height: 1; padding-bottom: 14px; }
+  .now .sc.L { grid-column: 3; } .now .sc.R { grid-column: 5; }
+  .now .tos { position: absolute; bottom: 12px; display: flex; gap: 8px; } .now .tos i { width: 20px; height: 4px; background: #fff; border-radius: 1px; } .now .tos i.used { background: rgba(255,255,255,.18); }
+  .now .mid { grid-column: 4; grid-row: 1 / 3; display: flex; flex-direction: column; align-items: center; padding-top: 12px; position: relative; z-index: 1; }
+  .now .pill { height: 50px; min-width: 250px; padding: 0 18px; border-radius: 25px; background: linear-gradient(#fff, #dcdde0); color: #17181b; display: flex; align-items: center; justify-content: space-evenly; gap: 14px; font-weight: 800; font-size: 36px; white-space: nowrap; }
+  .now .pill .s2 { font-size: 30px; padding-left: 14px; border-left: 2px solid rgba(0,0,0,.2); display: flex; align-items: center; gap: 6px; }
+  .now .pill.gold { background: linear-gradient(#FFE58A, #EAAF0F); }
+  .now .eota { width: 84px; margin-top: 6px; }
+
+  /* ===== 2. Stack: two rows in the corner (the scorebug agent's first draft) ===== */
+  .stk { position: absolute; left: 64px; top: 56px; width: 560px; filter: drop-shadow(0 8px 16px rgba(0,0,0,.55)); }
+  .stk .box { border-radius: 6px; overflow: hidden; position: relative; }
+  .stk .box::before { content: ''; position: absolute; inset: 0; z-index: 5; box-shadow: var(--hl); border-radius: inherit; pointer-events: none; }
+  .stk .row { display: grid; grid-template-columns: 84px 1fr 60px 98px; height: 66px; border-bottom: 2px solid rgba(0,0,0,.45); }
+  .stk .row .logo { background: rgba(0,0,0,.28); } .stk .row .logo img { width: 70px; height: 56px; } .stk .row .logo .ini { font-size: 26px; }
+  .stk .nm { display: flex; flex-direction: column; justify-content: center; padding: 0 16px; font-size: 44px; font-weight: 800; letter-spacing: .03em; line-height: .95; position: relative; }
+  .stk .nm .tos { display: flex; gap: 6px; margin-top: 5px; } .stk .nm .tos i { width: 22px; height: 4px; border-radius: 1px; background: #fff; } .stk .nm .tos i.used { background: rgba(255,255,255,.22); }
+  .stk .nm .sv { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; align-items: center; font-size: 17px; font-family: var(--font-body); font-weight: 800; gap: 1px; transition: opacity .3s, transform .3s; }
+  .stk .nm .sv .ball { font-size: 30px; } .stk .nm .sv.off { opacity: 0; transform: translateY(-50%) scale(.6); }
+  .stk .sets { background: #141518; display: grid; place-items: center; font-size: 40px; font-weight: 800; color: var(--gold-hi); }
+  .stk .pts { background: linear-gradient(#fff, #dcdde0); color: #17181b; display: grid; place-items: center; font-size: 56px; font-weight: 800; }
+  .stk .strip { height: 40px; display: flex; justify-content: space-between; align-items: center; padding: 0 16px; font-size: 26px; font-weight: 800; letter-spacing: .05em;
+                background: var(--charcoal); color: var(--gold-hi); transition: background .3s, color .3s; border-radius: 0 0 6px 6px; margin-top: -2px; position: relative; }
+  .stk .strip.tm { background: var(--sc); color: #fff; } .stk .strip.gold { background: linear-gradient(#FFE58A, #EAAF0F); color: #17181b; }
+
+  /* ===== 3. Set grid: every set's score, like a tennis board ===== */
+  .grd { position: absolute; left: 64px; top: 56px; filter: drop-shadow(0 8px 16px rgba(0,0,0,.55)); }
+  .grd .box { display: inline-grid; grid-auto-flow: row; background: var(--charcoal); border-radius: 6px; overflow: hidden; position: relative; }
+  .grd .box::before { content: ''; position: absolute; inset: 0; z-index: 5; box-shadow: var(--hl); border-radius: inherit; pointer-events: none; }
+  .grd .hd, .grd .row { display: grid; grid-template-columns: 12px 64px 190px 34px var(--cols) 82px; align-items: stretch; }
+  .grd .hd { height: 26px; font-family: var(--font-body); font-weight: 800; font-size: 14px; letter-spacing: .1em; color: rgba(255,255,255,.55); background: rgba(0,0,0,.3); }
+  .grd .hd > * { display: grid; place-items: center; } .grd .hd .t { justify-content: start; padding-left: 12px; grid-column: 2 / 4; color: var(--gold-hi); }
+  .grd .row { height: 60px; border-top: 1px solid rgba(255,255,255,.08); }
+  .grd .bar { background: var(--c); }
+  .grd .row .logo { background: rgba(0,0,0,.2); } .grd .row .logo img { width: 50px; height: 44px; } .grd .row .logo .ini { font-size: 20px; }
+  .grd .nm { display: flex; align-items: center; padding: 0 14px; font-size: 38px; font-weight: 800; letter-spacing: .03em; }
+  .grd .sv { display: grid; place-items: center; } .grd .sv .ball { font-size: 22px; transition: opacity .3s, transform .3s; } .grd .sv .ball.off { opacity: 0; transform: scale(.4); }
+  .grd .c { display: grid; place-items: center; font-size: 34px; font-weight: 700; color: rgba(255,255,255,.42); border-left: 1px solid rgba(255,255,255,.08); }
+  .grd .c.w { color: #fff; }
+  .grd .c.cur { background: linear-gradient(#fff, #dcdde0); color: #17181b; font-size: 46px; font-weight: 800; }
+  .grd .c.won { background: #141518; color: var(--gold-hi); font-size: 40px; font-weight: 800; }
+  .grd .tab { display: inline-flex; margin-top: 6px; gap: 0; overflow: hidden; border-radius: 4px; transition: opacity .3s, transform .3s; transform-origin: 0 0; }
+  .grd .tab span { padding: 4px 14px; font-size: 24px; font-weight: 800; letter-spacing: .06em; background: var(--sc, #EAAF0F); color: #fff; }
+  .grd .tab.gold span { background: linear-gradient(#FFE58A, #EAAF0F); color: #17181b; } .grd .tab.off { opacity: 0; transform: translateY(-8px); }
+
+  /* ===== 4. Ribbon: one slim line ===== */
+  .rib { position: absolute; left: 64px; top: 52px; filter: drop-shadow(0 6px 12px rgba(0,0,0,.55)); }
+  .rib .line { display: grid; grid-template-columns: 56px 116px 74px 132px 74px 116px 56px; height: 56px; border-radius: 28px; overflow: hidden; background: var(--charcoal); position: relative; }
+  .rib .line::before { content: ''; position: absolute; inset: 0; z-index: 5; box-shadow: var(--hl); border-radius: inherit; pointer-events: none; }
+  .rib .logo img { width: 42px; height: 38px; } .rib .logo .ini { font-size: 18px; }
+  .rib .ab { display: flex; align-items: center; justify-content: center; font-size: 34px; font-weight: 800; letter-spacing: .04em; }
+  .rib .p { position: relative; display: grid; place-items: center; font-size: 42px; font-weight: 800; background: rgba(0,0,0,.35); }
+  .rib .p::after { content: ''; position: absolute; bottom: 6px; left: 50%; width: 30px; height: 4px; margin-left: -15px; border-radius: 2px; background: var(--gold-hi); transform: scaleX(0); transition: transform .3s; }
+  .rib .p.srv::after { transform: scaleX(1); }
+  .rib .mid { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; background: linear-gradient(#fff, #dcdde0); color: #17181b; }
+  .rib .mid b { font-size: 24px; letter-spacing: .06em; line-height: 1; }
+  .rib .pips { display: flex; gap: 10px; } .rib .pips span { display: flex; gap: 3px; }
+  .rib .pips i { width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--c); } .rib .pips i.on { background: var(--c); }
+  .rib .tab { margin: 6px auto 0; width: max-content; padding: 3px 14px; border-radius: 12px; font-size: 21px; font-weight: 800; letter-spacing: .06em; background: var(--sc, #EAAF0F); color: #fff; transition: opacity .3s, transform .3s; }
+  .rib .tab.gold { background: linear-gradient(#FFE58A, #EAAF0F); color: #17181b; } .rib .tab.off { opacity: 0; transform: translateY(-8px); }
+
+  /* ===== 5. Center tile: top center, the sets in the middle ===== */
+  .ctr { position: absolute; left: 50%; top: 44px; transform: translateX(-50%); filter: drop-shadow(0 8px 16px rgba(0,0,0,.55)); }
+  .ctr .line { display: grid; grid-template-columns: 300px 120px 170px 120px 300px; height: 92px; position: relative; }
+  .ctr .tm { display: grid; grid-template-columns: 88px 1fr; align-items: center; } .ctr .tm.R { grid-template-columns: 1fr 88px; }
+  .ctr .tm.L { border-radius: 6px 0 0 6px; } .ctr .tm.R { border-radius: 0 6px 6px 0; }
+  .ctr .tm .logo { height: 100%; background: rgba(0,0,0,.25); } .ctr .tm .logo img { width: 74px; height: 64px; } .ctr .tm .logo .ini { font-size: 28px; }
+  .ctr .tm .n { padding: 0 16px; font-size: 40px; font-weight: 800; letter-spacing: .03em; line-height: .95; position: relative; z-index: 1; }
+  .ctr .tm.R .n { text-align: right; }
+  .ctr .tm .n small { display: block; font-family: var(--font-body); font-size: 15px; letter-spacing: .1em; color: rgba(255,255,255,.75); font-weight: 700; margin-top: 4px; }
+  .ctr .p { display: grid; place-items: center; font-size: 72px; font-weight: 800; background: #141518; }
+  .ctr .set { background: linear-gradient(#fff, #dcdde0); color: #17181b; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; }
+  .ctr .set .s { font-size: 22px; letter-spacing: .08em; } .ctr .set .w { font-size: 50px; font-weight: 800; margin: 2px 0; } .ctr .set .x { font-size: 14px; font-family: var(--font-body); font-weight: 800; letter-spacing: .14em; color: #555; }
+  .ctr .under { position: absolute; bottom: -8px; height: 6px; width: 420px; left: 0; background: var(--gold-hi); border-radius: 0 0 3px 3px; transition: transform .45s cubic-bezier(.6,0,.2,1), opacity .3s; box-shadow: 0 0 10px rgba(242,213,76,.6); }
+  .ctr .under.R { transform: translateX(590px); } .ctr .under.off { opacity: 0; }
+  .ctr .tab { margin: 14px auto 0; width: max-content; padding: 4px 18px; border-radius: 4px; font-size: 26px; font-weight: 800; letter-spacing: .07em; background: var(--charcoal); color: var(--gold-hi); transition: opacity .3s, transform .3s; box-shadow: var(--hl); }
+  .ctr .tab.tm { background: var(--sc); color: #fff; } .ctr .tab.gold { background: linear-gradient(#FFE58A, #EAAF0F); color: #17181b; } .ctr .tab.off { opacity: 0; transform: translateY(-10px); }
+
+  /* ===== 6. Server spotlight: a stack with the server sliding out beside it ===== */
+  .spt { position: absolute; left: 64px; top: 868px; display: flex; align-items: stretch; filter: drop-shadow(0 8px 16px rgba(0,0,0,.55)); }
+  .spt .box { width: 420px; border-radius: 6px; overflow: hidden; background: var(--charcoal); position: relative; z-index: 2; }
+  .spt .box::before { content: ''; position: absolute; inset: 0; z-index: 5; box-shadow: var(--hl); border-radius: inherit; pointer-events: none; }
+  .spt .row { display: grid; grid-template-columns: 10px 70px 1fr 46px 86px; height: 62px; align-items: stretch; border-bottom: 1px solid rgba(255,255,255,.08); }
+  .spt .bar { background: var(--c); } .spt .logo img { width: 54px; height: 46px; } .spt .logo .ini { font-size: 22px; }
+  .spt .nm { display: flex; align-items: center; gap: 10px; padding: 0 8px; font-size: 38px; font-weight: 800; letter-spacing: .03em; }
+  .spt .nm .ball { font-size: 22px; transition: opacity .3s, transform .3s; } .spt .nm .ball.off { opacity: 0; transform: scale(.4); }
+  .spt .st { display: grid; place-items: center; font-size: 32px; font-weight: 800; color: var(--gold-hi); background: rgba(0,0,0,.3); }
+  .spt .pts { display: grid; place-items: center; font-size: 50px; font-weight: 800; background: linear-gradient(#fff, #dcdde0); color: #17181b; }
+  .spt .foot { height: 34px; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; font-size: 22px; font-weight: 800; letter-spacing: .06em; color: var(--gold-hi); transition: background .3s, color .3s; }
+  .spt .foot.tm { background: var(--sc); color: #fff; } .spt .foot.gold { background: linear-gradient(#FFE58A, #EAAF0F); color: #17181b; }
+  .spt .out { display: grid; grid-template-columns: 96px 1fr; align-items: center; gap: 14px; width: 410px; margin-left: -10px; padding: 0 20px 0 26px; border-radius: 0 6px 6px 0; z-index: 1;
+              transition: transform .55s cubic-bezier(.6,0,.2,1), opacity .4s; }
+  .spt .out.off { transform: translateX(-60%); opacity: 0; }
+  .spt .face { width: 96px; height: 96px; border-radius: 50%; background: rgba(0,0,0,.35); border: 3px solid rgba(255,255,255,.7); display: grid; place-items: center; font-size: 40px; font-weight: 800; position: relative; z-index: 1; }
+  .spt .who { position: relative; z-index: 1; line-height: 1; }
+  .spt .who small { display: flex; align-items: center; gap: 8px; font-family: var(--font-body); font-size: 17px; font-weight: 800; letter-spacing: .14em; color: var(--gold-hi); }
+  .spt .who b { display: block; font-size: 46px; font-weight: 800; letter-spacing: .02em; margin: 6px 0 4px; white-space: nowrap; }
+  .spt .who span { font-family: var(--font-body); font-size: 19px; font-weight: 700; letter-spacing: .06em; color: rgba(255,255,255,.85); }
+
+  /* ===== 7. Rotation: each team's rotation as a six-spot dial ===== */
+  .rot { position: absolute; right: 64px; top: 56px; width: 540px; filter: drop-shadow(0 8px 16px rgba(0,0,0,.55)); }
+  .rot .box { border-radius: 6px; overflow: hidden; background: var(--charcoal); position: relative; }
+  .rot .box::before { content: ''; position: absolute; inset: 0; z-index: 5; box-shadow: var(--hl); border-radius: inherit; pointer-events: none; }
+  .rot .row { display: grid; grid-template-columns: 1fr 96px 54px 92px; height: 72px; border-bottom: 1px solid rgba(0,0,0,.4); }
+  .rot .nm { display: flex; align-items: center; gap: 12px; padding: 0 14px; font-size: 42px; font-weight: 800; letter-spacing: .03em; }
+  .rot .nm .logo { width: 54px; height: 54px; } .rot .nm .logo img { width: 54px; height: 48px; } .rot .nm .logo .ini { font-size: 22px; }
+  .rot .dial { display: grid; place-items: center; background: rgba(0,0,0,.3); position: relative; }
+  .rot .dial svg { width: 62px; height: 62px; overflow: visible; }
+  .rot .dial .spot { fill: rgba(255,255,255,.22); transition: fill .3s, r .3s; } .rot .dial .spot.on { fill: var(--gold-hi); }
+  .rot .dial .ring { transition: transform .5s cubic-bezier(.6,0,.2,1); transform-origin: 31px 31px; }
+  .rot .dial text { font-family: var(--font-display); font-weight: 800; font-size: 18px; fill: #fff; }
+  .rot .st { display: grid; place-items: center; font-size: 34px; font-weight: 800; color: var(--gold-hi); background: #141518; }
+  .rot .pts { display: grid; place-items: center; font-size: 54px; font-weight: 800; background: linear-gradient(#fff, #dcdde0); color: #17181b; position: relative; }
+  .rot .pts.srv::before { content: ''; position: absolute; left: 0; top: 10px; bottom: 10px; width: 6px; background: var(--gold); border-radius: 0 3px 3px 0; }
+  .rot .foot { display: flex; justify-content: space-between; align-items: center; height: 36px; padding: 0 14px; font-family: var(--font-body); font-weight: 800; font-size: 17px; letter-spacing: .1em; color: rgba(255,255,255,.8); }
+  .rot .foot b { color: var(--gold-hi); font-family: var(--font-display); font-size: 24px; letter-spacing: .06em; }
+  .rot .foot.gold { background: linear-gradient(#FFE58A, #EAAF0F); color: #17181b; } .rot .foot.gold b { color: #17181b; } .rot .foot.tm { background: var(--sc); color: #fff; } .rot .foot.tm b { color: #fff; }
+
+  /* ===== 8. Momentum: the last rallies as a strip under the score ===== */
+  .mom { position: absolute; left: 50%; top: 906px; transform: translateX(-50%); filter: drop-shadow(0 8px 16px rgba(0,0,0,.55)); }
+  .mom .line { display: grid; grid-template-columns: 90px 210px 110px 180px 110px 210px 90px; height: 84px; border-radius: 6px 6px 0 0; overflow: hidden; background: var(--charcoal); position: relative; }
+  .mom .line::before { content: ''; position: absolute; inset: 0; z-index: 5; box-shadow: var(--hl); border-radius: inherit; pointer-events: none; }
+  .mom .logo img { width: 70px; height: 60px; } .mom .logo .ini { font-size: 28px; }
+  .mom .nm { display: flex; flex-direction: column; justify-content: center; padding: 0 16px; font-size: 40px; font-weight: 800; letter-spacing: .03em; line-height: .95; }
+  .mom .nm.R { align-items: flex-end; }
+  .mom .nm small { font-family: var(--font-body); font-size: 15px; font-weight: 800; letter-spacing: .12em; color: var(--gold-hi); margin-top: 6px; display: flex; gap: 6px; align-items: center; transition: opacity .3s; }
+  .mom .nm small.off { opacity: 0; }
+  .mom .p { display: grid; place-items: center; font-size: 70px; font-weight: 800; }
+  .mom .mid { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+  .mom .mid .pill { background: linear-gradient(#fff, #dcdde0); color: #17181b; border-radius: 18px; padding: 2px 16px; font-size: 26px; font-weight: 800; letter-spacing: .05em; }
+  .mom .mid .pill.gold { background: linear-gradient(#FFE58A, #EAAF0F); }
+  .mom .mid .sets { font-size: 30px; font-weight: 800; letter-spacing: .06em; } .mom .mid .sets small { font-family: var(--font-body); font-size: 13px; letter-spacing: .14em; color: rgba(255,255,255,.65); margin-right: 6px; vertical-align: 5px; }
+  .mom .strip { display: flex; align-items: center; gap: 10px; height: 34px; padding: 0 14px; background: rgba(10,10,12,.92); border-radius: 0 0 6px 6px; }
+  .mom .strip .k { font-family: var(--font-body); font-size: 13px; font-weight: 800; letter-spacing: .14em; color: rgba(255,255,255,.6); }
+  .mom .ticks { flex: 1; display: grid; grid-template-columns: repeat(24, 1fr); gap: 4px; height: 18px; }
+  .mom .ticks i { border-radius: 2px; background: var(--c); transform-origin: center; animation: tick .35s ease-out; }
+  .mom .ticks i.away { transform: translateY(-3px); } .mom .ticks i.home { transform: translateY(3px); } .mom .ticks i.e { background: rgba(255,255,255,.08); animation: none; }
+  @keyframes tick { from { opacity: 0; } }
+  .mom .run { font-size: 22px; font-weight: 800; letter-spacing: .06em; color: var(--gold-hi); min-width: 160px; text-align: right; transition: opacity .3s; } .mom .run.off { opacity: 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Volleyball scorebug looks</h1>
+  <p class="sub">Eight scorebugs for volleyball, all in the family look (Big Shoulders and Barlow, the charcoal panels, team colors with the drifting stripes, the white score boxes, gold for what to notice). The first is the live bug, which is built on the basketball bar. The second is the scorebug agent's first draft from before it was switched to the basketball look. The other six are what bigger volleyball broadcasts commonly show: set-by-set scores, a slim corner line, a top-center tile, the server's name, the rotation, and runs. Use the buttons to play rallies and see each one move.</p>
+
+  <div class="ctl" id="ctl">
+    <div class="grp"><span>Rally</span><button class="pt" data-pt="away" id="ptA">Away point</button><button class="pt" data-pt="home" id="ptH">Home point</button><button id="auto">Auto play</button></div>
+    <div class="sep"></div>
+    <div class="grp"><span>Moment</span>
+      <button data-m="mid" class="on">Mid-set</button><button data-m="to">Timeout</button><button data-m="sp">Set point</button><button data-m="mp">Match point</button>
+      <button data-m="end">End of set</button><button data-m="dec">Deciding set</button><button data-m="final">Final</button>
+    </div>
+    <div class="sep"></div>
+    <div class="grp">
+      <label>Teams <select id="teams">
+        <option value="kin">Kinkaid at FBCA</option><option value="red">Red at FBCA</option><option value="blue">Blue at FBCA</option><option value="away">FBCA at Gold</option>
+      </select></label>
+      <label>Match <select id="bo"><option value="5">Varsity, best of 5</option><option value="3">JV, best of 3</option></select></label>
+      <label><input type="checkbox" id="black"> Black background</label>
+    </div>
+  </div>
+
+  <div id="opts"></div>
+</main>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const SIDES = ['away', 'home'], other = s => s === 'home' ? 'away' : 'home';
+  const EAGLE = '../graphics/fbca-eagle.png';
+  const FBCA = { full: 'FORT BEND CHRISTIAN', ab: 'FBCA', short: 'FBCA', color: '#0B5D1E', logo: EAGLE, rec: '18-3',
+                 roster: [['7', 'Ava Reed'], ['12', 'Cara Diaz'], ['3', 'Dana Fox'], ['9', 'Elle Gray'], ['14', 'Faye Hill'], ['5', 'Gina Ivy']] };
+  const OPP = {
+    kin: { full: 'THE KINKAID SCHOOL', ab: 'KINKAID', short: 'KIN', color: '#5A2D82', rec: '14-6' },
+    red: { full: 'SAINT AGNES', ab: 'ST AGNES', short: 'SAA', color: '#C8102E', rec: '11-9' },
+    blue: { full: 'LUTHERAN SOUTH', ab: 'LUTHERAN S', short: 'LSA', color: '#0054A4', rec: '9-12' },
+    away: { full: 'GOLDEN ACADEMY', ab: 'GOLDEN', short: 'GA', color: '#B8860B', rec: '16-4' }
+  };
+  const OPP_ROSTER = [['15', 'Amy Stone'], ['11', 'Beth Park'], ['4', 'Cleo Ward'], ['22', 'Dot Young'], ['8', 'Eve Zane'], ['2', 'Fern Abel']];
+
+  // ---------------- The sample match ----------------
+  let S = null, autoT = 0, spotT = 0;
+  const teamsFor = v => v === 'away' ? { away: { ...FBCA }, home: { ...OPP.away, roster: OPP_ROSTER } } : { away: { ...OPP[v], roster: OPP_ROSTER }, home: { ...FBCA } };
+  const base = () => ({ T: teamsFor($('teams').value), bo: +$('bo').value, set: 1, sc: { away: 0, home: 0 }, sets: { away: 0, home: 0 }, hist: [],
+                        serve: 'home', first: 'home', rot: { away: 1, home: 1 }, to: { away: 0, home: 0 }, rallies: [], status: '', live: true, over: false,
+                        aces: { away: {}, home: {} }, spot: false });
+  const toWin = () => Math.floor(S.bo / 2) + 1;
+  const target = () => S.bo === 5 && S.set === 5 ? 15 : 25;
+  const server = side => S.T[side].roster[(S.rot[side] - 1) % 6];
+  const run = () => { let n = 0, side = ''; for (let i = S.rallies.length - 1; i >= 0 && S.rallies[i].set === S.set; i--) { if (!side) side = S.rallies[i].w; if (S.rallies[i].w !== side) break; n++; } return { side, n }; };
+  const setPoint = () => {
+    if (!S.live) return null;
+    for (const s of SIDES) if (S.sc[s] + 1 >= target() && S.sc[s] + 1 - S.sc[other(s)] >= 2) return { side: s, match: S.sets[s] + 1 >= toWin() };
+    return null;
+  };
+  const point = w => {
+    if (S.over) return;
+    if (!S.live) nextSet();
+    S.status = '';
+    const sideOut = S.serve !== w;
+    if (Math.random() < .12 && S.serve === w) { const n = server(w)[0]; S.aces[w][n] = (S.aces[w][n] || 0) + 1; }
+    S.sc[w]++; S.rallies.push({ w, set: S.set });
+    if (sideOut) { S.serve = w; S.rot[w] = S.rot[w] % 6 + 1; showSpot(); }
+    if (S.sc[w] >= target() && S.sc[w] - S.sc[other(w)] >= 2) {
+      S.sets[w]++; S.hist.push({ ...S.sc }); S.live = false;
+      if (S.sets[w] >= toWin()) { S.over = true; S.status = 'final'; } else S.status = 'end';
+    }
+  };
+  const nextSet = () => {
+    S.set++; S.sc = { away: 0, home: 0 }; S.to = { away: 0, home: 0 }; S.live = true; S.status = '';
+    S.first = other(S.first); S.serve = S.first; S.rot = { away: 1, home: 1 };
+  };
+  const showSpot = () => { S.spot = true; clearTimeout(spotT); spotT = setTimeout(() => { S.spot = false; draw(); }, 5000); };
+  // Play the match up to a moment with random rallies, then nudge the score to the moment's shape
+  const MOMENTS = {
+    mid: () => { playSets(2, [1, 1]); playTo(14, 11); S.spot = true; },
+    to: () => { playSets(2, [1, 1]); playTo(16, 12); S.to.away = 1; S.status = 'to:away'; },
+    sp: () => { playSets(2, [1, 1]); playTo(22, 24, 'home'); },
+    mp: () => { playSets(3, [1, 2]); playTo(20, 24, 'home'); },
+    end: () => { playSets(2, [1, 1]); playTo(21, 24, 'home'); point('home'); },
+    dec: () => { if (S.bo === 3) { playSets(2, [1, 1]); playTo(17, 18); } else { playSets(4, [2, 2]); playTo(9, 11); } },
+    final: () => { playSets(3, [1, 2]); playTo(21, 24, 'home'); point('home'); }
+  };
+  // Finished sets: wins[0] for away, wins[1] for home, in a believable order
+  const playSets = (n, wins) => {
+    if (S.bo === 3 && n > 2) { n = 2; wins = [1, 1]; }
+    const order = []; let a = wins[0], h = wins[1];
+    for (let i = 0; i < n; i++) { const pick = (i % 2 === 0 ? h : a) > 0 ? (i % 2 === 0 ? 'home' : 'away') : (h > 0 ? 'home' : 'away'); order.push(pick); if (pick === 'home') h--; else a--; }
+    for (const w of order) {
+      const lo = 15 + Math.floor(Math.random() * 9);
+      playTo(w === 'away' ? 24 : lo, w === 'home' ? 24 : lo, w); point(w); nextSet();
+    }
+  };
+  // Rallies until the set score is away-home, the last point to `last` (or either)
+  const playTo = (a, h, last) => {
+    let guard = 0;
+    while ((S.sc.away < a || S.sc.home < h) && guard++ < 200) {
+      const needA = a - S.sc.away, needH = h - S.sc.home;
+      const w = needA <= 0 ? 'home' : needH <= 0 ? 'away' : (last && needA + needH === 1 ? last : Math.random() < needA / (needA + needH) ? 'away' : 'home');
+      point(w);
+    }
+  };
+  const setMoment = m => {
+    clearTimeout(spotT); S = base(); MOMENTS[m](); if (m !== 'mid') S.spot = false;
+    document.querySelectorAll('[data-m]').forEach(b => b.classList.toggle('on', b.dataset.m === m));
+    draw();
+  };
+
+  // ---------------- What every design reads ----------------
+  const status = () => {
+    const sp = setPoint();
+    if (S.status === 'final') { const w = S.sets.home > S.sets.away ? 'home' : 'away'; return { k: 'final', text: `FINAL · ${S.T[w].short} WINS ${S.sets[w]}-${S.sets[other(w)]}`, short: 'FINAL' }; }
+    if (S.status === 'end') { const lead = S.sets.home === S.sets.away ? '' : S.sets.home > S.sets.away ? 'home' : 'away';
+      return { k: 'end', text: `END OF SET ${S.set} · ` + (lead ? `${S.T[lead].short} LEADS ${S.sets[lead]}-${S.sets[other(lead)]}` : `TIED ${S.sets.home}-${S.sets.away}`), short: 'END SET ' + S.set }; }
+    if (S.status.startsWith('to:')) { const s = S.status.slice(3); return { k: 'to', side: s, text: `TIMEOUT ${S.T[s].ab}`, short: 'TIMEOUT' }; }
+    if (sp) return { k: 'sp', side: sp.side, text: `${sp.match ? 'MATCH' : 'SET'} POINT ${S.T[sp.side].short}`, short: sp.match ? 'MATCH PT' : 'SET PT' };
+    return { k: '', text: '', short: '' };
+  };
+  const logo = (side, cls) => { const t = S.T[side]; return `<div class="logo ${cls || ''}">${t.logo ? `<img src="${t.logo}" alt="">` : `<span class="ini">${esc(t.short)}</span>`}</div>`; };
+  const tos = side => [0, 1].map(i => `<i class="${i < S.to[side] ? 'used' : ''}"></i>`).join('');
+  const srv = side => S.live && S.serve === side;
+  const cvar = side => `--c:${S.T[side].color}`;
+  const stCls = st => st.k === 'sp' ? 'gold' : st.k === 'to' ? 'tm' : '';
+  const stVar = st => st.side ? `--sc:${S.T[st.side].color}` : '';
+
+  // ---------------- The designs ----------------
+  const D = [
+    { id: 'now', h: '1. Now', tag: 'live today', zoom: [300, 896, 1320, 158],
+      p: "The bug on air today, built on the basketball bar: full names over the logo ends, each team's sets and SERVING under its name, the set and the server's number in the white pill, timeouts under the score. The pill turns gold on set point.",
+      draw: () => { const st = status(), sv = S.serve, num = server(sv)[0];
+        const side = (s, P) => `<div class="nm ${P}" style="${cvar(s)}">${esc(S.T[s].full)}</div><div class="cap ${P}" style="${cvar(s)}">${S.T[s].logo ? `<img src="${S.T[s].logo}" alt="">` : `<span class="ini">${esc(S.T[s].short)}</span>`}</div>`;
+        const info = (s, P) => `<div class="info ${P}"><span class="srv ${srv(s) ? '' : 'off'}"><i class="ball"></i>SERVING</span><span>SETS: <b class="num" data-v="${S.sets[s]}">${S.sets[s]}</b></span></div>`;
+        const sc = (s, P) => `<div class="sc ${P}"><span class="num" data-v="${S.sc[s]}">${S.sc[s]}</span><div class="tos">${tos(s)}</div></div>`;
+        const pill = st.k === 'final' || st.k === 'end' ? `<div class="pill">${st.k === 'final' ? 'FINAL' : 'END OF SET ' + S.set}</div>`
+          : st.k === 'to' ? `<div class="pill">TIMEOUT</div>` : `<div class="pill ${st.k === 'sp' ? 'gold' : ''}"><span>${st.k === 'sp' ? st.short : 'SET ' + S.set}</span><span class="s2"><i class="ball"></i>#${num}</span></div>`;
+        return `<div class="now D"><div class="bb">${side('away', 'L')}${info('away', 'L')}${sc('away', 'L')}<div class="mid">${pill}<i class="eota"></i></div>${sc('home', 'R')}${info('home', 'R')}${side('home', 'R')}</div></div>`; } },
+
+    { id: 'stk', h: '2. Stack', tag: "the agent's first draft", zoom: [44, 36, 600, 210],
+      p: 'Two rows in the top-left corner, away over home: logo, name with timeout marks, sets won, and the points in a white box. A volleyball and the server\'s number sit by the serving team. The strip under it says the set, and turns the team\'s color for a timeout and gold for set point.',
+      draw: () => { const st = status();
+        const row = s => `<div class="row tc" style="${cvar(s)}">${logo(s)}<div class="nm">${esc(S.T[s].ab)}<div class="tos">${tos(s)}</div><div class="sv ${srv(s) ? '' : 'off'}"><i class="ball"></i>#${server(s)[0]}</div></div><div class="sets num" data-v="${S.sets[s]}">${S.sets[s]}</div><div class="pts num" data-v="${S.sc[s]}">${S.sc[s]}</div></div>`;
+        return `<div class="stk D"><div class="box">${row('away')}${row('home')}</div><div class="strip ${stCls(st)}" style="${stVar(st)}"><span>${st.k === 'final' ? 'FINAL' : st.k === 'end' ? 'END OF SET ' + S.set : 'SET ' + S.set}</span><span>${st.k === 'final' || st.k === 'end' ? esc(st.text.split(' · ')[1]) : esc(st.text) || (target() === 15 ? 'TO 15' : 'BEST OF ' + S.bo)}</span></div></div>`; } },
+
+    { id: 'grd', h: '3. Set grid', tag: 'set by set', zoom: [44, 36, 860, 240],
+      p: 'Every set\'s score in its own column, like a tennis board: the winner of each set bright, the loser dim, the set being played in white, and sets won in gold at the end. The whole match reads at a glance, which suits a best of 5. A tab slides out under it for timeouts, set point and the end of a set.',
+      draw: () => { const st = status(), n = Math.max(S.set, S.hist.length), cols = Array.from({ length: n }, (_, i) => i);
+        const cell = (s, i) => { const h = S.hist[i]; if (h) return `<div class="c num ${h[s] > h[other(s)] ? 'w' : ''}">${h[s]}</div>`; return `<div class="c cur num" data-v="${S.sc[s]}">${S.sc[s]}</div>`; };
+        const row = s => `<div class="row"><div class="bar" style="${cvar(s)}"></div>${logo(s)}<div class="nm">${esc(S.T[s].ab)}</div><div class="sv"><i class="ball ${srv(s) ? '' : 'off'}"></i></div>${cols.map(i => cell(s, i)).join('')}<div class="c won num" data-v="${S.sets[s]}">${S.sets[s]}</div></div>`;
+        return `<div class="grd D"><div class="box" style="--cols:repeat(${n}, 74px)"><div class="hd"><span class="t">${S.over ? 'FINAL' : target() === 15 ? 'SET ' + S.set + ' · TO 15' : 'BEST OF ' + S.bo}</span><span></span>${cols.map(i => `<span>${i + 1}</span>`).join('')}<span>SETS</span></div>${row('away')}${row('home')}</div><br><div class="tab ${st.k ? '' : 'off'} ${st.k === 'sp' ? 'gold' : ''}" style="${stVar(st)}"><span>${esc(st.text || '.')}</span></div></div>`; } },
+
+    { id: 'rib', h: '4. Ribbon', tag: 'smallest', zoom: [44, 36, 820, 120],
+      p: 'One slim rounded line in the corner, the least of the court covered: logos, short names and points, with the set in the white middle and dots under it for sets won. A gold line under the points marks who\'s serving. A small tab drops under it for timeouts and set point.',
+      draw: () => { const st = status(), pips = s => `<span style="${cvar(s)}">${Array.from({ length: toWin() }, (_, i) => `<i class="${i < S.sets[s] ? 'on' : ''}"></i>`).join('')}</span>`;
+        return `<div class="rib D"><div class="line"><div class="tc logo" style="${cvar('away')}">${S.T.away.logo ? `<img src="${S.T.away.logo}" alt="">` : `<span class="ini">${esc(S.T.away.short)}</span>`}</div><div class="ab tc" style="${cvar('away')}">${esc(S.T.away.short)}</div><div class="p num ${srv('away') ? 'srv' : ''}"><span data-v="${S.sc.away}">${S.sc.away}</span></div>
+          <div class="mid"><b>${S.over ? 'FINAL' : 'SET ' + S.set}</b><div class="pips">${pips('away')}${pips('home')}</div></div>
+          <div class="p num ${srv('home') ? 'srv' : ''}"><span data-v="${S.sc.home}">${S.sc.home}</span></div><div class="ab tc" style="${cvar('home')}">${esc(S.T.home.short)}</div><div class="tc logo" style="${cvar('home')}">${S.T.home.logo ? `<img src="${S.T.home.logo}" alt="">` : `<span class="ini">${esc(S.T.home.short)}</span>`}</div></div>
+          <div class="tab ${st.k && st.k !== 'final' ? '' : 'off'} ${st.k === 'sp' ? 'gold' : ''}" style="${stVar(st)}">${esc(st.text || '.')}</div></div>`; } },
+
+    { id: 'ctr', h: '5. Center tile', tag: 'top center', zoom: [430, 24, 1060, 180],
+      p: "Top center, the way many college broadcasts sit it: each team's block with its full name and record, big points in charcoal, and the sets in a white tile between them. A gold bar under the serving team slides across on every side-out. Timeouts, set point and the end of a set show in a tab under the tile.",
+      draw: () => { const st = status();
+        const tm = (s, P) => `<div class="tm ${P} tc" style="${cvar(s)}">${P === 'L' ? logo(s) : ''}<div class="n">${esc(S.T[s].ab)}<small>${esc(S.T[s].rec)} · ${S.to[s] ? (2 - S.to[s]) + ' TO LEFT' : '2 TO LEFT'}</small></div>${P === 'R' ? logo(s) : ''}</div>`;
+        return `<div class="ctr D"><div class="line">${tm('away', 'L')}<div class="p num"><span data-v="${S.sc.away}">${S.sc.away}</span></div><div class="set"><span class="s">${S.over ? 'FINAL' : 'SET ' + S.set}</span><span class="w num">${S.sets.away}-${S.sets.home}</span><span class="x">SETS</span></div><div class="p num"><span data-v="${S.sc.home}">${S.sc.home}</span></div>${tm('home', 'R')}<i class="under ${S.serve === 'home' ? 'R' : ''} ${S.live ? '' : 'off'}"></i></div>
+          <div class="tab ${st.k ? '' : 'off'} ${stCls(st)}" style="${stVar(st)}">${esc(st.text || (target() === 15 ? 'DECIDING SET · TO 15' : '.'))}</div></div>`; } },
+
+    { id: 'spt', h: '6. Server spotlight', tag: 'the server by name', zoom: [44, 848, 900, 212],
+      p: "A compact stack in the bottom corner, and on every side-out the new server slides out beside it for a few seconds: a photo (or the number), SERVING, the name, and her aces and points on serve. The announcers get the name without looking down. Here it shows for 5 seconds after a side-out; on air the operator could also call it up.",
+      draw: () => { const st = status(), sv = S.serve, [n, name] = server(sv), aces = S.aces[sv][n] || 0;
+        const row = s => `<div class="row"><div class="bar" style="${cvar(s)}"></div>${logo(s)}<div class="nm">${esc(S.T[s].ab)}<i class="ball ${srv(s) ? '' : 'off'}"></i></div><div class="st num" data-v="${S.sets[s]}">${S.sets[s]}</div><div class="pts num" data-v="${S.sc[s]}">${S.sc[s]}</div></div>`;
+        return `<div class="spt D"><div class="box">${row('away')}${row('home')}<div class="foot ${stCls(st)}" style="${stVar(st)}"><span>${S.over ? 'FINAL' : 'SET ' + S.set}</span><span>${esc(st.k === 'final' || st.k === 'end' ? st.text.split(' · ')[1] : st.text)}</span></div></div>
+          <div class="out tc ${S.spot && S.live ? '' : 'off'}" style="${cvar(sv)}"><div class="face">${n}</div><div class="who"><small><i class="ball"></i>SERVING · ${esc(S.T[sv].short)}</small><b>#${n} ${esc(name.split(' ').pop().toUpperCase())}</b><span>${aces} ${aces === 1 ? 'ACE' : 'ACES'} TODAY</span></div></div></div>`; } },
+
+    { id: 'rot', h: '7. Rotation', tag: 'for volleyball fans', zoom: [1296, 36, 600, 240],
+      p: "A stack on the right with each team's rotation as a six-spot dial: the gold spot is the rotation they're in (R1 to R6), and it turns on every side-out. Coaches and parents follow rotations closely, and it explains a run (\"FBCA is in its best rotation\"). The footer shows side-outs and set or match point.",
+      draw: () => { const st = status();
+        const dial = s => { const r = S.rot[s], spots = Array.from({ length: 6 }, (_, i) => { const a = (i / 6) * Math.PI * 2 - Math.PI / 2; return `<circle class="spot ${i === r - 1 ? 'on' : ''}" cx="${31 + 26 * Math.cos(a)}" cy="${31 + 26 * Math.sin(a)}" r="${i === r - 1 ? 7 : 5}"/>`; }).join('');
+          return `<div class="dial"><svg viewBox="0 0 62 62"><g class="ring">${spots}</g><text x="31" y="37" text-anchor="middle">R${r}</text></svg></div>`; };
+        const row = s => `<div class="row tc" style="${cvar(s)}"><div class="nm">${logo(s)}${esc(S.T[s].ab)}</div>${dial(s)}<div class="st num" data-v="${S.sets[s]}">${S.sets[s]}</div><div class="pts num ${srv(s) ? 'srv' : ''}" data-v="${S.sc[s]}">${S.sc[s]}</div></div>`;
+        const so = s => { let opp = 0, won = 0, prev = null; for (const r of S.rallies.filter(x => x.set === S.set)) { const serving = prev; if (serving && serving !== s) { opp++; if (r.w === s) won++; } prev = r.w; } return opp ? Math.round(100 * won / opp) + '%' : '-'; };
+        return `<div class="rot D"><div class="box">${row('away')}${row('home')}<div class="foot ${stCls(st)}" style="${stVar(st)}">${st.k ? `<b>${esc(st.text)}</b>` : `<span>SIDE-OUT ${esc(S.T.away.short)} ${so('away')} · ${esc(S.T.home.short)} ${so('home')}</span><b>SET ${S.set}</b>`}</div></div></div>`; } },
+
+    { id: 'mom', h: '8. Momentum', tag: 'runs at a glance', zoom: [450, 886, 1020, 168],
+      p: "A bar along the bottom with the last 24 rallies as a strip of ticks in the winning team's color, so a run shows as a block of one color, and RUN 5-0 appears once a team scores three straight. Sets won sit in the middle under the set; the pill turns gold on set point.",
+      draw: () => { const st = status(), last = S.rallies.filter(r => r.set === S.set).slice(-24), r = run();
+        const ticks = Array.from({ length: 24 }, (_, i) => { const x = last[i]; return x ? `<i class="${x.w}" style="${cvar(x.w)}"></i>` : '<i class="e"></i>'; }).join('');
+        const nm = (s, P) => `<div class="nm ${P} tc" style="${cvar(s)}">${esc(S.T[s].ab)}<small class="${srv(s) ? '' : 'off'}"><i class="ball"></i>SERVING</small></div>`;
+        return `<div class="mom D"><div class="line"><div class="tc logo" style="${cvar('away')}">${S.T.away.logo ? `<img src="${S.T.away.logo}" alt="">` : `<span class="ini">${esc(S.T.away.short)}</span>`}</div>${nm('away', 'L')}<div class="p num"><span data-v="${S.sc.away}">${S.sc.away}</span></div>
+          <div class="mid"><span class="pill ${st.k === 'sp' ? 'gold' : ''}">${st.k === 'sp' || st.k === 'to' ? st.short : S.over ? 'FINAL' : 'SET ' + S.set}</span><span class="sets num"><small>SETS</small>${S.sets.away}-${S.sets.home}</span></div>
+          <div class="p num"><span data-v="${S.sc.home}">${S.sc.home}</span></div>${nm('home', 'R')}<div class="tc logo" style="${cvar('home')}">${S.T.home.logo ? `<img src="${S.T.home.logo}" alt="">` : `<span class="ini">${esc(S.T.home.short)}</span>`}</div></div>
+          <div class="strip"><span class="k">SET ${S.set} RALLIES</span><div class="ticks">${ticks}</div><span class="run ${r.n >= 3 && S.live ? '' : 'off'}">RUN ${r.n}-0 ${esc(r.side ? S.T[r.side].short : '')}</span></div></div>`; } }
+  ];
+
+  // ---------------- Drawing: each design updates in place, so transitions run ----------------
+  // morph: makes the live node look like the new one, keeping elements that are the same tag, so CSS transitions play.
+  // An element whose data-v changes gets the pop.
+  const morph = (a, b) => {
+    if (a.nodeType !== b.nodeType || a.nodeName !== b.nodeName) { a.replaceWith(b.cloneNode(true)); return; }
+    if (a.nodeType === 3) { if (a.nodeValue !== b.nodeValue) a.nodeValue = b.nodeValue; return; }
+    if (a.nodeType !== 1) return;
+    const popped = a.getAttribute('data-v') !== null && a.getAttribute('data-v') !== b.getAttribute('data-v');
+    for (const at of [...a.attributes]) if (!b.hasAttribute(at.name)) a.removeAttribute(at.name);
+    for (const at of [...b.attributes]) if (a.getAttribute(at.name) !== at.value) a.setAttribute(at.name, at.value);
+    const ac = [...a.childNodes], bc = [...b.childNodes];
+    bc.forEach((n, i) => { if (ac[i]) morph(ac[i], n); else a.append(n.cloneNode(true)); });
+    for (let i = bc.length; i < ac.length; i++) ac[i].remove();
+    if (popped) { a.classList.remove('bump'); void a.offsetWidth; a.classList.add('bump'); }
+  };
+  const views = [];
+  for (const d of D) {
+    const sec = document.createElement('section'); sec.className = 'opt';
+    sec.innerHTML = `<h2>${esc(d.h)}<small>${esc(d.tag)}</small></h2><p>${esc(d.p)}</p><div class="pair"><div><div class="lbl">On the frame</div><div class="frame"><div class="scale"><div class="gym"></div><div class="host"></div></div></div></div><div><div class="lbl">Close-up</div><div class="zoom" style="aspect-ratio:${d.zoom[2]} / ${d.zoom[3]}"><div class="scale"><div class="gym"></div><div class="host"></div></div></div></div></div>`;
+    $('opts').append(sec);
+    views.push({ d, frame: sec.querySelector('.frame'), zoom: sec.querySelector('.zoom'), hosts: [...sec.querySelectorAll('.host')] });
+  }
+  const tmp = document.createElement('div');
+  function draw() {
+    for (const v of views) {
+      tmp.innerHTML = v.d.draw();
+      for (const h of v.hosts) { if (!h.firstElementChild) h.append(tmp.firstElementChild.cloneNode(true)); else morph(h.firstElementChild, tmp.firstElementChild); }
+    }
+    $('ptA').textContent = S.T.away.short + ' point'; $('ptH').textContent = S.T.home.short + ' point';
+    document.body.style.setProperty('--a', S.T.away.color); document.body.style.setProperty('--h', S.T.home.color);
+  }
+  const size = () => views.forEach(v => {
+    v.frame.firstElementChild.style.transform = `scale(${v.frame.clientWidth / 1920})`;
+    const [x, y, w] = v.d.zoom, k = v.zoom.clientWidth / w;
+    v.zoom.firstElementChild.style.transform = `scale(${k}) translate(${-x}px, ${-y}px)`;
+  });
+
+  // ---------------- Controls ----------------
+  document.querySelectorAll('[data-pt]').forEach(b => b.onclick = () => { if (S.over) return; point(b.dataset.pt); clearMoment(); draw(); });
+  document.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { stopAuto(); setMoment(b.dataset.m); });
+  const clearMoment = () => document.querySelectorAll('[data-m]').forEach(b => b.classList.remove('on'));
+  const stopAuto = () => { clearInterval(autoT); autoT = 0; $('auto').classList.remove('on'); };
+  $('auto').onclick = () => {
+    if (autoT) { stopAuto(); return; }
+    $('auto').classList.add('on'); clearMoment();
+    if (S.over) S = base();
+    autoT = setInterval(() => {
+      if (S.over) { stopAuto(); return; }
+      if (!S.live) { nextSet(); draw(); return; }
+      // The serving team wins a little less than half the rallies, as in real volleyball
+      point(Math.random() < .45 ? S.serve : other(S.serve)); draw();
+    }, 1100);
+  };
+  $('teams').onchange = () => { const keep = S; S = { ...keep, T: teamsFor($('teams').value) }; draw(); };
+  $('bo').onchange = () => { stopAuto(); setMoment(document.querySelector('[data-m].on')?.dataset.m || 'mid'); };
+  $('black').onchange = () => document.body.classList.toggle('black', $('black').checked);
+  addEventListener('resize', size);
+  setMoment('mid'); size();
+})();
+</script>
+</body>
+</html>
