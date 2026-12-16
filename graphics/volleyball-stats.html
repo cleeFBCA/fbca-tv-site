@@ -770,10 +770,19 @@
     send([ev]);
     toast(describe(v, ev), { undo: [ev.id] });
   };
+  // A timeout, as a backup for when the scorebug isn't sending them (as on basketball's: the scorebug operator's Timeout
+  // button sends each one). If one for that team came in during the last minute and a half, ask first: it's probably
+  // the same one.
   const logTimeout = side => {
     const v = view(); if (!v) return;
     const sit = situation(v);
     if (notLive(v, sit)) return;
+    const recent = v.events.filter(e => e.side === side && e.type === 'to' && Date.now() - (e.at || 0) < 90000).pop();
+    if (recent) {
+      ask = { kind: 'confirm', side, at: performance.now(), text: 'A timeout for ' + v.meta.names[side] + ' was recorded ' + Math.max(1, Math.round((Date.now() - recent.at) / 1000))
+        + ' seconds ago (probably from the scorebug). Log another?', yes: 'Log another timeout', run: () => logTeamEv('to', side, 'team', {}) };
+      return;
+    }
     if (sit.to[side] >= V.MAX_TO) {
       ask = { kind: 'confirm', side, at: performance.now(), text: v.meta.names[side] + ' has used both timeouts this set. Log another anyway?', yes: 'Log the timeout', run: () => logTeamEv('to', side, 'team', {}) };
       return;
