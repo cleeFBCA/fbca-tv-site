@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The version: the date of the change, and a letter for each change that day. It goes up with every change (see version.js). -->
-<meta name="eota-version" content="2026.12.16d">
+<meta name="eota-version" content="2026.12.16e">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EOTA Football Scorebug</title>
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAEH0lEQVR42u2WS2xVVRSG/3/tc24vbS99UUoFLgq0xYpIkRSkEA3MfATFCDhgYBz4SoxxqImOjBGZiK+ZJkaQmBBifESDTkRTJTyKwYC1xdsCLdzb1r7u49xz9l4OemlT7MDEMOufNVnJ2uvLztrrz2Zi9RLcSgluseYB84D/L+9mIOEUS6p0a7NL1rmKMpC0VscL+GNQfuo2uWKp5j/KlNVWTvUlIQKn6GhyD6+3VQvUNxDCulJpY7W2Jd3wpAxP0ggIkAABgDc6TKVzAHQqFB1NdluzCyKQ6Enz527vbD8H/pa4j/IyBBHuWe4GRjmS5dSRad2UTotTVnH4mQIFAJbVaCwm352Td7/3MhNsaVRrNTPBsTw3rXRv7S4ao9ZhYJTOsaoCRzrNoU6vMo4De4KldXjtqN/VJyIz9y7NYPtakPAMsgVW1+Lgt8xM8MDeYjFCT9osqrSnU+b8FbQsBUBr9c6lUNXyWnalFMCO1ujJDqXhU+noxb7YHEMey6pn8MInsVRGysq0L8NXHyk+ttG+d9zzPY152Lwq6ur3t78ZE+CdfcG6JF4+5HX1m5GsAth1rw2KyBbcjjW6OOGnJzj9EEoACjyDP69Lb7o0qaFJCUMLxWQe1XEsSiAR1wsDAiAIGY/hUkZ+v0qAd9S7+1td3xDT4+y4Sx5abz8+4U0DSntARWRx+Nngx1fyv71RaFvhLg6yPI7qSkQOJChoWAgReAIhoCjzVAQAdrbZ2gb56qzZ/40vBrs2RiKwOtceVFeoc6iuRNzH0CQLRWxYYeOe5ENGlvUL1Tl4nvqm9GCcQzyGRzdEhTGe6JbTKdOdCjc3YUPSnUrJLIASnsHu98u6r4lvdCzHe1bYyHFNox75RQohayu0GIFEw0Isq9EgpGdI4oEW27qc4xP69t5QEVbEVMjd7dGpVGw2QGEVOhWA78ETNtagL4Mn2m1tpV4dwevHYqpoX+kiC3ej+PGNlsRkASJKIFdkNq/bW11dpQ5PcgZQHgOJz54PcgEaqvHSp7HPT5p9H/r79xYB/NojB4/7l0e4arG7vd6NB0hWIB+iPqEPrrdhxKc/il0cNCIw1CPPBVvu5p5N0Qc/+DND7r2O3uvIjMM3yAa4b7VdlNDOXjnXz/NX5Otz5vII1y53O9uss8gV+dcgR3PY0mRHI/PlGZ5OmWyAiTxGczzc6fVfQ/tKN2uTfQOhOuXWZrut2eWKAHBhQBqqdNNqe/Sktziht9VoEGJBDEdPmb5hRo6eqCpDC2LGhVThC4zRQsgZL3IK6+gUqSEpRkzWqRAVcc0VODQhA6Ncl3ShpVV8ccb0pMU66o0j/5ZTRI6zzI4EWTLFyyO8lJHEAiTi2tKozY1qhPkiLgzIsTNeepwiM8ZGzmVwnHFVzv+L5gHzAPwDMNXxTQ6uySIAAAAASUVORK5CYII=">
@@ -309,12 +309,22 @@
   .phrow { display: flex; gap: 10px; align-items: center; margin-top: 8px; }
   .phrow img { width: 48px; height: 48px; object-fit: cover; border-radius: 6px; background: #000; }
   .tdcheck { display: flex; gap: 6px; align-items: center; font-size: 13px; color: var(--chalk-dim); margin-top: 8px; }
-  /* Game setup */
-  .setup { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; max-width: 1100px; }
-  .setup .f2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
-  .lgprev { width: 100%; height: 90px; border-radius: 8px; display: grid; place-items: center; margin-top: 8px; }
-  .lgprev img { max-height: 76px; max-width: 80%; object-fit: contain; }
-  .gamecard { max-width: 1100px; margin-top: 12px; }
+  /* Game setup: Game | Away | Home, like basketball */
+  .view[data-view="setup"] { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-items: stretch; }
+  .view[data-view="setup"] > .panel { overflow-y: auto; min-height: 0; }
+  .view[data-view="setup"] label.f { margin-top: 10px; font-size: 13px; }
+  .view[data-view="setup"] label.f > input, .view[data-view="setup"] label.f > select { font-size: 15px; }
+  .f2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: start; }
+  .pick { display: flex; gap: 8px; margin-top: 4px; } .pick select { flex: 1; min-width: 0; }
+  input[type=color].wide { width: 100%; height: 38px; }
+  .logo-row { display: flex; gap: 8px; align-items: center; margin-top: 4px; }
+  .logo-row input[type=file] { flex: 1; min-width: 0; }
+  .logo-row .thumb { flex: none; width: 52px; height: 52px; border-radius: 7px; display: grid; place-items: center; background: #2A2C31; }
+  .logo-row .thumb img { max-width: 44px; max-height: 44px; object-fit: contain; }
+  .fbca-logos { display: flex; gap: 8px; align-items: center; margin-top: 10px; font-size: 13px; color: var(--chalk-dim); }
+  .fbca-logos button { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; }
+  .fbca-logos img { height: 24px; }
+  button.danger { background: color-mix(in srgb, var(--off) 12%, #1A1B1E); border-color: var(--off); color: #FF6B6B; font-weight: 700; }
 </style>
 </head>
 <body>
@@ -414,13 +424,17 @@
   </section>
 
   <section class="view" data-view="setup" hidden>
-    <div class="setup" id="setupCards"></div>
-    <div class="panel gamecard">
+    <div class="panel">
       <h2>Game</h2>
-      <div class="row"><label class="f">Minutes in a quarter<input id="qLen" inputmode="numeric" value="12"></label><label class="f">Minutes in overtime (0 = no clock)<input id="otLen" inputmode="numeric" value="0"></label></div>
-      <div class="row"><button class="take" id="btnNewGame">New game (scores, clock, timeouts back to the start)</button></div>
-      <p class="note">Teams come from the saved teams the other scorebugs share. Changes here stay on this page (they don't change the saved team).</p>
+      <label class="f">Load from schedule<select id="game"><option value="">Schedule not loaded. Type teams in Away and Home.</option></select></label>
+      <h2 style="margin-top:18px">Rules</h2>
+      <div class="f2"><label class="f">Quarter length (min)<input id="qLen" type="number" min="1" max="20"></label><label class="f">OT length (min, 0 = no clock)<input id="otLen" type="number" min="0" max="15"></label></div>
+      <div class="f2"><label class="f">Timeouts per half<input id="toHalf" type="number" min="0" max="3"></label><label class="f">Timeouts in each overtime<input id="toOT" type="number" min="0" max="3"></label></div>
+      <p class="note">Defaults follow NFHS: four 12-minute quarters, three timeouts a half (unused ones don't carry over), and the Kansas tiebreaker in overtime: no game clock, one timeout each, each team starting 1st &amp; 10. Half sets the timeouts back for the second half; OT gives each team its overtime timeouts.</p>
+      <div class="row" style="margin-top:14px"><button class="danger" id="btnNewGame">Reset game (scores, clock, timeouts, downs)</button></div>
     </div>
+    <div class="panel" id="setupAway"></div>
+    <div class="panel" id="setupHome"></div>
   </section>
 </div>
 
@@ -434,12 +448,12 @@
   const clone = o => JSON.parse(JSON.stringify(o));
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-  const team = (name, bg, fg, logo) => ({ name, rank: '', rec: '', bg, fg, logo: logo || '', score: 0, to: 3 });
+  const team = (name, bg, fg, logo, full, mascot) => ({ name, full: full || '', mascot: mascot || '', rank: '', rec: '', bg, fg, logo: logo || '', score: 0, to: 3 });
   const defaults = () => ({
     v: 1, visible: false,
-    away: team('VISITOR', '#5A5F6B', '#FFFFFF'), home: team('FBCA', '#046A38', '#FFFFFF', 'fbca-eagle.png'),
+    away: team('VISITOR', '#5A5F6B', '#FFFFFF'), home: team('FBCA', '#046A38', '#FFFFFF', 'fbca-eagle.png', 'Fort Bend Christian Academy', 'Eagles'),
     swap: false,
-    qtr: '1', qLen: 12, otLen: 0,
+    qtr: '1', qLen: 12, otLen: 0, toHalf: 3, toOT: 1, game: '',
     clock: { run: false, ms: 12 * 60000, at: 0 },
     play: { on: false, run: false, ms: 40000, at: 0 },
     down: 1, dist: 10, poss: '',
@@ -678,8 +692,8 @@
   document.querySelectorAll('[data-q]').forEach(b => b.onclick = () => {
     const q = b.dataset.q;
     s.qtr = q;
-    if (q === 'HALF') { s.away.to = s.home.to = 3; }
-    if (q === 'OT') { s.away.to = s.home.to = 1; s.down = 1; s.dist = 10; }
+    if (q === 'HALF') { s.away.to = s.home.to = s.toHalf; }
+    if (q === 'OT') { s.away.to = s.home.to = s.toOT; s.down = 1; s.dist = 10; }
     if (q !== 'HALF' && q !== 'FINAL') setClock(qtrLen(q), false); else setClock(s.clock.ms, false);
     s.play.on = false; s.note = null;
     save();
@@ -713,7 +727,7 @@
       card.querySelectorAll('[data-pts]').forEach(b => b.onclick = () => addPts(side, +b.dataset.pts));
       card.querySelectorAll('[data-to]').forEach(b => b.onclick = () => {
         const d = +b.dataset.to, t = s[side];
-        const max = s.qtr === 'OT' ? 1 : 3;
+        const max = s.qtr === 'OT' ? s.toOT : s.toHalf;
         t.to = Math.max(0, Math.min(max, t.to + d));
         if (d < 0) { s.note = { kind: 'to', side }; if (s.clock.run) setClock(clockMs(s.clock), false); s.play.on = false; }
         save();
@@ -775,47 +789,155 @@
   };
   $('btnTDStop').onclick = () => { s.td = null; save(); };
 
-  // ---------- Team setup ----------
-  const setupCard = side => `<div class="panel" data-side="${side}">
-      <h2>${side === 'home' ? 'Home' : 'Away'} team</h2>
-      <label class="f">Saved team<select class="saved"></select></label>
-      <div class="f2"><label class="f">Name on the bug<input class="nm" maxlength="24"></label><label class="f">Ranking (optional)<input class="rk" maxlength="3"></label></div>
-      <div class="f2"><label class="f">Record<input class="rec" maxlength="8" placeholder="e.g. 7-2"></label>
-        <div class="f2" style="margin:0"><label class="f">Color<input type="color" class="bg"></label><label class="f">Text<input type="color" class="fg"></label></div></div>
-      <label class="f" style="margin-top:8px">Logo (a file, or picked with the saved team)<input type="file" class="lgfile" accept="image/*"></label>
-      <div class="lgprev"></div>
-    </div>`;
-  const drawSetup = () => {
-    $('setupCards').innerHTML = setupCard('away') + setupCard('home');
-    $('setupCards').querySelectorAll('.panel').forEach(card => {
-      const side = card.dataset.side, q = c => card.querySelector(c);
-      const fill = () => { const t = s[side]; q('.nm').value = t.name; q('.rk').value = t.rank; q('.rec').value = t.rec; q('.bg').value = t.bg; q('.fg').value = t.fg;
-        q('.lgprev').style.background = t.bg; q('.lgprev').innerHTML = t.logo ? `<img src="${esc(t.logo)}" alt="">` : `<span style="color:${esc(t.fg)}">No logo</span>`; };
-      fill();
-      const upd = (k, v) => { s[side][k] = v; save(); fill(); };
-      q('.nm').oninput = e => { s[side].name = e.target.value.toUpperCase(); save(); };
-      q('.rk').oninput = e => { s[side].rank = e.target.value.replace(/\D/g, ''); save(); };
-      q('.rec').oninput = e => { s[side].rec = e.target.value; save(); };
-      q('.bg').oninput = e => upd('bg', e.target.value);
-      q('.fg').oninput = e => upd('fg', e.target.value);
-      q('.lgfile').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { upd('logo', await shrinkPhoto(f)); } catch (err) {} };
-      if (window.EotaTeams) EotaTeams.menu(q('.saved'), t => {
-        const tm = s[side];
-        tm.name = (t.name || '').toUpperCase(); tm.bg = t.bg || tm.bg; tm.fg = t.fg || '#FFFFFF';
-        save(); fill();
-        EotaTeams.logo(t).then(url => { if (url) upd('logo', url); }).catch(() => {});
-      });
-    });
+  // ---------- Game setup (laid out like basketball's: Game | Away | Home) ----------
+  // Saved teams come from teams.js, shared by every scorebug and computer.
+  const Teams = window.EotaTeams || { list: () => [], find: () => null, fits: () => true, status: () => ({ text: '', cls: '' }), save() {}, saveNow() {},
+    logo: () => Promise.reject(new Error('No teams.js')), forget: () => Promise.resolve(false), onChange() {},
+    menu: sel => sel.replaceChildren(new Option('Saved teams need fbca.tv (reload when online)', '')) };
+  const FBCA_COLORS = { bg: '#046A38', fg: '#FFFFFF' }; // what a fresh setup uses: what "Restore FBCA colors" puts back
+  const FBCA_LOGOS = { eagle: 'fbca-eagle.png', fb: 'fbca-fb.png' };
+  const PLACEHOLDER = /^(HOME|AWAY|VISITOR)?$/;
+  const shortName = name => {
+    const drop = new Set(['THE', 'SCHOOL', 'HIGH', 'ACADEMY', 'CATHOLIC', 'CHRISTIAN', 'OF', 'PREP', 'LUTHERAN']);
+    const words = String(name || '').toUpperCase().split(/\s+/).filter(w => w && !drop.has(w));
+    return words.length ? words.slice(0, 2).join(' ') : String(name || '').toUpperCase();
   };
-  $('qLen').value = s.qLen; $('otLen').value = s.otLen;
-  $('qLen').onchange = e => { s.qLen = Math.max(1, Math.min(20, parseInt(e.target.value, 10) || 12)); e.target.value = s.qLen; save(); };
-  $('otLen').onchange = e => { s.otLen = Math.max(0, Math.min(15, parseInt(e.target.value, 10) || 0)); e.target.value = s.otLen; save(); };
+  const savedOf = side => Teams.find(s[side].full, s[side].name);
+  const teamFields = side => {
+    const t = s[side]; if (PLACEHOLDER.test(String(t.name || '').trim())) return null;
+    const old = savedOf(side);
+    return { key: old ? old.key : undefined, name: t.name, school: t.full || undefined, mascot: t.mascot || undefined, bg: t.bg, fg: t.fg };
+  };
+  // A logo goes to Saved teams only as a picture (the FBCA logos are files here, and the saved FBCA team has its own).
+  const logoToSave = side => /^data:image\//.test(s[side].logo || '') ? s[side].logo : '';
+  const saveTeam = (side, withLogo) => { const f = teamFields(side); if (!f) return; const lg = withLogo && logoToSave(side); if (lg) Teams.save(f, lg); else Teams.save(f); };
+  const applySaved = (side, t) => {
+    const tm = s[side];
+    tm.name = (t.name || shortName(t.school || '')).toUpperCase();
+    tm.full = t.school || ''; tm.mascot = t.mascot || '';
+    if (t.bg) tm.bg = t.bg; if (t.fg) tm.fg = t.fg;
+    if (side === 'home' && /^FBCA$/i.test(tm.name) && !t.logoV) tm.logo = FBCA_LOGOS.eagle;
+    else if (!t.logoV) tm.logo = '';
+    save();
+    if (t.logoV) Teams.logo(t).then(url => { if (url && s[side].name === tm.name) { s[side].logo = url; save(); } }).catch(() => {});
+  };
+  // How a short name fits the bug's 338 px name strip (the bug narrows the letters to fit, like the output's squeeze()).
+  const fitCtx = document.createElement('canvas').getContext('2d');
+  const fitNote = t => {
+    if (!t.name) return '';
+    fitCtx.font = "700 24px Barlow, system-ui, sans-serif";
+    const text = (t.rank ? t.rank + ' ' : '') + t.name, w = fitCtx.measureText(text).width + text.length * 24 * .03, k = 338 / w;
+    if (k >= 1) return 'Fits the bug.';
+    if (k >= .75) return `Long: letters narrowed to ${Math.round(k * 100)}% to fit.`;
+    return `Very long: letters narrowed to ${Math.round(k * 100)}% to fit. A shorter name will read better.`;
+  };
+  const SAVED_COLORS = { ok: '#5FC48A', wait: '#F2B233', bad: '#FF6B6B' };
+  const setupBox = {};
+  const teamPanel = side => `<h2>${side === 'home' ? 'Home' : 'Away'}</h2>
+      <label class="f">Saved teams (names, mascot, colors and logo; shared by every scorebug and computer)</label>
+      <div class="pick"><select class="saved"></select><button class="saved-now">Save team</button><button class="saved-forget" hidden>Forget</button></div>
+      <p class="note saved-st" style="margin-top:6px"></p>
+      <label class="f">Full team name (kept with the saved team)<input data-k="full" maxlength="40" placeholder="${side === 'home' ? 'Fort Bend Christian Academy' : 'The Village School'}"></label>
+      <label class="f">Mascot (kept with the saved team)<input data-k="mascot" maxlength="24" placeholder="${side === 'home' ? 'Eagles' : 'Vikings'}"></label>
+      <div class="f2"><div><label class="f">Short name (on the scorebug)<input data-k="name" maxlength="18"></label><p class="note fitnote" style="margin-top:4px"></p></div>
+        <label class="f">Record (optional, e.g. 8-2)<input data-k="rec" maxlength="8"></label></div>
+      <div class="f2"><label class="f">Ranking (optional, e.g. 5)<input data-k="rank" maxlength="3" inputmode="numeric" placeholder="None"></label>
+        <p class="note" style="align-self:end;margin:0 0 4px">Shows as a small number before the team name on the bug. Leave it empty for no ranking.</p></div>
+      <div class="f2"><label class="f">Team color<input data-k="bg" type="color" class="wide"></label><label class="f">Text color<input data-k="fg" type="color" class="wide"></label></div>
+      ${side === 'home' ? '<div class="row"><button class="fbca-colors">Restore FBCA colors</button></div>' : ''}
+      <label class="f" style="margin-top:10px">Logo (any PNG or JPG; kept with the team in Saved teams)</label>
+      <div class="logo-row"><span class="thumb"></span><input type="file" accept="image/*"><button class="lg-rm">Remove</button></div>
+      ${side === 'home' ? '<div class="fbca-logos"><span>FBCA logo:</span><button data-fbl="eagle"><img src="fbca-eagle.png" alt="">Eagle</button><button data-fbl="fb"><img src="fbca-fb.png" alt="">FB</button></div>' : ''}`;
+  for (const side of ['away', 'home']) {
+    const d = $(side === 'home' ? 'setupHome' : 'setupAway'); d.innerHTML = teamPanel(side); setupBox[side] = d;
+    const q = c => d.querySelector(c);
+    d.querySelectorAll('[data-k]').forEach(inp => inp.addEventListener('input', () => {
+      const k = inp.dataset.k;
+      s[side][k] = k === 'name' ? inp.value.toUpperCase() : k === 'rank' ? inp.value.replace(/\D/g, '') : inp.value;
+      save();
+    }));
+    // Colors save the team again (as basketball does); a name or full name typed that matches a saved team brings it in.
+    d.querySelectorAll('[data-k="bg"], [data-k="fg"]').forEach(inp => inp.addEventListener('change', () => { if (savedOf(side)) saveTeam(side); }));
+    q('[data-k="mascot"]').addEventListener('change', () => { if (savedOf(side)) saveTeam(side); });
+    q('[data-k="full"]').addEventListener('change', () => {
+      const t = Teams.find(s[side].full); if (t && t !== Teams.find(s[side].name)) { applySaved(side, t); return; }
+      if (savedOf(side)) saveTeam(side);
+    });
+    q('[data-k="name"]').addEventListener('change', () => {
+      const t = Teams.find(s[side].name); if (t) { applySaved(side, t); return; }
+      if (s[side].full && !Teams.fits(s[side].name, s[side].full)) { s[side].full = ''; save(); }
+      if (savedOf(side)) saveTeam(side);
+    });
+    Teams.menu(q('.saved'), t => applySaved(side, t));
+    q('.saved-now').onclick = () => {
+      const f = teamFields(side); if (!f) return;
+      const old = savedOf(side), lg = logoToSave(side);
+      if (lg && !(old && old.logoV)) Teams.saveNow(f, lg); else Teams.saveNow(f);
+    };
+    q('.saved-forget').onclick = () => Teams.forget(savedOf(side));
+    q('input[type=file]').onchange = async e => {
+      const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+      try { s[side].logo = await shrinkPhoto(f); save(); saveTeam(side, true); } catch (err) { alert("Couldn't read that picture. Try a PNG or JPG."); }
+    };
+    q('.lg-rm').onclick = () => { s[side].logo = ''; save(); };
+    const fc = q('.fbca-colors'); if (fc) fc.onclick = () => { s[side].bg = FBCA_COLORS.bg; s[side].fg = FBCA_COLORS.fg; save(); };
+    d.querySelectorAll('[data-fbl]').forEach(b => b.onclick = () => { s[side].logo = FBCA_LOGOS[b.dataset.fbl]; save(); });
+  }
+  // Fill the boxes from the game (a box being typed in keeps what's typed).
+  const setVal = (node, v) => { if (document.activeElement !== node && node.value !== v) node.value = v; };
+  const fillSetup = () => {
+    for (const side of ['away', 'home']) {
+      const d = setupBox[side], t = s[side], q = c => d.querySelector(c);
+      d.querySelectorAll('[data-k]').forEach(inp => setVal(inp, String(t[inp.dataset.k] || (inp.type === 'color' ? '#555555' : ''))));
+      q('.fitnote').textContent = fitNote(t);
+      const thumb = q('.thumb'); thumb.style.background = t.bg;
+      const lgKey = t.logo || '';
+      if (thumb.dataset.lg !== lgKey) { thumb.innerHTML = t.logo ? `<img src="${esc(t.logo)}" alt="">` : ''; thumb.dataset.lg = lgKey; }
+      q('.lg-rm').disabled = !t.logo;
+      d.querySelectorAll('[data-fbl]').forEach(b => b.classList.toggle('cur', t.logo === FBCA_LOGOS[b.dataset.fbl]));
+      const fc = q('.fbca-colors'); if (fc) fc.disabled = t.bg.toUpperCase() === FBCA_COLORS.bg && t.fg.toUpperCase() === FBCA_COLORS.fg;
+      const st = Teams.status(teamFields(side) || {}), n = q('.saved-st');
+      if (n.textContent !== st.text) n.textContent = st.text;
+      n.style.color = SAVED_COLORS[st.cls] || '';
+      q('.saved-now').disabled = !teamFields(side);
+      q('.saved-forget').hidden = !savedOf(side);
+    }
+    setVal($('qLen'), String(s.qLen)); setVal($('otLen'), String(s.otLen)); setVal($('toHalf'), String(s.toHalf)); setVal($('toOT'), String(s.toOT));
+  };
+  Teams.onChange(() => fillSetup());
+  const num = (id, lo, hi, fb, k) => $(id).onchange = e => { const v = parseInt(e.target.value, 10); s[k] = Math.max(lo, Math.min(hi, isNaN(v) ? fb : v)); e.target.value = s[k]; save(); };
+  num('qLen', 1, 20, 12, 'qLen'); num('otLen', 0, 15, 0, 'otLen'); num('toHalf', 0, 3, 3, 'toHalf'); num('toOT', 0, 3, 1, 'toOT');
   $('btnNewGame').onclick = () => {
-    if (!confirm('Start a new game? Both scores go to 0, the clock to the start of the 1st, and timeouts to 3. The teams stay.')) return;
-    ['away', 'home'].forEach(k => { s[k].score = 0; s[k].to = 3; });
+    if (!confirm(`Reset the game? Both scores go to 0, the clock to the start of the 1st, and timeouts to ${s.toHalf}. The teams stay.`)) return;
+    ['away', 'home'].forEach(k => { s[k].score = 0; s[k].to = s.toHalf; });
     s.qtr = '1'; setClock(qtrLen('1'), false); s.down = 1; s.dist = 10; s.poss = ''; s.note = null; s.td = null; s.play.on = false;
     save();
   };
+  // Load from schedule: the football games; picking one fills in the opponent and puts the home team on the right.
+  fetch('../schedule.json', { cache: 'no-store' }).then(r => r.json()).then(data => {
+    const games = (data.games || []).filter(g => /football/i.test(g.sport)).sort((a, b) => a.start.localeCompare(b.start));
+    if (!games.length) { $('game').options[0].textContent = 'No football games on the schedule. Type teams in Away and Home.'; return; }
+    const sel = $('game'); sel.innerHTML = '<option value="">Pick a game…</option>';
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    let next = '';
+    for (const g of games) {
+      const dt = new Date(g.start), o = document.createElement('option');
+      o.value = g.id; o.textContent = dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + ' · ' + (g.homeAway === 'away' ? 'at ' : 'vs ') + g.opponent;
+      sel.append(o); if (!next && dt >= today) next = g.id;
+    }
+    const apply = () => {
+      const g = games.find(x => x.id === sel.value); if (!g) return;
+      const known = Teams.find(g.opponent, shortName(g.opponent));
+      s.game = g.id; s.swap = g.homeAway === 'away';
+      if (data.school && !s.home.full) s.home.full = data.school;
+      if (known) { s.away.full = g.opponent; applySaved('away', known); return; }
+      Object.assign(s.away, { name: shortName(g.opponent), full: g.opponent, mascot: '', logo: '', bg: '#5A5F6B', fg: '#FFFFFF' });
+      save();
+    };
+    sel.addEventListener('change', apply);
+    sel.value = s.game && games.some(g => g.id === s.game) ? s.game : next;
+    if (sel.value && sel.value !== s.game && PLACEHOLDER.test(s.away.name)) apply();
+  }).catch(() => {});
   document.querySelectorAll('#views button').forEach(b => b.onclick = () => {
     document.querySelectorAll('#views button').forEach(x => x.classList.toggle('cur', x === b));
     document.querySelectorAll('.view').forEach(v => v.hidden = v.dataset.view !== b.dataset.v);
@@ -825,7 +947,7 @@
   const ui = () => {
     $('btnShow').textContent = s.visible ? 'Hide score bug' : 'Show score bug';
     $('btnShow').className = s.visible ? 'onair' : 'primary';
-    drawTeams(); drawTdSide();
+    drawTeams(); drawTdSide(); fillSetup();
     document.querySelectorAll('[data-q]').forEach(b => b.classList.toggle('cur', b.dataset.q === s.qtr));
     document.querySelectorAll('[data-d]').forEach(b => b.classList.toggle('cur', +b.dataset.d === s.down));
     $('btnFlag').className = s.note && s.note.kind === 'flag' ? 'flagon' : '';
@@ -845,7 +967,6 @@
     $('tdLine').textContent = active ? 'Touchdown on air for ' + nameOf(s.td.side) + '. It ends by itself in ' + Math.ceil((tdPlan(s.td).end - tdElapsed()) / 1000) + ' s.' : '';
   };
   setInterval(ctlTick, 200);
-  drawSetup();
   save();
 })();
 </script>
