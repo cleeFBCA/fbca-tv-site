@@ -69,7 +69,7 @@
 <body>
 <main>
   <h1>Football: touchdown, inspired by the chevrons</h1>
-  <p class="sub">Five touchdown graphics built around the scorebug's chevrons: the white chevrons beside the clock, their thin glow, and their shape (thick at the point, tapering to sharp tips). Each plays from the bug's clock, holds, and goes back. The banner keeps the live graphic's size, colors and lettering, with pointed chevron ends instead of the cut corners. Change the team color to try others.</p>
+  <p class="sub">Touchdown graphics built around the scorebug's chevrons: the white chevrons beside the clock, their thin glow, and their shape (thick at the point, tapering to sharp tips). Each plays from the bug's clock, holds, and goes back. The banner keeps the live graphic's size, colors and lettering, with pointed chevron ends instead of the cut corners. Change the team color to try others.</p>
   <div class="ctl">
     <button id="all">Replay all</button>
     <label><input type="checkbox" id="loop" checked> Loop</label>
@@ -82,6 +82,7 @@
 (() => {
   const LOGO = '../graphics/fbca-eagle.png';
   const OPTS = [
+    { id: 'clampx', len: 6600, name: 'Clamp+', text: 'Clamp, with the best of the others. The logo rises out of the clock between the two chevrons, which lift and grow around it. Then the chevrons race apart, trailing echoes, and pull the banner open as the logo shrinks into it. When they lock onto the ends: a flash, a volley of chevrons fires off each end, and two more chevrons slam in behind each tip, stacking up. Inside, a field of faint chevrons runs outward from the middle and TOUCHDOWN goes from outlines to solid. While it holds, light pulses out through each stack, again and again. To go, the stacks fold back into the tips, and the chevrons pull the banner shut and sink into the clock.' },
     { id: 'clamp', name: 'Clamp', text: 'The two chevrons lift out of the clock and grow, then race apart, pulling the banner open between them. They lock onto its pointed ends with a flash, and stay there as its glowing tips while TOUCHDOWN drops in. To go, they pull the banner shut and sink back into the clock. The bug turns into the graphic and back.' },
     { id: 'burst', name: 'Chevron burst', text: 'A flash at the clock, then volleys of chevrons fire out to both sides, in place of the light rays. The banner opens behind them from the center, and the letters spread out from the middle. Small chevrons keep marching off its ends while it holds.' },
     { id: 'march', name: 'Marching chevrons', text: 'The banner opens behind two big white chevrons that lead its ends outward, like the light bars on the live graphic. Inside it, a field of faint chevrons runs outward from the center the whole time it is up, and the letters go from outlines to solid, as on the live graphic.' },
@@ -109,6 +110,76 @@
   };
   const $ = (st, q) => st.querySelector(q), $$ = (st, q) => st.querySelectorAll(q);
   const LEN = 5600; // each idea: in, hold, out, a short rest
+
+
+  // ---- 0. Clamp+ ----
+  const clampx = st => {
+    const K = 200 / 76, CW = 200 * 18 / 76; // the chevrons' size once grown (200 tall, about 47 wide)
+    const echo = k => [1, 2, 3].map(j => `<div class="ec ${k} e${j}" style="left:${k === 'L' ? 547 : 755}px;top:302px;transform-origin:${k === 'L' ? '0' : '100%'} 50%">${chev(k, 76)}</div>`).join('');
+    const stackx = k => [1, 2].map(j => `<div class="sx ${k} x${j}" style="left:${k === 'L' ? 81 - j * 30 : 1239 - CW + j * 30}px;top:120px">${chev(k, 200, j === 2 ? 'dim' : '')}</div>`).join('');
+    const vol = k => Array.from({ length: 8 }, (_, i) => { const h = 50 + (i % 3) * 22; return `<div class="vx ${k}" style="left:${k === 'L' ? 70 - h * 18 / 76 : 1250}px;top:${220 - h / 2}px">${chev(k, h, i % 4 === 3 ? 'dim' : '')}</div>`; }).join('');
+    st.innerHTML = `<div class="clock">12:00</div>
+      ${banner(`<div class="pat L"></div><div class="pat R"></div><div class="glint"></div><div class="word wo">${letters('TOUCHDOWN', true)}</div><div class="word wf">${letters('TOUCHDOWN')}</div><div class="lg" style="left:44px"><img src="${LOGO}"></div><div class="lg" style="right:44px"><img src="${LOGO}"></div>`, 'left:565px;width:190px')}
+      <div class="em" style="left:600px;top:172px;width:120px;height:96px"><img src="${LOGO}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 4px 6px rgba(0,0,0,.6))"></div>
+      ${echo('L')}${echo('R')}${stackx('L')}${stackx('R')}${vol('L')}${vol('R')}
+      <div class="cvL" style="left:547px;top:302px;transform-origin:0 50%">${chev('L', 76)}</div>
+      <div class="cvR" style="left:755px;top:302px;transform-origin:100% 50%">${chev('R', 76)}</div>
+      <i class="flash sm fc" style="left:660px;top:220px"></i><i class="flash sm f1" style="left:82px;top:220px"></i><i class="flash sm f2" style="left:1238px;top:220px"></i>`;
+    const { A, anims } = timeline(st), bnw = $(st, '.bnw'), L = $(st, '.cvL'), R = $(st, '.cvR'), em = $(st, '.em');
+    const up = `translate(0px, -120px) scale(${K})`, outL = `translate(-466px, -120px) scale(${K})`, outR = `translate(466px, -120px) scale(${K})`;
+    const LOCK = 1060;
+    // 1. Out of the clock: the chevrons lift and grow, the logo rises between them
+    A($(st, '.clock'), [{ opacity: 1 }, { opacity: 0, transform: 'scale(.9)' }], 0, 300, IN);
+    A([L, R], [{ transform: 'none' }, { transform: up }], 120, 420, OUT);
+    A(em, [{ opacity: 0, transform: 'translateY(120px) scale(.3)' }, { opacity: 1, transform: 'translateY(-8px) scale(1.06)', offset: .75 }, { opacity: 1, transform: 'none' }], 180, 460, OUT);
+    A($(st, '.fc'), [{ opacity: 0, transform: 'scale(.3)' }, { opacity: .8, transform: 'scale(1)', offset: .3 }, { opacity: 0, transform: 'scale(1.4)' }], 420, 420, 'ease-out');
+    // 2. Apart: the chevrons race to the ends with echoes trailing, pulling the banner open; the logo shrinks into it
+    A(bnw, [{ opacity: 0, left: '565px', width: '190px' }, { opacity: 1, left: '565px', width: '190px' }], 520, 80, 'linear');
+    A(L, [{ transform: up }, { transform: outL }], 560, 520, IO);
+    A(R, [{ transform: up }, { transform: outR }], 560, 520, IO);
+    A(bnw, [{ left: '565px', width: '190px' }, { left: '97px', width: '1126px' }], 560, 520, IO);
+    A(em, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.4)' }], 560, 320, IN);
+    [1, 2, 3].forEach(j => ['L', 'R'].forEach(k => {
+      const e = $(st, `.ec.${k}.e${j}`), o = [.55, .32, .16][j - 1];
+      A(e, [{ opacity: 0, transform: up }, { opacity: o, transform: up, offset: .05 }, { opacity: o, transform: k === 'L' ? outL : outR }], 560 + j * 45, 520, IO);
+      A(e, [{ opacity: o }, { opacity: 0 }], LOCK + j * 30, 220, 'linear');
+    }));
+    // 3. Lock: flashes at the ends, a jolt, a volley off each end, and two more chevrons slam in behind each tip
+    A($$(st, '.f1, .f2'), [{ opacity: 0, transform: 'scale(.3)' }, { opacity: .95, transform: 'scale(1)', offset: .25 }, { opacity: 0, transform: 'scale(1.5)' }], LOCK - 30, 520, 'ease-out');
+    A(bnw, [{ transform: 'none' }, { transform: 'translateX(-5px)', offset: .2 }, { transform: 'translateX(4px)', offset: .5 }, { transform: 'none' }], LOCK - 10, 260, 'linear');
+    A([L, R], [{ filter: 'brightness(2.4)' }, { filter: 'brightness(1)' }], LOCK - 20, 420, 'ease-out');
+    $$(st, '.vx').forEach((e, i) => {
+      const d = e.classList.contains('L') ? -1 : 1, n = i % 8, y = ((n * 37) % 5 - 2) * 22;
+      A(e, [{ opacity: 0, transform: 'scale(.5)' }, { opacity: 1, transform: `translate(${d * 40}px, ${y * .4}px) scale(1)`, offset: .25 }, { opacity: 0, transform: `translate(${d * (150 + (n % 4) * 45)}px, ${y}px) scale(1.15)` }], LOCK + n * 30, 640, 'cubic-bezier(.2,.7,.3,1)');
+    });
+    [1, 2].forEach(j => ['L', 'R'].forEach(k => {
+      const e = $(st, `.sx.${k}.x${j}`), d = k === 'L' ? -1 : 1;
+      A(e, [{ opacity: 0, transform: `translateX(${d * 120}px) scale(1.25)`, filter: 'brightness(1)' }, { opacity: 1, transform: 'none', filter: 'brightness(2.2)', offset: .7 }, { opacity: 1, transform: 'none', filter: 'brightness(1)' }], LOCK + 120 + j * 130, 380, 'cubic-bezier(.5,0,.75,0)');
+    }));
+    // 4. The banner fills: the chevron field starts running, the letters go from outlines to solid, the logos pop
+    A($$(st, '.pat'), [{ opacity: 0 }, { opacity: .16 }], LOCK, 400, 'linear');
+    A($(st, '.pat.R'), [{ backgroundPosition: '0 0' }, { backgroundPosition: '560px 0' }], LOCK, 3600, 'linear');
+    A($(st, '.pat.L'), [{ backgroundPosition: '0 0' }, { backgroundPosition: '-560px 0' }], LOCK, 3600, 'linear');
+    $$(st, '.wo .ch').forEach((c, i) => A(c, [{ opacity: 0, transform: 'translateY(-60px)' }, { opacity: 1, transform: 'none' }], LOCK + 60 + i * 40, 380, BACK));
+    $$(st, '.wf .ch').forEach((c, i) => A(c, [{ opacity: 0, clipPath: 'inset(100% 0 0 0)' }, { opacity: 1, clipPath: 'inset(0 0 0 0)' }], LOCK + 520 + i * 55, 380, OUT));
+    A($$(st, '.lg'), [{ opacity: 0, transform: 'scale(.4)' }, { opacity: 1, transform: 'none' }], LOCK + 950, 400, BACK);
+    A($(st, '.glint'), [{ left: '-30%' }, { left: '130%' }], LOCK + 1150, 900, 'cubic-bezier(.4,0,.2,1)');
+    // 5. Hold: light pulses out through each stack, tip first
+    for (let r = 0; r < 3; r++) [L, R].forEach(e => A(e, [{ filter: 'brightness(1)' }, { filter: 'brightness(2)' , offset: .3 }, { filter: 'brightness(1)' }], LOCK + 1500 + r * 800, 420, 'ease-out'));
+    for (let r = 0; r < 3; r++) [1, 2].forEach(j => A($$(st, `.sx.x${j}`), [{ filter: 'brightness(1)' }, { filter: 'brightness(2.2)', offset: .3 }, { filter: 'brightness(1)' }], LOCK + 1500 + r * 800 + j * 110, 420, 'ease-out'));
+    // 6. Out
+    const O = 4500;
+    A($$(st, '.word .ch, .lg'), [{ opacity: 1 }, { opacity: 0 }], O, 220, 'linear');
+    A($$(st, '.pat'), [{ opacity: .16 }, { opacity: 0 }], O, 220, 'linear');
+    [1, 2].forEach(j => ['L', 'R'].forEach(k => A($(st, `.sx.${k}.x${j}`), [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: `translateX(${(k === 'L' ? 1 : -1) * j * 30}px)` }], O + 60 + (2 - j) * 70, 240, IN)));
+    A(L, [{ transform: outL }, { transform: up }], O + 300, 480, IO);
+    A(R, [{ transform: outR }, { transform: up }], O + 300, 480, IO);
+    A(bnw, [{ left: '97px', width: '1126px', opacity: 1 }, { left: '565px', width: '190px', opacity: 1 }], O + 300, 480, IO);
+    A(bnw, [{ opacity: 1 }, { opacity: 0 }], O + 750, 100, 'linear');
+    A([L, R], [{ transform: up }, { transform: 'none' }], O + 780, 380, OUT);
+    A($(st, '.clock'), [{ opacity: 0, transform: 'scale(.9)' }, { opacity: 1, transform: 'none' }], O + 900, 350, OUT);
+    return anims;
+  };
 
   // ---- 1. Clamp ----
   const clamp = st => {
@@ -276,7 +347,7 @@
     return anims;
   };
 
-  const BUILD = { clamp, burst, march, split, stack };
+  const BUILD = { clampx, clamp, burst, march, split, stack };
   const running = {}, timers = {};
   const play = id => {
     (running[id] || []).forEach(a => a.cancel()); clearTimeout(timers[id]);
@@ -285,7 +356,7 @@
     running[id] = BUILD[id](st);
     const rate = document.getElementById('slow').checked ? .25 : 1;
     running[id].forEach(a => a.playbackRate = rate);
-    timers[id] = setTimeout(() => { if (document.getElementById('loop').checked) play(id); }, LEN / rate);
+    timers[id] = setTimeout(() => { if (document.getElementById('loop').checked) play(id); }, (OPTS.find(o => o.id === id).len || LEN) / rate);
   };
   const playAll = () => OPTS.forEach(o => play(o.id));
   document.querySelectorAll('[data-r]').forEach(b => b.onclick = () => play(b.dataset.r));
