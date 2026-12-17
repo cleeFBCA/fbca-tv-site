@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The version: the date of the change, and a letter for each change that day. It goes up with every change (see version.js). -->
-<meta name="eota-version" content="2026.12.16o">
+<meta name="eota-version" content="2026.12.16p">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EOTA Football Scorebug</title>
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAEH0lEQVR42u2WS2xVVRSG/3/tc24vbS99UUoFLgq0xYpIkRSkEA3MfATFCDhgYBz4SoxxqImOjBGZiK+ZJkaQmBBifESDTkRTJTyKwYC1xdsCLdzb1r7u49xz9l4OemlT7MDEMOufNVnJ2uvLztrrz2Zi9RLcSgluseYB84D/L+9mIOEUS6p0a7NL1rmKMpC0VscL+GNQfuo2uWKp5j/KlNVWTvUlIQKn6GhyD6+3VQvUNxDCulJpY7W2Jd3wpAxP0ggIkAABgDc6TKVzAHQqFB1NdluzCyKQ6Enz527vbD8H/pa4j/IyBBHuWe4GRjmS5dSRad2UTotTVnH4mQIFAJbVaCwm352Td7/3MhNsaVRrNTPBsTw3rXRv7S4ao9ZhYJTOsaoCRzrNoU6vMo4De4KldXjtqN/VJyIz9y7NYPtakPAMsgVW1+Lgt8xM8MDeYjFCT9osqrSnU+b8FbQsBUBr9c6lUNXyWnalFMCO1ujJDqXhU+noxb7YHEMey6pn8MInsVRGysq0L8NXHyk+ttG+d9zzPY152Lwq6ur3t78ZE+CdfcG6JF4+5HX1m5GsAth1rw2KyBbcjjW6OOGnJzj9EEoACjyDP69Lb7o0qaFJCUMLxWQe1XEsSiAR1wsDAiAIGY/hUkZ+v0qAd9S7+1td3xDT4+y4Sx5abz8+4U0DSntARWRx+Nngx1fyv71RaFvhLg6yPI7qSkQOJChoWAgReAIhoCjzVAQAdrbZ2gb56qzZ/40vBrs2RiKwOtceVFeoc6iuRNzH0CQLRWxYYeOe5ENGlvUL1Tl4nvqm9GCcQzyGRzdEhTGe6JbTKdOdCjc3YUPSnUrJLIASnsHu98u6r4lvdCzHe1bYyHFNox75RQohayu0GIFEw0Isq9EgpGdI4oEW27qc4xP69t5QEVbEVMjd7dGpVGw2QGEVOhWA78ETNtagL4Mn2m1tpV4dwevHYqpoX+kiC3ej+PGNlsRkASJKIFdkNq/bW11dpQ5PcgZQHgOJz54PcgEaqvHSp7HPT5p9H/r79xYB/NojB4/7l0e4arG7vd6NB0hWIB+iPqEPrrdhxKc/il0cNCIw1CPPBVvu5p5N0Qc/+DND7r2O3uvIjMM3yAa4b7VdlNDOXjnXz/NX5Otz5vII1y53O9uss8gV+dcgR3PY0mRHI/PlGZ5OmWyAiTxGczzc6fVfQ/tKN2uTfQOhOuXWZrut2eWKAHBhQBqqdNNqe/Sktziht9VoEGJBDEdPmb5hRo6eqCpDC2LGhVThC4zRQsgZL3IK6+gUqSEpRkzWqRAVcc0VODQhA6Ncl3ShpVV8ccb0pMU66o0j/5ZTRI6zzI4EWTLFyyO8lJHEAiTi2tKozY1qhPkiLgzIsTNeepwiM8ZGzmVwnHFVzv+L5gHzAPwDMNXxTQ6uySIAAAAASUVORK5CYII=">
@@ -36,7 +36,7 @@
 
   Station bug: the EOTA logo in a top corner, see-through, on its own button. It goes out under a full-screen title card.
 
-  The bug: two rows along the bottom. On top, each team's name on a strip in its color, and between them the down and
+  The bug: two rows along the bottom. On top, each team's long name on a strip in its color, and between them the down and
   distance (or a flag, a timeout, a note of the operator's, or the EOTA logo when there's none of those). Below, each
   team's panel: logo, record, timeouts left (three bars), and a big score on a darker end; between them a dark center
   with the game clock, the quarter and the play clock. A small arrow under a score shows who has the ball.
@@ -936,7 +936,17 @@
     const logoHtml = t => t.logo ? `<img src="${esc(t.logo)}" alt="">` : `<b>${esc((t.name || '').split(/\s+/).map(w => w[0]).join('').slice(0, 3))}</b>`;
     const sideVars = (n, t) => { n.style.setProperty('--c', t.bg || '#555'); n.style.setProperty('--f', t.fg || '#fff'); };
     // Too wide for its space: narrowed (to 72%), never cut off
-    const squeeze = (span, max) => { span.style.transform = ''; const w = span.scrollWidth; if (w > max) span.style.transform = `scaleX(${Math.max(.72, max / w)})`; };
+    const squeeze = (span, max, min = .72) => { span.style.transform = ''; const w = span.scrollWidth; if (w > max) span.style.transform = `scaleX(${Math.max(min, max / w)})`; };
+    // The name strips: the long team name (Game setup's full name; the short name when there's none). A long one is
+    // narrowed first, then set smaller, so it always fits in full.
+    const fitName = span => {
+      span.style.fontSize = ''; span.style.transform = '';
+      const w = span.scrollWidth, max = 338;
+      if (w <= max) return;
+      if (max / w >= .66) { span.style.transform = `scaleX(${max / w})`; return; }
+      const f = parseFloat(getComputedStyle(span).fontSize), k = max / (w * .66);
+      span.style.fontSize = Math.max(12, f * k) + 'px'; squeeze(span, max, .5);
+    };
     let built = '';
 
     // The touchdown animation: Web Animations, all set to the same moment (now - start), so they're in step anywhere
@@ -1263,8 +1273,8 @@
         const nm = $('nm' + k), pan = $('pan' + k);
         sideVars(nm, t); sideVars(pan, t);
         nm.querySelector('.rk').textContent = t.rank || '';
-        nm.querySelector('.t').textContent = t.name || '';
-        squeeze(nm.querySelector('span'), 338);
+        nm.querySelector('.t').textContent = String(t.full || '').trim() || t.name || '';
+        fitName(nm.querySelector('span'));
         const lgKey = t.logo + '|' + t.name;
         if (pan.dataset.lg !== lgKey) { pan.querySelector('.lg').innerHTML = logoHtml(t); pan.dataset.lg = lgKey; }
         pan.querySelector('.rec').textContent = t.rec || '';
