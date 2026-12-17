@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The version: the date of the change, and a letter for each change that day. It goes up with every change (see version.js). -->
-<meta name="eota-version" content="2026.12.16c">
+<meta name="eota-version" content="2026.12.16d">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EOTA Football Scorebug</title>
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAEH0lEQVR42u2WS2xVVRSG/3/tc24vbS99UUoFLgq0xYpIkRSkEA3MfATFCDhgYBz4SoxxqImOjBGZiK+ZJkaQmBBifESDTkRTJTyKwYC1xdsCLdzb1r7u49xz9l4OemlT7MDEMOufNVnJ2uvLztrrz2Zi9RLcSgluseYB84D/L+9mIOEUS6p0a7NL1rmKMpC0VscL+GNQfuo2uWKp5j/KlNVWTvUlIQKn6GhyD6+3VQvUNxDCulJpY7W2Jd3wpAxP0ggIkAABgDc6TKVzAHQqFB1NdluzCyKQ6Enz527vbD8H/pa4j/IyBBHuWe4GRjmS5dSRad2UTotTVnH4mQIFAJbVaCwm352Td7/3MhNsaVRrNTPBsTw3rXRv7S4ao9ZhYJTOsaoCRzrNoU6vMo4De4KldXjtqN/VJyIz9y7NYPtakPAMsgVW1+Lgt8xM8MDeYjFCT9osqrSnU+b8FbQsBUBr9c6lUNXyWnalFMCO1ujJDqXhU+noxb7YHEMey6pn8MInsVRGysq0L8NXHyk+ttG+d9zzPY152Lwq6ur3t78ZE+CdfcG6JF4+5HX1m5GsAth1rw2KyBbcjjW6OOGnJzj9EEoACjyDP69Lb7o0qaFJCUMLxWQe1XEsSiAR1wsDAiAIGY/hUkZ+v0qAd9S7+1td3xDT4+y4Sx5abz8+4U0DSntARWRx+Nngx1fyv71RaFvhLg6yPI7qSkQOJChoWAgReAIhoCjzVAQAdrbZ2gb56qzZ/40vBrs2RiKwOtceVFeoc6iuRNzH0CQLRWxYYeOe5ENGlvUL1Tl4nvqm9GCcQzyGRzdEhTGe6JbTKdOdCjc3YUPSnUrJLIASnsHu98u6r4lvdCzHe1bYyHFNox75RQohayu0GIFEw0Isq9EgpGdI4oEW27qc4xP69t5QEVbEVMjd7dGpVGw2QGEVOhWA78ETNtagL4Mn2m1tpV4dwevHYqpoX+kiC3ej+PGNlsRkASJKIFdkNq/bW11dpQ5PcgZQHgOJz54PcgEaqvHSp7HPT5p9H/r79xYB/NojB4/7l0e4arG7vd6NB0hWIB+iPqEPrrdhxKc/il0cNCIw1CPPBVvu5p5N0Qc/+DND7r2O3uvIjMM3yAa4b7VdlNDOXjnXz/NX5Otz5vII1y53O9uss8gV+dcgR3PY0mRHI/PlGZ5OmWyAiTxGczzc6fVfQ/tKN2uTfQOhOuXWZrut2eWKAHBhQBqqdNNqe/Sktziht9VoEGJBDEdPmb5hRo6eqCpDC2LGhVThC4zRQsgZL3IK6+gUqSEpRkzWqRAVcc0VODQhA6Ncl3ShpVV8ccb0pMU66o0j/5ZTRI6zzI4EWTLFyyO8lJHEAiTi2tKozY1qhPkiLgzIsTNeepwiM8ZGzmVwnHFVzv+L5gHzAPwDMNXxTQ6uySIAAAAASUVORK5CYII=">
@@ -226,29 +226,38 @@
   .td .lt .mk { position: absolute; right: 42px; top: 50%; width: 54px; height: 54px; margin-top: -27px; display: grid; place-items: center; }
   .td .lt .mk img { max-width: 100%; max-height: 100%; object-fit: contain; filter: brightness(0) invert(1); opacity: .85; }
 
-  /* ---------- Control page ---------- */
+  /* ---------- Control page ----------
+     Like the other scorebugs: fits one laptop screen with no page scrolling. A top bar with tabs, then Live in three
+     columns (clock and score | the preview, the bug, down and distance, the middle strip | the touchdown). */
   body.ctl {
-    --pine: #0F1012; --field: #1A1B1E; --turf: #2A2C31; --line: #3A3D44; --chalk-dim: #A3A7AF;
-    --on: #22D865; --on-ink: #03170A; --off: #F43B3B; --cue: #2F7BFF; --wait: #FFB21E; --head: #D5D8DE;
-    background: var(--pine); color: var(--chalk); font-family: var(--font-body);
+    --pine: #0F1012; --field: #1A1B1E; --turf: #2A2C31; --line: #3A3D44; --chalk-dim: #A3A7AF; --edge-soft: #2C2E33;
+    --on: #22D865; --on-ink: #03170A; --off: #F43B3B; --cue: #2F7BFF; --wait: #FFB21E; --head: #D5D8DE; --gold-ctl: #F2C14E;
+    background: var(--pine); color: var(--chalk); font-family: var(--font-body); font-size: 14px; line-height: 1.35;
   }
-  #control { max-width: 1320px; margin: 0 auto; padding: 0 16px 48px; }
-  header.bar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 14px; padding: 12px 0; background: var(--pine); border-bottom: 1px solid #23252A; margin-bottom: 16px; }
-  header.bar h1 { font: 800 28px/1 var(--font-display); letter-spacing: .04em; text-transform: uppercase; color: #F2D54C; margin: 0; }
-  header.bar .views { display: flex; gap: 6px; }
-  header.bar .lights { margin-left: auto; display: flex; gap: 8px; align-items: center; }
-  .views button { min-height: 0; padding: 8px 14px; font-size: 15px; }
-  .views button.cur { background: #3A3D44; border-color: #6B7079; box-shadow: inset 0 -3px 0 #fff; }
+  html:has(body.ctl), body.ctl { height: 100%; }
+  body.ctl { display: flex; flex-direction: column; overflow: hidden; }
+  @media (max-width: 1199px), (max-height: 699px) { body.ctl { overflow: auto; } }
+  #control { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  header.bar { flex: none; height: 52px; display: flex; align-items: center; gap: 14px; padding: 0 14px; background: #141518; border-bottom: 1px solid var(--edge-soft); }
+  header.bar h1 { margin: 0; font: 800 20px var(--font-display); letter-spacing: .05em; text-transform: uppercase; color: var(--gold-ctl); white-space: nowrap; }
+  header.bar .views { display: flex; gap: 4px; margin-left: 8px; }
+  header.bar .views button { min-height: 32px; padding: 4px 14px; }
+  header.bar .views button.cur { background: #3A3D44; border-color: #6B7079; box-shadow: inset 0 -3px 0 #fff; color: #fff; }
+  header.bar .lights { display: flex; gap: 6px; margin-left: auto; align-items: center; }
+  .view { flex: 1; min-height: 0; padding: 12px; }
   .view[hidden] { display: none !important; }
-  .live { display: grid; grid-template-columns: 1.25fr 1fr; gap: 16px; align-items: start; }
-  @media (max-width: 1000px) { .live { grid-template-columns: 1fr; } }
-  .card { background: linear-gradient(#1D1E22, #17181B); border: 1px solid #2C2E33; border-radius: 10px; padding: 14px; box-shadow: 0 6px 18px rgba(0,0,0,.35); }
-  .card + .card { margin-top: 14px; }
-  .card h2 { display: flex; align-items: center; gap: 10px; font: 800 18px/1 var(--font-display); letter-spacing: .08em; text-transform: uppercase; color: var(--head); margin: 0 0 12px; }
-  .card h2 small { margin-left: auto; font: 500 13px var(--font-body); letter-spacing: 0; text-transform: none; color: var(--chalk-dim); }
+  .view[data-view="live"] { display: grid; grid-template-columns: minmax(300px, 25%) minmax(0, 1fr) minmax(320px, 26%); gap: 12px; }
+  .view[data-view="setup"] { overflow-y: auto; }
+  .col { display: flex; flex-direction: column; gap: 12px; min-height: 0; min-width: 0; overflow-y: auto; }
+  .col > .panel { flex-shrink: 0; }
+  .panel { background: linear-gradient(#1D1E22, #17181B); border: 1px solid var(--edge-soft); border-radius: 10px; padding: 12px; box-shadow: 0 1px 0 rgba(255,255,255,.04) inset, 0 6px 18px rgba(0,0,0,.35); }
+  .panel h2 { margin: 0 0 8px; font: 800 15px var(--font-display); letter-spacing: .09em; text-transform: uppercase; color: var(--head); display: flex; align-items: center; gap: 8px; }
+  .panel h2 small { margin-left: auto; font: 600 12px var(--font-body); letter-spacing: 0; text-transform: none; color: var(--chalk-dim); }
   .preview { position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: 6px; overflow: hidden; background: #000; }
   .preview iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; pointer-events: none; }
-  button { font: 600 16px var(--font-body); color: var(--chalk); background: linear-gradient(#32343A, #282A2F); border: 1px solid #43464E; border-radius: 8px; padding: 10px; cursor: pointer; min-height: 44px; box-shadow: inset 0 1px 0 rgba(255,255,255,.07); }
+  .bugrow { display: flex; gap: 6px; margin-top: 10px; }
+  .bugrow > * { flex: 1 1 0; }
+  button { font: 600 14px var(--font-body); color: var(--chalk); background: linear-gradient(#32343A, #282A2F); border: 1px solid #43464E; border-radius: 7px; padding: 6px 10px; cursor: pointer; min-height: 34px; white-space: nowrap; box-shadow: inset 0 1px 0 rgba(255,255,255,.07); }
   button:hover:not(:disabled) { background: linear-gradient(#3B3E45, #30333A); border-color: #555962; }
   button:disabled { opacity: .38; cursor: default; }
   button.cur { color: #fff; background: color-mix(in srgb, var(--cue) 28%, #24262B); border-color: var(--cue); box-shadow: inset 0 0 0 1px var(--cue); }
@@ -256,46 +265,56 @@
   button.running, button.onair { background: linear-gradient(color-mix(in srgb, var(--on) 85%, #fff), var(--on)); border-color: var(--on); color: var(--on-ink); font-weight: 700; }
   button.flagon { background: linear-gradient(#FFE14D, #F2C200); border-color: #F2C200; color: #141000; font-weight: 700; }
   button.take { background: linear-gradient(color-mix(in srgb, var(--off) 85%, #fff), var(--off)); border-color: var(--off); color: #fff; font-weight: 700; }
-  button.tdbtn { font: 800 22px/1 var(--font-display); letter-spacing: .08em; text-transform: uppercase; }
-  button.sm { min-height: 0; padding: 7px 10px; font-size: 14px; }
-  .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  button.tdbtn { font: 800 22px/1 var(--font-display); letter-spacing: .08em; text-transform: uppercase; min-height: 52px; }
+  button.sm { min-height: 28px; padding: 3px 8px; font-size: 13px; }
+  .row { display: flex; gap: 6px; margin-top: 8px; }
   .row > * { flex: 1 1 0; }
-  .row.tight > * { flex: 0 0 auto; }
-  input, select { font: 500 16px var(--font-body); color: var(--chalk); background: #101114; border: 1px solid #3A3D44; border-radius: 8px; padding: 9px 10px; min-width: 0; }
-  input[type=color] { padding: 2px; height: 40px; width: 56px; flex: none; }
-  label.f { display: grid; gap: 4px; font-size: 13px; color: var(--chalk-dim); }
-  .note { font-size: 13px; color: var(--chalk-dim); margin: 8px 0 0; line-height: 1.4; }
-  .clkbox { display: grid; grid-template-columns: 1fr auto auto; gap: 14px; align-items: end; }
-  .clkbox .t { font: 800 74px/1 var(--font-display); font-variant-numeric: tabular-nums; }
-  .clkbox .q, .clkbox .p { text-align: center; } .clkbox .q b, .clkbox .p b { display: block; font: 800 36px/1 var(--font-display); }
-  .clkbox small { font-size: 12px; color: var(--chalk-dim); letter-spacing: .1em; }
+  input, select { font: 500 14px var(--font-body); color: var(--chalk); background: #0F1012; border: 1px solid #3A3D44; border-radius: 7px; padding: 7px 9px; min-height: 34px; min-width: 0; }
+  input:focus, select:focus { outline: 2px solid var(--cue); outline-offset: -1px; border-color: var(--cue); }
+  input[type=color] { padding: 2px; height: 34px; width: 52px; flex: none; }
+  input[type=file] { font-size: 13px; padding: 5px; }
+  label.f { display: grid; gap: 3px; font-size: 12px; color: var(--chalk-dim); }
+  .note { font-size: 12px; color: var(--chalk-dim); margin: 8px 0 0; line-height: 1.4; }
+  kbd { font: 600 11px var(--font-body); background: #2A2C31; border: 1px solid #43464E; border-radius: 4px; padding: 0 5px; }
+  /* Clock */
+  .clkbox { display: grid; grid-template-columns: 1fr auto auto; gap: 12px; align-items: end; }
+  .clkbox .t { font: 800 64px/1 var(--font-display); font-variant-numeric: tabular-nums; }
+  .clkbox .q, .clkbox .p { text-align: center; } .clkbox .q b, .clkbox .p b { display: block; font: 800 30px/1 var(--font-display); }
+  .clkbox small { font-size: 11px; color: var(--chalk-dim); letter-spacing: .1em; }
   .clkbox .p b.red { color: #FF5A50; }
-  .teams { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-  .tm { border: 1px solid #2C2E33; border-radius: 10px; padding: 10px; background: #141518; border-top: 5px solid var(--c, #555); }
+  .qtrs { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: 8px; }
+  .qtrs button { padding: 3px 0; }
+  /* Score: the two teams, one above the other */
+  .teams { display: grid; gap: 10px; }
+  .tm { border: 1px solid var(--edge-soft); border-radius: 9px; padding: 9px 10px; background: #141518; border-left: 5px solid var(--c, #555); }
   .tm .hd { display: flex; align-items: center; gap: 8px; }
-  .tm .hd b { font: 800 22px/1 var(--font-display); letter-spacing: .04em; text-transform: uppercase; flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-  .tm .hd .s { font: 800 54px/1 var(--font-display); }
-  .tm .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; }
-  .tm .grid button { min-height: 0; padding: 8px 4px; font-size: 14px; }
-  .tm .tol { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 14px; color: var(--chalk-dim); }
-  .tm .tol i { display: inline-block; width: 22px; height: 6px; border-radius: 3px; background: #fff; margin-right: 3px; }
+  .tm .hd b { font: 800 19px/1 var(--font-display); letter-spacing: .04em; text-transform: uppercase; flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .tm .hd .s { font: 800 44px/1 var(--font-display); }
+  .tm .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-top: 6px; }
+  .tm .grid button { min-height: 30px; padding: 3px 2px; font-size: 13px; }
+  .tm .tol { display: flex; align-items: center; gap: 6px; margin-top: 7px; font-size: 13px; color: var(--chalk-dim); }
+  .tm .tol i { display: inline-block; width: 20px; height: 6px; border-radius: 3px; background: #fff; margin-right: 2px; vertical-align: middle; }
   .tm .tol i.used { opacity: .2; }
-  .tm .tol button { min-height: 0; padding: 5px 10px; font-size: 13px; }
-  .tm .tol span.l { margin-right: auto; }
+  .tm .tol button { min-height: 26px; padding: 2px 10px; font-size: 13px; }
+  .tm .tol .l { margin-right: auto; }
+  .tm .row { margin-top: 6px; }
+  /* Down and distance */
+  .ddshow { font: 800 28px/1 var(--font-display); letter-spacing: .04em; text-transform: uppercase; text-align: center; padding: 8px; background: #0B0C0E; border: 1px solid var(--edge-soft); border-radius: 8px; margin-bottom: 8px; }
   .dd { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
-  .dd button { min-height: 0; padding: 9px 4px; }
-  .ddshow { font: 800 30px/1 var(--font-display); letter-spacing: .04em; text-transform: uppercase; text-align: center; padding: 8px; background: #0B0C0E; border-radius: 8px; margin-bottom: 10px; }
-  .tdf { display: grid; grid-template-columns: 70px 1fr; gap: 8px; }
-  .tdf2 { display: grid; grid-template-columns: 1fr 90px; gap: 8px; margin-top: 8px; }
-  .side-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .mid2 { display: grid; grid-template-columns: 1.4fr 1fr; gap: 12px; }
+  /* Touchdown */
+  .tdf { display: grid; grid-template-columns: 64px 1fr; gap: 6px; }
+  .tdf2 { display: grid; grid-template-columns: 1fr 80px; gap: 6px; margin-top: 6px; }
+  .side-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 8px; }
   .phrow { display: flex; gap: 10px; align-items: center; margin-top: 8px; }
-  .phrow img { width: 54px; height: 54px; object-fit: cover; border-radius: 6px; background: #000; }
-  .setup { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-  .setup .card + .card { margin-top: 0; }
+  .phrow img { width: 48px; height: 48px; object-fit: cover; border-radius: 6px; background: #000; }
+  .tdcheck { display: flex; gap: 6px; align-items: center; font-size: 13px; color: var(--chalk-dim); margin-top: 8px; }
+  /* Game setup */
+  .setup { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; max-width: 1100px; }
   .setup .f2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
   .lgprev { width: 100%; height: 90px; border-radius: 8px; display: grid; place-items: center; margin-top: 8px; }
   .lgprev img { max-height: 76px; max-width: 80%; object-fit: contain; }
-  kbd { font: 600 12px var(--font-body); background: #2A2C31; border: 1px solid #43464E; border-radius: 4px; padding: 1px 5px; }
+  .gamecard { max-width: 1100px; margin-top: 12px; }
 </style>
 </head>
 <body>
@@ -334,62 +353,69 @@
     <div class="lights"></div>
   </header>
 
+  <!-- ================= LIVE: clock and score | preview, bug, down and distance, middle strip | touchdown ================= -->
   <section class="view" data-view="live">
-    <div class="live">
-      <div>
-        <div class="card">
-          <div class="preview"><iframe id="preview" title="Graphics preview" tabindex="-1"></iframe></div>
-          <div class="row"><button id="btnShow" class="primary">Show score bug</button></div>
-        </div>
-        <div class="card">
-          <h2>Score <small><button class="sm" id="btnSwap" title="Swap which team is on the left">Swap sides &#8644;</button></small></h2>
-          <div class="teams" id="teams"></div>
-        </div>
-        <div class="card">
-          <h2>Touchdown <small>The scorer is optional: left empty, it shows only TOUCHDOWN</small></h2>
-          <div class="side-pick" id="tdSide"></div>
-          <div class="row"><div class="tdf" style="flex:1"><input id="tdNum" placeholder="#" inputmode="numeric"><input id="tdName" placeholder="Scorer's name (optional)"></div></div>
-          <div class="tdf2"><select id="tdType">
-            <option value="REC">Pass reception</option><option value="RUSH">Rush</option><option value="PASS">Pass (credit the passer)</option>
-            <option value="INT">Interception return</option><option value="FUM">Fumble return</option><option value="PR">Punt return</option>
-            <option value="KR">Kickoff return</option><option value="BLK">Blocked kick return</option><option value="">Just TD</option>
-          </select><input id="tdYds" placeholder="Yards" inputmode="numeric"></div>
-          <div class="phrow"><img id="tdPhPrev" alt="" hidden><label class="f" style="flex:1">Photo (optional, shown beside the name)<input type="file" id="tdPhFile" accept="image/*"></label><button class="sm" id="tdPhClear" hidden>Remove photo</button></div>
-          <label class="note"><input type="checkbox" id="tdAdd6" checked> Add 6 points (they show when the bug comes back)</label>
-          <div class="row"><button class="primary tdbtn" id="btnTD">Touchdown!</button><button id="btnTDStop" class="take" hidden>Stop it</button></div>
-          <p class="note" id="tdLine"></p>
-        </div>
+    <div class="col">
+      <div class="panel">
+        <h2>Clock <small><kbd>Space</kbd> starts / stops</small></h2>
+        <div class="clkbox"><div class="t" id="cClk">12:00</div><div class="q"><small>QTR</small><b id="cQtr">1ST</b></div><div class="p"><small>PLAY</small><b id="cPc">-</b></div></div>
+        <div class="row"><button class="primary" id="btnRun">Start clock</button></div>
+        <div class="row"><button class="sm" data-adj="-1000">&minus;1 sec</button><button class="sm" data-adj="1000">+1 sec</button></div>
+        <div class="row"><input id="setClk" placeholder="Set clock, e.g. 5:41" style="flex:2"><button class="sm" id="btnSet">Set</button></div>
+        <div class="qtrs" id="qtrs"><button class="sm" data-q="1">1st</button><button class="sm" data-q="2">2nd</button><button class="sm" data-q="HALF">Half</button><button class="sm" data-q="3">3rd</button><button class="sm" data-q="4">4th</button><button class="sm" data-q="OT">OT</button><button class="sm" data-q="FINAL">Final</button></div>
+        <div class="row"><button class="sm" id="pc40">Play clock 40</button><button class="sm" id="pc25">25</button><button class="sm" id="pcOff">Hide</button></div>
       </div>
-      <div>
-        <div class="card">
-          <h2>Clock <small><kbd>Space</kbd> starts / stops</small></h2>
-          <div class="clkbox"><div class="t" id="cClk">12:00</div><div class="q"><small>QTR</small><b id="cQtr">1ST</b></div><div class="p"><small>PLAY</small><b id="cPc">-</b></div></div>
-          <div class="row"><button class="primary" id="btnRun">Start clock</button></div>
-          <div class="row"><button class="sm" data-adj="-1000">&minus;1 sec</button><button class="sm" data-adj="1000">+1 sec</button><input id="setClk" placeholder="Set, e.g. 5:41" style="flex:1.4"><button class="sm" id="btnSet">Set</button></div>
-          <div class="row" id="qtrs"><button class="sm" data-q="1">1st</button><button class="sm" data-q="2">2nd</button><button class="sm" data-q="HALF">Half</button><button class="sm" data-q="3">3rd</button><button class="sm" data-q="4">4th</button><button class="sm" data-q="OT">OT</button><button class="sm" data-q="FINAL">Final</button></div>
-          <div class="row"><button class="sm" id="pc40">Play clock 40</button><button class="sm" id="pc25">Play clock 25</button><button class="sm" id="pcOff">Hide play clock</button></div>
-          <p class="note">Picking a quarter stops the clock and sets it to the start of the quarter. Half resets both teams to 3 timeouts.</p>
-        </div>
-        <div class="card">
+      <div class="panel">
+        <h2>Score <small><button class="sm" id="btnSwap" title="Swap which team is on the left">Swap sides &#8644;</button></small></h2>
+        <div class="teams" id="teams"></div>
+      </div>
+    </div>
+
+    <div class="col">
+      <div class="panel">
+        <div class="preview"><iframe id="preview" title="Graphics preview" tabindex="-1"></iframe></div>
+        <div class="bugrow"><button id="btnShow" class="primary">Show score bug</button></div>
+      </div>
+      <div class="mid2">
+        <div class="panel">
           <h2>Down &amp; distance</h2>
           <div class="ddshow" id="ddShow">-</div>
           <div class="dd" id="downs"><button data-d="1">1st</button><button data-d="2">2nd</button><button data-d="3">3rd</button><button data-d="4">4th</button><button data-d="0">None</button></div>
           <div class="row"><button class="sm" id="btn1010">1st &amp; 10</button><button class="sm" id="btnNext">Next down</button><button class="sm" data-dist="GOAL">&amp; Goal</button><button class="sm" data-dist="INCHES">&amp; Inches</button></div>
-          <div class="row"><input id="distIn" placeholder="Yards to go" inputmode="numeric"><button class="sm" data-step="-1">&minus;1</button><button class="sm" data-step="1">+1</button><button class="sm" data-step="-5">&minus;5</button><button class="sm" data-step="5">+5</button></div>
+          <div class="row"><input id="distIn" placeholder="Yards to go" inputmode="numeric" style="flex:1.6"><button class="sm" data-step="-1">&minus;1</button><button class="sm" data-step="1">+1</button><button class="sm" data-step="-5">&minus;5</button><button class="sm" data-step="5">+5</button></div>
         </div>
-        <div class="card">
-          <h2>Middle strip <small>Shown over the down and distance</small></h2>
-          <div class="row"><button id="btnFlag">Flag</button><button id="btnNoteClear">Clear</button></div>
-          <div class="row"><input id="noteIn" placeholder="Your own words, e.g. KICKOFF" style="flex:2"><button class="sm" id="btnNote">Show</button></div>
-          <p class="note">A timeout taken (the &minus; under a team's timeouts) shows TIMEOUT and the team here until the next down is set.</p>
+        <div class="panel">
+          <h2>Middle strip</h2>
+          <div class="row" style="margin-top:0"><button id="btnFlag">Flag</button><button id="btnNoteClear">Clear</button></div>
+          <div class="row"><input id="noteIn" placeholder="Your own words, e.g. KICKOFF" style="flex:2.4"><button class="sm" id="btnNote">Show</button></div>
+          <p class="note">Shown over the down and distance. A timeout taken (the &minus; under a team's timeouts) shows TIMEOUT until the next down is set.</p>
         </div>
+      </div>
+    </div>
+
+    <div class="col">
+      <div class="panel">
+        <h2>Touchdown</h2>
+        <div class="side-pick" id="tdSide"></div>
+        <div class="tdf"><input id="tdNum" placeholder="#" inputmode="numeric"><input id="tdName" placeholder="Scorer's name (optional)"></div>
+        <div class="tdf2"><select id="tdType">
+          <option value="REC">Pass reception</option><option value="RUSH">Rush</option><option value="PASS">Pass (credit the passer)</option>
+          <option value="INT">Interception return</option><option value="FUM">Fumble return</option><option value="PR">Punt return</option>
+          <option value="KR">Kickoff return</option><option value="BLK">Blocked kick return</option><option value="">Just TD</option>
+        </select><input id="tdYds" placeholder="Yards" inputmode="numeric"></div>
+        <div class="phrow"><img id="tdPhPrev" alt="" hidden><label class="f" style="flex:1">Photo (optional, beside the name)<input type="file" id="tdPhFile" accept="image/*"></label><button class="sm" id="tdPhClear" hidden>Remove</button></div>
+        <label class="tdcheck"><input type="checkbox" id="tdAdd6" checked> Add 6 points (they show when the bug comes back)</label>
+        <div class="row"><button class="primary tdbtn" id="btnTD">Touchdown!</button></div>
+        <div class="row"><button id="btnTDStop" class="take" hidden>Stop it</button></div>
+        <p class="note" id="tdLine"></p>
+        <p class="note">Left empty, the scorer's name skips the scorer's line and it shows only TOUCHDOWN.</p>
       </div>
     </div>
   </section>
 
   <section class="view" data-view="setup" hidden>
     <div class="setup" id="setupCards"></div>
-    <div class="card" style="margin-top:16px">
+    <div class="panel gamecard">
       <h2>Game</h2>
       <div class="row"><label class="f">Minutes in a quarter<input id="qLen" inputmode="numeric" value="12"></label><label class="f">Minutes in overtime (0 = no clock)<input id="otLen" inputmode="numeric" value="0"></label></div>
       <div class="row"><button class="take" id="btnNewGame">New game (scores, clock, timeouts back to the start)</button></div>
@@ -750,7 +776,7 @@
   $('btnTDStop').onclick = () => { s.td = null; save(); };
 
   // ---------- Team setup ----------
-  const setupCard = side => `<div class="card" data-side="${side}">
+  const setupCard = side => `<div class="panel" data-side="${side}">
       <h2>${side === 'home' ? 'Home' : 'Away'} team</h2>
       <label class="f">Saved team<select class="saved"></select></label>
       <div class="f2"><label class="f">Name on the bug<input class="nm" maxlength="24"></label><label class="f">Ranking (optional)<input class="rk" maxlength="3"></label></div>
@@ -761,7 +787,7 @@
     </div>`;
   const drawSetup = () => {
     $('setupCards').innerHTML = setupCard('away') + setupCard('home');
-    $('setupCards').querySelectorAll('.card').forEach(card => {
+    $('setupCards').querySelectorAll('.panel').forEach(card => {
       const side = card.dataset.side, q = c => card.querySelector(c);
       const fill = () => { const t = s[side]; q('.nm').value = t.name; q('.rk').value = t.rank; q('.rec').value = t.rec; q('.bg').value = t.bg; q('.fg').value = t.fg;
         q('.lgprev').style.background = t.bg; q('.lgprev').innerHTML = t.logo ? `<img src="${esc(t.logo)}" alt="">` : `<span style="color:${esc(t.fg)}">No logo</span>`; };
