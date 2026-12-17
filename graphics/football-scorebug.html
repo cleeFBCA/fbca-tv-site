@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The version: the date of the change, and a letter for each change that day. It goes up with every change (see version.js). -->
-<meta name="eota-version" content="2026.12.16p">
+<meta name="eota-version" content="2026.12.16q">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EOTA Football Scorebug</title>
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAEH0lEQVR42u2WS2xVVRSG/3/tc24vbS99UUoFLgq0xYpIkRSkEA3MfATFCDhgYBz4SoxxqImOjBGZiK+ZJkaQmBBifESDTkRTJTyKwYC1xdsCLdzb1r7u49xz9l4OemlT7MDEMOufNVnJ2uvLztrrz2Zi9RLcSgluseYB84D/L+9mIOEUS6p0a7NL1rmKMpC0VscL+GNQfuo2uWKp5j/KlNVWTvUlIQKn6GhyD6+3VQvUNxDCulJpY7W2Jd3wpAxP0ggIkAABgDc6TKVzAHQqFB1NdluzCyKQ6Enz527vbD8H/pa4j/IyBBHuWe4GRjmS5dSRad2UTotTVnH4mQIFAJbVaCwm352Td7/3MhNsaVRrNTPBsTw3rXRv7S4ao9ZhYJTOsaoCRzrNoU6vMo4De4KldXjtqN/VJyIz9y7NYPtakPAMsgVW1+Lgt8xM8MDeYjFCT9osqrSnU+b8FbQsBUBr9c6lUNXyWnalFMCO1ujJDqXhU+noxb7YHEMey6pn8MInsVRGysq0L8NXHyk+ttG+d9zzPY152Lwq6ur3t78ZE+CdfcG6JF4+5HX1m5GsAth1rw2KyBbcjjW6OOGnJzj9EEoACjyDP69Lb7o0qaFJCUMLxWQe1XEsSiAR1wsDAiAIGY/hUkZ+v0qAd9S7+1td3xDT4+y4Sx5abz8+4U0DSntARWRx+Nngx1fyv71RaFvhLg6yPI7qSkQOJChoWAgReAIhoCjzVAQAdrbZ2gb56qzZ/40vBrs2RiKwOtceVFeoc6iuRNzH0CQLRWxYYeOe5ENGlvUL1Tl4nvqm9GCcQzyGRzdEhTGe6JbTKdOdCjc3YUPSnUrJLIASnsHu98u6r4lvdCzHe1bYyHFNox75RQohayu0GIFEw0Isq9EgpGdI4oEW27qc4xP69t5QEVbEVMjd7dGpVGw2QGEVOhWA78ETNtagL4Mn2m1tpV4dwevHYqpoX+kiC3ej+PGNlsRkASJKIFdkNq/bW11dpQ5PcgZQHgOJz54PcgEaqvHSp7HPT5p9H/r79xYB/NojB4/7l0e4arG7vd6NB0hWIB+iPqEPrrdhxKc/il0cNCIw1CPPBVvu5p5N0Qc/+DND7r2O3uvIjMM3yAa4b7VdlNDOXjnXz/NX5Otz5vII1y53O9uss8gV+dcgR3PY0mRHI/PlGZ5OmWyAiTxGczzc6fVfQ/tKN2uTfQOhOuXWZrut2eWKAHBhQBqqdNNqe/Sktziht9VoEGJBDEdPmb5hRo6eqCpDC2LGhVThC4zRQsgZL3IK6+gUqSEpRkzWqRAVcc0VODQhA6Ncl3ShpVV8ccb0pMU66o0j/5ZTRI6zzI4EWTLFyyO8lJHEAiTi2tKozY1qhPkiLgzIsTNeepwiM8ZGzmVwnHFVzv+L5gHzAPwDMNXxTQ6uySIAAAAASUVORK5CYII=">
@@ -37,7 +37,8 @@
   Station bug: the EOTA logo in a top corner, see-through, on its own button. It goes out under a full-screen title card.
 
   The bug: two rows along the bottom. On top, each team's long name on a strip in its color, and between them the down and
-  distance (or a flag, a timeout, a note of the operator's, or the EOTA logo when there's none of those). Below, each
+  distance (or a timeout, a note of the operator's, or the EOTA logo when there's none of those). A flag is a
+  yellow card that rises from behind the middle of the bug, above it, and sinks back when it's cleared. Below, each
   team's panel: logo, record, timeouts left (three bars), and a big score on a darker end; between them a dark center
   with the game clock, the quarter and the play clock. A small arrow under a score shows who has the ball.
 
@@ -119,7 +120,24 @@
     background: linear-gradient(#26282D, #0C0D0F 70%, #060607); font: 700 24px/1 var(--font-body); letter-spacing: .03em; text-transform: uppercase; white-space: nowrap; }
   .fb .mid-top::before { content: ''; position: absolute; left: 14px; right: 14px; top: 0; height: 1px; background: linear-gradient(90deg, transparent, rgba(255,255,255,.45), transparent); }
   .fb .mid-top .logo { width: 64px; filter: drop-shadow(0 0 4px rgba(234,175,15,.35)); }
-  .fb .mid-top.flag { background: linear-gradient(#FFF07A, #FFD21A 45%, #E0A800); color: #191200; }
+  /* Flag: a yellow card that rises from behind the middle of the bug (the box clips it at the bug's top edge), and sinks
+     back down when it's cleared */
+  .fb .flagbox { position: absolute; left: 340px; bottom: 100%; width: 300px; height: 70px; overflow: hidden; pointer-events: none; }
+  .fb .flagc { position: absolute; left: 30px; right: 30px; bottom: 0; height: 52px; display: flex; align-items: center; justify-content: center; gap: 12px;
+    border-radius: 12px 12px 0 0; background: linear-gradient(#FFF27E, #FFD21A 42%, #E3A900); color: #1A1300;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.7), inset 0 -3px 0 rgba(0,0,0,.18);
+    transform: translateY(105%); transition: transform .45s cubic-bezier(.6,0,.85,.4); }
+  .fb .flagc.on { transform: none; transition: transform .55s cubic-bezier(.16,1,.3,1); }
+  .fb .flagc b { font: 800 34px/1 var(--font-display); letter-spacing: .14em; padding-top: 3px; }
+  .fb .flagc .fi { position: relative; width: 24px; height: 30px; }
+  .fb .flagc .fi::before { content: ''; position: absolute; left: 1px; top: 0; bottom: 0; width: 3px; border-radius: 2px; background: #1A1300; }
+  .fb .flagc .fi::after { content: ''; position: absolute; left: 4px; top: 1px; width: 19px; height: 15px; background: #1A1300;
+    clip-path: polygon(0 0, 100% 10%, 85% 50%, 100% 90%, 0 100%); }
+  .fb .flagc .sh { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; }
+  .fb .flagc .sh::after { content: ''; position: absolute; top: 0; bottom: 0; left: -40%; width: 30%; transform: skewX(-20deg);
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,.65), transparent); }
+  .fb .flagc.on .sh::after { animation: flagGlint .8s .45s ease-out both; }
+  @keyframes flagGlint { from { left: -40%; } to { left: 120%; } }
   .fb .mid-top.to { background: linear-gradient(color-mix(in srgb, var(--toc, #444) 75%, #fff), var(--toc, #444) 55%, color-mix(in srgb, var(--toc, #444) 60%, #000)); color: var(--tof, #fff); }
   .fb .mid-top > * { grid-area: 1 / 1; transition: opacity .25s, transform .3s; }
   .fb .mid-top > span { text-shadow: 0 1px 2px rgba(0,0,0,.5); }
@@ -604,6 +622,7 @@
 <div id="stage">
   <i class="logo stn tr" id="stn"></i>
   <div class="fb off" id="fb">
+    <div class="flagbox"><div class="flagc" id="flagCard"><i class="sh"></i><i class="fi"></i><b>FLAG</b></div></div>
     <div class="tdTop">
       <div class="nm L side" id="nmL"><i class="gl"></i><i class="dots"></i><span><b class="rk"></b><i class="t"></i></span></div>
       <div class="mid-top" id="midTop"><i class="logo"></i><span class="out"></span></div>
@@ -1297,11 +1316,12 @@
       const mt = $('midTop'), logo = mt.querySelector('.logo'), txt = mt.querySelector('span');
       let html = '', cls = '';
       if (s.qtr === 'FINAL' || s.qtr === 'HALF') html = '';
-      else if (s.note && s.note.kind === 'flag') { html = 'Flag'; cls = 'flag'; }
       else if (s.note && s.note.kind === 'to') { const t = s[s.note.side] || {}; html = 'Timeout'; cls = 'to'; mt.style.setProperty('--toc', t.bg || '#444'); mt.style.setProperty('--tof', t.fg || '#fff'); }
       else if (s.note && s.note.kind === 'text') html = esc(s.note.text);
       else html = ddText();
       mt.className = 'mid-top' + (cls ? ' ' + cls : '');
+      // The flag card: up over the middle of the bug while there's a flag (the strip keeps the down and distance)
+      $('flagCard').classList.toggle('on', !!(s.note && s.note.kind === 'flag') && bugShown() && !tdActive());
       if (html) { if (txt.innerHTML !== html) txt.innerHTML = html; txt.classList.remove('out'); logo.classList.add('out'); }
       else { txt.classList.add('out'); logo.classList.remove('out'); }
       tick();
