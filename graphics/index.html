@@ -66,6 +66,7 @@
 
   /* A sport whose pages aren't built yet: the card is there, its rows aren't links */
   .sport.soon { opacity: .55; }
+  div.go.soon { opacity: .55; }
   .sport.soon .later { display: inline-block; font-family: var(--font-display); font-weight: 800; font-size: 15px; letter-spacing: .12em; text-transform: uppercase; color: var(--dim); border: 1px solid #3A3F44; border-radius: 999px; padding: 4px 12px; }
   div.go { display: flex; align-items: center; gap: 14px; min-height: 74px; padding: 12px 16px; border-radius: 10px; border: 1px dashed #3A3F44; cursor: default; }
   div.go .ic { flex: none; width: 44px; height: 44px; border-radius: 9px; display: grid; place-items: center; background: rgba(255,255,255,.06); color: var(--dim); }
@@ -90,18 +91,19 @@
   <div class="today" id="today"><span class="tag">Today</span><span class="what" id="todayWhat"></span></div>
 
   <section class="sports">
-    <article class="sport soon" data-sport="football" aria-label="Football, coming soon">
-      <div class="top"><h2>Football</h2><span class="later">Coming soon</span></div>
+    <article class="sport" data-sport="football">
+      <div class="top"><h2>Football</h2><span class="badge">Today</span></div>
       <div class="body">
-        <div class="go">
+        <a class="go main" href="football-scorebug.html" target="_blank" rel="noopener">
           <span class="ic"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 15h5M15 9v6"/></svg></span>
-          <span><b>Scorebug</b><small>Not built yet</small></span>
-        </div>
-        <div class="go">
+          <span><b>Scorebug</b><small>The control page for the production laptop</small></span>
+        </a>
+        <div class="outs">Outputs for the switcher: <a href="football-scorebug.html#bug" target="_blank" rel="noopener">Fill</a><a href="football-scorebug.html#key" target="_blank" rel="noopener">Key</a></div>
+        <div class="go soon">
           <span class="ic"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/></svg></span>
           <span><b>Stat keeper</b><small>Not built yet</small></span>
         </div>
-        <div class="go">
+        <div class="go soon">
           <span class="ic"><svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="11" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v4M8 21h8"/></svg></span>
           <span><b>Announcers</b><small>Not built yet</small></span>
         </div>
@@ -211,7 +213,7 @@
   // Today's game on the schedule lights its sport's card (Central time, as on the scorebugs)
   (() => {
     const day = d => new Date(d).toLocaleDateString('en-US', { timeZone: 'America/Chicago' });
-    const kind = s => /basketball/i.test(s) ? 'basketball' : /soccer/i.test(s) ? 'soccer' : /softball/i.test(s) ? 'softball' : /baseball/i.test(s) ? 'baseball' : /volleyball/i.test(s) ? 'volleyball' : '';
+    const kind = s => /football/i.test(s) ? 'football' : /basketball/i.test(s) ? 'basketball' : /soccer/i.test(s) ? 'soccer' : /softball/i.test(s) ? 'softball' : /baseball/i.test(s) ? 'baseball' : /volleyball/i.test(s) ? 'volleyball' : '';
     fetch('/schedule.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(d => {
       const today = day(Date.now());
       const games = ((d && d.games) || []).filter(g => day(g.start) === today && kind(g.sport || '')).sort((a, b) => Date.parse(a.start) - Date.parse(b.start));
