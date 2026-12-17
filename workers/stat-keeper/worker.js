@@ -8,7 +8,7 @@
 // stored in one place in order, and two stat keepers can write to the same game.
 //
 //   GET  /state?game=basketball         the game: { rev, meta, events }. Reading (GET and /ws) is only for the games
-//                 basketball, soccer, baseball, softball and volleyball (and /pushlog?game=push): any other name is 404.
+//                 basketball, soccer, baseball, softball, volleyball and football (and /pushlog?game=push): any other name is 404.
 //   GET  /pushlog?game=basketball       the Lock Screen banner's pushes: started, the last state sent, Apple's answers
 //   GET  /ws?game=basketball            WebSocket: the game on connect, then each change
 //   POST /events  { gameId, events: [{ id, side, player, type, period, at, min?, note? }] }
@@ -23,6 +23,7 @@
 //                 counting down), clockSrc: the basketball scorebug shares its clock the way the soccer one does.
 //                 timeouts { home, away, max }: each team's timeouts left and the game's allotment, shared with
 //                 the clock (the box score shows them under the score).
+//                 Football: qMin (12), clock and timeouts as basketball's. Its plays carry data (graphics/football.js).
 //                 Volleyball: bestOf 5 (varsity) or 3 (JV). Its plays carry data, as baseball's do (graphics/volleyball.js).
 //                 Both: status '' | 'half' | 'final', set from the scorebug's period (for the live box score).
 //                 records { home: { overall, district }, away }: each team's record going into the game ("12-3", or
@@ -90,13 +91,17 @@ const TYPES_BY_SPORT = {
   baseball: ['pitch', 'pa', 'br', 'pc', 'fix'],
   // Volleyball (graphics/volleyball.js): set starts, lineups, rallies (pt), stats with no point, subs, libero, timeouts,
   // corrections. Each carries its details in data, and the situation after it in data.sit.
-  volleyball: ['set', 'lineup', 'pt', 'st', 'sub', 'lib', 'to', 'fix']
+  volleyball: ['set', 'lineup', 'pt', 'st', 'sub', 'lib', 'to', 'fix'],
+  // Football (graphics/football.js): plays, quarter starts, timeouts, corrections, each with its details and the
+  // situation after it (score, possession, down and distance, ball spot) in data.sit.
+  football: ['play', 'per', 'to', 'fix']
 };
 const sportOf = game => /^soccer/.test(game || '') ? 'soccer' : /^(baseball|softball)/.test(game || '') ? 'baseball'
-  : /^volleyball/.test(game || '') ? 'volleyball' : 'basketball';
+  : /^volleyball/.test(game || '') ? 'volleyball' : /^football/.test(game || '') ? 'football' : 'basketball';
 // The games the pages read (GET and /ws need no key, so a made-up name would make a new game object): the ones on
 // phones (push.js), which are every sport the stat keeper keeps.
-const READ_GAMES = [...PUSH_GAMES];
+// Football is read by the stat keeper and the scorebug only, not yet by the apps or fbca.tv's box score (so not in PUSH_GAMES).
+const READ_GAMES = [...PUSH_GAMES, 'football'];
 const MAX_DATA = 3000; // a baseball play's details and situation, as JSON
 const MAX_SEASON = 400000; // one team's season record (typed or imported totals plus each game's lines)
 const SIDES = ['home', 'away'];
@@ -112,7 +117,7 @@ const pushBackoff = n => Math.min(300000, 5000 * 2 ** n); // 5 s, 10 s, 20 s …
 // POST /push/register is open to the app: at most this many per address (a gym's Wi-Fi shares one) per 10 minutes and per day
 const REG_WINDOW = 600000, REG_PER_WINDOW = 600, REG_PER_DAY = 5000;
 let jwtMemo = null; // Apple's sign-in token, remembered between pushes (apns())
-const MAX_EVENTS = 3000, MAX_ROSTER = 30, MAX_SAVED = 150, MAX_ARCHIVE = 400, MAX_LOGO = 200000; // a logo's data URL, ~150 KB of PNG // ~two seasons of games per sport
+const MAX_EVENTS = 3000, MAX_ROSTER = 30, MAX_ROSTER_FOOTBALL = 99, MAX_SAVED = 150, MAX_ARCHIVE = 400, MAX_LOGO = 200000; // a logo's data URL, ~150 KB of PNG // ~two seasons of games per sport
 
 const allowedOrigin = origin => SITE_ORIGINS.includes(origin) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
 const cors = origin => ({
@@ -158,8 +163,9 @@ const addResult = (rec, result) => {
   return n[2] ? n.join('-') : n[0] + '-' + n[1];
 };
 
-const cleanRoster = list => (Array.isArray(list) ? list : []).slice(0, MAX_ROSTER).map(p => ({
-  id: idOk(p && p.id) ? p.id : newId(), num: clean(p && p.num, 3), name: clean(p && p.name, 40)
+// A football roster runs to 99, and its players can carry a position ("WR")
+const cleanRoster = (list, sport) => (Array.isArray(list) ? list : []).slice(0, sport === 'football' ? MAX_ROSTER_FOOTBALL : MAX_ROSTER).map(p => ({
+  id: idOk(p && p.id) ? p.id : newId(), num: clean(p && p.num, 3), name: clean(p && p.name, 40), ...(p && p.pos ? { pos: clean(p.pos, 4) } : {})
 })).filter(p => p.num || p.name);
 
 // Soccer also keeps a match clock (shared by every stat device, for goal minutes) and its half length.
@@ -168,7 +174,8 @@ const defaultMeta = (sport = 'basketball') => ({
   names: { home: 'FBCA', away: 'Opponent' }, colors: { ...DEFAULT_COLORS }, rosters: { home: [], away: [] },
   ...(sport === 'soccer' ? { halfMin: 40, clock: { run: false, startedAt: 0, base: 0 } } : {}),
   ...(sport === 'baseball' ? { innings: 7, order: { home: [], away: [] }, sp: { home: '', away: '' } } : {}),
-  ...(sport === 'volleyball' ? { bestOf: 5 } : {})  // varsity best of 5, JV best of 3
+  ...(sport === 'volleyball' ? { bestOf: 5 } : {}),  // varsity best of 5, JV best of 3
+  ...(sport === 'football' ? { qMin: 12 } : {})
 });
 
 export class Game extends DurableObject {
@@ -212,6 +219,8 @@ export class Game extends DurableObject {
     const score = { home: 0, away: 0 }, PTS = { m2: 2, m3: 3, mft: 1 };
     if (this.sport === 'baseball') { const last = [...events].reverse().find(e => e.data && e.data.sit); if (last) Object.assign(score, last.data.sit.score); }
     // Volleyball: the match is decided by sets won, so that's the score kept (3-1)
+    // Football: the situation after the last play has the score (graphics/football.js)
+    else if (this.sport === 'football') { const last = [...events].reverse().find(e => e.data && e.data.sit && e.data.sit.sc); if (last) for (const s of SIDES) score[s] = Math.max(0, Math.round(Number(last.data.sit.sc[s])) || 0); }
     else if (this.sport === 'volleyball') { const last = [...events].reverse().find(e => e.data && e.data.sit && e.data.sit.sets); if (last) for (const s of SIDES) score[s] = Math.max(0, Math.round(Number(last.data.sit.sets[s])) || 0); }
     else for (const e of events) {
       if (this.sport === 'soccer') { if (e.type === 'goal') score[e.side]++; if (e.type === 'og') score[e.side === 'home' ? 'away' : 'home']++; }
@@ -352,7 +361,7 @@ export class Game extends DurableObject {
                      type: e.type, period: clean(e.period, 4) || meta.period, at: Number(e.at) || Date.now(), ...(e.min ? { min: clean(e.min, 6) } : {}),
                      ...(e.note ? { note: clean(e.note, 20) } : {}) };
         let data = null;
-        if (this.sport === 'baseball' || this.sport === 'volleyball') {
+        if (this.sport === 'baseball' || this.sport === 'volleyball' || this.sport === 'football') {
           const text = e.data && typeof e.data === 'object' ? JSON.stringify(e.data) : '';
           if (!text || text.length > MAX_DATA) { turnDown(e.id, 'bad'); continue; }
           data = text; ev.data = e.data;
@@ -385,7 +394,7 @@ export class Game extends DurableObject {
       const lib = this.get('library', {}), keyOf = n => clean(n, 60).toLowerCase(); // team names up to 60 ("Fort Bend Christian Academy Lady Eagles")
       if (body.action === 'save') {
         for (const t of (Array.isArray(body.teams) ? body.teams : []).slice(0, 4)) {
-          const name = clean(t && t.name, 60), team = clean(t && t.team, 60), mascot = clean(t && t.mascot, 40), roster = cleanRoster(t && t.roster);
+          const name = clean(t && t.name, 60), team = clean(t && t.team, 60), mascot = clean(t && t.mascot, 40), roster = cleanRoster(t && t.roster, this.sport);
           if (!name) continue; // a team with no players yet is kept too (its name and color); the roster can come later
           // The team's records stay as they are: they're kept through the game (saveRecords), not this list
           const old = lib[keyOf(name)] || {};
@@ -469,7 +478,7 @@ export class Game extends DurableObject {
       if (m.score) { const pts = v => Math.max(0, Math.min(999, Math.round(Number(v)) || 0)); next.finalScore = { home: pts(m.score.home), away: pts(m.score.away) }; }
       if (next.status !== 'final') delete next.finalScore;
       if (m.colors) next.colors = Object.fromEntries(SIDES.map(s => [s, colorOk(m.colors[s]) ? m.colors[s].toUpperCase() : meta.colors[s]]));
-      if (m.rosters) next.rosters = Object.fromEntries(SIDES.map(s => [s, m.rosters[s] ? cleanRoster(m.rosters[s]) : meta.rosters[s]]));
+      if (m.rosters) next.rosters = Object.fromEntries(SIDES.map(s => [s, m.rosters[s] ? cleanRoster(m.rosters[s], this.sport) : meta.rosters[s]]));
       // Starters: up to five player ids per team, each once. A side left out keeps what it had.
       if (this.sport === 'baseball') {
         if (m.innings != null) next.innings = Math.max(1, Math.min(12, Math.round(Number(m.innings)) || 7));

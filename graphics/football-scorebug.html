@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The version: the date of the change, and a letter for each change that day. It goes up with every change (see version.js). -->
-<meta name="eota-version" content="2026.12.16h">
+<meta name="eota-version" content="2026.12.16j">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EOTA Football Scorebug</title>
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAEH0lEQVR42u2WS2xVVRSG/3/tc24vbS99UUoFLgq0xYpIkRSkEA3MfATFCDhgYBz4SoxxqImOjBGZiK+ZJkaQmBBifESDTkRTJTyKwYC1xdsCLdzb1r7u49xz9l4OemlT7MDEMOufNVnJ2uvLztrrz2Zi9RLcSgluseYB84D/L+9mIOEUS6p0a7NL1rmKMpC0VscL+GNQfuo2uWKp5j/KlNVWTvUlIQKn6GhyD6+3VQvUNxDCulJpY7W2Jd3wpAxP0ggIkAABgDc6TKVzAHQqFB1NdluzCyKQ6Enz527vbD8H/pa4j/IyBBHuWe4GRjmS5dSRad2UTotTVnH4mQIFAJbVaCwm352Td7/3MhNsaVRrNTPBsTw3rXRv7S4ao9ZhYJTOsaoCRzrNoU6vMo4De4KldXjtqN/VJyIz9y7NYPtakPAMsgVW1+Lgt8xM8MDeYjFCT9osqrSnU+b8FbQsBUBr9c6lUNXyWnalFMCO1ujJDqXhU+noxb7YHEMey6pn8MInsVRGysq0L8NXHyk+ttG+d9zzPY152Lwq6ur3t78ZE+CdfcG6JF4+5HX1m5GsAth1rw2KyBbcjjW6OOGnJzj9EEoACjyDP69Lb7o0qaFJCUMLxWQe1XEsSiAR1wsDAiAIGY/hUkZ+v0qAd9S7+1td3xDT4+y4Sx5abz8+4U0DSntARWRx+Nngx1fyv71RaFvhLg6yPI7qSkQOJChoWAgReAIhoCjzVAQAdrbZ2gb56qzZ/40vBrs2RiKwOtceVFeoc6iuRNzH0CQLRWxYYeOe5ENGlvUL1Tl4nvqm9GCcQzyGRzdEhTGe6JbTKdOdCjc3YUPSnUrJLIASnsHu98u6r4lvdCzHe1bYyHFNox75RQohayu0GIFEw0Isq9EgpGdI4oEW27qc4xP69t5QEVbEVMjd7dGpVGw2QGEVOhWA78ETNtagL4Mn2m1tpV4dwevHYqpoX+kiC3ej+PGNlsRkASJKIFdkNq/bW11dpQ5PcgZQHgOJz54PcgEaqvHSp7HPT5p9H/r79xYB/NojB4/7l0e4arG7vd6NB0hWIB+iPqEPrrdhxKc/il0cNCIw1CPPBVvu5p5N0Qc/+DND7r2O3uvIjMM3yAa4b7VdlNDOXjnXz/NX5Otz5vII1y53O9uss8gV+dcgR3PY0mRHI/PlGZ5OmWyAiTxGczzc6fVfQ/tKN2uTfQOhOuXWZrut2eWKAHBhQBqqdNNqe/Sktziht9VoEGJBDEdPmb5hRo6eqCpDC2LGhVThC4zRQsgZL3IK6+gUqSEpRkzWqRAVcc0VODQhA6Ncl3ShpVV8ccb0pMU66o0j/5ZTRI6zzI4EWTLFyyO8lJHEAiTi2tKozY1qhPkiLgzIsTNeepwiM8ZGzmVwnHFVzv+L5gHzAPwDMNXxTQ6uySIAAAAASUVORK5CYII=">
@@ -20,6 +20,7 @@
 <script src="teams.js"></script>
 <link rel="stylesheet" href="titlebar.css">
 <script src="titlebar.js"></script>
+<script src="football.js"></script>
 <!--
   Football scorebug for Eagles on the Air.
 
@@ -164,6 +165,12 @@
   .fb .ctr .clk { position: absolute; left: 0; right: 0; top: 4px; text-align: center; font: 800 52px/1 var(--font-display); letter-spacing: .02em; font-variant-numeric: tabular-nums;
     background: linear-gradient(#FFFFFF 35%, #DADCE1 70%, #AEB1B9); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 2px 2px rgba(0,0,0,.6)); }
   .fb .ctr .clk.word { font-size: 40px; top: 10px; letter-spacing: .05em; }
+  /* Fixed boxes so nothing moves while the clocks run: each digit in a slot of its own width (the font's digits
+     aren't all the same width), the game clock's box sized for "12:00" and right-aligned, so its last digit stays put */
+  .dgs { display: inline-block; text-align: right; white-space: nowrap; letter-spacing: 0; }
+  .dgs i { display: inline-block; font-style: normal; text-align: center; }
+  .dgs i.d { width: .5em; } .dgs i.p { width: .26em; }
+  .fb .ctr .clk .dgs { width: 2.26em; }
   .fb.final .ctr .clk { top: 22px; font-size: 44px; }
   .fb .ctr .qtr { position: absolute; left: 30px; bottom: 12px; font: 700 23px/1 var(--font-body); text-transform: uppercase; color: #D9DBE0; }
   .fb .ctr .pc { position: absolute; right: 30px; bottom: 11px; font: 700 25px/1 var(--font-body); font-variant-numeric: tabular-nums; color: #D9DBE0; transition: color .2s; }
@@ -618,6 +625,8 @@
           <div class="dd" id="downs"><button data-d="1">1st</button><button data-d="2">2nd</button><button data-d="3">3rd</button><button data-d="4">4th</button><button data-d="0">None</button></div>
           <div class="row"><button class="sm" id="btn1010">1st &amp; 10</button><button class="sm" id="btnNext">Next down</button><button class="sm" data-dist="GOAL">&amp; Goal</button><button class="sm" data-dist="INCHES">&amp; Inches</button></div>
           <div class="row"><input id="distIn" placeholder="Yards to go" inputmode="numeric" style="flex:1.6"><button class="sm" data-step="-1">&minus;1</button><button class="sm" data-step="1">+1</button><button class="sm" data-step="-5">&minus;5</button><button class="sm" data-step="5">+5</button></div>
+          <label class="tdcheck" style="margin-top:10px"><input type="checkbox" id="follow"> Follow the stat keeper</label>
+          <p class="note" id="followLine">The score, down and distance, possession and timeouts come from the football stat keeper's plays. A button here still changes them until the next play.</p>
         </div>
         <div class="panel">
           <h2>Middle strip</h2>
@@ -752,6 +761,9 @@
 
   // ---------- Clock math ----------
   const clockMs = c => c.run ? Math.max(0, c.ms - (Date.now() - c.at)) : c.ms;
+  // "12:00" as fixed digit slots (see .dgs)
+  const digits = t => '<span class="dgs">' + String(t).split('').map(c => /\d/.test(c) ? '<i class="d">' + c + '</i>' : '<i class="p">' + esc(c) + '</i>').join('') + '</span>';
+  const setHtml = (n, h) => { if (n.innerHTML !== h) n.innerHTML = h; };
   const fmtClock = ms => { const sec = Math.ceil(ms / 1000); return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); };
   const ord = n => ({ 1: '1st', 2: '2nd', 3: '3rd', 4: '4th' }[n] || n);
   const ordHtml = n => { const o = ord(n); const m = /^(\d)(\D+)$/.exec(o); return m ? m[1] + '<span class="sm">' + m[2] + '</span>' : esc(o); };
@@ -1113,9 +1125,9 @@
       }
       clk.classList.remove('word');
       const otNoClock = s.qtr === 'OT' && !s.otLen;
-      clk.textContent = otNoClock ? 'OT' : fmtClock(clockMs(s.clock));
+      if (otNoClock) { clk.textContent = 'OT'; clk.classList.add('word'); } else setHtml(clk, digits(fmtClock(clockMs(s.clock))));
       q.innerHTML = otNoClock ? '' : s.qtr === 'OT' ? 'OT' : ordHtml(s.qtr);
-      if (s.play.on) { const p = Math.ceil(clockMs(s.play) / 1000); pc.textContent = p; pc.classList.toggle('red', p <= 5); }
+      if (s.play.on) { const p = Math.ceil(clockMs(s.play) / 1000); setHtml(pc, digits(p)); pc.classList.toggle('red', p <= 5); }
       else pc.textContent = '';
     };
     return { draw, tick, tdSync };
@@ -1254,6 +1266,7 @@
   $('tdPhClear').onclick = () => { tdPhoto = ''; $('tdPhFile').value = ''; $('tdPhPrev').hidden = $('tdPhClear').hidden = true; };
   $('btnTD').onclick = () => {
     if (tdActive()) return;
+    if (fHeld) fFired = fHeld; // the stat keeper's touchdown: its 6 points come with this one
     const prev = { away: s.away.score, home: s.home.score };
     const name = $('tdName').value.trim();
     takeInserts();
@@ -1266,6 +1279,84 @@
     save();
   };
   $('btnTDStop').onclick = () => { s.td = null; save(); };
+
+  // ---------- Follow the stat keeper ----------
+  // The football stat keeper's plays (eota-stat-keeper worker, game "football"), replayed with football.js, set the
+  // score, down and distance, possession and timeouts whenever they change. A touchdown from it fills in the
+  // Touchdown panel and holds the score from before it, so the 6 points come with the animation when it's fired
+  // (the next play brings the stat keeper's score either way). ?api=http://localhost:8787 for a local worker.
+  const STAT_API = (new URLSearchParams(location.search).get('api') || 'https://eota-stat-keeper.clee-625.workers.dev').replace(/\/$/, '');
+  const FB = window.EotaFootball, FOLLOW_KEY = 'eota-football-follow';
+  let follow = localStorage.getItem(FOLLOW_KEY) === '1', fws = null, fGame = null, fLast = '', fHeld = '', fFired = '', fPong = 0, fTimer = 0, fUp = false;
+  const fLine = t => { $('followLine').textContent = t; };
+  const fConnect = () => {
+    clearTimeout(fTimer);
+    if (fws) { fws.onclose = fws.onmessage = null; try { fws.close(); } catch (e) {} fws = null; }
+    fUp = false;
+    if (!follow) return;
+    let me;
+    try { me = fws = new WebSocket(STAT_API.replace(/^http/, 'ws') + '/ws?game=football'); } catch (e) { fTimer = setTimeout(fConnect, 3000); return; }
+    me.onopen = () => { fUp = true; fPong = Date.now(); };
+    me.onclose = () => { if (fws !== me) return; fUp = false; fLine('Stat keeper: no connection. Trying again…'); fTimer = setTimeout(fConnect, 3000); };
+    me.onmessage = ev => {
+      if (fws !== me) return;
+      fPong = Date.now();
+      if (ev.data === 'pong') return;
+      let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
+      if (m.t === 'state') { fGame = { rev: m.rev, meta: m.meta, events: m.events }; fApply(false); return; }
+      if (!fGame || m.rev == null) return;
+      if (m.rev !== fGame.rev + 1) { if (m.rev > fGame.rev) me.send('sync'); return; }
+      fGame.rev = m.rev;
+      if (m.t === 'add') { const have = new Set(fGame.events.map(x => x.id)); fGame.events.push(...m.events.filter(x => !have.has(x.id))); }
+      if (m.t === 'del') fGame.events = fGame.events.filter(x => !m.ids.includes(x.id));
+      if (m.t === 'meta') fGame.meta = m.meta;
+      fApply(m.t === 'add');
+    };
+  };
+  setInterval(() => { if (!follow || !fws || fws.readyState !== 1) return; if (Date.now() - fPong > 15000) { fConnect(); return; } fws.send('ping'); }, 5000);
+  // The Touchdown panel, filled in from the stat keeper's scoring play
+  const fPrefill = last => {
+    const d = FB.dataOf(last.e), k = d.k, side = last.after.poss, fum = d.fum && d.fum.rec === 'def';
+    const id = fum ? d.fum.rby : k === 'pass' ? d.to : (k === 'punt' || k === 'ko') ? d.ret : d.by;
+    const type = fum ? 'FUM' : { pass: 'REC', run: 'RUSH', int: 'INT', punt: 'PR', ko: 'KR' }[k] || '';
+    const yds = fum ? d.fum.ret : k === 'int' ? d.ret : (k === 'punt' || k === 'ko') ? d.ryds : d.yds;
+    const p = (fGame.meta.rosters[side] || []).find(x => x.id === id);
+    tdSide = side; tdPhoto = ''; $('tdPhFile').value = ''; $('tdPhPrev').hidden = $('tdPhClear').hidden = true;
+    $('tdNum').value = p ? p.num : ''; $('tdName').value = p ? p.name : ''; tdAuto = '';
+    if (p && p.num && !p.name) { const r = findPlayer(s[side].name, p.num, ''); if (r && r.name) $('tdName').value = tdAuto = r.name; }
+    $('tdType').value = type; $('tdYds').value = yds > 0 ? yds : ''; $('tdAdd6').checked = true;
+    const tab = document.querySelector('#gtabs [data-g="td"]'); if (tab) tab.click();
+    $('tdLine').textContent = 'Touchdown from the stat keeper: filled in above. Press Touchdown! and the 6 points come with it.';
+  };
+  const fApply = fresh => {
+    if (!follow || !fGame) return;
+    // Nothing logged yet (or a new game): the bug is left as it is
+    if (!fGame.events.length) { fLine('Following the stat keeper: no plays yet. The bug follows from the first one.'); fLast = ''; return; }
+    const r = FB.replay(fGame.meta, fGame.events), sit = r.sit, last = r.plays[r.plays.length - 1];
+    const lastTd = !!last && last.e.type === 'play' && last.after.phase === 'try' && last.before.phase !== 'try';
+    if (lastTd && fresh && fHeld !== last.e.id && fFired !== last.e.id) { fHeld = last.e.id; fPrefill(last); }
+    const held = lastTd && fHeld === last.e.id && fFired !== last.e.id;
+    const sc = held ? last.before.sc : sit.sc;
+    const down = sit.phase === 'scrim' && sit.poss ? sit.down : 0;
+    const dist = sit.phase === 'scrim' ? (FB.goal(sit) ? 'GOAL' : sit.dist < 1 ? 'INCHES' : sit.dist) : 10;
+    const N = { home: nameOf('home'), away: nameOf('away') };
+    fLine('Following the stat keeper' + (sit.poss ? ': ' + N[sit.poss] + ' ' + (FB.ddText(sit) || '').toLowerCase() + (sit.phase === 'scrim' ? ' at ' + FB.spotText(sit, N) : '') : '') + (held ? ' · touchdown waiting for its animation' : '') + '.');
+    const sig = JSON.stringify([sc, down, dist, sit.poss, sit.to]);
+    if (sig === fLast) return;
+    fLast = sig;
+    s.home.score = sc.home; s.away.score = sc.away; s.down = down; s.dist = dist; s.poss = sit.poss;
+    s.home.to = sit.to.home; s.away.to = sit.to.away; clearTO();
+    save();
+  };
+  $('follow').checked = follow;
+  $('follow').onchange = e => {
+    follow = e.target.checked; localStorage.setItem(FOLLOW_KEY, follow ? '1' : '0');
+    fLast = ''; fHeld = ''; fFired = '';
+    if (follow) fLine('Connecting to the stat keeper…');
+    else fLine('The score, down and distance, possession and timeouts come from the football stat keeper\'s plays. A button here still changes them until the next play.');
+    fConnect();
+  };
+  if (follow) { fLine('Connecting to the stat keeper…'); fConnect(); }
 
   // ---------- Game setup (laid out like basketball's: Game | Away | Home) ----------
   // Saved teams come from teams.js, shared by every scorebug and computer.
@@ -1695,12 +1786,12 @@
     ctlTick();
   };
   const ctlTick = () => {
-    $('cClk').textContent = fmtClock(clockMs(s.clock));
+    setHtml($('cClk'), digits(fmtClock(clockMs(s.clock))));
     $('cQtr').textContent = s.qtr === 'HALF' ? 'HALF' : s.qtr === 'FINAL' ? 'FINAL' : s.qtr === 'OT' ? 'OT' : ord(s.qtr).toUpperCase();
     const run = s.clock.run && clockMs(s.clock) > 0;
     $('btnRun').textContent = run ? 'Stop clock' : 'Start clock';
     $('btnRun').className = run ? 'running' : 'primary';
-    if (s.play.on) { const p = Math.ceil(clockMs(s.play) / 1000); $('cPc').textContent = p; $('cPc').classList.toggle('red', p <= 5); } else { $('cPc').textContent = '-'; $('cPc').classList.remove('red'); }
+    if (s.play.on) { const p = Math.ceil(clockMs(s.play) / 1000); setHtml($('cPc'), digits(p)); $('cPc').classList.toggle('red', p <= 5); } else { $('cPc').textContent = '-'; $('cPc').classList.remove('red'); }
     const active = tdActive();
     $('btnTD').disabled = !!active; $('btnTDStop').hidden = !active;
     $('tdLine').textContent = active ? 'Touchdown on air for ' + nameOf(s.td.side) + '. It ends by itself in ' + Math.ceil((tdPlan(s.td).end - tdElapsed()) / 1000) + ' s.' : '';
