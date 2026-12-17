@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The version: the date of the change, and a letter for each change that day. It goes up with every change (see version.js). -->
-<meta name="eota-version" content="2026.12.17h">
+<meta name="eota-version" content="2026.12.17i">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EOTA Football Scorebug</title>
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAEH0lEQVR42u2WS2xVVRSG/3/tc24vbS99UUoFLgq0xYpIkRSkEA3MfATFCDhgYBz4SoxxqImOjBGZiK+ZJkaQmBBifESDTkRTJTyKwYC1xdsCLdzb1r7u49xz9l4OemlT7MDEMOufNVnJ2uvLztrrz2Zi9RLcSgluseYB84D/L+9mIOEUS6p0a7NL1rmKMpC0VscL+GNQfuo2uWKp5j/KlNVWTvUlIQKn6GhyD6+3VQvUNxDCulJpY7W2Jd3wpAxP0ggIkAABgDc6TKVzAHQqFB1NdluzCyKQ6Enz527vbD8H/pa4j/IyBBHuWe4GRjmS5dSRad2UTotTVnH4mQIFAJbVaCwm352Td7/3MhNsaVRrNTPBsTw3rXRv7S4ao9ZhYJTOsaoCRzrNoU6vMo4De4KldXjtqN/VJyIz9y7NYPtakPAMsgVW1+Lgt8xM8MDeYjFCT9osqrSnU+b8FbQsBUBr9c6lUNXyWnalFMCO1ujJDqXhU+noxb7YHEMey6pn8MInsVRGysq0L8NXHyk+ttG+d9zzPY152Lwq6ur3t78ZE+CdfcG6JF4+5HX1m5GsAth1rw2KyBbcjjW6OOGnJzj9EEoACjyDP69Lb7o0qaFJCUMLxWQe1XEsSiAR1wsDAiAIGY/hUkZ+v0qAd9S7+1td3xDT4+y4Sx5abz8+4U0DSntARWRx+Nngx1fyv71RaFvhLg6yPI7qSkQOJChoWAgReAIhoCjzVAQAdrbZ2gb56qzZ/40vBrs2RiKwOtceVFeoc6iuRNzH0CQLRWxYYeOe5ENGlvUL1Tl4nvqm9GCcQzyGRzdEhTGe6JbTKdOdCjc3YUPSnUrJLIASnsHu98u6r4lvdCzHe1bYyHFNox75RQohayu0GIFEw0Isq9EgpGdI4oEW27qc4xP69t5QEVbEVMjd7dGpVGw2QGEVOhWA78ETNtagL4Mn2m1tpV4dwevHYqpoX+kiC3ej+PGNlsRkASJKIFdkNq/bW11dpQ5PcgZQHgOJz54PcgEaqvHSp7HPT5p9H/r79xYB/NojB4/7l0e4arG7vd6NB0hWIB+iPqEPrrdhxKc/il0cNCIw1CPPBVvu5p5N0Qc/+DND7r2O3uvIjMM3yAa4b7VdlNDOXjnXz/NX5Otz5vII1y53O9uss8gV+dcgR3PY0mRHI/PlGZ5OmWyAiTxGczzc6fVfQ/tKN2uTfQOhOuXWZrut2eWKAHBhQBqqdNNqe/Sktziht9VoEGJBDEdPmb5hRo6eqCpDC2LGhVThC4zRQsgZL3IK6+gUqSEpRkzWqRAVcc0VODQhA6Ncl3ShpVV8ccb0pMU66o0j/5ZTRI6zzI4EWTLFyyO8lJHEAiTi2tKozY1qhPkiLgzIsTNeepwiM8ZGzmVwnHFVzv+L5gHzAPwDMNXxTQ6uySIAAAAASUVORK5CYII=">
@@ -211,7 +211,7 @@
   .fb .pan.L .glow { left: -30px; } .fb .pan.R .glow { right: -30px; }
   .fb .pan .lg { position: absolute; top: 5px; width: 96px; height: 72px; display: grid; place-items: center; }
   .fb .pan.L .lg { left: 18px; } .fb .pan.R .lg { right: 18px; }
-  .fb .pan .lg img { max-width: 100%; max-height: 100%; object-fit: contain; filter: drop-shadow(0 3px 4px rgba(0,0,0,.45)) drop-shadow(0 0 1px rgba(0,0,0,.4)); }
+  .fb .pan .lg img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; /* scaled to fit the 96 x 72 box, tall logos included */ filter: drop-shadow(0 3px 4px rgba(0,0,0,.45)) drop-shadow(0 0 1px rgba(0,0,0,.4)); }
   .fb .pan .lg b { font: 800 46px/1 var(--font-display); color: var(--f); text-shadow: 0 2px 4px rgba(0,0,0,.4); }
   .fb .pan .rec { position: absolute; top: 0; height: 82px; width: 82px; display: grid; place-items: center; font: 600 24px/1 var(--font-body); color: var(--f); text-shadow: 0 1px 2px rgba(0,0,0,.45); }
   .fb .pan.L .rec { left: 126px; } .fb .pan.R .rec { right: 126px; }
@@ -309,7 +309,7 @@
   .td .shield i.in { inset: 7px; background: radial-gradient(90% 55% at 50% 0%, color-mix(in srgb, var(--c) 70%, #fff), transparent 70%), linear-gradient(var(--c), color-mix(in srgb, var(--c) 62%, #000) 60%, color-mix(in srgb, var(--c) 30%, #060708)); }
   .td .shield::after { content: ''; position: absolute; inset: 7px; clip-path: inherit; background: linear-gradient(rgba(255,255,255,.18), rgba(255,255,255,0) 45%); }
   .td .shield .slg { position: absolute; left: 24px; right: 24px; top: 34px; height: 130px; display: grid; place-items: center; }
-  .td .shield .slg img { max-width: 100%; max-height: 100%; object-fit: contain; }
+  .td .shield .slg img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
   .td .shield .slg b { font: 800 90px/1 var(--font-display); color: var(--f); }
   .td .shield .chev { position: absolute; left: 70px; top: 196px; width: 76px; height: 26px; background: #fff; clip-path: polygon(0 100%, 50% 0, 100% 100%, 80% 100%, 50% 35%, 20% 100%); opacity: .9; }
   /* Field goal: the goalposts (an SVG) and the ball. The crossbar is at y 690, the uprights' tops at 420. */
@@ -356,7 +356,7 @@
   .td .word .ch .o { color: transparent; -webkit-text-stroke: 2.5px rgba(255,255,255,.95); }
   .td .word .ch .f { position: absolute; left: 0; top: 0; background: linear-gradient(#FFFFFF, #E9EAEE 55%, #B9BCC4); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 2px 2px rgba(0,0,0,.35)); }
   .td .wlg { position: absolute; top: 50%; width: 92px; height: 84px; margin-top: -42px; display: grid; place-items: center; }
-  .td .wlg img { max-width: 100%; max-height: 100%; object-fit: contain; filter: drop-shadow(0 2px 3px rgba(0,0,0,.5)); }
+  .td .wlg img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 2px 3px rgba(0,0,0,.5)); }
   .td .wlg.L { left: 34px; } .td .wlg.R { right: 34px; }
   .td .wipe { position: absolute; left: 50%; top: 100%; width: 760px; height: 150px; margin-left: -380px; background: #fff;
     clip-path: polygon(0 100%, 50% 0, 100% 100%, 86% 100%, 50% 22%, 14% 100%); }
@@ -382,7 +382,7 @@
   /* The scorer's line */
   .td .lt { position: absolute; inset: 0; }
   .td .lt .wm { position: absolute; left: 6px; top: -10px; bottom: -10px; width: 210px; display: grid; place-items: center; opacity: .3; }
-  .td .lt .wm img { max-width: 100%; max-height: 100%; object-fit: contain; }
+  .td .lt .wm img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
   .td .lt .ph { position: absolute; left: 170px; bottom: 0; width: 170px; height: 146px; overflow: hidden; }
   .td .lt .ph img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; }
   .td .lt .txt { position: absolute; left: var(--tx, 260px); right: 110px; top: 12px; }
@@ -391,7 +391,7 @@
   .td .lt .pd { margin-top: 6px; font: 700 42px/1 var(--font-body); letter-spacing: .03em; text-transform: uppercase; white-space: nowrap; color: #fff; }
   .td .lt .pn span, .td .lt .pd span { display: inline-block; transform-origin: left center; }
   .td .lt .mk { position: absolute; right: 34px; top: 50%; width: 80px; height: 74px; margin-top: -37px; display: grid; place-items: center; }
-  .td .lt .mk img { max-width: 100%; max-height: 100%; object-fit: contain; filter: drop-shadow(0 2px 3px rgba(0,0,0,.5)); }
+  .td .lt .mk img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 2px 3px rgba(0,0,0,.5)); }
 
 
   /* ---------- Inserts: the title card (full screen and lower third) and the starting lineup lower third ----------
