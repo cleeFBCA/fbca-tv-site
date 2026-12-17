@@ -1,5 +1,10 @@
 /*
-  Football rules and stats for Eagles on the Air (NFHS, which TAPPS plays by): shared by the football stat keeper
+  Football rules and stats for Eagles on the Air: NCAA rules with the TAPPS exceptions (TAPPS plays by NCAA rules,
+  not NFHS: tapps.biz, "TAPPS Exceptions to NCAA Football Rules"). Kickoffs from the 40 and free kicks after a safety
+  from the 20; a free kick's touchback (or a fair catch behind the 25) at the 25, a punt's touchback at the 20; the try
+  from the 3; 12-minute quarters; three timeouts a half. Overtime is the NCAA tiebreaker: each team a possession from
+  the other team's 25 (no kickoff), a two-point try required after a touchdown from the 2nd overtime, and alternating
+  two-point plays from the 3 from the 3rd. One timeout each in the 1st and 2nd overtimes, then one for the rest. Shared by the football stat keeper
   (graphics/football-stats.html) and the football scorebug (graphics/football-scorebug.html).
 
   Every play is one event on the eota-stat-keeper worker (game "football"). The situation (score, possession, down,
@@ -9,6 +14,8 @@
 
   The ball spot is yards from the possessing team's own goal line: 25 is its own 25, 75 the other team's 25. At a
   kickoff it's the kicking team's spot (its 40, or its 20 after a safety); at a try, the 3 yard line (97).
+  phase: 'ko' a kickoff or free kick is next, 'scrim' a play from scrimmage, 'try' the try after a touchdown, 'end' an
+  overtime period is over (both teams have had the ball). In overtime, otn counts the possessions in the period.
 
   Event types (side, player, data):
     play  a play. side: the team with the ball (the kicking team on a kickoff or a punt). data { k, ... }:
@@ -27,7 +34,8 @@
           fum (run, pass, sack): { by?: who fumbled (the runner, receiver or passer), rec: 'off' | 'def', rby?: who
             recovered, ret?: return yards }. yds then runs to where the ball was fumbled (rec 'off': where it was recovered).
     per   a quarter starts. data { q: '1Q' | '2Q' | '3Q' | '4Q' | 'OT' | '2OT' ... }. The 3rd starts the second half:
-          timeouts back to three, and a kickoff (the keeper picks the kicking team on it). An overtime: one timeout each.
+          timeouts back to three, and a kickoff (the keeper picks the kicking team on it). The 1st and 2nd overtimes:
+          a possession from the 25 for the team the keeper picks, one timeout each. The 3rd and later: two-point plays.
     to    a timeout (side)
     fix   the keeper set the situation by hand. data { poss?, phase?, down?, dist?, spot?, sc?, q?, to? } (any of them)
 */
@@ -39,9 +47,9 @@
   const dataOf = e => { if (!e || !e.data) return {}; if (typeof e.data === 'string') { try { return JSON.parse(e.data) || {}; } catch (x) { return {}; } } return e.data; };
   const num = v => { const n = Math.round(Number(v)); return Number.isFinite(n) ? n : 0; };
   const QUARTERS = ['1Q', '2Q', '3Q', '4Q', 'OT', '2OT', '3OT', '4OT', '5OT'];
-  const TO_HALF = 3, TO_OT = 1, KO_SPOT = 40, FREE_SPOT = 20, TB_SPOT = 20, TRY_SPOT = 97;
+  const TO_HALF = 3, TO_OT = 1, KO_SPOT = 40, FREE_SPOT = 20, TB_SPOT = 20, KO_TB_SPOT = 25, TRY_SPOT = 97, OT_SPOT = 75;
+  const otNum = q => q === 'OT' ? 1 : /^\d+OT$/.test(q) ? parseInt(q, 10) : 0;  // 1 for OT, 2 for 2OT... 0 in regulation
 
-  // phase: 'ko' a kickoff or free kick is next, 'scrim' a play from scrimmage, 'try' the try after a touchdown
   const newSit = () => ({ q: '1Q', poss: '', phase: 'ko', down: 0, dist: 10, spot: KO_SPOT, sc: { home: 0, away: 0 }, to: { home: TO_HALF, away: TO_HALF } });
 
   // ---- Applying plays ----
@@ -83,11 +91,30 @@
       if (!QUARTERS.includes(q)) return sit;
       sit.q = q;
       if (q === '3Q') { sit.to = { home: TO_HALF, away: TO_HALF }; sit.phase = 'ko'; sit.poss = ''; sit.down = 0; sit.spot = KO_SPOT; }
-      if (/OT$/.test(q)) sit.to = { home: TO_OT, away: TO_OT };
+      const n = otNum(q);
+      if (n && n <= 3) sit.to = { home: TO_OT, away: TO_OT };  // from the 3rd: one for the rest of the game
+      if (n) { sit.otn = 0; sit.poss = ''; sit.down = n <= 2 ? 1 : 0; sit.dist = n <= 2 ? 10 : 3; sit.spot = n <= 2 ? OT_SPOT : TRY_SPOT; sit.phase = n <= 2 ? 'scrim' : 'try'; }
       return sit;
     }
     if (e.type === 'to') { if (sit.to[e.side] > 0) sit.to[e.side]--; return sit; }
     if (e.type !== 'play') return sit;
+    const was = { poss: sit.poss || e.side, phase: sit.phase };
+    applyPlay(sit, e, d, o);
+    const n = otNum(sit.q);
+    if (n && d.k !== 'pen') {
+      // Overtime: no kickoffs. A possession ends with a score (and its try), a turnover or a stop; then the other team
+      // starts from the 25, or the period is over once both have had the ball. From the 3rd: one two-point play each.
+      const ended = n >= 3 ? was.phase === 'try' : (sit.phase === 'ko' || (sit.phase === 'scrim' && sit.poss !== was.poss));
+      if (ended) {
+        sit.otn = (sit.otn || 0) + 1;
+        if (sit.otn >= 2) { sit.phase = 'end'; sit.poss = ''; sit.down = 0; }
+        else if (n >= 3) { sit.poss = other(was.poss); sit.phase = 'try'; sit.spot = TRY_SPOT; sit.down = 0; sit.dist = 3; }
+        else series(sit, other(was.poss), OT_SPOT);
+      }
+    }
+    return sit;
+  };
+  const applyPlay = (sit, e, d, o) => {
     const k = d.k, off = e.side, def = other(off);
     if (k === 'pen') {
       const on = d.pen === 'home' || d.pen === 'away' ? d.pen : off;
@@ -116,8 +143,9 @@
       sit.poss = off;
       const land = sit.spot + num(d.yds);
       if (d.res === 'onside') series(sit, off, land);
-      else if (d.res === 'tb' || land >= 100) series(sit, def, TB_SPOT);
-      else if (d.res === 'oob') series(sit, def, 100 - (sit.spot + 25)); // NFHS: 25 yards past the kick spot (the receivers' choice)
+      else if (d.res === 'tb' || land >= 100) series(sit, def, KO_TB_SPOT);
+      else if (d.res === 'oob') series(sit, def, 100 - (sit.spot + 30)); // NCAA: 30 yards past the kicking team's line (the receivers' 30 from a kick at the 40)
+      else if (d.res === 'fc') series(sit, def, Math.max(KO_TB_SPOT, 100 - land)); // a fair catch behind the 25: at the 25
       else { turnover(sit, def, 100 - land + (d.res === 'ret' ? num(d.ryds) : 0)); if (sit.phase === 'try') o.res = 'td'; }
       return sit;
     }
@@ -255,7 +283,7 @@
   const ORD = { 1: '1st', 2: '2nd', 3: '3rd', 4: '4th' };
   const goal = sit => sit.spot + sit.dist >= 100;
   // "2nd & 7", "1st & Goal", "Kickoff", "Extra point"
-  const ddText = sit => sit.phase === 'ko' ? (sit.spot === FREE_SPOT ? 'Free kick' : 'Kickoff') : sit.phase === 'try' ? 'Extra point'
+  const ddText = sit => sit.phase === 'end' ? '' : sit.phase === 'ko' ? (sit.spot === FREE_SPOT ? 'Free kick' : 'Kickoff') : sit.phase === 'try' ? (otNum(sit.q) >= 2 ? 'Two-point try' : 'Extra point')
     : !sit.poss ? '' : (ORD[sit.down] || sit.down + 'th') + ' & ' + (goal(sit) ? 'Goal' : sit.dist < 1 ? 'Inches' : sit.dist);
   // The ball's spot in words: "FBCA 34" (the side of the field it's on), or "50"
   const spotText = (sit, names) => {
@@ -316,7 +344,7 @@
   // Positions a roster line can end with ("7 Jordan Ellis WR")
   const POSITIONS = ['QB', 'RB', 'FB', 'HB', 'TB', 'WR', 'SB', 'TE', 'OL', 'LT', 'LG', 'C', 'RG', 'RT', 'OT', 'OG', 'DL', 'DE', 'DT', 'NT', 'NG', 'LB', 'ILB', 'OLB', 'MLB',
     'DB', 'CB', 'S', 'FS', 'SS', 'K', 'P', 'LS', 'KR', 'PR', 'ATH'];
-  const api = { POSITIONS, SIDES, other, clone, dataOf, QUARTERS, PEN_NAMES, PEN_DEFAULT, newSit, apply, replay, ddText, spotText, qName, nextQ, describe, scoreKind, goal, LINE };
+  const api = { otNum, POSITIONS, SIDES, other, clone, dataOf, QUARTERS, PEN_NAMES, PEN_DEFAULT, newSit, apply, replay, ddText, spotText, qName, nextQ, describe, scoreKind, goal, LINE };
   if (typeof module === 'object' && module.exports) module.exports = api;
   root.EotaFootball = api;
 })(typeof window !== 'undefined' ? window : globalThis);

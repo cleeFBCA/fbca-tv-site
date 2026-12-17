@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The version: the date of the change, and a letter for each change that day. It goes up with every change (see version.js). -->
-<meta name="eota-version" content="2026.12.16j">
+<meta name="eota-version" content="2026.12.16k">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EOTA Football Scorebug</title>
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAEH0lEQVR42u2WS2xVVRSG/3/tc24vbS99UUoFLgq0xYpIkRSkEA3MfATFCDhgYBz4SoxxqImOjBGZiK+ZJkaQmBBifESDTkRTJTyKwYC1xdsCLdzb1r7u49xz9l4OemlT7MDEMOufNVnJ2uvLztrrz2Zi9RLcSgluseYB84D/L+9mIOEUS6p0a7NL1rmKMpC0VscL+GNQfuo2uWKp5j/KlNVWTvUlIQKn6GhyD6+3VQvUNxDCulJpY7W2Jd3wpAxP0ggIkAABgDc6TKVzAHQqFB1NdluzCyKQ6Enz527vbD8H/pa4j/IyBBHuWe4GRjmS5dSRad2UTotTVnH4mQIFAJbVaCwm352Td7/3MhNsaVRrNTPBsTw3rXRv7S4ao9ZhYJTOsaoCRzrNoU6vMo4De4KldXjtqN/VJyIz9y7NYPtakPAMsgVW1+Lgt8xM8MDeYjFCT9osqrSnU+b8FbQsBUBr9c6lUNXyWnalFMCO1ujJDqXhU+noxb7YHEMey6pn8MInsVRGysq0L8NXHyk+ttG+d9zzPY152Lwq6ur3t78ZE+CdfcG6JF4+5HX1m5GsAth1rw2KyBbcjjW6OOGnJzj9EEoACjyDP69Lb7o0qaFJCUMLxWQe1XEsSiAR1wsDAiAIGY/hUkZ+v0qAd9S7+1td3xDT4+y4Sx5abz8+4U0DSntARWRx+Nngx1fyv71RaFvhLg6yPI7qSkQOJChoWAgReAIhoCjzVAQAdrbZ2gb56qzZ/40vBrs2RiKwOtceVFeoc6iuRNzH0CQLRWxYYeOe5ENGlvUL1Tl4nvqm9GCcQzyGRzdEhTGe6JbTKdOdCjc3YUPSnUrJLIASnsHu98u6r4lvdCzHe1bYyHFNox75RQohayu0GIFEw0Isq9EgpGdI4oEW27qc4xP69t5QEVbEVMjd7dGpVGw2QGEVOhWA78ETNtagL4Mn2m1tpV4dwevHYqpoX+kiC3ej+PGNlsRkASJKIFdkNq/bW11dpQ5PcgZQHgOJz54PcgEaqvHSp7HPT5p9H/r79xYB/NojB4/7l0e4arG7vd6NB0hWIB+iPqEPrrdhxKc/il0cNCIw1CPPBVvu5p5N0Qc/+DND7r2O3uvIjMM3yAa4b7VdlNDOXjnXz/NX5Otz5vII1y53O9uss8gV+dcgR3PY0mRHI/PlGZ5OmWyAiTxGczzc6fVfQ/tKN2uTfQOhOuXWZrut2eWKAHBhQBqqdNNqe/Sktziht9VoEGJBDEdPmb5hRo6eqCpDC2LGhVThC4zRQsgZL3IK6+gUqSEpRkzWqRAVcc0VODQhA6Ncl3ShpVV8ccb0pMU66o0j/5ZTRI6zzI4EWTLFyyO8lJHEAiTi2tKozY1qhPkiLgzIsTNeepwiM8ZGzmVwnHFVzv+L5gHzAPwDMNXxTQ6uySIAAAAASUVORK5CYII=">
@@ -164,7 +164,8 @@
   .fb .ctr .brk.on { opacity: 1; filter: drop-shadow(0 0 4px var(--b)) drop-shadow(0 0 1px #fff); }
   .fb .ctr .clk { position: absolute; left: 0; right: 0; top: 4px; text-align: center; font: 800 52px/1 var(--font-display); letter-spacing: .02em; font-variant-numeric: tabular-nums;
     background: linear-gradient(#FFFFFF 35%, #DADCE1 70%, #AEB1B9); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 2px 2px rgba(0,0,0,.6)); }
-  .fb .ctr .clk.word { font-size: 40px; top: 10px; letter-spacing: .05em; }
+  /* Halftime, Final and an untimed OT: the word alone, in the middle of the box both ways */
+  .fb .ctr .clk.word { top: 0; bottom: 0; display: flex; align-items: center; justify-content: center; font-size: 40px; line-height: 1; letter-spacing: .05em; padding-top: 2px; }
   /* Fixed boxes so nothing moves while the clocks run: each digit in a slot of its own width (the font's digits
      aren't all the same width), the game clock's box sized for "12:00" and right-aligned, so its last digit stays put */
   .dgs { display: inline-block; text-align: right; white-space: nowrap; letter-spacing: 0; }
@@ -687,7 +688,7 @@
       <h2 style="margin-top:18px">Rules</h2>
       <div class="f2"><label class="f">Quarter length (min)<input id="qLen" type="number" min="1" max="20"></label><label class="f">OT length (min, 0 = no clock)<input id="otLen" type="number" min="0" max="15"></label></div>
       <div class="f2"><label class="f">Timeouts per half<input id="toHalf" type="number" min="0" max="3"></label><label class="f">Timeouts in each overtime<input id="toOT" type="number" min="0" max="3"></label></div>
-      <p class="note">Defaults follow NFHS: four 12-minute quarters, three timeouts a half (unused ones don't carry over), and the Kansas tiebreaker in overtime: no game clock, one timeout each, each team starting 1st &amp; 10. Half sets the timeouts back for the second half; OT gives each team its overtime timeouts.</p>
+      <p class="note">Defaults follow TAPPS (NCAA rules with TAPPS exceptions): four 12-minute quarters and three timeouts a half (unused ones don't carry over). Overtime is the NCAA tiebreaker with no game clock: each team gets a possession from the 25 and one timeout in each of the first two overtimes, a touchdown must be followed by a two-point try from the 2nd, and the 3rd on is alternating two-point plays. Half sets the timeouts back for the second half; OT gives each team its overtime timeouts.</p>
       <div class="row" style="margin-top:14px"><button class="danger" id="btnNewGame">Reset game (scores, clock, timeouts, downs)</button></div>
     </div>
     <div class="panel" id="setupAway"></div>

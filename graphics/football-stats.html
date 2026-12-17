@@ -338,6 +338,8 @@
       <h3>Practice game</h3>
       <label style="display:flex;gap:8px;align-items:center;color:var(--chalk);font-size:15px"><input type="checkbox" id="practiceNow" style="width:auto"> This game is a practice</label>
       <p class="hint">For testing and training: the records don't change at the final.</p>
+      <div class="set-row" style="margin-top:10px"><button id="btnTestTeams">Load test teams</button></div>
+      <p class="hint">Fills in two made-up teams with full rosters (TEST AWAY and TEST HOME), saves them, and makes this game a practice, so you can try plays and the scorebug's Follow the stat keeper. Start a new game afterward for a real one.</p>
     </div>
     <div class="card">
       <h3>New game</h3>
@@ -923,15 +925,23 @@
     const head = (k, text) => items.push({ key: 'h-' + k, head: text });
     const act = (k, text, opts = {}) => items.push({ key: k, text, ...opts });
     if (v.meta.status === 'final') { head('fin', 'Final'); act('reopen', 'Reopen the game', { big: true }); return items; }
-    if (sit.phase === 'ko' && !o) {
+    const otn = F.otNum(sit.q);
+    if (sit.phase === 'end') {
+      head('end', F.qName(sit.q) + ' over: both teams have had the ball');
+    } else if (!o && sit.phase !== 'ko') {
+      head('first', otn >= 3 ? 'Who goes first? (two-point plays)' : 'Who has the ball first? (from the 25)');
+      for (const s of SHOW) act('kick:' + s, N[s], { team: s, sub: otn >= 3 ? 'goes first' : 'on offense' });
+    } else if (sit.phase === 'ko' && !o) {
       head('kick', 'Who kicks off?');
       for (const s of SHOW) act('kick:' + s, N[s], { team: s, sub: 'kicks off' });
     } else if (sit.phase === 'ko') {
       head('ko', N[o] + (sit.spot === 20 ? ' free kick' : ' kickoff'));
       act('ko', sit.spot === 20 ? 'Free kick' : 'Kickoff', { big: true }); act('pen', 'Penalty'); act('kick:' + other(o), 'Other team kicks', { sub: 'fix who kicks' });
     } else if (sit.phase === 'try') {
-      head('try', N[o] + ' try after the touchdown');
-      act('xp', 'Kick', { sub: '1 point', cls: 'pts' }); act('two', '2-pt try', { sub: 'run or pass', cls: 'pts' }); act('pen', 'Penalty');
+      head('try', otn >= 3 ? N[o] + ' two-point play' : N[o] + ' try after the touchdown');
+      // From the 2nd overtime a touchdown must be followed by a two-point try (and the 3rd on is two-point plays)
+      if (otn < 2) act('xp', 'Kick', { sub: '1 point', cls: 'pts' });
+      act('two', '2-pt try', { sub: 'run or pass', cls: 'pts', big: otn >= 2 }); act('pen', 'Penalty');
     } else {
       head('off', N[o] + ' ball');
       act('run', 'Run'); act('pass', 'Pass', { sub: 'complete' }); act('inc', 'Incomplete');
@@ -941,7 +951,8 @@
     }
     head('game', 'Game');
     for (const s of SHOW) act('to:' + s, 'Timeout', { team: s, sub: N[s] + ' (' + sit.to[s] + ' left)' });
-    act('per', sit.q === '4Q' ? 'Overtime' : 'Next quarter', { sub: 'start the ' + (F.nextQ(sit.q) === 'OT' ? 'overtime' : F.qName(F.nextQ(sit.q))) });
+    const nq = F.nextQ(sit.q);
+    act('per', otn || sit.q === '4Q' ? (otn ? 'Next overtime' : 'Overtime') : 'Next quarter', { sub: 'start the ' + (F.otNum(nq) ? nq : F.qName(nq)), big: sit.phase === 'end' });
     return items;
   };
   const padTap = it => {
@@ -956,7 +967,11 @@
     }
     if (k === 'per') {
       const q = F.nextQ(sit.q);
-      if (!confirm('Start the ' + (q === 'OT' ? 'overtime' : F.qName(q) + ' quarter') + '?' + (q === '3Q' ? ' The second half starts with a kickoff, and both teams get three timeouts back.' : q === 'OT' ? ' Then set the ball with Fix (overtime starts at the 10).' : ''))) return;
+      const n = F.otNum(q);
+      if (!confirm('Start the ' + (n ? q : F.qName(q) + ' quarter') + '?' + (q === '3Q' ? ' The second half starts with a kickoff, and both teams get three timeouts back.'
+        : n === 1 ? ' Each team gets a possession from the other team\'s 25 and one timeout. You pick who has the ball first.'
+        : n === 2 ? ' A possession each from the 25, and a touchdown must be followed by a two-point try.'
+        : n >= 3 ? ' Teams alternate two-point plays from the 3.' : ''))) return;
       logEv(v, sit, makeEv(v, 'per', sit.poss || 'home', 'team', { q }, sit)); return;
     }
     if (k === 'saf') {
@@ -973,7 +988,7 @@
     const poss = $('sitPoss');
     const possSig = o + N[o] + colorOf(v, o || 'home');
     if (poss._s !== possSig) { poss._s = possSig; poss.replaceChildren(...(o ? [el('i'), N[o]] : [])); if (o) paint(poss.firstChild, v, o); }
-    setText($('sitDD'), F.ddText(sit) || 'Before the kickoff');
+    setText($('sitDD'), sit.phase === 'end' ? sit.q + ' over' : F.ddText(sit) || (F.otNum(sit.q) ? sit.q : 'Before the kickoff'));
     setText($('sitSpot'), sit.phase === 'scrim' ? 'at ' + F.spotText(sit, N) : sit.phase === 'ko' && o ? 'from the ' + N[o] + ' ' + sit.spot : '');
     setText($('sitQ'), /OT$/.test(sit.q) ? sit.q : F.qName(sit.q) + ' quarter');
     // The field: the opponent's (away) goal on the left. x: 0 at the left goal line, 100 at the right.
@@ -1111,6 +1126,8 @@
       if (v.meta.status === 'final') html = '<b>Final.</b> ' + esc(v.meta.names.home) + ' ' + sit.sc.home + ', ' + esc(v.meta.names.away) + ' ' + sit.sc.away + '.';
       else if (!v.events.length) html = '<b>Before the kickoff:</b> set the teams and rosters in Setup, then pick who kicks off.';
       else if (sit.phase === 'ko' && !sit.poss) html = '<b>' + (sit.q === '3Q' ? 'Second half.' : 'Kickoff.') + '</b> Pick who kicks off.';
+      else if (sit.phase === 'end') html = '<b>' + esc(sit.q) + ' over.</b> ' + (sit.sc.home === sit.sc.away ? 'Still tied: start the next overtime.' : esc(v.meta.names[sit.sc.home > sit.sc.away ? 'home' : 'away']) + ' wins. Mark it Final up top.');
+      else if (!sit.poss && F.otNum(sit.q)) html = '<b>' + esc(sit.q) + '.</b> Pick who ' + (F.otNum(sit.q) >= 3 ? 'goes first.' : 'has the ball first.');
     }
     setHidden($('note'), !html);
     if (html) {
@@ -1380,11 +1397,27 @@
       })
       .catch(() => { $('rosterNote').textContent += " (Couldn't add them to Saved teams right now.)"; });
   };
-  $('districtGame').onchange = e => {
-    enqueue('meta', { meta: { district: e.target.checked } });
-    toast(e.target.checked ? 'District match: the district records update at the final too.' : 'Not a district match: only the overall records update.');
-  };
 
+  // Two made-up teams for practice: every position a play can ask for, so each form has players to pick
+  const TEST_TEAMS = {
+    away: { name: 'TEST AWAY', mascot: 'Hawks', color: '#7A1F2B', roster: '1 Marcus Reed QB\n4 Tyler Brooks WR\n6 Devin Price WR\n9 Andre Lowe WR\n11 Jalen Ford WR\n20 Chris Nolan RB\n24 Owen Pierce RB\n85 Grant Hayes TE\n88 Luke Dalton TE\n52 Ryan Cole OL\n60 Mason Webb OL\n64 Eli Turner OL\n70 Noah Grant OL\n75 Ian Shaw OL\n90 Caleb Stone DE\n94 Aaron Wise DT\n97 Seth Vaughn DT\n99 Drew Mills DE\n33 Logan Hart LB\n44 Cole Barrett LB\n50 Wyatt Lane LB\n2 Isaac Moore CB\n3 Jordan Fields CB\n21 Blake Hunter FS\n27 Evan Ross SS\n15 Sam Kerr K\n17 Nate Bell P' },
+    home: { name: 'TEST HOME', mascot: 'Eagles', color: '#17402B', roster: '7 Caleb Moore QB\n1 Jordan Ellis WR\n5 Micah Grant WR\n8 Trey Simmons WR\n13 Aiden Clark WR\n22 Isaiah Grant RB\n28 Brody Lewis RB\n82 Ben Tate TE\n87 Carter Young TE\n55 Henry Wade OL\n62 Jack Porter OL\n66 Levi Knox OL\n72 Gavin Reese OL\n78 Parker Dunn OL\n91 Elijah Ward DE\n93 Josiah King DT\n95 Asher Cruz DT\n98 Nolan Rhodes DE\n34 Gabe Foster LB\n42 Hudson Reid LB\n51 Silas Kemp LB\n3 Kai Bennett CB\n4 Zane Murphy CB\n23 Roman Ellis FS\n29 Jude Carter SS\n19 Luke Diaz K\n18 Max Ortega P' }
+  };
+  $('btnTestTeams').onclick = () => {
+    if (!once('testteams')) return;
+    const v = view(); if (!v) return;
+    if (v.events.length && !confirm('This game already has plays. Load the test teams anyway? The plays stay; their players may not match.')) return;
+    for (const side of SIDES) {
+      const t = TEST_TEAMS[side], C = Cap(side);
+      $('name' + C).value = t.name; $('save' + C).value = ''; $('mascot' + C).value = t.mascot; $('color' + C).value = t.color.toLowerCase();
+      $('roster' + C).value = t.roster; $('overall' + C).value = ''; $('district' + C).value = '';
+      rosterBase[side] = null;
+      for (const f of FIELDS) $(f + C).dataset.dirty = '1';
+    }
+    $('btnRoster').click();
+    if (!v.meta.practice) enqueue('meta', { meta: { practice: true } });
+    toast('Test teams loaded, and this game is a practice. Go to Plays and pick who kicks off.');
+  };
   $('districtGame').onchange = e => {
     enqueue('meta', { meta: { district: e.target.checked } });
     toast(e.target.checked ? 'District game: the district records update at the final too.' : 'Not a district game: only the overall records update.');
