@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The version: the date of the change, and a letter for each change that day. It goes up with every change (see version.js). -->
-<meta name="eota-version" content="2026.12.16k">
+<meta name="eota-version" content="2026.12.16l">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EOTA Football Scorebug</title>
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAEH0lEQVR42u2WS2xVVRSG/3/tc24vbS99UUoFLgq0xYpIkRSkEA3MfATFCDhgYBz4SoxxqImOjBGZiK+ZJkaQmBBifESDTkRTJTyKwYC1xdsCLdzb1r7u49xz9l4OemlT7MDEMOufNVnJ2uvLztrrz2Zi9RLcSgluseYB84D/L+9mIOEUS6p0a7NL1rmKMpC0VscL+GNQfuo2uWKp5j/KlNVWTvUlIQKn6GhyD6+3VQvUNxDCulJpY7W2Jd3wpAxP0ggIkAABgDc6TKVzAHQqFB1NdluzCyKQ6Enz527vbD8H/pa4j/IyBBHuWe4GRjmS5dSRad2UTotTVnH4mQIFAJbVaCwm352Td7/3MhNsaVRrNTPBsTw3rXRv7S4ao9ZhYJTOsaoCRzrNoU6vMo4De4KldXjtqN/VJyIz9y7NYPtakPAMsgVW1+Lgt8xM8MDeYjFCT9osqrSnU+b8FbQsBUBr9c6lUNXyWnalFMCO1ujJDqXhU+noxb7YHEMey6pn8MInsVRGysq0L8NXHyk+ttG+d9zzPY152Lwq6ur3t78ZE+CdfcG6JF4+5HX1m5GsAth1rw2KyBbcjjW6OOGnJzj9EEoACjyDP69Lb7o0qaFJCUMLxWQe1XEsSiAR1wsDAiAIGY/hUkZ+v0qAd9S7+1td3xDT4+y4Sx5abz8+4U0DSntARWRx+Nngx1fyv71RaFvhLg6yPI7qSkQOJChoWAgReAIhoCjzVAQAdrbZ2gb56qzZ/40vBrs2RiKwOtceVFeoc6iuRNzH0CQLRWxYYeOe5ENGlvUL1Tl4nvqm9GCcQzyGRzdEhTGe6JbTKdOdCjc3YUPSnUrJLIASnsHu98u6r4lvdCzHe1bYyHFNox75RQohayu0GIFEw0Isq9EgpGdI4oEW27qc4xP69t5QEVbEVMjd7dGpVGw2QGEVOhWA78ETNtagL4Mn2m1tpV4dwevHYqpoX+kiC3ej+PGNlsRkASJKIFdkNq/bW11dpQ5PcgZQHgOJz54PcgEaqvHSp7HPT5p9H/r79xYB/NojB4/7l0e4arG7vd6NB0hWIB+iPqEPrrdhxKc/il0cNCIw1CPPBVvu5p5N0Qc/+DND7r2O3uvIjMM3yAa4b7VdlNDOXjnXz/NX5Otz5vII1y53O9uss8gV+dcgR3PY0mRHI/PlGZ5OmWyAiTxGczzc6fVfQ/tKN2uTfQOhOuXWZrut2eWKAHBhQBqqdNNqe/Sktziht9VoEGJBDEdPmb5hRo6eqCpDC2LGhVThC4zRQsgZL3IK6+gUqSEpRkzWqRAVcc0VODQhA6Ncl3ShpVV8ccb0pMU66o0j/5ZTRI6zzI4EWTLFyyO8lJHEAiTi2tKozY1qhPkiLgzIsTNeepwiM8ZGzmVwnHFVzv+L5gHzAPwDMNXxTQ6uySIAAAAASUVORK5CYII=">
@@ -29,8 +29,12 @@
     football-scorebug.html#bug   -> 1920x1080 fill: the graphics on black
     football-scorebug.html#key   -> 1920x1080 key: the graphics as a white matte on black
 
-  Fill + key: send #bug and #key to two ATEM inputs and set an upstream key (type Luma) with Fill Source and Key
-  Source on them and Pre Multiplied Key on.
+  Output signal (Connections tab): fill + key, the default, sends #bug and #key to two ATEM inputs for an upstream
+  key (type Luma) with Fill Source and Key Source on them and Pre Multiplied Key on. Chroma key sends #bug alone, on a
+  key color (magenta by default) for an upstream Chroma key; the soft shadows and glows are left off then, since over
+  a key color they would key as a fringe.
+
+  Station bug: the EOTA logo in a top corner, see-through, on its own button. It goes out under a full-screen title card.
 
   The bug: two rows along the bottom. On top, each team's name on a strip in its color, and between them the down and
   distance (or a flag, a timeout, a note of the operator's, or the EOTA logo when there's none of those). Below, each
@@ -58,13 +62,23 @@
   html, body { margin: 0; }
 
   /* ---------- Output ---------- */
-  body.bug { background: #000; overflow: hidden; cursor: none; }
+  body.bug { background: var(--key, #000); overflow: hidden; cursor: none; }
+  body.bug.matte { background: #000; }
   body.bug #control { display: none; }
   body.bug.matte #stage { filter: brightness(0) invert(1); }
   body.ctl #stage { display: none; }
   #stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; overflow: hidden; font-family: var(--font-body); }
   .logo { display: block; aspect-ratio: 640 / 366; background: var(--gold); -webkit-mask: var(--logo) center / contain no-repeat; mask: var(--logo) center / contain no-repeat; }
   .sm { font-size: .62em; letter-spacing: .02em; }
+
+  /* Station bug: the EOTA logo, see-through, in a top corner inside the title-safe area */
+  .stn { position: absolute; top: 54px; width: 150px; opacity: 0; transition: opacity .8s ease; }
+  .stn.tr { right: 96px; }
+  .stn.tl { left: 96px; }
+  .stn.on { opacity: var(--o, .6); }
+  /* Chroma key: no soft shadows or glows, which would key as a fringe of the key color */
+  [data-key="chroma"] #stage * { filter: none !important; text-shadow: none !important; }
+  [data-key="chroma"] .fb .ctr { box-shadow: inset 0 -1px 0 rgba(255,255,255,.12), inset 0 1px 0 rgba(255,255,255,.18); }
 
   /* The bug: 980 x 116, centered near the bottom. Top row 34 high, main row 82; the center panel hangs 8 px lower.
      Each side runs from its team color, bright at the outer end, down to near black where it meets the center; the
@@ -444,6 +458,12 @@
   .panel h2 { margin: 0 0 8px; font: 800 15px var(--font-display); letter-spacing: .09em; text-transform: uppercase; color: var(--head); display: flex; align-items: center; gap: 8px; }
   .panel h2 small { margin-left: auto; font: 600 12px var(--font-body); letter-spacing: 0; text-transform: none; color: var(--chalk-dim); }
   .preview { position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: 6px; overflow: hidden; background: #000; }
+  .stn-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 6px; }
+  .stn-row select { width: auto; }
+  .stn-row .op { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--chalk-dim, #A9ADB5); }
+  .stn-row .op input { width: 120px; padding: 0; }
+  .keypick { display: flex; gap: 8px; flex-wrap: wrap; margin: 6px 0; }
+  .warnline { color: #FFB020; font-size: 13px; margin: 6px 0 0; }
   .preview iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; pointer-events: none; }
   .bugrow { display: flex; gap: 6px; margin-top: 10px; }
   .bugrow > * { flex: 1 1 0; }
@@ -528,6 +548,8 @@
   /* Game setup: Game | Away | Home, like basketball */
   .view[data-view="setup"] { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-items: stretch; }
   .view[data-view="setup"] > .panel { overflow-y: auto; min-height: 0; }
+  .view[data-view="conn"] { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-items: start; overflow-y: auto; }
+  .view[data-view="conn"] label.f { margin-top: 10px; font-size: 13px; }
   .view[data-view="setup"] label.f { margin-top: 10px; font-size: 13px; }
   .view[data-view="setup"] label.f > input, .view[data-view="setup"] label.f > select { font-size: 15px; }
   .f2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: start; }
@@ -545,6 +567,7 @@
 </head>
 <body>
 <div id="stage">
+  <i class="logo stn tr" id="stn"></i>
   <div class="fb off" id="fb">
     <div class="tdTop">
       <div class="nm L side" id="nmL"><i class="gl"></i><i class="dots"></i><span><b class="rk"></b><i class="t"></i></span></div>
@@ -590,6 +613,7 @@
     <nav class="views" id="views">
       <button data-v="live" class="cur">Live</button>
       <button data-v="setup">Game setup</button>
+      <button data-v="conn">Connections</button>
     </nav>
     <div class="lights"></div>
     <span class="onair" id="onAir">No graphic inserts on air</span>
@@ -617,7 +641,8 @@
     <div class="col">
       <div class="panel">
         <div class="preview"><iframe id="preview" title="Graphics preview" tabindex="-1"></iframe></div>
-        <div class="bugrow"><button id="btnShow" class="primary">Show score bug</button></div>
+        <div class="bugrow"><button id="btnShow" class="primary">Show score bug</button><button id="btnStn" title="The EOTA logo in a top corner (settings in Game setup)">Station bug</button></div>
+        <div class="row" style="margin-top:8px"><button class="sm" id="btnOpen">Open fill window</button><button class="sm" id="btnOpenKey">Open key window</button></div>
       </div>
       <div class="mid2">
         <div class="panel">
@@ -626,8 +651,7 @@
           <div class="dd" id="downs"><button data-d="1">1st</button><button data-d="2">2nd</button><button data-d="3">3rd</button><button data-d="4">4th</button><button data-d="0">None</button></div>
           <div class="row"><button class="sm" id="btn1010">1st &amp; 10</button><button class="sm" id="btnNext">Next down</button><button class="sm" data-dist="GOAL">&amp; Goal</button><button class="sm" data-dist="INCHES">&amp; Inches</button></div>
           <div class="row"><input id="distIn" placeholder="Yards to go" inputmode="numeric" style="flex:1.6"><button class="sm" data-step="-1">&minus;1</button><button class="sm" data-step="1">+1</button><button class="sm" data-step="-5">&minus;5</button><button class="sm" data-step="5">+5</button></div>
-          <label class="tdcheck" style="margin-top:10px"><input type="checkbox" id="follow"> Follow the stat keeper</label>
-          <p class="note" id="followLine">The score, down and distance, possession and timeouts come from the football stat keeper's plays. A button here still changes them until the next play.</p>
+          <p class="note" id="followMini" hidden></p>
         </div>
         <div class="panel">
           <h2>Middle strip</h2>
@@ -689,10 +713,48 @@
       <div class="f2"><label class="f">Quarter length (min)<input id="qLen" type="number" min="1" max="20"></label><label class="f">OT length (min, 0 = no clock)<input id="otLen" type="number" min="0" max="15"></label></div>
       <div class="f2"><label class="f">Timeouts per half<input id="toHalf" type="number" min="0" max="3"></label><label class="f">Timeouts in each overtime<input id="toOT" type="number" min="0" max="3"></label></div>
       <p class="note">Defaults follow TAPPS (NCAA rules with TAPPS exceptions): four 12-minute quarters and three timeouts a half (unused ones don't carry over). Overtime is the NCAA tiebreaker with no game clock: each team gets a possession from the 25 and one timeout in each of the first two overtimes, a touchdown must be followed by a two-point try from the 2nd, and the 3rd on is alternating two-point plays. Half sets the timeouts back for the second half; OT gives each team its overtime timeouts.</p>
+      <h2 style="margin-top:18px">Station bug</h2>
+      <div class="stn-row">
+        <label class="tdcheck" style="margin:0"><input type="checkbox" id="stnOn"> On air</label>
+        <select id="stnCorner" aria-label="Station bug corner"><option value="tr">Top right</option><option value="tl">Top left</option></select>
+        <select id="stnColor" aria-label="Station bug color"><option value="gold">Gold</option><option value="white">White</option><option value="black">Black</option></select>
+      </div>
+      <div class="stn-row">
+        <span class="op">Opacity <input type="range" id="stnOp" min="20" max="100" step="5"><b id="stnOpV"></b></span>
+        <span class="op">Size <input type="range" id="stnSz" min="50" max="200" step="5"><b id="stnSzV"></b></span>
+      </div>
+      <p class="note" id="stnNote">The EOTA logo in a top corner. It goes out under a full-screen title card and comes back after.</p>
       <div class="row" style="margin-top:14px"><button class="danger" id="btnNewGame">Reset game (scores, clock, timeouts, downs)</button></div>
     </div>
     <div class="panel" id="setupAway"></div>
     <div class="panel" id="setupHome"></div>
+  </section>
+
+  <!-- ================= CONNECTIONS: output signal and windows | data sources ================= -->
+  <section class="view" data-view="conn" hidden>
+    <div class="panel">
+      <h2>Output signal</h2>
+      <div class="keypick" id="keyPick"><button data-km="alpha">Fill + key (alpha)</button><button data-km="chroma">Chroma key</button></div>
+      <p class="note" id="keyHint"></p>
+      <div id="chromaOpts">
+        <label class="f">Key color (the background the ATEM keys out)<input id="keyColor" type="color" style="height:38px;padding:2px"></label>
+        <div class="keypick"><button class="sm" data-keypreset="#FF00FF">Magenta</button><button class="sm" data-keypreset="#00FF00">Green</button><button class="sm" data-keypreset="#0000FF">Blue</button></div>
+        <p class="warnline" id="keyWarn"></p>
+      </div>
+      <p class="note" id="atemNote"></p>
+      <div class="row" style="margin-top:8px"><button id="btnOpen2">Open fill window</button><button id="btnOpenKey2">Open key window</button></div>
+      <p class="note">Set this before the broadcast to match how the ATEM is wired. Changing it asks first, since it changes what goes to the ATEM. An output window already open is brought forward, never reloaded.</p>
+    </div>
+    <div class="panel">
+      <h2>Data sources</h2>
+      <label class="tdcheck"><input type="checkbox" id="follow"> Follow the stat keeper</label>
+      <p class="note" id="followLine">The score, down and distance, possession and timeouts come from the football stat keeper's plays (fbca.tv/graphics/football-stats.html). A button on the Live tab still changes them until the next play.</p>
+      <p class="note">The game clock and play clock always run from this page.</p>
+    </div>
+    <div class="panel">
+      <h2>Keyboard</h2>
+      <p class="note"><kbd>Space</kbd> starts and stops the game clock (not while typing in a box).</p>
+    </div>
   </section>
 </div>
 
@@ -753,6 +815,8 @@
     tc: { on: false, style: 'full', at: 0 },                    // title card on air (full screen or lower third)
     lu: { on: false, side: 'home', group: 'ol', at: 0, edit: 'home', egroup: 'ol', home: luTeam(), away: luTeam() }, // starting lineups
     bugBackAt: 0, phRev: 0,
+    keyMode: 'alpha', keyColor: '#FF00FF',                       // 'alpha' fill + key windows, 'chroma' one window on keyColor
+    stn: { on: false, corner: 'tr', opacity: 60, color: 'gold', size: 100 }, // station bug
     td: null    // { side, at, num, name, desc, photo, prev: { away, home } }
   });
 
@@ -1073,6 +1137,15 @@
     };
     const draw = () => {
       const L = s.swap ? 'home' : 'away', R = s.swap ? 'away' : 'home';
+      const chroma = s.keyMode === 'chroma';
+      document.documentElement.dataset.key = chroma ? 'chroma' : 'alpha';
+      document.documentElement.style.setProperty('--key', chroma && /^#[0-9a-f]{6}$/i.test(s.keyColor) ? s.keyColor : '#000');
+      const st = s.stn || {}, stn = $('stn');
+      stn.classList.toggle('on', !!st.on && insNow().shown !== 'pg');
+      stn.classList.toggle('tl', st.corner === 'tl'); stn.classList.toggle('tr', st.corner !== 'tl');
+      stn.style.setProperty('--o', Math.min(100, Math.max(10, st.opacity || 60)) / 100);
+      stn.style.background = { white: '#FFFFFF', black: '#000000' }[st.color] || '#EAAF0F';
+      stn.style.width = Math.round(150 * (st.size || 100) / 100) + 'px';
       fb.classList.toggle('off', !bugShown());
       drawInserts();
       fb.classList.toggle('final', s.qtr === 'FINAL');
@@ -1289,7 +1362,7 @@
   const STAT_API = (new URLSearchParams(location.search).get('api') || 'https://eota-stat-keeper.clee-625.workers.dev').replace(/\/$/, '');
   const FB = window.EotaFootball, FOLLOW_KEY = 'eota-football-follow';
   let follow = localStorage.getItem(FOLLOW_KEY) === '1', fws = null, fGame = null, fLast = '', fHeld = '', fFired = '', fPong = 0, fTimer = 0, fUp = false;
-  const fLine = t => { $('followLine').textContent = t; };
+  const fLine = t => { $('followLine').textContent = t; $('followMini').textContent = t; $('followMini').hidden = !follow; };
   const fConnect = () => {
     clearTimeout(fTimer);
     if (fws) { fws.onclose = fws.onmessage = null; try { fws.close(); } catch (e) {} fws = null; }
@@ -1769,6 +1842,66 @@
     ui();
   });
   $('tdName').setAttribute('list', 'tdNames');
+  // ---------- Output windows, output signal, station bug ----------
+  const freshUrl = hash => { const q = new URLSearchParams(location.search); q.set('v', Date.now()); return location.pathname + '?' + q + hash; };
+  // An output already open is only brought forward, never reloaded: a reload on air would blank it and replay what's up
+  const openOut = (hash, name) => {
+    const w = window.open('', name, 'width=1280,height=720'); if (!w) return;
+    let blank = true; try { blank = w.location.href === 'about:blank'; } catch (e) {}
+    if (blank) w.location.href = freshUrl(hash); else w.focus();
+  };
+  ['', '2'].forEach(n => { $('btnOpen' + n).onclick = () => openOut('#bug', 'eota-football-bug'); $('btnOpenKey' + n).onclick = () => openOut('#key', 'eota-football-key'); });
+  document.querySelectorAll('[data-km]').forEach(b => b.onclick = () => {
+    const m = b.dataset.km; if (m === s.keyMode) return;
+    if (!confirm(m === 'alpha' ? 'Switch to fill + key? The output window goes to black with a separate key window, so the ATEM must be set up for a Luma key with fill and key.'
+                               : 'Switch to one chroma key output? The output window goes to the key color, so the ATEM must be keying out that color.')) return;
+    s.keyMode = m; save();
+  });
+  $('keyColor').addEventListener('input', e => { s.keyColor = e.target.value.toUpperCase(); save(); });
+  document.querySelectorAll('[data-keypreset]').forEach(b => b.onclick = () => { s.keyColor = b.dataset.keypreset; save(); });
+  const stnSet = (k, v) => { s.stn = { ...s.stn, [k]: v }; save(); };
+  $('btnStn').onclick = () => stnSet('on', !s.stn.on);
+  $('stnOn').onchange = e => stnSet('on', e.target.checked);
+  $('stnCorner').onchange = e => stnSet('corner', e.target.value);
+  $('stnColor').onchange = e => stnSet('color', e.target.value);
+  $('stnOp').oninput = e => stnSet('opacity', +e.target.value);
+  $('stnSz').oninput = e => stnSet('size', +e.target.value);
+  // Would a chroma key on this color eat into a team's color (or FBCA gold)?
+  const hsl = c => {
+    const n = parseInt(String(c).slice(1), 16), r = (n >> 16) / 255, g = (n >> 8 & 255) / 255, b = (n & 255) / 255;
+    const max = Math.max(r, g, b), min = Math.min(r, g, b), l = (max + min) / 2, d = max - min;
+    if (d < .12) return { h: 0, sat: 0, l };
+    const h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    return { h: (h * 60 + 360) % 360, sat: d / (1 - Math.abs(2 * l - 1)), l };
+  };
+  const nearKey = c => {
+    if (!/^#[0-9a-f]{6}$/i.test(c || '')) return false;
+    const a = hsl(c), k = hsl(s.keyColor);
+    if (k.sat < .3) return k.l < .2 && a.l < .2;
+    const diff = Math.min(Math.abs(a.h - k.h), 360 - Math.abs(a.h - k.h));
+    return diff <= 40 && a.sat > .3 && a.l > .12 && a.l < .9;
+  };
+  const outUi = () => {
+    const alpha = s.keyMode !== 'chroma';
+    document.querySelectorAll('[data-km]').forEach(b => b.classList.toggle('cur', b.dataset.km === (alpha ? 'alpha' : 'chroma')));
+    $('keyHint').textContent = alpha ? 'Two windows, the fill (graphics on black) and the key (a white matte), to two ATEM inputs.' : 'One window, the graphics on the key color.';
+    $('chromaOpts').hidden = alpha;
+    if (document.activeElement !== $('keyColor')) $('keyColor').value = s.keyColor.toLowerCase();
+    $('atemNote').textContent = alpha
+      ? 'On the ATEM: Upstream Key, type Luma. Fill Source = the fill window\'s input, Key Source = the key window\'s input, Pre Multiplied Key on. Make each window full screen on the display that feeds its input.'
+      : 'On the ATEM: Upstream Key, type Chroma, keying out ' + s.keyColor.toUpperCase() + '. Make the output window full screen on the display that feeds the ATEM. Soft shadows and glows are left off on a chroma key.';
+    const clash = [[s.away.bg, s.away.name], [s.home.bg, s.home.name], ['#EAAF0F', 'EOTA gold']].filter(([c]) => nearKey(c)).map(([, n]) => n);
+    $('keyWarn').textContent = !alpha && clash.length ? clash.join(' and ') + (clash.length > 1 ? ' are' : ' is') + ' close to this key color and would key out in places. Pick another key color.' : '';
+    ['', '2'].forEach(n => { $('btnOpen' + n).textContent = alpha ? 'Open fill window' : 'Open output window'; $('btnOpenKey' + n).hidden = !alpha; });
+    const st = s.stn;
+    $('btnStn').className = st.on ? 'onair' : '';
+    $('btnStn').textContent = st.on ? 'Station bug on' : 'Station bug';
+    $('stnOn').checked = st.on; $('stnCorner').value = st.corner; $('stnColor').value = st.color || 'gold';
+    if (document.activeElement !== $('stnOp')) $('stnOp').value = st.opacity; $('stnOpV').textContent = st.opacity + '%';
+    if (document.activeElement !== $('stnSz')) $('stnSz').value = st.size || 100; $('stnSzV').textContent = (st.size || 100) + '%';
+    $('stnNote').textContent = !alpha && st.opacity < 100 ? 'See-through needs Fill + key (Connections). On a chroma key it shows tinted, so use 100% there.'
+      : 'The EOTA logo in a top corner. It goes out under a full-screen title card and comes back after.';
+  };
   document.querySelectorAll('#views button').forEach(b => b.onclick = () => {
     document.querySelectorAll('#views button').forEach(x => x.classList.toggle('cur', x === b));
     document.querySelectorAll('.view').forEach(v => v.hidden = v.dataset.view !== b.dataset.v);
@@ -1778,7 +1911,7 @@
   const ui = () => {
     $('btnShow').textContent = s.visible ? 'Hide score bug' : 'Show score bug';
     $('btnShow').className = s.visible ? 'onair' : 'primary';
-    drawTeams(); drawTdSide(); fillSetup(); insUi();
+    drawTeams(); drawTdSide(); fillSetup(); insUi(); outUi();
     document.querySelectorAll('[data-q]').forEach(b => b.classList.toggle('cur', b.dataset.q === s.qtr));
     document.querySelectorAll('[data-d]').forEach(b => b.classList.toggle('cur', +b.dataset.d === s.down));
     $('btnFlag').className = s.note && s.note.kind === 'flag' ? 'flagon' : '';
