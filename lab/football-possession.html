@@ -269,7 +269,7 @@
 
   /* Option-specific pieces are hidden unless the option uses them */
   .fb .opt-poss, .fb .rimL, .fb .rimR, .fb .ulL, .fb .ulR, .fb .numL, .fb .numR, .fb .pour, .fb .comet { display: none; }
-  .v-now .opt-poss, .v-wrap .opt-poss, .v-chev .opt-poss, .v-chevW .opt-poss, .v-chevWT .opt-poss, .v-chevA .opt-poss, .v-chevB .opt-poss, .v-chevC .opt-poss { display: block; }
+  .v-now .opt-poss, .v-wrap .opt-poss, .v-chev .opt-poss, .v-chevWN .opt-poss, .v-chevW .opt-poss, .v-chevWT .opt-poss, .v-chevA .opt-poss, .v-chevB .opt-poss, .v-chevC .opt-poss { display: block; }
   .v-rim .rimL, .v-rim .rimR, .v-two .rimL, .v-two .rimR, .v-two .ulL, .v-two .ulR, .v-floor .rimL, .v-floor .rimR,
   .v-comet .rimL, .v-comet .rimR, .v-flow .rimL, .v-flow .rimR, .v-chevrim .rimL, .v-chevrim .rimR { display: block; }
   .v-num .numL, .v-num .numR { display: block; }
@@ -294,6 +294,12 @@
   .v-chevW.ball-L .brk.L .ln, .v-chevW.ball-R .brk.R .ln, .v-chevW.ball-L .brk.L .gw, .v-chevW.ball-R .brk.R .gw,
   .v-chevWT.ball-L .brk.L .ln, .v-chevWT.ball-R .brk.R .ln, .v-chevWT.ball-L .brk.L .gw, .v-chevWT.ball-R .brk.R .gw { opacity: 1; }
   .v-chevW.ball-L .brk.L .core, .v-chevW.ball-R .brk.R .core, .v-chevWT.ball-L .brk.L .core, .v-chevWT.ball-R .brk.R .core { opacity: .8; }
+  /* Solid white, thin glow: the white look with a tight glow (blur 0.8 instead of 2) */
+  .v-chevWN .brk path, .v-chevWN .poss path { transition: opacity var(--t) linear, fill var(--t) linear; }
+  .v-chevWN.ball-L .brk.L .ln, .v-chevWN.ball-R .brk.R .ln, .v-chevWN.ball-L .pan.L .poss .ln, .v-chevWN.ball-R .pan.R .poss .ln { fill: #fff; opacity: 1; }
+  .v-chevWN.ball-L .brk.L .gw, .v-chevWN.ball-R .brk.R .gw, .v-chevWN.ball-L .pan.L .poss .gw, .v-chevWN.ball-R .pan.R .poss .gw { fill: #fff; opacity: .9; }
+  .v-chevWN .brk .gw, .v-chevWN .poss .gw { filter: url(#thinGlow); }
+  .v-chevWN .brk .core, .v-chevWN .poss .core { opacity: 0 !important; }
   .v-now.ball-L .brk.L .ln, .v-now.ball-R .brk.R .ln, .v-flow.ball-L .brk.L .ln, .v-flow.ball-R .brk.R .ln { opacity: 1; }
   .v-now.ball-L .brk.L .gw, .v-now.ball-R .brk.R .gw, .v-flow.ball-L .brk.L .gw, .v-flow.ball-R .brk.R .gw { opacity: 1; }
   .v-now.ball-L .brk.L .core, .v-now.ball-R .brk.R .core, .v-flow.ball-L .brk.L .core, .v-flow.ball-R .brk.R .core { opacity: .8; }
@@ -326,7 +332,7 @@
 <body>
 <main>
   <h1>Football: who has the ball</h1>
-  <p class="sub">Fifteen ways to show possession on the football bug, all at the real bug's size and all fading in over a third of a second. Switch the ball between the teams (or let it switch by itself) to see each one change hands. Change the team colors to try dark and light ones.</p>
+  <p class="sub">Sixteen ways to show possession on the football bug, all at the real bug's size and all fading in over a third of a second. Switch the ball between the teams (or let it switch by itself) to see each one change hands. Change the team colors to try dark and light ones.</p>
   <div class="ctl">
     <div class="grp" id="ballBtns"><button data-b="L">Away ball</button><button data-b="R" class="cur">Home ball</button><button data-b="">No one</button></div>
     <label><input type="checkbox" id="auto"> Switch every 2 s</label>
@@ -342,6 +348,7 @@
   <filter id="chevGlow" x="-200%" y="-30%" width="500%" height="160%"><feGaussianBlur stdDeviation="2.6"/><feComponentTransfer><feFuncA type="linear" slope="3.2"/></feComponentTransfer></filter>
   <filter id="chevBloom" x="-300%" y="-40%" width="700%" height="180%"><feGaussianBlur stdDeviation="6"/><feComponentTransfer><feFuncA type="linear" slope="1.5"/></feComponentTransfer></filter>
   <filter id="chevCore" x="-200%" y="-30%" width="500%" height="160%"><feGaussianBlur stdDeviation=".7"/><feComponentTransfer><feFuncA type="linear" slope="2.2"/></feComponentTransfer></filter>
+  <filter id="thinGlow" x="-100%" y="-20%" width="300%" height="140%"><feGaussianBlur stdDeviation=".8"/><feComponentTransfer><feFuncA type="linear" slope="1.4"/></feComponentTransfer></filter>
   <filter id="barGlow" x="-10%" y="-600%" width="120%" height="1300%"><feGaussianBlur stdDeviation="2.6"/><feComponentTransfer><feFuncA type="linear" slope="2.4"/></feComponentTransfer></filter>
 </svg>
 <script>
@@ -357,6 +364,7 @@
     { v: 'chev', name: 'Chevrons', tag: 'live', text: 'What the bug does today: the chevron by the clock lights up, and the score box glows along its bottom and up its slanted side to a point. The chevron reads dimmer than the score box: it is thin, so its glow has little to spread.' },
     { v: 'chevW', name: 'Chevrons: solid white', text: 'The live look, but the chevron and the score box line turn solid white when the team has the ball, all the way up the slant, with a white glow. The team color stays in the panels; the light itself is pure white.' },
     { v: 'chevWT', name: 'Chevrons: solid white, team glow', text: 'The chevron and the score box line turn solid white, but the soft glow around them stays the team\'s tint, so the white line sits in a halo of the team color.' },
+    { v: 'chevWN', name: 'Chevrons: solid white, thin glow', text: 'Solid white like the one above, with a much thinner glow: a tight white edge of light hugging the chevron and the score box line instead of a soft spread. Crisper and cleaner.' },
     { v: 'chevA', br: 'glow', name: 'Chevrons: stronger glow', text: 'The same chevron with a stronger, wider glow, a soft bloom around it, and a brighter white center, so it carries as much light as the score box.' },
     { v: 'chevB', br: 'bold', name: 'Chevrons: bolder', text: 'The stronger glow on a heavier chevron (6.5 px at the point instead of 4.5), still with sharp tips. More light because there is more chevron.' },
     { v: 'chevC', br: 'hot', name: 'Chevrons: lit like the score box', text: 'The stronger glow, and lit the way the score box is: white hot at the point and fading toward the tips, just as the score box is brightest along the bottom and fades up its slant. The two read as one light.' },
