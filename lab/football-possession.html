@@ -269,7 +269,7 @@
 
   /* Option-specific pieces are hidden unless the option uses them */
   .fb .opt-poss, .fb .rimL, .fb .rimR, .fb .ulL, .fb .ulR, .fb .numL, .fb .numR, .fb .pour, .fb .comet { display: none; }
-  .v-now .opt-poss, .v-wrap .opt-poss, .v-chev .opt-poss, .v-chevA .opt-poss, .v-chevB .opt-poss, .v-chevC .opt-poss { display: block; }
+  .v-now .opt-poss, .v-wrap .opt-poss, .v-chev .opt-poss, .v-chevW .opt-poss, .v-chevWT .opt-poss, .v-chevA .opt-poss, .v-chevB .opt-poss, .v-chevC .opt-poss { display: block; }
   .v-rim .rimL, .v-rim .rimR, .v-two .rimL, .v-two .rimR, .v-two .ulL, .v-two .ulR, .v-floor .rimL, .v-floor .rimR,
   .v-comet .rimL, .v-comet .rimR, .v-flow .rimL, .v-flow .rimR, .v-chevrim .rimL, .v-chevrim .rimR { display: block; }
   .v-num .numL, .v-num .numR { display: block; }
@@ -285,6 +285,15 @@
   .fb.ball-L .brk.hi.L .ln, .fb.ball-R .brk.hi.R .ln, .fb.ball-L .brk.hi.L .gw, .fb.ball-R .brk.hi.R .gw { opacity: 1; }
   .fb.ball-L .brk.hi.L .core, .fb.ball-R .brk.hi.R .core { opacity: 1; }
   .fb.ball-L .brk.hi.L .bl, .fb.ball-R .brk.hi.R .bl { opacity: .55; }
+  /* Solid white: the lit chevron and score box line in white, fully opaque (the score box line no longer fades up the
+     slant); the glow white too (chevW) or left in the team's tint (chevWT) */
+  .v-chevW .brk path, .v-chevWT .brk path, .v-chevW .poss path, .v-chevWT .poss path { transition: opacity var(--t) linear, fill var(--t) linear; }
+  .v-chevW.ball-L .brk.L .ln, .v-chevW.ball-R .brk.R .ln, .v-chevWT.ball-L .brk.L .ln, .v-chevWT.ball-R .brk.R .ln,
+  .v-chevW.ball-L .pan.L .poss .ln, .v-chevW.ball-R .pan.R .poss .ln, .v-chevWT.ball-L .pan.L .poss .ln, .v-chevWT.ball-R .pan.R .poss .ln { fill: #fff; opacity: 1; }
+  .v-chevW.ball-L .brk.L .gw, .v-chevW.ball-R .brk.R .gw, .v-chevW.ball-L .pan.L .poss .gw, .v-chevW.ball-R .pan.R .poss .gw { fill: #fff; }
+  .v-chevW.ball-L .brk.L .ln, .v-chevW.ball-R .brk.R .ln, .v-chevW.ball-L .brk.L .gw, .v-chevW.ball-R .brk.R .gw,
+  .v-chevWT.ball-L .brk.L .ln, .v-chevWT.ball-R .brk.R .ln, .v-chevWT.ball-L .brk.L .gw, .v-chevWT.ball-R .brk.R .gw { opacity: 1; }
+  .v-chevW.ball-L .brk.L .core, .v-chevW.ball-R .brk.R .core, .v-chevWT.ball-L .brk.L .core, .v-chevWT.ball-R .brk.R .core { opacity: .8; }
   .v-now.ball-L .brk.L .ln, .v-now.ball-R .brk.R .ln, .v-flow.ball-L .brk.L .ln, .v-flow.ball-R .brk.R .ln { opacity: 1; }
   .v-now.ball-L .brk.L .gw, .v-now.ball-R .brk.R .gw, .v-flow.ball-L .brk.L .gw, .v-flow.ball-R .brk.R .gw { opacity: 1; }
   .v-now.ball-L .brk.L .core, .v-now.ball-R .brk.R .core, .v-flow.ball-L .brk.L .core, .v-flow.ball-R .brk.R .core { opacity: .8; }
@@ -317,7 +326,7 @@
 <body>
 <main>
   <h1>Football: who has the ball</h1>
-  <p class="sub">Thirteen ways to show possession on the football bug, all at the real bug's size and all fading in over a third of a second. Switch the ball between the teams (or let it switch by itself) to see each one change hands. Change the team colors to try dark and light ones.</p>
+  <p class="sub">Fifteen ways to show possession on the football bug, all at the real bug's size and all fading in over a third of a second. Switch the ball between the teams (or let it switch by itself) to see each one change hands. Change the team colors to try dark and light ones.</p>
   <div class="ctl">
     <div class="grp" id="ballBtns"><button data-b="L">Away ball</button><button data-b="R" class="cur">Home ball</button><button data-b="">No one</button></div>
     <label><input type="checkbox" id="auto"> Switch every 2 s</label>
@@ -346,6 +355,8 @@
     { v: 'floor', name: 'Floor light', text: 'The bottom line glows and casts a soft wash of the team color up behind the score, like a lit floor. Warm, and very readable even on small screens.' },
     { v: 'comet', name: 'Comet', text: 'Like Bottom line, but when the ball changes hands a bright spark runs along the line from the outer end into the clock, then the line stays lit. Calls attention to a change of possession, then settles.' },
     { v: 'chev', name: 'Chevrons', tag: 'live', text: 'What the bug does today: the chevron by the clock lights up, and the score box glows along its bottom and up its slanted side to a point. The chevron reads dimmer than the score box: it is thin, so its glow has little to spread.' },
+    { v: 'chevW', name: 'Chevrons: solid white', text: 'The live look, but the chevron and the score box line turn solid white when the team has the ball, all the way up the slant, with a white glow. The team color stays in the panels; the light itself is pure white.' },
+    { v: 'chevWT', name: 'Chevrons: solid white, team glow', text: 'The chevron and the score box line turn solid white, but the soft glow around them stays the team\'s tint, so the white line sits in a halo of the team color.' },
     { v: 'chevA', br: 'glow', name: 'Chevrons: stronger glow', text: 'The same chevron with a stronger, wider glow, a soft bloom around it, and a brighter white center, so it carries as much light as the score box.' },
     { v: 'chevB', br: 'bold', name: 'Chevrons: bolder', text: 'The stronger glow on a heavier chevron (6.5 px at the point instead of 4.5), still with sharp tips. More light because there is more chevron.' },
     { v: 'chevC', br: 'hot', name: 'Chevrons: lit like the score box', text: 'The stronger glow, and lit the way the score box is: white hot at the point and fading toward the tips, just as the score box is brightest along the bottom and fades up its slant. The two read as one light.' },
