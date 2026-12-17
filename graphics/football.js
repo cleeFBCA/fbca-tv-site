@@ -200,7 +200,8 @@
     two: 0                                                   // two-point tries made
   });
   const TEAM = () => ({ fd: 0, fdr: 0, fdp: 0, fdpen: 0, car: 0, ryds: 0, cmp: 0, att: 0, pyds: 0, pint: 0, fum: 0, fuml: 0,
-    pen: 0, penyds: 0, d3: 0, c3: 0, d4: 0, c4: 0, pn: 0, pnyds: 0, sk: 0, plays: 0 });
+    pen: 0, penyds: 0, d3: 0, c3: 0, d4: 0, c4: 0, pn: 0, pnyds: 0, sk: 0, plays: 0,
+    tg3: 0 });                                               // tg3: yards to go on third downs, all told (average: tg3 / d3)
   const emptyTally = () => ({ players: { home: {}, away: {} }, team: { home: TEAM(), away: TEAM() }, scoring: [] });
   const lineOf = (tal, side, id) => { if (!id || id === 'team') return null; return tal.players[side][id] || (tal.players[side][id] = LINE()); };
   const add = (L, k, v) => { if (L) L[k] += v; };
@@ -217,7 +218,7 @@
         T.fd++; if (k === 'run' || k === 'sack') T.fdr++; else T.fdp++;
       }
       const conv = (out.res === 'first' || (out.res === 'td' && k !== 'int' && !(d.fum && d.fum.rec === 'def')));
-      if (before.down === 3) { T.d3++; if (conv) T.c3++; }
+      if (before.down === 3) { T.d3++; T.tg3 += Math.max(0, num(before.dist)); if (conv) T.c3++; }
       if (before.down === 4) { T.d4++; if (conv) T.c4++; }
     }
     const yds = num(d.yds);
