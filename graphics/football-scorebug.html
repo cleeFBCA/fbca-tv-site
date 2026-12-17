@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The version: the date of the change, and a letter for each change that day. It goes up with every change (see version.js). -->
-<meta name="eota-version" content="2026.12.17c">
+<meta name="eota-version" content="2026.12.17d">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EOTA Football Scorebug</title>
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAEH0lEQVR42u2WS2xVVRSG/3/tc24vbS99UUoFLgq0xYpIkRSkEA3MfATFCDhgYBz4SoxxqImOjBGZiK+ZJkaQmBBifESDTkRTJTyKwYC1xdsCLdzb1r7u49xz9l4OemlT7MDEMOufNVnJ2uvLztrrz2Zi9RLcSgluseYB84D/L+9mIOEUS6p0a7NL1rmKMpC0VscL+GNQfuo2uWKp5j/KlNVWTvUlIQKn6GhyD6+3VQvUNxDCulJpY7W2Jd3wpAxP0ggIkAABgDc6TKVzAHQqFB1NdluzCyKQ6Enz527vbD8H/pa4j/IyBBHuWe4GRjmS5dSRad2UTotTVnH4mQIFAJbVaCwm352Td7/3MhNsaVRrNTPBsTw3rXRv7S4ao9ZhYJTOsaoCRzrNoU6vMo4De4KldXjtqN/VJyIz9y7NYPtakPAMsgVW1+Lgt8xM8MDeYjFCT9osqrSnU+b8FbQsBUBr9c6lUNXyWnalFMCO1ujJDqXhU+noxb7YHEMey6pn8MInsVRGysq0L8NXHyk+ttG+d9zzPY152Lwq6ur3t78ZE+CdfcG6JF4+5HX1m5GsAth1rw2KyBbcjjW6OOGnJzj9EEoACjyDP69Lb7o0qaFJCUMLxWQe1XEsSiAR1wsDAiAIGY/hUkZ+v0qAd9S7+1td3xDT4+y4Sx5abz8+4U0DSntARWRx+Nngx1fyv71RaFvhLg6yPI7qSkQOJChoWAgReAIhoCjzVAQAdrbZ2gb56qzZ/40vBrs2RiKwOtceVFeoc6iuRNzH0CQLRWxYYeOe5ENGlvUL1Tl4nvqm9GCcQzyGRzdEhTGe6JbTKdOdCjc3YUPSnUrJLIASnsHu98u6r4lvdCzHe1bYyHFNox75RQohayu0GIFEw0Isq9EgpGdI4oEW27qc4xP69t5QEVbEVMjd7dGpVGw2QGEVOhWA78ETNtagL4Mn2m1tpV4dwevHYqpoX+kiC3ej+PGNlsRkASJKIFdkNq/bW11dpQ5PcgZQHgOJz54PcgEaqvHSp7HPT5p9H/r79xYB/NojB4/7l0e4arG7vd6NB0hWIB+iPqEPrrdhxKc/il0cNCIw1CPPBVvu5p5N0Qc/+DND7r2O3uvIjMM3yAa4b7VdlNDOXjnXz/NX5Otz5vII1y53O9uss8gV+dcgR3PY0mRHI/PlGZ5OmWyAiTxGczzc6fVfQ/tKN2uTfQOhOuXWZrut2eWKAHBhQBqqdNNqe/Sktziht9VoEGJBDEdPmb5hRo6eqCpDC2LGhVThC4zRQsgZL3IK6+gUqSEpRkzWqRAVcc0VODQhA6Ncl3ShpVV8ccb0pMU66o0j/5ZTRI6zzI4EWTLFyyO8lJHEAiTi2tKozY1qhPkiLgzIsTNeepwiM8ZGzmVwnHFVzv+L5gHzAPwDMNXxTQ6uySIAAAAASUVORK5CYII=">
@@ -98,7 +98,9 @@
      --dk and --dd darker shades of it. */
   .fb { position: absolute; left: 470px; top: 914px; width: 980px; height: 124px; color: #fff; }
   .fb .tdTop, .fb .tdMain { position: absolute; left: 0; width: 100%; }
-  .fb .tdTop { top: 0; height: 34px; z-index: 1; }
+  /* The top row is cut off hard along its bottom edge (the top of the main row), so the names and the middle tab rise
+     up from behind the main row like from behind a wall, and sink back behind it */
+  .fb .tdTop { top: 0; height: 34px; z-index: 1; clip-path: inset(-300px -300px 0 -300px); }
   .fb .tdMain { top: 34px; height: 90px; }
   .fb .side { --c: #555; --f: #fff; --lt: color-mix(in srgb, var(--c) 42%, #fff); --hi: color-mix(in srgb, var(--c) 72%, #fff);
     --dk: color-mix(in srgb, var(--c) 58%, #000); --dd: color-mix(in srgb, var(--c) 30%, #08090B); }
@@ -286,12 +288,13 @@
   .fb .sc span.pop { animation: fbPop .9s cubic-bezier(.3,1.4,.5,1); }
 
   /* In and out: the center first, then the panels open out from it, then the name strips drop in (out: the reverse) */
-  .fb .ctr, .fb .pan, .fb .tdTop > * { transition: transform .5s cubic-bezier(.2,.9,.25,1), opacity .35s ease; }
+  .fb .ctr, .fb .pan { transition: transform .5s cubic-bezier(.2,.9,.25,1), opacity .35s ease; }
+  .fb .tdTop > * { transition: transform .5s cubic-bezier(.2,.9,.25,1); }
   .fb .ctr { transition-delay: 0s; } .fb .pan { transition-delay: .12s; } .fb .tdTop > * { transition-delay: .32s; }
-  .fb.off .ctr { transform: scale(.55); opacity: 0; transition-delay: .3s; }
-  .fb.off .pan.L { transform: translateX(150px); opacity: 0; transition-delay: .15s; }
-  .fb.off .pan.R { transform: translateX(-150px); opacity: 0; transition-delay: .15s; }
-  .fb.off .tdTop > * { transform: translateY(34px); opacity: 0; transition-delay: 0s; }
+  .fb.off .ctr { transform: scale(.55); opacity: 0; transition-delay: .4s; }
+  .fb.off .pan.L { transform: translateX(150px); opacity: 0; transition-delay: .26s; }
+  .fb.off .pan.R { transform: translateX(-150px); opacity: 0; transition-delay: .26s; }
+  .fb.off .tdTop > * { transform: translateY(36px); transition: transform .28s cubic-bezier(.45,0,.8,.5) 0s; } /* gone behind the main row before it leaves */
 
   /* ---------- Touchdown ---------- */
   .td { position: absolute; inset: 0; pointer-events: none; visibility: hidden; --c: #555; --f: #fff; --lt: color-mix(in srgb, var(--c) 38%, #fff); }
