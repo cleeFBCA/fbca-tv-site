@@ -701,6 +701,81 @@
   /* The announcers: ON THE CALL in gold (the bar along the top), the names in white */
   .pop .p-lbl.ann { color: #F2D54C; border: 0; padding-right: 0; min-width: 0; }
 
+  /* ---------- Upcoming schedule: a tall panel at the left of the screen, beside the bug (CSS) ----------
+     Flush to the left edge, 372 wide, its bottom at 1000 (up to five games reach up to about 320), clear of the bug
+     (left 470) and of the lower third (left 380). A spine in the team color runs down its left side behind everything;
+     on it, top to bottom: the team's logo large on a glossy team-color block with its top right corner cut, a dark band
+     with the team's mark and UPCOMING over SCHEDULE, then a row for each game: the opponent's logo (or its letters on a
+     badge), the date small over the opponent in bold caps ("AT" small before an away game, a ranking before the name).
+     Only the team colors and logos (--c, --f) and these classes: it copies as is into the other scorebugs. The motion is
+     Web Animations in the Upcoming schedule script. Also here: the graphics tabs in rows of three with the last row's
+     buttons sharing it evenly, so an extra tab never leaves a ragged row. */
+  .sch { position: absolute; left: 0; bottom: 80px; width: 372px; z-index: 4; color: #fff; visibility: hidden;
+    display: flex; flex-direction: column; padding-left: 14px; font-family: var(--font-display); text-transform: uppercase;
+    --c: #3A3D44; --f: #fff; --lt: color-mix(in srgb, var(--c) 42%, #fff); --hi: color-mix(in srgb, var(--c) 72%, #fff);
+    --dk: color-mix(in srgb, var(--c) 58%, #000); --dd: color-mix(in srgb, var(--c) 30%, #08090B); }
+  .sch.sch-up { visibility: visible; }
+  .sch-spine { position: absolute; left: 0; top: 0; bottom: 0; width: 14px; background: linear-gradient(90deg, var(--hi), var(--c) 45%, var(--dk)); }
+  .sch-spine::after { content: ''; position: absolute; right: 0; top: 0; bottom: 0; width: 2px; background: rgba(255,255,255,.55); }
+  /* The light at the spine's leading edge as it wipes up */
+  .sch-cap { position: absolute; left: -4px; bottom: -4px; width: 26px; height: 8px; opacity: 0; pointer-events: none;
+    background: radial-gradient(closest-side, #fff, rgba(255,255,255,.6) 50%, transparent); filter: drop-shadow(0 0 6px var(--lt)); }
+  .sch-top { position: relative; height: 196px; overflow: hidden; clip-path: polygon(0 0, calc(100% - 34px) 0, 100% 34px, 100% 100%, 0 100%);
+    background: radial-gradient(90% 70% at 30% 0%, color-mix(in srgb, var(--hi) 80%, transparent), transparent 70%), linear-gradient(160deg, var(--hi), var(--c) 40%, var(--dk) 85%, var(--dd)); }
+  .sch-top::before { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(118deg, rgba(255,255,255,.06) 0 2px, transparent 2px 8px); }
+  .sch-top::after { content: ''; position: absolute; inset: 0; background: linear-gradient(rgba(255,255,255,.16), rgba(255,255,255,.04) 46%, rgba(0,0,0,0) 50%, rgba(0,0,0,.22)); }
+  .sch-lg { position: absolute; left: 26px; right: 40px; top: 18px; bottom: 18px; display: grid; place-items: center; z-index: 1; }
+  .sch-lg img { width: 100%; height: 100%; min-height: 0; object-fit: contain; filter: drop-shadow(0 4px 8px rgba(0,0,0,.45)); }
+  .sch-lg b { font: 800 120px/1 var(--font-display); color: var(--f); text-shadow: 0 4px 10px rgba(0,0,0,.4); }
+  .sch-fl { position: absolute; left: 50%; top: 50%; width: 360px; height: 360px; margin: -180px 0 0 -180px; border-radius: 50%; opacity: 0; z-index: 2; pointer-events: none;
+    background: radial-gradient(closest-side, #fff, color-mix(in srgb, var(--lt) 60%, transparent) 45%, transparent 75%); }
+  .sch-band { position: relative; height: 104px; display: flex; align-items: center; gap: 16px; padding: 0 20px 0 18px;
+    background: radial-gradient(120% 90% at 30% -20%, rgba(255,255,255,.14), rgba(255,255,255,0) 60%), linear-gradient(#34363C, #1A1B1F 55%, #0F1013);
+    border-bottom: 3px solid var(--lt); }
+  .sch-band::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 2px; background: rgba(255,255,255,.7); }
+  .sch-mk { flex: none; width: 70px; height: 70px; display: grid; place-items: center; }
+  .sch-mk img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 2px 4px rgba(0,0,0,.5)); }
+  .sch-mk b { width: 64px; height: 64px; display: grid; place-items: center; border-radius: 10px; font: 800 30px/1 var(--font-display); color: var(--f);
+    background: linear-gradient(160deg, var(--hi), var(--c) 45%, var(--dk)); }
+  .sch-ttl { display: flex; flex-direction: column; line-height: 1; white-space: nowrap; }
+  .sch-ttl span { font: 600 30px/1 var(--font-display); letter-spacing: .2em; color: rgba(255,255,255,.82); }
+  .sch-ttl b { font: 800 60px/.9 var(--font-display); letter-spacing: .03em; margin-top: 2px; }
+  .sch-ttl span, .sch-ttl b { display: block; transform-origin: left center; }
+  .sch-row { position: relative; height: 76px; display: flex; align-items: center; gap: 14px; padding: 0 16px 0 16px;
+    background: linear-gradient(90deg, #17181C, #101114 70%, #0C0D10); border-bottom: 1px solid rgba(255,255,255,.1); }
+  .sch-row:nth-child(even) { background: linear-gradient(90deg, #1C1D22, #131418 70%, #0E0F12); }
+  .sch-row:last-child { border-bottom: 0; border-bottom-right-radius: 18px; }
+  .sch-row > * { position: relative; }
+  .sch-bd { flex: none; width: 56px; height: 56px; display: grid; place-items: center; border-radius: 11px; overflow: hidden;
+    background: linear-gradient(160deg, color-mix(in srgb, var(--oc, #4A4E57) 78%, #fff), var(--oc, #4A4E57) 45%, color-mix(in srgb, var(--oc, #4A4E57) 60%, #000));
+    color: var(--of, #fff); font: 800 24px/1 var(--font-display); letter-spacing: .02em; box-shadow: inset 0 0 0 1px rgba(255,255,255,.18); }
+  .sch-bd.sch-bdlg { background: rgba(255,255,255,.07); box-shadow: none; padding: 3px; }
+  .sch-bd img { max-width: 100%; max-height: 100%; object-fit: contain; filter: drop-shadow(0 1px 2px rgba(0,0,0,.5)); }
+  .sch-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+  .sch-dt { font: 700 19px/1 var(--font-body); letter-spacing: .1em; color: var(--lt); }
+  .sch-op { font: 800 36px/1 var(--font-display); letter-spacing: .02em; white-space: nowrap; }
+  .sch-op > span { display: inline-block; transform-origin: left center; }
+  .sch-op small { font: 700 21px/1 var(--font-body); letter-spacing: .06em; margin-right: 7px; vertical-align: 5px; color: rgba(255,255,255,.75); }
+  .sch-op small.sch-rk { color: var(--lt); }
+  /* Control page */
+  nav.gtabs { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .gtabs > button { grid-column: span 2; }
+  .gtabs > button:nth-child(3n+1):last-child { grid-column: span 6; }
+  .gtabs > button:nth-child(3n+1):nth-last-child(2), .gtabs > button:nth-child(3n+1):nth-last-child(2) + button { grid-column: span 3; }
+  .gtabs button.sch-air::after { content: ''; position: absolute; top: 5px; right: 6px; width: 8px; height: 8px; border-radius: 50%; background: #FF3B30; box-shadow: 0 0 6px rgba(255,59,48,.8); }
+  .sch-ed { margin-top: 8px; display: grid; gap: 6px; }
+  .sch-it { display: grid; gap: 5px; padding: 7px; border: 1px solid var(--edge-soft); border-radius: 8px; background: #141518; }
+  .sch-it.sch-off { opacity: .5; }
+  .sch-it .sch-l1 { display: grid; grid-template-columns: 20px minmax(0, 1fr) 70px 58px; gap: 5px; align-items: center; }
+  .sch-it .sch-l1 > b { font: 800 16px var(--font-display); color: var(--gold-ctl); text-align: center; }
+  .sch-it .sch-l2 { display: grid; grid-template-columns: 34px minmax(0, 1fr) 28px 28px 28px; gap: 5px; align-items: center; }
+  .sch-it .sch-l2 button { min-height: 32px; padding: 2px 0; font-size: 13px; }
+  .sch-it .sch-l2 .sch-th { width: 34px; height: 34px; padding: 0; display: grid; place-items: center; overflow: hidden; font-size: 10px; line-height: 1; white-space: normal; }
+  .sch-it .sch-l2 .sch-th img { max-width: 28px; max-height: 28px; object-fit: contain; }
+  .sch-it .sch-why { font-size: 11px; color: var(--chalk-dim); }
+  .sch-it .sch-why:empty { display: none; }
+  .sch-it .sch-why button { min-height: 22px; padding: 1px 6px; font-size: 11px; margin-left: 6px; }
+
   /* ---------- Player spotlight: full screen, in the bug's place (basketball's, in the football bug's style) ----------
      The photo (or the team's logo, or the big jersey number) on the team's color with a slanted edge lit along it, like
      the bug's score box, then the clock's dark glass: the EOTA logo and PLAYER SPOTLIGHT, the name, then number,
@@ -977,6 +1052,11 @@
     <div class="ltx"><div class="l1"><span id="l3L1"><b class="nu"></b><b class="fn"></b><b class="ln"></b><i class="rl"></i></span></div><i class="dv"></i><div class="l2"><span id="l3L2"></span></div></div></div>
     <i class="lrun"></i><div class="lblk"><div class="bg"></div><div class="lg"></div><div class="lph"></div><i class="sl"></i><i class="lfl"></i></div></div>
   <div class="pop" id="pop"><div class="pop-in" id="popIn"></div></div>
+  <!-- Upcoming schedule (the output): the spine, the logo block, the band, the games (filled in by its script) -->
+  <div class="sch" id="sch"><i class="sch-spine"></i><i class="sch-cap"></i>
+    <div class="sch-top"><div class="sch-lg"></div><i class="sch-fl"></i></div>
+    <div class="sch-band"><div class="sch-mk"></div><div class="sch-ttl"><span>Upcoming</span><b>Schedule</b></div></div>
+    <div class="sch-list"></div></div>
   <div class="sp" id="pSpot"><div class="sp-photo" id="spPhoto"></div><div class="sp-info" id="spInfo"></div><i class="sp-slant"></i><i class="sp-edge"></i><i class="sp-edge b"></i></div>
   <div class="td" id="td">
     <div class="fx"><i class="rays" id="tdRays"></i><i class="flash wide" id="tdFlash2"></i></div>
@@ -1210,6 +1290,19 @@
       </div>
       <datalist id="rosterList"></datalist><datalist id="tdNames"></datalist>
       <datalist id="l3Names"></datalist>
+      <!-- Upcoming schedule (the control panel; its tab button is added by its script, so the block copies as is) -->
+      <div class="panel" data-gp="sch" hidden>
+        <h2>Upcoming schedule <small>beside the bug</small></h2>
+        <div class="side-pick" id="schSide"><button data-schs="home"></button><button data-schs="away"></button></div>
+        <div class="row" style="margin-top:0"><button id="schLoad">Load from schedule</button><button id="schAdd">Add game</button></div>
+        <p class="note" id="schLoadNote"></p>
+        <div class="sch-ed" id="schEd"></div>
+        <label class="f">Take down after (sec, 0 = stays up)<input id="schSecs" type="number" min="0" max="120"></label>
+        <div class="row"><button class="primary tdbtn" id="btnSch">Show schedule</button></div>
+        <p class="note" id="schNow"></p>
+        <p class="note">Up to five games, in the list's order, from tomorrow on (today's and past games are skipped, so the list keeps for next week). Each team's list is kept on this computer by its name; a logo is kept by the opponent's name and used wherever that opponent comes up. It sits beside the bug, so the bug stays up. A full-screen graphic, the title card lower third or a lineup takes it down, and so does a score.</p>
+        <input type="file" id="schFile" accept="image/*" hidden>
+      </div>
 
     </div>
   </section>
@@ -2029,6 +2122,321 @@
       else pc.textContent = '';
     };
     return { draw, tick, tdSync, toStep };
+  })();
+
+  // ======================= Upcoming schedule =======================
+  // A tall panel at the left of the screen, beside the bug: the team's logo, UPCOMING SCHEDULE, then up to five games
+  // (the date, the opponent, AT for an away game, a ranking, the opponent's logo or letters). The control page keeps a
+  // list of games per team (by its name, per sport) and a logo per opponent (by its name, for every sport), and on Show
+  // puts the games as they are then in s.sch { on, at, until, side, rows: [{ d, opp, ha, rank, logo, bg, fg }] }, so
+  // the output windows need nothing else. Self-contained, for copying into the other scorebugs with its CSS and its two
+  // HTML blocks: it uses s.home and s.away (name, full, bg, fg, logo), ../schedule.json, and the lines under "This
+  // scorebug". Its tab button is added here, before the tabs are wired up.
+  (() => {
+    // ----- This scorebug -----
+    const SPORT = 'football'; // the schedule's sport, and part of the saved lists' names
+    // What it never shares the screen with: the inserts that reach the left side (title cards, lineups, spotlight; the
+    // announcers' lower third sits clear of it) and a scoring animation. Showing it takes those inserts down first;
+    // showing one of them, or a score, takes it down.
+    const insUp = () => { const k = insNow().kind; return !!k && k !== 'anl'; };
+    const blocked = () => insUp() || !!tdActive();
+    const takeIns = () => { takeInserts(); return 650; }; // how long they take to go out
+    // ----- end of This scorebug -----
+
+    const MAX = 5;
+    const shown = () => { const g = s.sch; return !!(g && g.on) && Date.now() >= (g.at || 0) && !(g.until && Date.now() >= g.until) && !blocked(); };
+    const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+    // Letters for a team or opponent with no logo: a short name as it is, else its initials (CC, SPX), at most 3
+    const letters = n => {
+      const w = String(n || '').toUpperCase().replace(/[^A-Z0-9 ]/g, ' ').split(/\s+/).filter(x => x && !['THE', 'OF', 'AT'].includes(x));
+      if (w.length === 1) return w[0].length <= 4 ? w[0] : w[0].slice(0, 3);
+      return w.map(x => x[0]).join('').slice(0, 3);
+    };
+    const teamLetters = t => String(t.name || '').trim().length <= 4 ? String(t.name || '').trim().toUpperCase() : letters(t.full || t.name);
+    // "2026-10-10" as OCT. 10 (AP months)
+    const MONTHS = ['Jan.', 'Feb.', 'March', 'April', 'May', 'June', 'July', 'Aug.', 'Sept.', 'Oct.', 'Nov.', 'Dec.'];
+    const dateText = d => { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(d || ''); return m ? (MONTHS[+m[2] - 1] + ' ' + +m[3]).toUpperCase() : ''; };
+
+    // ----- The output -----
+    if (isBug) {
+      const box = $('sch'), q = c => box.querySelector(c);
+      let up = false, sig = '', anims = [];
+      // Too wide: narrowed (to 62%), then smaller too. Layout widths, so the stage's scale doesn't matter.
+      const fit = (node, max) => {
+        node.style.transform = node.style.fontSize = '';
+        const w = node.offsetWidth; if (w <= max) return;
+        const k = max / w;
+        if (k < .62) node.style.fontSize = parseFloat(getComputedStyle(node).fontSize) * k / .62 + 'px';
+        node.style.transform = `scaleX(${Math.max(.62, k)})`;
+      };
+      const fill = () => {
+        const g = s.sch, t = s[g.side] || s.home, rows = (g.rows || []).slice(0, MAX);
+        const next = JSON.stringify([g.side, t.name, t.full, t.bg, t.fg, (t.logo || '').length, (t.logo || '').slice(-40), rows.map(r => [r.d, r.opp, r.ha, r.rank, r.bg, r.fg, (r.logo || '').length, (r.logo || '').slice(-40)])]);
+        if (next === sig) return;
+        sig = next;
+        box.style.setProperty('--c', t.bg || '#3A3D44'); box.style.setProperty('--f', t.fg || '#FFFFFF');
+        const logo = () => t.logo ? Object.assign(el('img'), { src: t.logo, alt: '' }) : el('b', null, teamLetters(t));
+        q('.sch-lg').replaceChildren(logo()); q('.sch-mk').replaceChildren(logo());
+        q('.sch-list').replaceChildren(...rows.map(r => {
+          const row = el('div', 'sch-row'), bd = el('div', 'sch-bd' + (r.logo ? ' sch-bdlg' : '')), tx = el('div', 'sch-tx'), op = el('div', 'sch-op'), name = el('span');
+          if (r.logo) bd.append(Object.assign(el('img'), { src: r.logo, alt: '' }));
+          else { bd.textContent = letters(r.opp); if (r.bg) { bd.style.setProperty('--oc', r.bg); bd.style.setProperty('--of', r.fg || '#FFFFFF'); } }
+          if (r.ha === 'away') name.append(el('small', 'sch-at', 'AT'));
+          if (r.rank) name.append(el('small', 'sch-rk', r.rank));
+          name.append(String(r.opp || '').toUpperCase());
+          op.append(name); tx.append(el('div', 'sch-dt', dateText(r.d)), op); row.append(bd, tx);
+          return row;
+        }));
+        const sized = () => q('.sch-list').querySelectorAll('.sch-op > span').forEach(n => fit(n, 262));
+        requestAnimationFrame(sized); document.fonts.ready.then(sized);
+      };
+      // In: the spine wipes up from the bottom with a light at its edge, the logo block slides out from it and the logo
+      // drops in with a white flash, the band slides out, then the games one after another, top to bottom. Out: the
+      // reverse, faster. Set from s.sch.at, so the fill and key windows (and one that reloads) are in step.
+      const OUT = 'cubic-bezier(.16,1,.3,1)', IN = 'cubic-bezier(.7,0,.84,0)', BACK = 'cubic-bezier(.34,1.56,.64,1)';
+      const SHAPE = 'polygon(0 0, calc(100% - 34px) 0, 100% 34px, 100% 100%, 0 100%)', SHUT = 'polygon(0 0, 0 0, 0 34px, 0 100%, 0 100%)';
+      const OPEN = 'inset(0 0 0 0)', LEFT = 'inset(0 100% 0 0)', DOWN = 'inset(100% 0 0 0)';
+      const play = on => {
+        anims.forEach(a => a.cancel()); anims = [];
+        const A = (node, frames, delay, duration, easing = OUT) => { const a = node.animate(frames, { delay, duration, easing, fill: 'both' }); anims.push(a); return a; };
+        const rows = [...q('.sch-list').children], n = rows.length, words = [q('.sch-mk'), q('.sch-ttl span'), q('.sch-ttl b')];
+        if (on) {
+          box.classList.add('sch-up');
+          const H = box.offsetHeight;
+          A(q('.sch-spine'), [{ clipPath: DOWN }, { clipPath: OPEN }], 0, 420);
+          A(q('.sch-cap'), [{ transform: 'translateY(0)' }, { transform: `translateY(-${H}px)` }], 0, 420);
+          A(q('.sch-cap'), [{ opacity: 0 }, { opacity: 1, offset: .08 }, { opacity: 1, offset: .8 }, { opacity: 0 }], 0, 460, 'linear');
+          A(q('.sch-top'), [{ clipPath: SHUT }, { clipPath: SHAPE }], 280, 420);
+          A(q('.sch-lg'), [{ opacity: 0, transform: 'translateY(-48px) scale(1.2)' }, { opacity: 1, transform: 'translateY(5px) scale(.97)', offset: .65 }, { opacity: 1, transform: 'none' }], 500, 460, 'cubic-bezier(.2,.8,.3,1)');
+          A(q('.sch-lg'), [{ filter: 'brightness(1)' }, { filter: 'brightness(2.8)', offset: .3 }, { filter: 'brightness(1)' }], 600, 420, 'ease-out');
+          A(q('.sch-fl'), [{ opacity: 0, transform: 'scale(.3)' }, { opacity: .95, transform: 'scale(1)', offset: .3 }, { opacity: 0, transform: 'scale(1.5)' }], 600, 520, 'ease-out');
+          A(q('.sch-band'), [{ clipPath: LEFT }, { clipPath: OPEN }], 760, 380);
+          words.forEach((w, i) => A(w, [{ opacity: 0, transform: 'translateX(-30px)' }, { opacity: 1, transform: 'none' }], 860 + i * 70, 420));
+          rows.forEach((r, i) => {
+            const d = 1060 + i * 90;
+            A(r, [{ clipPath: LEFT }, { clipPath: OPEN }], d, 380);
+            A(r.querySelector('.sch-bd'), [{ opacity: 0, transform: 'scale(.4)' }, { opacity: 1, transform: 'none' }], d + 60, 360, BACK);
+            A(r.querySelector('.sch-tx'), [{ opacity: 0, transform: 'translateX(-40px)' }, { opacity: 1, transform: 'none' }], d + 80, 420);
+          });
+          const e = Date.now() - ((s.sch && s.sch.at) || 0);
+          if (e > 0) anims.forEach(a => { a.currentTime = e; });
+        } else {
+          rows.forEach((r, i) => {
+            const d = (n - 1 - i) * 45;
+            A(r.querySelector('.sch-tx'), [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateX(-24px)' }], d, 150, IN);
+            A(r.querySelector('.sch-bd'), [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.5)' }], d, 150, IN);
+            A(r, [{ clipPath: OPEN }, { clipPath: LEFT }], d + 60, 200, IN);
+          });
+          const b = n * 45 + 60;
+          words.forEach((w, i) => A(w, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateX(-20px)' }], b + (2 - i) * 30, 150, IN));
+          A(q('.sch-band'), [{ clipPath: OPEN }, { clipPath: LEFT }], b + 90, 220, IN);
+          A(q('.sch-lg'), [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-30px) scale(1.1)' }], b + 80, 180, IN);
+          A(q('.sch-top'), [{ clipPath: SHAPE }, { clipPath: SHUT }], b + 200, 240, IN);
+          A(q('.sch-cap'), [{ opacity: 0 }, { opacity: 0 }], 0, 1);
+          A(q('.sch-spine'), [{ clipPath: OPEN }, { clipPath: DOWN }], b + 360, 260, IN).onfinish = () => { if (!up) box.classList.remove('sch-up'); };
+        }
+      };
+      const loop = () => {
+        try {
+          const want = shown();
+          if (want && !up) { fill(); up = true; play(true); }
+          else if (!want && up) { up = false; play(false); }
+          else if (want) fill(); // changes while it's up, in place
+        } catch (e) { console.error(e); }
+        requestAnimationFrame(loop);
+      };
+      requestAnimationFrame(loop);
+      return;
+    }
+
+    // ----- The control page -----
+    const tab = el('button', null, 'Schedule'); tab.dataset.g = 'sch'; $('gtabs').append(tab);
+    const control = () => {
+      const KEY = 'eota-schedule-' + SPORT, LOGO_DB = 'eota-opponent-logos';
+      const note = m => { $('schLoadNote').textContent = m || ''; };
+      const store = { get: (k, d) => { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+        set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { note('This computer could not save the list (storage full?).'); } } };
+      const norm = n => String(n || '').trim().toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim();
+      const teamName = k => String(s[k].name || '').trim() || (k === 'home' ? 'Home' : 'Away');
+      const pad = n => String(n).padStart(2, '0');
+      const day = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+      const today = () => day(new Date());
+      const later = r => !r.d || r.d > today();
+      // The schedule's long school names, shortened for the panel: "St. Pius X Catholic School" is St. Pius X
+      const cleanName = n => String(n || '').replace(/\s+(Catholic\s+)?(High\s+)?School\b/i, '').replace(/\s+/g, ' ').trim();
+      let side = store.get(KEY + '-side', 'home') === 'away' ? 'away' : 'home';
+      let secs = Math.max(0, Math.min(120, parseInt(store.get(KEY + '-secs', 0), 10) || 0));
+      $('schSecs').value = secs;
+      $('schSecs').addEventListener('input', e => { secs = Math.max(0, Math.min(120, parseInt(e.target.value, 10) || 0)); store.set(KEY + '-secs', secs); });
+
+      // Opponent logos, in IndexedDB by the opponent's name: trimmed to the logo and shrunk to 120 px
+      const logos = new Map();
+      const idb = (mode, fn) => new Promise((ok, fail) => {
+        const open = indexedDB.open(LOGO_DB, 1);
+        open.onupgradeneeded = () => open.result.createObjectStore('l');
+        open.onerror = () => fail(open.error);
+        open.onsuccess = () => {
+          try { const tx = open.result.transaction('l', mode), req = fn(tx.objectStore('l')); tx.oncomplete = () => ok(req && req.result); tx.onerror = () => fail(tx.error); }
+          catch (e) { fail(e); }
+        };
+      });
+      const putLogo = (opp, data) => { const k = norm(opp); logos.set(k, data); return idb('readwrite', st => st.put({ k, logo: data }, k)).catch(() => {}); };
+      const dropLogo = opp => { const k = norm(opp); logos.delete(k); return idb('readwrite', st => st.delete(k)).catch(() => {}); };
+      const logoOf = opp => logos.get(norm(opp)) || '';
+      const shrink = src => new Promise((ok, fail) => {
+        const img = new Image();
+        img.onload = () => {
+          const k0 = Math.min(1, 600 / Math.max(img.width, img.height)), w = Math.max(1, Math.round(img.width * k0)), h = Math.max(1, Math.round(img.height * k0));
+          const c = document.createElement('canvas'); c.width = w; c.height = h;
+          const ctx = c.getContext('2d'); ctx.drawImage(img, 0, 0, w, h);
+          const a = ctx.getImageData(0, 0, w, h).data;
+          // The background: see-through, or else the corner's color
+          const clear = a[3] < 200 || a[(w * h - 1) * 4 + 3] < 200, bg = [a[0], a[1], a[2]];
+          const isBg = i => clear ? a[i + 3] < 24 : Math.abs(a[i] - bg[0]) + Math.abs(a[i + 1] - bg[1]) + Math.abs(a[i + 2] - bg[2]) < 36;
+          let x0 = w, y0 = h, x1 = -1, y1 = -1;
+          for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (!isBg((y * w + x) * 4)) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+          if (x1 < 0) { x0 = y0 = 0; x1 = w - 1; y1 = h - 1; }
+          const bw = x1 - x0 + 1, bh = y1 - y0 + 1, k = Math.min(1, 120 / Math.max(bw, bh));
+          const out = document.createElement('canvas'); out.width = Math.max(1, Math.round(bw * k)); out.height = Math.max(1, Math.round(bh * k));
+          out.getContext('2d').drawImage(c, x0, y0, bw, bh, 0, 0, out.width, out.height);
+          const webp = out.toDataURL('image/webp', .9);
+          ok(webp.startsWith('data:image/webp') ? webp : out.toDataURL('image/png'));
+        };
+        img.onerror = () => fail(new Error('Not a picture'));
+        img.src = src;
+      });
+      // A saved team (teams.js) that matches gives the opponent's colors, and its logo when there's none here yet
+      const savedTeam = r => { try { return (window.EotaTeams && EotaTeams.find(r.full || '', r.opp)) || null; } catch (e) { return null; } };
+      const adopt = r => {
+        const t = savedTeam(r);
+        if (!t || !t.logoV || logoOf(r.opp)) return;
+        EotaTeams.logo(t).then(u => u && shrink(u)).then(d => { if (d && !logoOf(r.opp)) return putLogo(r.opp, d).then(() => { draw(); push(); }); }).catch(() => {});
+      };
+
+      // The list for the picked team, by its name (full name, else short name)
+      let list = [], listFor = '';
+      const listKey = () => KEY + '|' + norm(s[side].full || s[side].name);
+      const load = () => { const k = listKey(); if (k === listFor) return; listFor = k; const v = store.get(k, []); list = Array.isArray(v) ? v.filter(r => r && typeof r === 'object') : []; draw(); };
+      const keep = () => store.set(listFor, list);
+      const airRows = () => list.filter(r => String(r.opp || '').trim() && later(r)).slice(0, MAX).map(r => {
+        const t = savedTeam(r) || {};
+        return { d: r.d || '', opp: String(r.opp).trim(), ha: r.ha === 'away' ? 'away' : 'home', rank: String(r.rank || '').trim(), logo: logoOf(r.opp), bg: t.bg || '', fg: t.fg || '' };
+      });
+      const onAir = () => !!(s.sch && s.sch.on) && !(s.sch.until && Date.now() >= s.sch.until);
+      const OUT_MS = 900; // the panel's way out, five games
+      const show = () => {
+        const rows = airRows();
+        if (!rows.length) { note('No games to show: add games dated after today.'); return; }
+        // Up for the other team: it goes out first, then comes back in for this one
+        let wait = onAir() && Date.now() >= s.sch.at ? OUT_MS : 0;
+        if (insUp()) wait = Math.max(wait, takeIns());
+        const at = Date.now() + wait;
+        s.sch = { on: true, at, until: secs ? at + secs * 1000 : 0, side, rows };
+        note(''); save();
+      };
+      const hide = () => { s.sch = { ...s.sch, on: false }; save(); };
+      // Changes while it's up for this team go straight to air (the games change in place)
+      const push = () => { if (onAir() && s.sch.side === side) { s.sch = { ...s.sch, rows: airRows() }; save(); } };
+
+      // The editor: each game on two lines (number, date, home or away, ranking; logo, opponent, move up or down, remove)
+      // A date or opponent typed in redraws a moment later, so a click that ended the typing (on a button) still lands
+      let pending = null, drawing = false, soonT = 0;
+      const soon = () => { clearTimeout(soonT); soonT = setTimeout(() => draw(), 250); };
+      const draw = () => {
+        // Rebuilding takes a box out while it has the focus, and its change event (on blur) would draw again in the middle
+        if (drawing) return;
+        drawing = true; setTimeout(() => { drawing = false; }, 0);
+        clearTimeout(soonT);
+        if (!list.length) { $('schEd').replaceChildren(el('p', 'note', 'No games for ' + teamName(side) + ' yet: load them from the schedule or add them.')); return; }
+        let n = 0;
+        $('schEd').replaceChildren(...list.map((r, i) => {
+          const named = !!String(r.opp || '').trim(), on = named && later(r) && n < MAX; if (on) n++;
+          const it = el('div', 'sch-it' + (on ? '' : ' sch-off')), a = el('div', 'sch-l1'), b = el('div', 'sch-l2');
+          const date = Object.assign(el('input'), { type: 'date', value: r.d || '' });
+          const ha = el('select'); ha.append(new Option('Home', 'home'), new Option('Away', 'away')); ha.value = r.ha === 'away' ? 'away' : 'home';
+          const rank = Object.assign(el('input'), { value: r.rank || '', placeholder: 'Rank', maxLength: 2, inputMode: 'numeric' });
+          date.setAttribute('aria-label', 'Date'); ha.setAttribute('aria-label', 'Home or away'); rank.setAttribute('aria-label', 'Ranking (optional)');
+          const lg = logoOf(r.opp), th = el('button', 'sch-th');
+          if (lg) th.append(Object.assign(el('img'), { src: lg, alt: '' })); else th.textContent = 'Logo';
+          th.title = lg ? 'Replace the logo' : 'Upload the opponent\'s logo';
+          const opp = Object.assign(el('input'), { value: r.opp || '', placeholder: 'Opponent', maxLength: 40 });
+          opp.setAttribute('aria-label', 'Opponent');
+          const upB = el('button', null, '↑'), dnB = el('button', null, '↓'), del = el('button', null, '✕');
+          upB.title = 'Move up'; dnB.title = 'Move down'; del.title = 'Remove'; upB.disabled = !i; dnB.disabled = i === list.length - 1;
+          const why = el('div', 'sch-why', !named ? 'Type the opponent.' : !later(r) ? 'Today or past: not shown.' : !on ? 'Only the first five show.' : '');
+          if (lg) { const rm = el('button', null, 'Remove logo'); rm.onclick = () => dropLogo(r.opp).then(() => { draw(); push(); }); why.append(rm); }
+          date.onchange = () => { r.d = date.value; keep(); soon(); push(); };
+          ha.onchange = () => { r.ha = ha.value; keep(); push(); };
+          rank.oninput = () => { rank.value = rank.value.replace(/\D/g, ''); r.rank = rank.value; keep(); };
+          rank.onchange = push;
+          opp.oninput = () => { r.opp = opp.value; delete r.full; keep(); };
+          opp.onchange = () => { soon(); push(); adopt(r); };
+          th.onclick = () => { if (!String(r.opp || '').trim()) { opp.focus(); return; } pending = r; $('schFile').click(); };
+          const move = d => { const j = i + d; [list[i], list[j]] = [list[j], list[i]]; keep(); draw(); push(); };
+          upB.onclick = () => move(-1); dnB.onclick = () => move(1);
+          del.onclick = () => { if (named && !confirm('Remove ' + r.opp + ' from the list?')) return; list.splice(i, 1); keep(); draw(); push(); };
+          a.append(el('b', null, on ? String(n) : ''), date, ha, rank); b.append(th, opp, upB, dnB, del);
+          it.append(a, b, why);
+          return it;
+        }));
+      };
+      $('schFile').onchange = e => {
+        const f = e.target.files[0], r = pending; e.target.value = ''; pending = null;
+        if (!f || !r) return;
+        const url = URL.createObjectURL(f);
+        shrink(url).then(d => putLogo(r.opp, d)).then(() => { draw(); push(); }).catch(() => note('That picture could not be used.')).finally(() => URL.revokeObjectURL(url));
+      };
+      document.querySelectorAll('#schSide [data-schs]').forEach(b => b.onclick = () => { side = b.dataset.schs; store.set(KEY + '-side', side); note(''); load(); status(); });
+      $('schAdd').onclick = () => {
+        if (list.length >= 12) { note('The list holds 12 games.'); return; }
+        list.push({ d: '', opp: '', ha: 'home', rank: '' }); keep(); draw();
+        const all = $('schEd').querySelectorAll('input[type=date]'); if (all.length) all[all.length - 1].focus();
+      };
+      // Load from schedule: the school's games in this sport after today (schedule.json lists the games we broadcast)
+      let school = '';
+      const ours = t => norm(t.name) === 'FBCA' || (!!school && norm(t.full) === norm(school));
+      const fetchSchedule = () => fetch('../schedule.json', { cache: 'no-store' }).then(r => r.json()).then(data => { school = data.school || school; status(); return data; });
+      fetchSchedule().catch(() => {});
+      $('schLoad').onclick = () => fetchSchedule().then(data => {
+        const t0 = today(), re = new RegExp('^' + SPORT + '$', 'i');
+        const games = (data.games || []).filter(g => re.test(String(g.sport || '')) && g.start && !isNaN(new Date(g.start)) && day(new Date(g.start)) > t0)
+          .sort((x, y) => new Date(x.start) - new Date(y.start)).slice(0, 12);
+        if (!games.length) { note('No ' + SPORT + ' games after today on the schedule (it lists the games we broadcast). Add them here.'); return; }
+        const rows = games.map(g => { const opp = cleanName(g.opponent), was = list.find(x => norm(x.opp) === norm(opp));
+          return { d: day(new Date(g.start)), opp, full: g.opponent, ha: g.homeAway === 'away' ? 'away' : 'home', rank: was ? was.rank || '' : '' }; });
+        if (list.some(r => String(r.opp || '').trim()) && !confirm('Replace the games in the list with the ' + rows.length + ' from the schedule?')) return;
+        list = rows; keep(); draw(); push(); rows.forEach(adopt);
+        note('Loaded ' + rows.length + ' game' + (rows.length === 1 ? '' : 's') + ' from the schedule.');
+      }).catch(() => note('The schedule did not load.'));
+      $('btnSch').onclick = () => { if (onAir() && s.sch.side === side) hide(); else show(); };
+      $('btnTakeAll').addEventListener('click', () => { if (s.sch && s.sch.on) hide(); });
+
+      // What's up, and the buttons. Every quarter second: its time running out, or a score or an insert taking it down.
+      const status = () => {
+        load();
+        document.querySelectorAll('#schSide [data-schs]').forEach(b => { b.textContent = teamName(b.dataset.schs); b.classList.toggle('cur', b.dataset.schs === side); });
+        const live = onAir(), mine = live && s.sch.side === side, td = !!tdActive();
+        const btn = $('btnSch'), label = mine ? 'Take down schedule' : 'Show schedule', cls = (mine ? 'onair' : 'primary') + ' tdbtn';
+        if (btn.textContent !== label) btn.textContent = label;
+        if (btn.className !== cls) btn.className = cls;
+        btn.disabled = td && !mine;
+        tab.classList.toggle('sch-air', live);
+        const left = live && s.sch.until ? ', down in ' + Math.max(0, Math.ceil((s.sch.until - Math.max(Date.now(), s.sch.at)) / 1000)) + ' s' : '';
+        const now = live ? 'On air: ' + teamName(s.sch.side) + ', ' + s.sch.rows.length + ' game' + (s.sch.rows.length === 1 ? '' : 's') + left + '.' : td ? 'It can go up once the score is over.' : '';
+        if ($('schNow').textContent !== now) $('schNow').textContent = now;
+        $('schLoad').disabled = !ours(s[side]);
+        $('schLoad').title = ours(s[side]) ? '' : 'The schedule lists ' + (school || 'our') + ' games only: type this team\'s games.';
+      };
+      setInterval(() => {
+        const g = s.sch;
+        if (g && g.on && ((g.until && Date.now() >= g.until) || (Date.now() >= g.at && blocked()))) { s.sch = { ...g, on: false }; save(); }
+        status();
+      }, 250);
+      idb('readonly', st => st.getAll()).then(all => { (all || []).forEach(x => x && x.k && logos.set(x.k, x.logo)); listFor = ''; status(); }).catch(() => {});
+      status();
+    };
+    // After the page's own setup (save, takeInserts and the rest are ready then); not on a second control page
+    setTimeout(() => { if (!one.busy) control(); }, 0);
   })();
 
   if (isBug) {
