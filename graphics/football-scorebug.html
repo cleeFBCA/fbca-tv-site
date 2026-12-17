@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The version: the date of the change, and a letter for each change that day. It goes up with every change (see version.js). -->
-<meta name="eota-version" content="2026.12.16x">
+<meta name="eota-version" content="2026.12.16y">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EOTA Football Scorebug</title>
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAEH0lEQVR42u2WS2xVVRSG/3/tc24vbS99UUoFLgq0xYpIkRSkEA3MfATFCDhgYBz4SoxxqImOjBGZiK+ZJkaQmBBifESDTkRTJTyKwYC1xdsCLdzb1r7u49xz9l4OemlT7MDEMOufNVnJ2uvLztrrz2Zi9RLcSgluseYB84D/L+9mIOEUS6p0a7NL1rmKMpC0VscL+GNQfuo2uWKp5j/KlNVWTvUlIQKn6GhyD6+3VQvUNxDCulJpY7W2Jd3wpAxP0ggIkAABgDc6TKVzAHQqFB1NdluzCyKQ6Enz527vbD8H/pa4j/IyBBHuWe4GRjmS5dSRad2UTotTVnH4mQIFAJbVaCwm352Td7/3MhNsaVRrNTPBsTw3rXRv7S4ao9ZhYJTOsaoCRzrNoU6vMo4De4KldXjtqN/VJyIz9y7NYPtakPAMsgVW1+Lgt8xM8MDeYjFCT9osqrSnU+b8FbQsBUBr9c6lUNXyWnalFMCO1ujJDqXhU+noxb7YHEMey6pn8MInsVRGysq0L8NXHyk+ttG+d9zzPY152Lwq6ur3t78ZE+CdfcG6JF4+5HX1m5GsAth1rw2KyBbcjjW6OOGnJzj9EEoACjyDP69Lb7o0qaFJCUMLxWQe1XEsSiAR1wsDAiAIGY/hUkZ+v0qAd9S7+1td3xDT4+y4Sx5abz8+4U0DSntARWRx+Nngx1fyv71RaFvhLg6yPI7qSkQOJChoWAgReAIhoCjzVAQAdrbZ2gb56qzZ/40vBrs2RiKwOtceVFeoc6iuRNzH0CQLRWxYYeOe5ENGlvUL1Tl4nvqm9GCcQzyGRzdEhTGe6JbTKdOdCjc3YUPSnUrJLIASnsHu98u6r4lvdCzHe1bYyHFNox75RQohayu0GIFEw0Isq9EgpGdI4oEW27qc4xP69t5QEVbEVMjd7dGpVGw2QGEVOhWA78ETNtagL4Mn2m1tpV4dwevHYqpoX+kiC3ej+PGNlsRkASJKIFdkNq/bW11dpQ5PcgZQHgOJz54PcgEaqvHSp7HPT5p9H/r79xYB/NojB4/7l0e4arG7vd6NB0hWIB+iPqEPrrdhxKc/il0cNCIw1CPPBVvu5p5N0Qc/+DND7r2O3uvIjMM3yAa4b7VdlNDOXjnXz/NX5Otz5vII1y53O9uss8gV+dcgR3PY0mRHI/PlGZ5OmWyAiTxGczzc6fVfQ/tKN2uTfQOhOuXWZrut2eWKAHBhQBqqdNNqe/Sktziht9VoEGJBDEdPmb5hRo6eqCpDC2LGhVThC4zRQsgZL3IK6+gUqSEpRkzWqRAVcc0VODQhA6Ncl3ShpVV8ccb0pMU66o0j/5ZTRI6zzI4EWTLFyyO8lJHEAiTi2tKozY1qhPkiLgzIsTNeepwiM8ZGzmVwnHFVzv+L5gHzAPwDMNXxTQ6uySIAAAAASUVORK5CYII=">
@@ -249,10 +249,16 @@
   .fb .ctr { position: absolute; left: 388px; top: 0; width: 204px; height: 90px; border-radius: 0 0 20px 20px; z-index: 1;
     background: radial-gradient(120% 70% at 50% -12%, rgba(255,255,255,.2), rgba(255,255,255,0) 60%), linear-gradient(#34363C, #1A1B1F 42%, #0B0C0E 80%, #060607);
     box-shadow: 0 4px 10px rgba(0,0,0,.45), inset 0 -1px 0 rgba(255,255,255,.12), inset 0 1px 0 rgba(255,255,255,.18); }
-  .fb .ctr .brk { position: absolute; top: 6px; bottom: 8px; width: 18px; border: 0 solid var(--b, #888); opacity: .38; transition: opacity .4s, filter .4s; }
-  .fb .ctr .brk.L { left: 3px; border-left-width: 3px; border-radius: 18px 0 0 18px / 50% 0 0 50%; }
-  .fb .ctr .brk.R { right: 3px; border-right-width: 3px; border-radius: 0 18px 18px 0 / 0 50% 50% 0; }
-  .fb .ctr .brk.on { opacity: 1; filter: drop-shadow(0 0 4px var(--b)) drop-shadow(0 0 1px #fff); }
+  /* The brackets around the clock: an arc each (SVG), in the team's tint. The side with the ball lights up: the arc goes
+     to full strength and a soft glow (a blurred copy of the arc, its filter region well outside the arc so the blur is
+     never cut off in a straight line) fades in, both evenly. */
+  .fb .ctr .brk { position: absolute; top: 6px; width: 18px; height: 76px; overflow: visible; pointer-events: none; }
+  .fb .ctr .brk.L { left: 3px; } .fb .ctr .brk.R { right: 3px; }
+  .fb .ctr .brk path { fill: none; stroke: var(--b, #888); stroke-linecap: round; }
+  .fb .ctr .brk .ln { stroke-width: 3; opacity: .38; transition: opacity .6s linear; }
+  .fb .ctr .brk .gw { stroke-width: 6; opacity: 0; transition: opacity .6s linear; }
+  .fb .ctr .brk .core { stroke: #fff; stroke-width: 1; opacity: 0; transition: opacity .6s linear; }
+  .fb .ctr .brk.on .ln { opacity: 1; } .fb .ctr .brk.on .gw { opacity: .85; } .fb .ctr .brk.on .core { opacity: .55; }
   .fb .ctr .clk { position: absolute; left: 0; right: 0; top: 4px; text-align: center; font: 800 52px/1 var(--font-display); letter-spacing: .02em; font-variant-numeric: tabular-nums;
     background: linear-gradient(#FFFFFF 35%, #DADCE1 70%, #AEB1B9); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 2px 2px rgba(0,0,0,.6)); }
   /* Halftime, Final and an untimed OT: the word alone, in the middle of the box both ways */
@@ -683,7 +689,7 @@
     <div class="tdMain">
       <div class="pan L side" id="panL"><i class="tex"></i><i class="glow"></i><div class="lg"></div><div class="rec"></div><div class="tos"><i></i><i></i><i></i></div><i class="end"></i><i class="edge"></i><div class="sc"><span></span></div><i class="gl"></i><i class="rim"></i><i class="sh"></i><i class="ball"></i><div class="tov" aria-hidden="true"><div class="tv-bg"></div><div class="tv-mark"></div><div class="tv-sweep"></div><div class="tv-txt"><div class="tv-main"><div class="tv-word"><span style="--i:0">T</span><span style="--i:1">I</span><span style="--i:2">M</span><span style="--i:3">E</span><span style="--i:4">O</span><span style="--i:5">U</span><span style="--i:6">T</span></div><div class="tv-sub"><span class="tv-pips"></span></div></div></div></div></div>
       <div class="pan R side" id="panR"><i class="tex"></i><i class="glow"></i><div class="lg"></div><div class="rec"></div><div class="tos"><i></i><i></i><i></i></div><i class="end"></i><i class="edge"></i><div class="sc"><span></span></div><i class="gl"></i><i class="rim"></i><i class="sh"></i><i class="ball"></i><div class="tov" aria-hidden="true"><div class="tv-bg"></div><div class="tv-mark"></div><div class="tv-sweep"></div><div class="tv-txt"><div class="tv-main"><div class="tv-word"><span style="--i:0">T</span><span style="--i:1">I</span><span style="--i:2">M</span><span style="--i:3">E</span><span style="--i:4">O</span><span style="--i:5">U</span><span style="--i:6">T</span></div><div class="tv-sub"><span class="tv-pips"></span></div></div></div></div></div>
-      <div class="ctr" id="ctr"><i class="brk L"></i><i class="brk R"></i><i class="sep"></i><div class="clk" id="oClk"></div><div class="qtr" id="oQtr"></div><div class="pc" id="oPc"></div></div>
+      <div class="ctr" id="ctr"><svg width="0" height="0" style="position:absolute"><filter id="brkGlow" x="-150%" y="-20%" width="400%" height="140%"><feGaussianBlur stdDeviation="2.4"/></filter></svg><svg class="brk L" viewBox="0 0 18 76" aria-hidden="true"><path class="gw" d="M16.5 1.5 A15 36.5 0 0 0 16.5 74.5" filter="url(#brkGlow)"/><path class="ln" d="M16.5 1.5 A15 36.5 0 0 0 16.5 74.5"/><path class="core" d="M16.5 1.5 A15 36.5 0 0 0 16.5 74.5"/></svg><svg class="brk R" viewBox="0 0 18 76" aria-hidden="true"><path class="gw" d="M1.5 1.5 A15 36.5 0 0 1 1.5 74.5" filter="url(#brkGlow)"/><path class="ln" d="M1.5 1.5 A15 36.5 0 0 1 1.5 74.5"/><path class="core" d="M1.5 1.5 A15 36.5 0 0 1 1.5 74.5"/></svg><i class="sep"></i><div class="clk" id="oClk"></div><div class="qtr" id="oQtr"></div><div class="pc" id="oPc"></div></div>
     </div>
   </div>
   <div class="pg" id="pPre">
