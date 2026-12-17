@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The version: the date of the change, and a letter for each change that day. It goes up with every change (see version.js). -->
-<meta name="eota-version" content="2026.12.16e">
+<meta name="eota-version" content="2026.12.16f">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EOTA Football Scorebug</title>
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAEH0lEQVR42u2WS2xVVRSG/3/tc24vbS99UUoFLgq0xYpIkRSkEA3MfATFCDhgYBz4SoxxqImOjBGZiK+ZJkaQmBBifESDTkRTJTyKwYC1xdsCLdzb1r7u49xz9l4OemlT7MDEMOufNVnJ2uvLztrrz2Zi9RLcSgluseYB84D/L+9mIOEUS6p0a7NL1rmKMpC0VscL+GNQfuo2uWKp5j/KlNVWTvUlIQKn6GhyD6+3VQvUNxDCulJpY7W2Jd3wpAxP0ggIkAABgDc6TKVzAHQqFB1NdluzCyKQ6Enz527vbD8H/pa4j/IyBBHuWe4GRjmS5dSRad2UTotTVnH4mQIFAJbVaCwm352Td7/3MhNsaVRrNTPBsTw3rXRv7S4ao9ZhYJTOsaoCRzrNoU6vMo4De4KldXjtqN/VJyIz9y7NYPtakPAMsgVW1+Lgt8xM8MDeYjFCT9osqrSnU+b8FbQsBUBr9c6lUNXyWnalFMCO1ujJDqXhU+noxb7YHEMey6pn8MInsVRGysq0L8NXHyk+ttG+d9zzPY152Lwq6ur3t78ZE+CdfcG6JF4+5HX1m5GsAth1rw2KyBbcjjW6OOGnJzj9EEoACjyDP69Lb7o0qaFJCUMLxWQe1XEsSiAR1wsDAiAIGY/hUkZ+v0qAd9S7+1td3xDT4+y4Sx5abz8+4U0DSntARWRx+Nngx1fyv71RaFvhLg6yPI7qSkQOJChoWAgReAIhoCjzVAQAdrbZ2gb56qzZ/40vBrs2RiKwOtceVFeoc6iuRNzH0CQLRWxYYeOe5ENGlvUL1Tl4nvqm9GCcQzyGRzdEhTGe6JbTKdOdCjc3YUPSnUrJLIASnsHu98u6r4lvdCzHe1bYyHFNox75RQohayu0GIFEw0Isq9EgpGdI4oEW27qc4xP69t5QEVbEVMjd7dGpVGw2QGEVOhWA78ETNtagL4Mn2m1tpV4dwevHYqpoX+kiC3ej+PGNlsRkASJKIFdkNq/bW11dpQ5PcgZQHgOJz54PcgEaqvHSp7HPT5p9H/r79xYB/NojB4/7l0e4arG7vd6NB0hWIB+iPqEPrrdhxKc/il0cNCIw1CPPBVvu5p5N0Qc/+DND7r2O3uvIjMM3yAa4b7VdlNDOXjnXz/NX5Otz5vII1y53O9uss8gV+dcgR3PY0mRHI/PlGZ5OmWyAiTxGczzc6fVfQ/tKN2uTfQOhOuXWZrut2eWKAHBhQBqqdNNqe/Sktziht9VoEGJBDEdPmb5hRo6eqCpDC2LGhVThC4zRQsgZL3IK6+gUqSEpRkzWqRAVcc0VODQhA6Ncl3ShpVV8ccb0pMU66o0j/5ZTRI6zzI4EWTLFyyO8lJHEAiTi2tKozY1qhPkiLgzIsTNeepwiM8ZGzmVwnHFVzv+L5gHzAPwDMNXxTQ6uySIAAAAASUVORK5CYII=">
@@ -18,6 +18,8 @@
 <script src="one-control.js"></script>
 <script src="version.js"></script>
 <script src="teams.js"></script>
+<link rel="stylesheet" href="titlebar.css">
+<script src="titlebar.js"></script>
 <!--
   Football scorebug for Eagles on the Air.
 
@@ -226,6 +228,167 @@
   .td .lt .mk { position: absolute; right: 42px; top: 50%; width: 54px; height: 54px; margin-top: -27px; display: grid; place-items: center; }
   .td .lt .mk img { max-width: 100%; max-height: 100%; object-fit: contain; filter: brightness(0) invert(1); opacity: .85; }
 
+
+  /* ---------- Inserts: the title card (full screen and lower third) and the starting lineup lower third ----------
+     One at a time; the bug goes out while one is up and comes back after. The full-screen title card is basketball's,
+     the lower third is the shared titlebar.js. */
+  .pg, .pgd, .lul { --gold-hi: #F2D54C; font-family: var(--font-display); text-transform: uppercase; }
+  .pg .ini, .lul .ini { font-family: var(--font-display); }
+  /* ---------- Title card, full screen (from the basketball scorebug) ----------
+     Charcoal card: a title strip, each team's half in its color with its logo (or initials), name and record,
+     and a center column with the EOTA logo, VS, the date and time in the bug's white pill, and the venue.
+     In: it opens from the middle, the halves slide in from the sides, a light passes across. Out: it closes to the middle. */
+  .pg {
+    /* The size of baseball's title card. Centered on the 1920x1080 frame, together with its drop-down: card 726px + drop-down 78px = 804px tall */
+    position: absolute; left: 50%; top: 138px; width: 1560px; margin-left: -780px; color: #fff;
+    background: linear-gradient(#2e2f33, #17181b); border-radius: 12px; overflow: hidden;
+    clip-path: inset(0 50% 0 50% round 12px); transition: clip-path .5s cubic-bezier(.6,0,.3,1);
+  }
+  .pg.on { clip-path: inset(0 0 0 0 round 12px); }
+  /* The Title big and bold over the Subtitle, which is small and gold between two long rules (as on the Up next card's
+     "Next on" line). With no Subtitle the Title sits alone in the middle of the same header, so the card never changes size. */
+  .pg-head { position: relative; height: 140px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; background: rgba(0,0,0,.35); white-space: nowrap; }
+  .pg-title { font-size: 78px; font-weight: 800; line-height: 1; letter-spacing: .08em; text-transform: uppercase; text-shadow: 0 3px 14px rgba(0,0,0,.5); }
+  .pg-sub { display: flex; align-items: center; gap: 16px; font-size: 26px; font-weight: 800; line-height: 1; letter-spacing: .34em; margin-right: -.34em; text-transform: uppercase; color: var(--gold-hi); }
+  .pg-sub::before, .pg-sub::after { content: ''; width: 240px; height: 2px; flex: none; background: linear-gradient(90deg, transparent, var(--gold)); }
+  .pg-sub::after { background: linear-gradient(270deg, transparent, var(--gold)); }
+  .pg-sub:empty { display: none; }
+  .pg-split { position: relative; display: grid; grid-template-columns: 1fr 1fr; height: 5px; overflow: hidden; }
+  .pg-split::after, .pg-head::after { content: ''; position: absolute; top: 0; bottom: 0; width: 22%; left: 0;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,.85), transparent); animation: pgRun 3.8s linear infinite; }
+  .pg-head::after { top: auto; height: 2px; animation-delay: -1.9s; }
+  .pg-split:last-child::after { animation-direction: reverse; }
+  @keyframes pgRun { from { transform: translateX(-100%); } to { transform: translateX(560%); } }
+  .pg-body { display: grid; grid-template-columns: 1fr 260px 1fr; height: 576px; }
+  /* Team panels with slanted inner edges (the center becomes a parallelogram), slow-drifting stripes,
+     and the team's logo floating large and faint behind everything. */
+  .pg-team { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px 30px; overflow: hidden;
+             background: linear-gradient(160deg, color-mix(in srgb, var(--c) 92%, #fff), color-mix(in srgb, var(--c) 64%, #000)); }
+  .pg-team.L { clip-path: polygon(0 0, 100% 0, calc(100% - 70px) 100%, 0 100%); margin-right: -70px; padding-right: 100px; }
+  .pg-team.R { clip-path: polygon(70px 0, 100% 0, 100% 100%, 0 100%); margin-left: -70px; padding-left: 100px; }
+  .pg-team::before { content: ''; position: absolute; top: 0; bottom: 0; left: -40px; right: -40px;
+                     background: repeating-linear-gradient(115deg, rgba(255,255,255,.06) 0 2px, transparent 2px 14px); animation: pgDrift 2.6s linear infinite; }
+  .pg-team::after { content: ''; position: absolute; inset: -10%; background: var(--wm, none) center / 70% no-repeat; opacity: .09;
+                    filter: grayscale(1) brightness(2.4); animation: pgKen 16s ease-in-out infinite alternate; }
+  .pg-team.R::after { animation-direction: alternate-reverse; }
+  @keyframes pgDrift { to { transform: translateX(15.45px); } }
+  @keyframes pgKen { from { transform: scale(1.05) translateX(-3%) rotate(-3deg); } to { transform: scale(1.25) translateX(3%) rotate(3deg); } }
+  .pg-team > * { position: relative; z-index: 1; }
+  .pg-team img { height: 360px; max-width: 360px; object-fit: contain; filter: drop-shadow(0 6px 16px rgba(0,0,0,.35)); }
+  .pg-team .ini { height: 360px; display: flex; align-items: center; font-size: 150px; font-weight: 800; letter-spacing: .02em; color: var(--f); }
+  .pg-team .nm { font-size: 72px; font-weight: 800; letter-spacing: .04em; line-height: 1; white-space: nowrap; text-transform: uppercase; color: #fff; text-shadow: 0 2px 10px rgba(0,0,0,.4); }
+  .pg-team .nm span { display: inline-block; transform-origin: center; }
+  /* A ranking before the big name: a small number raised level with its top */
+  .pg-team .nm .rk { display: inline-block; vertical-align: top; line-height: 1; position: relative; top: .25em; font-size: .45em; opacity: .85; margin-right: .12em; font-weight: 800; }
+  .pg-team .rc { font-size: 30px; font-weight: 700; letter-spacing: .08em; padding: 4px 18px; border-radius: 18px; background: rgba(0,0,0,.3); }
+  .pg-team .rc:empty { display: none; }
+  /* With a mascot, as on baseball's: the school small above it (kept as a blank line on the other side, so both line up) */
+  .pg-team .sc { font-size: 30px; font-weight: 700; letter-spacing: .08em; line-height: 1; white-space: nowrap; text-transform: uppercase; color: var(--f, #fff); opacity: .9; text-shadow: 0 2px 8px rgba(0,0,0,.45); }
+  .pg-team .sc span { display: inline-block; transform-origin: center; }
+  .pg-mid { position: relative; z-index: 2; display: grid; place-items: center; text-align: center; }
+  /* A soft glow breathing behind VS */
+  .pg-mid::before { content: ''; position: absolute; left: 50%; top: 50%; width: 420px; height: 420px; margin: -210px 0 0 -210px; border-radius: 50%;
+                    background: radial-gradient(circle, rgba(255,255,255,.16), transparent 62%); animation: pgGlow 3.2s ease-in-out infinite alternate; pointer-events: none; }
+  @keyframes pgGlow { from { opacity: .35; transform: scale(.9); } to { opacity: 1; transform: scale(1.08); } }
+  .pg-vs { font-size: 120px; font-weight: 800; line-height: .9; letter-spacing: .04em; }
+  /* ---- The drop-down under the card: EOTA logo, date and time, venue. Mirrors the title strip. ---- */
+  /* Grows with its text, on one line, up to the card's width; a venue too long for that is squeezed (fitDrop). */
+  .pgd { position: absolute; left: 50%; top: 864px; width: max-content; max-width: 1560px; transform: translateX(-50%); overflow: hidden; pointer-events: none; }
+  .pgd-in {
+    display: flex; align-items: center; justify-content: center; gap: 26px; height: 78px; padding: 0 40px; color: #fff;
+    background: linear-gradient(#26272b, #17181b); border-radius: 0 0 12px 12px;
+    transform: translateY(-100%); transition: transform .35s cubic-bezier(.6,0,.3,1);
+  }
+  .pgd.on .pgd-in { transform: none; transition: transform .5s cubic-bezier(.2,.8,.2,1) .75s; }
+  .pgd .logo { width: 100px; flex: none; }
+  .pgd .pg-pill { font-size: 32px; } .pgd .pg-venue { font-size: 30px; }
+  .pgd .sep { width: 2px; height: 34px; background: rgba(255,255,255,.2); flex: none; }
+  .pgd .sep:last-child, .pgd .sep:has(+ :empty) { display: none; }
+  .pg-pill { padding: 8px 22px; border-radius: 26px; background: linear-gradient(#ffffff, #dcdde0); color: #17181b; font-size: 30px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; }
+  .pg-pill:empty { display: none; }
+  .pg-venue { font-size: 26px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: rgba(255,255,255,.7); white-space: nowrap; }
+  .pg-venue span { display: inline-block; transform-origin: left center; }
+  .pg-head > *, .pg-team > *, .pg-vs { opacity: 0; }
+  .pg.on .pg-head > * { animation: pgUp .45s .3s cubic-bezier(.2,.8,.2,1) both; }
+  .pg.on .pg-head > .pg-sub { animation-delay: .42s; }
+  .pg.on .pg-team.L { animation: pgPanelL .7s .05s cubic-bezier(.2,.8,.2,1) both; }
+  .pg.on .pg-team.R { animation: pgPanelR .7s .05s cubic-bezier(.2,.8,.2,1) both; }
+  @keyframes pgPanelL { from { transform: translateX(-110%); } to { transform: none; } }
+  @keyframes pgPanelR { from { transform: translateX(110%); } to { transform: none; } }
+  .pg.on .pg-team.L > * { animation: pgFromL .6s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(.35s + var(--d, 0) * .08s); }
+  .pg.on .pg-team.R > * { animation: pgFromR .6s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(.35s + var(--d, 0) * .08s); }
+  .pg.on .pg-vs { animation: pgVs .55s .55s cubic-bezier(.2,.9,.25,1.3) both; }
+  /* Once it has come in (.live, set by the page), a team's logo, name and record redrawn while it's up (a name or the
+     venue edited) appear in place instead of sliding in again. */
+  .pg.on.live .pg-team.L > *, .pg.on.live .pg-team.R > * { animation: none; opacity: 1; }
+  @keyframes pgVs { from { opacity: 0; transform: scale(1.6); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+  .pg-team::before { opacity: 1; }
+  @keyframes pgUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+  @keyframes pgFromL { from { opacity: 0; transform: translateX(-70px); } to { opacity: 1; transform: none; } }
+  @keyframes pgFromR { from { opacity: 0; transform: translateX(70px); } to { opacity: 1; transform: none; } }
+  .pg::after { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0;
+               background: linear-gradient(105deg, transparent 40%, rgba(255,255,255,.18) 50%, transparent 60%); }
+  .pg.on::after { animation: pgShine 6s .7s ease-in-out infinite both; z-index: 3; }
+  @keyframes pgShine { 0% { opacity: 1; transform: translateX(-100%); } 22%, 100% { opacity: 1; transform: translateX(100%); } }
+
+  .pg { z-index: 5; } .pgd { z-index: 5; }
+  .tcl { z-index: 5; }
+  .tcl .lg .crest, .tcl .crest.lg { width: 240px; height: 240px; }
+
+  /* ---------- Starting lineup: lower third, by position group ----------
+     In the bug's spot (the bug goes out while it's up): the team's slab (logo, STARTING and the group), then up to six
+     starters, each with a headshot (or the logo, or the number) on the team color, number, name and position.
+     Wipes in, the starters pop in one by one. */
+  .lul { position: absolute; left: 50%; bottom: 42px; width: 1720px; margin-left: -860px; height: 150px; display: flex; color: #fff; z-index: 5;
+         clip-path: inset(0 100% 0 0); transition: clip-path .55s cubic-bezier(.6,0,.3,1); }
+  .lul.on { clip-path: inset(0 0 0 0); }
+  .lul-edge { position: absolute; left: 0; right: 0; top: 0; height: 5px; z-index: 2; overflow: hidden; background: linear-gradient(90deg, var(--a), var(--gold) 40%); }
+  .lul-edge.b { top: auto; bottom: 0; }
+  .lul-edge::after { content: ''; position: absolute; top: 0; bottom: 0; width: 22%; left: 0;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,.9), transparent); animation: pgRun 3.8s linear infinite; }
+  .lul-edge.b::after { animation-direction: reverse; animation-delay: -1.9s; }
+  .lul-team { position: relative; z-index: 1; width: 330px; flex: none; margin-right: -40px; padding-right: 40px; overflow: hidden;
+              display: flex; align-items: center; justify-content: center; gap: 16px; color: var(--f);
+              background: linear-gradient(160deg, color-mix(in srgb, var(--c) 92%, #fff), color-mix(in srgb, var(--c) 62%, #000));
+              clip-path: polygon(0 0, 100% 0, calc(100% - 40px) 100%, 0 100%); }
+  .lul-team::before { content: ''; position: absolute; top: 0; bottom: 0; left: -40px; right: -40px;
+                      background: repeating-linear-gradient(115deg, rgba(255,255,255,.07) 0 2px, transparent 2px 14px); animation: pgDrift 2.6s linear infinite; }
+  .lul-team::after { content: ''; position: absolute; inset: -30%; background: var(--wm, none) center / 85% no-repeat; opacity: .12;
+                     filter: grayscale(1) brightness(2.4); animation: pgKen 16s ease-in-out infinite alternate; }
+  .lul-team > * { position: relative; }
+  .lul-team img { height: 78px; max-width: 110px; object-fit: contain; filter: drop-shadow(0 3px 6px rgba(0,0,0,.35)); }
+  .lul-team .ini { font-size: 54px; font-weight: 800; line-height: 1; }
+  .lul-team .gt { display: flex; flex-direction: column; line-height: .95; width: 160px; flex: none; }
+  .lul-team .ini + .gt, .lul-team img + .gt { width: 150px; }
+  .lul-team .k { font-size: 20px; font-weight: 800; letter-spacing: .26em; color: rgba(255,255,255,.8); text-shadow: 0 2px 6px rgba(0,0,0,.4); }
+  .lul-team .g { font-size: 40px; font-weight: 800; letter-spacing: .03em; color: #fff; text-shadow: 0 2px 8px rgba(0,0,0,.4); white-space: nowrap; }
+  .lul-team .g span { display: inline-block; transform-origin: left center; }
+  .lul-row { position: relative; flex: 1; display: grid; grid-template-columns: repeat(var(--n, 5), minmax(0, 1fr)); padding-left: 40px; overflow: hidden;
+             background: linear-gradient(#2e2f33, #17181b); }
+  .lul-p { position: relative; display: flex; align-items: stretch; min-width: 0; border-left: 1px solid rgba(255,255,255,.12); opacity: 0; }
+  .lul-p .hs { position: relative; width: 104px; flex: none; overflow: hidden; display: grid; place-items: center;
+               background: linear-gradient(160deg, color-mix(in srgb, var(--c) 90%, #fff), color-mix(in srgb, var(--c) 66%, #000)); }
+  .lul.many .lul-p .hs { width: 92px; }
+  .lul-p .hs img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center top; }
+  .lul-p .hs img.stand-in { left: 18%; top: 22%; width: 64%; height: 56%; object-fit: contain; object-position: center; opacity: .9; }
+  .lul-p .hs .bn { font-size: 58px; font-weight: 800; color: var(--f); }
+  .lul-p .tx { display: flex; flex-direction: column; justify-content: center; padding: 0 12px; min-width: 0; }
+  .lul-p .nu { font-size: 28px; font-weight: 800; line-height: 1; color: var(--gold-hi); }
+  .lul-p .nu:empty { display: none; }
+  .lul-p .fn { font-size: 19px; font-weight: 700; letter-spacing: .06em; color: rgba(255,255,255,.7); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 4px; }
+  .lul-p .fn:empty { display: none; }
+  .lul-p .ln { font-size: 38px; font-weight: 800; line-height: 1; white-space: nowrap; }
+  .lul-p .ln span { display: inline-block; transform-origin: left center; }
+  .lul-p .dt { font-size: 18px; font-weight: 800; letter-spacing: .12em; color: var(--gold-hi); margin-top: 5px; white-space: nowrap; }
+  .lul-p .dt:empty { display: none; }
+  .lul-team > * { opacity: 0; }
+  .lul.on .lul-team > * { animation: pgUp .45s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(.3s + var(--d, 0) * .08s); }
+  .lul.on .lul-p { animation: luPip .5s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(.45s + var(--i) * .11s); }
+  .lul.on .lul-p .hs img { animation: luSettle 1.2s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(.45s + var(--i) * .11s); }
+  .lul.on.live .lul-team > *, .lul.on.live .lul-p, .lul.on.live .lul-p .hs img { animation: none; opacity: 1; }
+  @keyframes luPip { from { opacity: 0; transform: translateY(26px); } to { opacity: 1; transform: none; } }
+  @keyframes luSettle { from { transform: scale(1.18); filter: brightness(1.6) saturate(.6); } to { transform: none; filter: none; } }
+
   /* ---------- Control page ----------
      Like the other scorebugs: fits one laptop screen with no page scrolling. A top bar with tabs, then Live in three
      columns (clock and score | the preview, the bug, down and distance, the middle strip | the touchdown). */
@@ -309,6 +472,32 @@
   .phrow { display: flex; gap: 10px; align-items: center; margin-top: 8px; }
   .phrow img { width: 48px; height: 48px; object-fit: cover; border-radius: 6px; background: #000; }
   .tdcheck { display: flex; gap: 6px; align-items: center; font-size: 13px; color: var(--chalk-dim); margin-top: 8px; }
+  /* Header: what's on air */
+  header.bar .onair { font-size: 13px; color: var(--chalk-dim); white-space: nowrap; }
+  header.bar .onair b { color: #FF5A50; }
+  /* Graphics tabs over the right column */
+  .gtabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; flex-shrink: 0; }
+  .gtabs button, .grps button { position: relative; }
+  .gtabs button.air::after, .grps button.air::after { content: ''; position: absolute; top: 5px; right: 6px; width: 8px; height: 8px; border-radius: 50%; background: #FF3B30; box-shadow: 0 0 6px rgba(255,59,48,.8); }
+  .grps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-bottom: 8px; }
+  .grps button { white-space: normal; line-height: 1.1; }
+  .lu-row { display: grid; grid-template-columns: 16px 1fr 58px 64px; gap: 6px; align-items: center; margin-top: 5px; }
+  .lu-row > b { color: var(--gold-ctl); font: 800 16px var(--font-display); text-align: center; }
+  .lu-row > span { font-size: 11px; color: var(--chalk-dim); text-align: center; line-height: 1.2; }
+  .lu-row > span.yes { color: #5FC48A; }
+  .tdroster { display: flex; gap: 8px; align-items: center; font-size: 12px; color: #5FC48A; margin-top: 6px; }
+  .tdroster img { width: 40px; height: 48px; object-fit: cover; border-radius: 5px; background: #000; }
+  /* Player photos (Game setup) */
+  .pph { margin-top: 8px; border-top: 1px solid var(--edge-soft); padding-top: 8px; }
+  .pph-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; margin-top: 8px; max-height: 440px; overflow-y: auto; }
+  .pph-tile { display: grid; gap: 4px; background: #141518; border: 1px solid var(--edge-soft); border-radius: 8px; padding: 6px; }
+  .pph-tile .ph { aspect-ratio: 440 / 528; border-radius: 6px; overflow: hidden; display: grid; place-items: center; font: 800 34px var(--font-display); color: var(--f);
+    background: linear-gradient(160deg, color-mix(in srgb, var(--c) 90%, #fff), color-mix(in srgb, var(--c) 62%, #000)); }
+  .pph-tile .ph img { width: 100%; height: 100%; object-fit: cover; object-position: center top; }
+  .pph-tile b { font-size: 12px; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pph-tile .acts { display: flex; gap: 4px; } .pph-tile .acts button { flex: 1; padding: 2px 4px; min-height: 24px; font-size: 12px; }
+  .pph-add { display: grid; grid-template-columns: 54px 1fr 64px auto; gap: 6px; margin-top: 10px; }
+  textarea { font: 500 14px var(--font-body); color: var(--chalk); background: #0F1012; border: 1px solid #3A3D44; border-radius: 7px; padding: 7px 9px; resize: vertical; width: 100%; }
   /* Game setup: Game | Away | Home, like basketball */
   .view[data-view="setup"] { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-items: stretch; }
   .view[data-view="setup"] > .panel { overflow-y: auto; min-height: 0; }
@@ -341,6 +530,18 @@
       <div class="ctr" id="ctr"><i class="brk L"></i><i class="brk R"></i><i class="sep"></i><div class="clk" id="oClk"></div><div class="qtr" id="oQtr"></div><div class="pc" id="oPc"></div></div>
     </div>
   </div>
+  <div class="pg" id="pPre">
+    <div class="pg-head"><span class="pg-title" id="pgTitle"></span><span class="pg-sub" id="pgSub"></span></div>
+    <div class="pg-split"><i id="pgBarL"></i><i id="pgBarR"></i></div>
+    <div class="pg-body">
+      <div class="pg-team L" id="pgL"></div>
+      <div class="pg-mid"><div class="pg-vs">VS</div></div>
+      <div class="pg-team R" id="pgR"></div>
+    </div>
+    <div class="pg-split"><i id="pgBarL2"></i><i id="pgBarR2"></i></div>
+  </div>
+  <div class="pgd" id="pPreDrop"><div class="pgd-in"><i class="logo"></i><i class="sep"></i><div class="pg-pill" id="pgWhen"></div><i class="sep"></i><div class="pg-venue" id="pgVenue"></div></div></div>
+  <div class="lul" id="luL3"><div class="lul-team" id="lulTeam"></div><div class="lul-row" id="lulRow"></div><i class="lul-edge"></i><i class="lul-edge b"></i></div>
   <div class="td" id="td">
     <div class="bnw glow" id="tdBnw">
       <div class="bn" id="tdBn"><i class="in"></i>
@@ -361,6 +562,8 @@
       <button data-v="setup">Game setup</button>
     </nav>
     <div class="lights"></div>
+    <span class="onair" id="onAir">No graphic inserts on air</span>
+    <button class="sm" id="btnTakeAll" disabled>Take down</button>
   </header>
 
   <!-- ================= LIVE: clock and score | preview, bug, down and distance, middle strip | touchdown ================= -->
@@ -404,7 +607,8 @@
     </div>
 
     <div class="col">
-      <div class="panel">
+      <nav class="gtabs" id="gtabs"><button data-g="td" class="cur">Touchdown</button><button data-g="tc">Title card</button><button data-g="lu">Lineups</button></nav>
+      <div class="panel" data-gp="td">
         <h2>Touchdown</h2>
         <div class="side-pick" id="tdSide"></div>
         <div class="tdf"><input id="tdNum" placeholder="#" inputmode="numeric"><input id="tdName" placeholder="Scorer's name (optional)"></div>
@@ -414,12 +618,34 @@
           <option value="KR">Kickoff return</option><option value="BLK">Blocked kick return</option><option value="">Just TD</option>
         </select><input id="tdYds" placeholder="Yards" inputmode="numeric"></div>
         <div class="phrow"><img id="tdPhPrev" alt="" hidden><label class="f" style="flex:1">Photo (optional, beside the name)<input type="file" id="tdPhFile" accept="image/*"></label><button class="sm" id="tdPhClear" hidden>Remove</button></div>
+        <div class="tdroster" id="tdPhFromRoster" hidden><img alt="">Photo from Player photos</div>
         <label class="tdcheck"><input type="checkbox" id="tdAdd6" checked> Add 6 points (they show when the bug comes back)</label>
         <div class="row"><button class="primary tdbtn" id="btnTD">Touchdown!</button></div>
         <div class="row"><button id="btnTDStop" class="take" hidden>Stop it</button></div>
         <p class="note" id="tdLine"></p>
-        <p class="note">Left empty, the scorer's name skips the scorer's line and it shows only TOUCHDOWN.</p>
+        <p class="note">Left empty, the scorer's name skips the scorer's line and it shows only TOUCHDOWN. A number or name in Player photos fills in the other, and brings the photo.</p>
       </div>
+      <div class="panel" data-gp="tc" hidden>
+        <h2>Title card</h2>
+        <div class="side-pick" id="tcStyle"><button data-tcs="full">Full screen</button><button data-tcs="lower">Lower third</button></div>
+        <label class="f">Title<input id="tcTitle" maxlength="30" placeholder="Football"></label>
+        <label class="f">Subtitle (optional, small under the title)<input id="tcSub" maxlength="40" placeholder="e.g. Senior Night"></label>
+        <label class="f">Date and time<input id="tcWhen" maxlength="40" placeholder="e.g. Fri, Aug 28 · 7:00 PM"></label>
+        <label class="f">Venue<input id="tcVenue" maxlength="50" placeholder="e.g. Eagle Stadium"></label>
+        <div class="row"><button class="primary tdbtn" id="btnTc">Show title card</button></div>
+        <p class="note">The teams' names, mascots, records, rankings and logos come from Game setup. Picking a game from the schedule there fills in the title, date, time and venue. The bug goes out while it's up and comes back after.</p>
+      </div>
+      <div class="panel" data-gp="lu" hidden>
+        <h2>Starting lineups <small>lower third, by position group</small></h2>
+        <div class="side-pick" id="luTeams"></div>
+        <div class="grps" id="luGroups"></div>
+        <div id="luRows"></div>
+        <div class="row"><button class="primary" id="btnLu">Show</button></div>
+        <div class="row"><button id="btnLuNext">Show next group &#9656;</button></div>
+        <p class="note">Type a number or name to pick from Game setup &rarr; Player photos, or type one like <b>#72 Sam Ortiz</b>. Empty rows are left out. Change the positions for another formation (a 3-4 defense: three linemen, four linebackers).</p>
+      </div>
+      <datalist id="rosterList"></datalist><datalist id="tdNames"></datalist>
+
     </div>
   </section>
 
@@ -448,6 +674,39 @@
   const clone = o => JSON.parse(JSON.stringify(o));
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
+  // ---------- Inserts (title card, full screen or lower third; starting lineup lower third) ----------
+  // One at a time. Each is shown at its "at" (the control page sets it a little ahead when the bug, or another insert,
+  // has to go out first), so the fill and key windows bring it in together. The bug stays out while one is on, and
+  // comes back at bugBackAt (after the insert's wipe out).
+  const GROUPS = [
+    { k: 'ol', name: 'Offensive line', title: 'Offensive Line', pos: ['LT', 'LG', 'C', 'RG', 'RT', ''] },
+    { k: 'off', name: 'Backs & receivers', title: 'Offense', pos: ['QB', 'RB', 'WR', 'WR', 'WR', 'TE'] },
+    { k: 'dl', name: 'Defensive line', title: 'Defensive Line', pos: ['DE', 'DT', 'DT', 'DE', '', ''] },
+    { k: 'lb', name: 'Linebackers', title: 'Linebackers', pos: ['OLB', 'MLB', 'OLB', '', '', ''] },
+    { k: 'db', name: 'Defensive backs', title: 'Defensive Backs', pos: ['CB', 'CB', 'FS', 'SS', '', ''] }
+  ];
+  const luTeam = () => Object.fromEntries(GROUPS.map(g => [g.k, g.pos.map(pos => ({ line: '', pos }))]));
+  const insNow = () => {
+    const kind = s.tc.on ? (s.tc.style === 'lower' ? 'tcl' : 'pg') : s.lu.on ? 'lul' : '';
+    const at = s.tc.on ? s.tc.at : s.lu.on ? s.lu.at : 0;
+    return { kind, shown: kind && Date.now() >= at ? kind : '' };
+  };
+  const bugShown = () => s.visible && !insNow().kind && Date.now() >= (s.bugBackAt || 0);
+  const PHOTO_DB = 'eota-football-photos';
+  const phTeam = t => String(t || '').trim().toUpperCase();
+  const lineParse = line => { const m = String(line || '').trim().match(/^#?(\d{1,3})\s+(.+)$/); return m ? { num: m[1], name: m[2].trim() } : { num: '', name: String(line || '').trim() }; };
+  const initials = name => {
+    const words = String(name || '').toUpperCase().replace(/[^A-Z0-9 ]/g, ' ').split(/\s+/).filter(Boolean);
+    const main = words.filter(w => !['THE', 'OF', 'AND', 'AT'].includes(w)), use = main.length ? main : words;
+    return use.length > 1 ? use.map(w => w[0]).join('').slice(0, 4) : (use[0] || '');
+  };
+  // Letters standing in for a missing logo: a short name as it is, else the full name's initials (WCS), at most 4
+  const abbrOf = t => { const n = String(t.name || '').trim().toUpperCase(); if (n.length <= 4) return n;
+    const f = initials(t.full || ''); return f.length >= 2 && f.length <= 4 ? f : initials(n).slice(0, 4); };
+  // The title cards' lines for a team: with a mascot, the school small and the mascot big; without, the school big.
+  const pgLines = t => { const full = String(t.full || '').trim(), masc = String(t.mascot || '').trim();
+    return masc ? { sc: full || t.name || '', big: masc } : { sc: '', big: full || t.name || '' }; };
+
   const team = (name, bg, fg, logo, full, mascot) => ({ name, full: full || '', mascot: mascot || '', rank: '', rec: '', bg, fg, logo: logo || '', score: 0, to: 3 });
   const defaults = () => ({
     v: 1, visible: false,
@@ -458,6 +717,10 @@
     play: { on: false, run: false, ms: 40000, at: 0 },
     down: 1, dist: 10, poss: '',
     note: null, // { kind: 'flag' | 'to' | 'text', text, side }
+    match: { title: 'Football', sub: '', when: '', venue: '' }, // the title cards
+    tc: { on: false, style: 'full', at: 0 },                    // title card on air (full screen or lower third)
+    lu: { on: false, side: 'home', group: 'ol', at: 0, edit: 'home', egroup: 'ol', home: luTeam(), away: luTeam() }, // starting lineups
+    bugBackAt: 0, phRev: 0,
     td: null    // { side, at, num, name, desc, photo, prev: { away, home } }
   });
 
@@ -497,6 +760,7 @@
     const y = parseInt(yds, 10);
     return (y >= 0 ? y + '-yd ' : '') + words;
   };
+
 
   // ======================= OUTPUT =======================
   const render = (() => {
@@ -583,9 +847,146 @@
       anims.forEach(a => { a.currentTime = e; }); // not play(): on a finished step it starts it over
     };
 
+    // ----- Inserts -----
+    const elm = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+    // Too wide: narrowed (to 60%), then smaller too. Measures layout width, so the stage's scale doesn't matter.
+    const fitWidth = (node, max) => {
+      node.style.transform = node.style.fontSize = '';
+      const w = node.offsetWidth; if (w <= max) return;
+      const k = max / w;
+      if (k < .6) node.style.fontSize = parseFloat(getComputedStyle(node).fontSize) * k / .6 + 'px';
+      node.style.transform = `scaleX(${Math.max(.6, k)})`;
+    };
+    const mark = (t, cls) => t.logo ? Object.assign(elm('img', cls), { src: t.logo, alt: '' }) : elm('div', 'ini ' + (cls || ''), abbrOf(t));
+    const logoSig = t => (t.logo || '').length + (t.logo || '').slice(-40);
+    // Title card, full screen
+    let pgSig = '';
+    const renderPregame = on => {
+      const box = $('pPre'), L = s.swap ? 'home' : 'away', R = s.swap ? 'away' : 'home';
+      const sig = JSON.stringify([s.match, L, ...['away', 'home'].map(k => { const t = s[k]; return [t.name, t.full, t.mascot, t.rec, t.rank, t.bg, t.fg, logoSig(t)]; })]);
+      if (sig !== pgSig) {
+        pgSig = sig;
+        $('pgTitle').textContent = s.match.title || 'Football'; $('pgSub').textContent = s.match.sub || '';
+        $('pgWhen').textContent = s.match.when || '';
+        $('pgVenue').replaceChildren(...(s.match.venue ? [elm('span', null, s.match.venue)] : []));
+        const anySc = ['away', 'home'].some(k => pgLines(s[k]).sc);
+        for (const [pos, side] of [['L', L], ['R', R]]) {
+          const t = s[side], node = $('pg' + pos), c = t.bg || '#333333';
+          node.style.setProperty('--c', c); node.style.setProperty('--f', t.fg || '#FFFFFF');
+          node.style.setProperty('--wm', t.logo ? `url("${t.logo}")` : 'none');
+          $('pgBar' + pos).style.background = $('pgBar' + pos + '2').style.background = c;
+          const ln = pgLines(t), nm = elm('div', 'nm'), nmText = elm('span'), rc = elm('div', 'rc', t.rec || '');
+          nmText.replaceChildren(...(t.rank ? [elm('b', 'rk', t.rank)] : []), ln.big);
+          nm.append(nmText);
+          const sc = elm('div', 'sc'), scText = elm('span', null, ln.sc || ' '); sc.append(scText);
+          const parts = anySc ? [mark(t), sc, nm, rc] : [mark(t), nm, rc];
+          parts.forEach((n, i) => n.style.setProperty('--d', i));
+          node.replaceChildren(...parts);
+          const fit = () => { fitWidth(nmText, 560); fitWidth(scText, 560); };
+          requestAnimationFrame(fit); document.fonts.ready.then(fit);
+        }
+        const fv = () => { const v = $('pgVenue').firstChild; if (v) fitWidth(v, 900); };
+        requestAnimationFrame(fv); document.fonts.ready.then(fv);
+      }
+      $('pPreDrop').classList.toggle('on', on && !!(s.match.when || s.match.venue));
+      if (on !== box.classList.contains('on')) {
+        box.classList.toggle('on', on);
+        clearTimeout(box._live); box.classList.remove('live');
+        if (on) box._live = setTimeout(() => box.classList.add('live'), 1500);
+      }
+    };
+    // Title card, lower third (titlebar.js)
+    let tclNode = null, tclSig = '';
+    const renderTcl = on => {
+      if (!window.EOTA_TITLEBAR) return;
+      if (!tclNode) { tclNode = EOTA_TITLEBAR.create(); stage.append(tclNode); }
+      const team = side => { const t = s[side], ln = pgLines(t);
+        return { bg: t.bg || '#333333', fg: t.fg || '#FFFFFF', logo: t.logo || '', abbr: abbrOf(t), small: ln.sc && ln.sc.toUpperCase() !== ln.big.toUpperCase() ? ln.sc : '', big: ln.big, rec: t.rec || '', rank: t.rank || '' }; };
+      const d = { L: team(s.swap ? 'home' : 'away'), R: team(s.swap ? 'away' : 'home'), when: s.match.when || '', venue: s.match.venue || '', sub: s.match.sub || '' };
+      const sig = JSON.stringify(d, (k, v) => k === 'logo' && v ? v.length + v.slice(-40) : v);
+      if (sig !== tclSig) { tclSig = sig; EOTA_TITLEBAR.fill(tclNode, d); }
+      EOTA_TITLEBAR.set(tclNode, on, s.tc.at);
+    };
+    // Starting lineup lower third. Headshots come from Game setup → Player photos, read from this browser's library.
+    const luPhotos = () => new Promise(ok => {
+      try {
+        const op = indexedDB.open(PHOTO_DB, 1);
+        op.onupgradeneeded = () => op.result.createObjectStore('p');
+        op.onerror = () => ok([]);
+        op.onsuccess = () => {
+          try { const rq = op.result.transaction('p', 'readonly').objectStore('p').getAll(); rq.onsuccess = () => ok(rq.result || []); rq.onerror = () => ok([]); }
+          catch (e) { ok([]); }
+        };
+      } catch (e) { ok([]); }
+    });
+    const luSplit = n => {
+      const w = String(n || '').trim().split(/\s+/).filter(Boolean);
+      if (w.length < 2) return ['', w[0] || ''];
+      let k = w.length - 1;
+      if (k > 1 && /^(jr\.?|sr\.?|ii|iii|iv)$/i.test(w[k])) k--;
+      return [w.slice(0, k).join(' '), w.slice(k).join(' ')];
+    };
+    const photoIn = (lib, team, p) => {
+      const t = phTeam(team), nm = p.name.toLowerCase(), mine = lib.filter(r => r.photo && r.team === t);
+      const r = (p.num && mine.find(r => String(r.num || '').trim() === p.num)) || (nm && mine.find(r => String(r.name || '').trim().toLowerCase() === nm));
+      return r ? r.photo : '';
+    };
+    let luSig = '', luLib = [];
+    const luSide = () => s.lu.side === 'away' ? 'away' : 'home';
+    const luBuild = () => {
+      const side = luSide(), t = s[side], g = GROUPS.find(x => x.k === s.lu.group) || GROUPS[0], box = $('luL3');
+      const players = ((s.lu[side] || {})[g.k] || []).filter(x => String(x.line || '').trim()).map(x => ({ ...lineParse(x.line), pos: String(x.pos || '').trim() }));
+      const c = t.bg || '#333333', n = parseInt(c.slice(1), 16), lum = (.2126 * (n >> 16) + .7152 * (n >> 8 & 255) + .0722 * (n & 255)) / 255;
+      box.style.setProperty('--c', c); box.style.setProperty('--f', t.fg || '#FFFFFF');
+      box.style.setProperty('--a', lum < .3 ? `color-mix(in srgb, ${c} 55%, #fff)` : c);
+      box.style.setProperty('--n', Math.max(1, players.length)); box.style.setProperty('--wm', t.logo ? `url("${t.logo}")` : 'none');
+      box.classList.toggle('many', players.length >= 6);
+      const m = mark(t), gt = elm('div', 'gt'), gl = elm('div', 'g'), glText = elm('span', null, g.title);
+      gl.append(glText); gt.append(elm('div', 'k', 'Starting'), gl);
+      m.style.setProperty('--d', 0); gt.style.setProperty('--d', 1);
+      $('lulTeam').replaceChildren(m, gt);
+      const room = (1720 - 330) / Math.max(1, players.length) - (players.length >= 6 ? 92 : 104) - 26;
+      $('lulRow').replaceChildren(...players.map((p, i) => {
+        const cell = elm('div', 'lul-p'); cell.style.setProperty('--i', i);
+        const hs = elm('div', 'hs'), photo = photoIn(luLib, t.name, p), pic = photo || t.logo;
+        hs.append(photo ? Object.assign(elm('img'), { src: photo, alt: '' }) : t.logo ? Object.assign(elm('img', 'stand-in'), { src: t.logo, alt: '' }) : elm('div', 'bn', p.num || ''));
+        const [fn, ln] = luSplit(p.name), tx = elm('div', 'tx'), lnEl = elm('div', 'ln'), lnText = elm('span', null, ln);
+        lnEl.append(lnText);
+        tx.append(elm('div', 'nu', p.num && pic ? '#' + p.num : ''), elm('div', 'fn', fn), lnEl, elm('div', 'dt', p.pos));
+        cell.append(hs, tx);
+        const fit = () => fitWidth(lnText, room);
+        requestAnimationFrame(fit); document.fonts.ready.then(fit);
+        return cell;
+      }));
+      const fitG = () => fitWidth(glText, 150);
+      requestAnimationFrame(fitG); document.fonts.ready.then(fitG);
+    };
+    const renderLineup = on => {
+      const box = $('luL3'), side = luSide(), t = s[side];
+      const sig = JSON.stringify([side, s.lu.group, (s.lu[side] || {})[s.lu.group], t.name, t.bg, t.fg, logoSig(t), s.phRev || 0]);
+      if (on && !box._want) {
+        box._want = true; luSig = sig;
+        luPhotos().then(lib => {
+          luLib = lib; if (!box._want) return;
+          luBuild();
+          requestAnimationFrame(() => { box.classList.add('on'); clearTimeout(box._live); box._live = setTimeout(() => box.classList.add('live'), 2200); });
+        });
+      } else if (on && sig !== luSig) {
+        luSig = sig; luPhotos().then(lib => { luLib = lib; if (box._want && luSig === sig) luBuild(); });
+      } else if (!on && box._want) {
+        box._want = false; clearTimeout(box._live); box.classList.remove('on', 'live');
+      }
+    };
+    const drawInserts = () => {
+      const sh = insNow().shown;
+      try { renderPregame(sh === 'pg'); } catch (e) { console.error(e); }
+      try { renderTcl(sh === 'tcl'); } catch (e) { console.error(e); }
+      try { renderLineup(sh === 'lul'); } catch (e) { console.error(e); }
+    };
     const draw = () => {
       const L = s.swap ? 'home' : 'away', R = s.swap ? 'away' : 'home';
-      fb.classList.toggle('off', !s.visible);
+      fb.classList.toggle('off', !bugShown());
+      drawInserts();
       fb.classList.toggle('final', s.qtr === 'FINAL');
       const active = tdActive(), P = active ? tdPlan(s.td) : null, beforeRet = active && tdElapsed() < P.ret + 120;
       [['L', L], ['R', R]].forEach(([k, side]) => {
@@ -655,7 +1056,7 @@
     let phase = '';
     const loop = () => {
       render.tick();
-      const ph = s.td ? s.td.at + (tdActive() ? (tdElapsed() > tdPlan(s.td).ret + 120 ? 'b' : 'a') : 'x') : '';
+      const ph = (s.td ? s.td.at + (tdActive() ? (tdElapsed() > tdPlan(s.td).ret + 120 ? 'b' : 'a') : 'x') : '') + '|' + insNow().shown + bugShown();
       if (ph !== phase) { phase = ph; render.draw(); }
       requestAnimationFrame(loop);
     };
@@ -780,7 +1181,9 @@
     if (tdActive()) return;
     const prev = { away: s.away.score, home: s.home.score };
     const name = $('tdName').value.trim();
-    s.td = { side: tdSide, at: Date.now() + 150, num: $('tdNum').value.trim(), name, desc: tdDesc($('tdType').value, $('tdYds').value), photo: name ? tdPhoto : '', prev };
+    takeInserts();
+    const photo = tdPhoto || findPhoto(s[tdSide].name, $('tdNum').value.trim(), name);
+    s.td = { side: tdSide, at: Date.now() + 150, num: $('tdNum').value.trim(), name, desc: tdDesc($('tdType').value, $('tdYds').value), photo: name ? photo : '', prev };
     if ($('tdAdd6').checked) s[tdSide].score += 6;
     s.visible = true; s.note = null;
     if (s.clock.run) setClock(clockMs(s.clock), false);
@@ -847,7 +1250,17 @@
       ${side === 'home' ? '<div class="row"><button class="fbca-colors">Restore FBCA colors</button></div>' : ''}
       <label class="f" style="margin-top:10px">Logo (any PNG or JPG; kept with the team in Saved teams)</label>
       <div class="logo-row"><span class="thumb"></span><input type="file" accept="image/*"><button class="lg-rm">Remove</button></div>
-      ${side === 'home' ? '<div class="fbca-logos"><span>FBCA logo:</span><button data-fbl="eagle"><img src="fbca-eagle.png" alt="">Eagle</button><button data-fbl="fb"><img src="fbca-fb.png" alt="">FB</button></div>' : ''}`;
+      ${side === 'home' ? '<div class="fbca-logos"><span>FBCA logo:</span><button data-fbl="eagle"><img src="fbca-eagle.png" alt="">Eagle</button><button data-fbl="fb"><img src="fbca-fb.png" alt="">FB</button></div>' : ''}
+      <div class="row" style="margin-top:12px"><button class="pph-btn">Player photos</button></div>
+      <div class="pph" hidden>
+        <p class="note">Headshots for <b class="pph-for"></b>: the touchdown's scorer, the starting lineups and the other graphics. Kept for this team (by its short name) on this computer. A PNG cutout with a transparent background looks best; it's sized from the player's outline.</p>
+        <div class="pph-grid"></div>
+        <div class="pph-add"><input class="pa-num" maxlength="3" inputmode="numeric" placeholder="#" aria-label="Number"><input class="pa-name" maxlength="30" placeholder="Player name" aria-label="Name"><input class="pa-pos" maxlength="6" placeholder="Pos" aria-label="Position"><button class="pa-btn">Add player</button></div>
+        <label class="f">Add a whole roster (one player a line: 7 Jordan Ellis WR; the position is optional)<textarea class="pa-bulk" rows="4" placeholder="7 Jordan Ellis WR&#10;12 Sam Ortiz QB"></textarea></label>
+        <div class="row"><button class="pa-bulk-btn">Add these players</button></div>
+        <label class="f">Photos named by number or name (7.jpg, 7 Jordan Ellis.png): pick many at once<input type="file" class="pa-files" accept="image/*" multiple></label>
+        <p class="note pa-msg"></p>
+      </div>`;
   for (const side of ['away', 'home']) {
     const d = $(side === 'home' ? 'setupHome' : 'setupAway'); d.innerHTML = teamPanel(side); setupBox[side] = d;
     const q = c => d.querySelector(c);
@@ -929,6 +1342,9 @@
       const g = games.find(x => x.id === sel.value); if (!g) return;
       const known = Teams.find(g.opponent, shortName(g.opponent));
       s.game = g.id; s.swap = g.homeAway === 'away';
+      const dt = new Date(g.start);
+      s.match = { title: g.sport || 'Football', sub: g.notes || '', venue: g.location || '',
+        when: dt.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) + ' · ' + dt.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) };
       if (data.school && !s.home.full) s.home.full = data.school;
       if (known) { s.away.full = g.opponent; applySaved('away', known); return; }
       Object.assign(s.away, { name: shortName(g.opponent), full: g.opponent, mascot: '', logo: '', bg: '#5A5F6B', fg: '#FFFFFF' });
@@ -938,6 +1354,254 @@
     sel.value = s.game && games.some(g => g.id === s.game) ? s.game : next;
     if (sel.value && sel.value !== s.game && PLACEHOLDER.test(s.away.name)) apply();
   }).catch(() => {});
+  // ---------- Player photos: headshots per team (by its short name), kept in IndexedDB on this computer ----------
+  // Records: { team, num, name, pos, photo } with the photo in a 440 x 528 frame (as basketball's). The output windows
+  // read the same library for the lineups; the touchdown takes its scorer's photo from here too.
+  const phIdb = (mode, fn) => new Promise((ok, fail) => {
+    const open = indexedDB.open(PHOTO_DB, 1);
+    open.onupgradeneeded = () => open.result.createObjectStore('p');
+    open.onerror = () => fail(open.error);
+    open.onsuccess = () => {
+      try { const tx = open.result.transaction('p', mode), req = fn(tx.objectStore('p')); tx.oncomplete = () => ok(req && req.result); tx.onerror = () => fail(tx.error); }
+      catch (e) { fail(e); }
+    };
+  });
+  const phKey = (team, num, name) => phTeam(team) + '|' + (String(num || '').trim() ? '#' + String(num).trim() : 'n:' + String(name || '').trim().toLowerCase());
+  let photoLib = new Map();
+  const pphSig = { home: '', away: '' };
+  phIdb('readonly', st => st.getAll()).then(all => { photoLib = new Map((all || []).map(r => [phKey(r.team, r.num, r.name), r])); ui(); }).catch(() => {});
+  const phChanged = () => { pphSig.home = pphSig.away = ''; s.phRev = Date.now(); save(); };
+  const putPhoto = rec => {
+    const k = phKey(rec.team, rec.num, rec.name), was = photoLib.get(k);
+    const next = { pos: '', photo: '', ...(was || {}), ...rec, team: phTeam(rec.team) };
+    if (rec.photo === undefined && was) next.photo = was.photo;
+    photoLib.set(k, next);
+    return phIdb('readwrite', st => st.put(next, k)).catch(() => {});
+  };
+  const dropPhoto = rec => { const k = phKey(rec.team, rec.num, rec.name); photoLib.delete(k); return phIdb('readwrite', st => st.delete(k)).catch(() => {}); };
+  const findPlayer = (team, num, name) => {
+    const t = phTeam(team), n = String(num || '').trim(), nm = String(name || '').trim().toLowerCase();
+    if (n) { const r = photoLib.get(t + '|#' + n); if (r) return r; }
+    if (nm) for (const r of photoLib.values()) if (r.team === t && String(r.name || '').trim().toLowerCase() === nm) return r;
+    return null;
+  };
+  const findPhoto = (team, num, name) => { const r = findPlayer(team, num, name); return r && r.photo || ''; };
+  const rosterOf = side => [...photoLib.values()].filter(r => r.team === phTeam(s[side].name))
+    .sort((a, b) => (parseInt(a.num, 10) || 999) - (parseInt(b.num, 10) || 999) || String(a.name).localeCompare(String(b.name)));
+  const PHOTO_W = 440, PHOTO_H = 528, HEADROOM = 40;
+  // A cutout (transparent background) is sized from the player's outline; a plain photo fills the frame from the top.
+  const subjectBox = img => {
+    const k = Math.min(1, 400 / Math.max(img.width, img.height));
+    const w = Math.max(1, Math.round(img.width * k)), h = Math.max(1, Math.round(img.height * k));
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const ctx = c.getContext('2d'); ctx.drawImage(img, 0, 0, w, h);
+    const a = ctx.getImageData(0, 0, w, h).data;
+    let x0 = w, y0 = h, x1 = -1, y1 = -1, clear = 0;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      if (a[(y * w + x) * 4 + 3] > 40) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+      else clear++;
+    }
+    if (x1 < 0 || clear < w * h * .05) return null;
+    return { x: x0 / k, y: y0 / k, w: (x1 - x0 + 1) / k, h: (y1 - y0 + 1) / k };
+  };
+  const fitPlacement = (img, b) => {
+    let k, ax, ay, fy;
+    if (b) { k = Math.max(PHOTO_W * .78 / b.w, (PHOTO_H - HEADROOM) / b.h); ax = b.x + b.w / 2; ay = b.y; fy = HEADROOM; }
+    else { k = Math.max(PHOTO_W / img.width, PHOTO_H / img.height); ax = img.width / 2; ay = 0; fy = (PHOTO_H - img.height * k) / 3; }
+    return { x: PHOTO_W / 2 - ax * k, y: fy - ay * k, w: img.width * k, h: img.height * k };
+  };
+  const rosterPhoto = file => new Promise((ok, fail) => {
+    const img = new Image();
+    img.onload = () => {
+      const p = fitPlacement(img, subjectBox(img)), c = document.createElement('canvas');
+      c.width = PHOTO_W; c.height = PHOTO_H; c.getContext('2d').drawImage(img, p.x, p.y, p.w, p.h);
+      URL.revokeObjectURL(img.src); ok(c.toDataURL('image/webp', .85));
+    };
+    img.onerror = () => fail(new Error('Not an image'));
+    img.src = URL.createObjectURL(file);
+  });
+  // "7 Jordan Ellis WR", "#7, Jordan Ellis, WR" or "7<tab>Jordan Ellis<tab>WR": number, name, position (optional)
+  const POS = /^(QB|RB|HB|FB|TB|WR|SE|FL|SL|TE|OL|OT|OG|T|G|C|LT|LG|RG|RT|DL|DE|DT|NT|NG|EDGE|LB|ILB|OLB|MLB|WLB|SLB|DB|CB|S|FS|SS|NB|K|P|LS|KR|PR|ATH|H)(\/[A-Z]{1,4})*$/i;
+  const parseRosterLine = line => {
+    let parts = String(line).split(/\t|,/).map(x => x.trim()).filter(Boolean);
+    if (parts.length === 1) parts = parts[0].split(/\s+/);
+    if (!parts.length) return null;
+    const num = /^#?\d{1,3}$/.test(parts[0]) ? parts.shift().replace('#', '') : '';
+    let pos = '';
+    if (parts.length > 1 && POS.test(parts[parts.length - 1])) pos = parts.pop().toUpperCase();
+    const name = parts.join(' ').replace(/\s+/g, ' ').trim();
+    return name || num ? { num, name, pos } : null;
+  };
+  const renderPhotos = side => {
+    const d = setupBox[side]; if (!d) return;
+    const pph = d.querySelector('.pph'), t = s[side], team = phTeam(t.name), list = rosterOf(side), withPh = list.filter(r => r.photo).length;
+    d.querySelector('.pph-btn').textContent = (pph.hidden ? 'Player photos' : 'Hide player photos') + (list.length ? ` (${withPh} of ${list.length} with photos)` : '');
+    d.querySelector('.pph-for').textContent = t.name || 'this team';
+    if (pph.hidden) return;
+    const sig = JSON.stringify([team, t.bg, t.fg, list.map(r => [r.num, r.name, r.pos, (r.photo || '').length])]);
+    if (sig === pphSig[side]) return;
+    pphSig[side] = sig;
+    const grid = d.querySelector('.pph-grid');
+    grid.style.setProperty('--c', t.bg); grid.style.setProperty('--f', t.fg);
+    grid.replaceChildren(...list.map(r => {
+      const tile = document.createElement('div'); tile.className = 'pph-tile';
+      const ph = document.createElement('div'); ph.className = 'ph';
+      if (r.photo) { const im = new Image(); im.src = r.photo; im.alt = ''; ph.append(im); } else ph.textContent = r.num ? '#' + r.num : '?';
+      const file = document.createElement('input'); file.type = 'file'; file.accept = 'image/*'; file.hidden = true;
+      file.onchange = async () => {
+        if (!file.files[0]) return;
+        try { await putPhoto({ ...r, photo: await rosterPhoto(file.files[0]) }); phChanged(); }
+        catch (e) { alert("That file isn't a picture Chrome can read. Try a PNG or JPG."); }
+      };
+      const nm = document.createElement('b'); nm.textContent = (r.num ? '#' + r.num + ' ' : '') + r.name + (r.pos ? ' · ' + r.pos : '');
+      const acts = document.createElement('div'); acts.className = 'acts';
+      const up = document.createElement('button'); up.className = 'sm'; up.textContent = r.photo ? 'Change' : 'Add photo'; up.onclick = () => file.click(); acts.append(up);
+      if (r.photo) { const rm = document.createElement('button'); rm.className = 'sm'; rm.textContent = 'Remove'; rm.title = 'Remove the photo (the player stays)'; rm.onclick = () => putPhoto({ ...r, photo: '' }).then(phChanged); acts.append(rm); }
+      const x = document.createElement('button'); x.className = 'sm'; x.textContent = '✕'; x.title = 'Take this player off the list';
+      x.onclick = () => { if (confirm('Take ' + nm.textContent + ' off the list' + (r.photo ? ', with the photo' : '') + '?')) dropPhoto(r).then(phChanged); };
+      acts.append(x);
+      tile.append(ph, nm, acts, file);
+      return tile;
+    }));
+    if (!list.length) { const p = document.createElement('p'); p.className = 'note'; p.textContent = 'No players yet. Add them below, one at a time or a whole roster at once.'; grid.append(p); }
+  };
+  const wirePhotos = side => {
+    const d = setupBox[side], q = c => d.querySelector(c), msg = t => { q('.pa-msg').textContent = t; };
+    q('.pph-btn').onclick = () => { q('.pph').hidden = !q('.pph').hidden; pphSig[side] = ''; renderPhotos(side); };
+    q('.pa-btn').onclick = () => {
+      const num = q('.pa-num').value.replace(/\D/g, ''), name = q('.pa-name').value.trim(), pos = q('.pa-pos').value.trim().toUpperCase();
+      if (!num && !name) return;
+      putPhoto({ team: s[side].name, num, name, pos }).then(phChanged);
+      q('.pa-num').value = q('.pa-name').value = q('.pa-pos').value = ''; q('.pa-num').focus();
+    };
+    q('.pa-name').onkeydown = q('.pa-pos').onkeydown = e => { if (e.key === 'Enter') q('.pa-btn').click(); };
+    q('.pa-bulk-btn').onclick = async () => {
+      const rows = q('.pa-bulk').value.split(/\n/).map(parseRosterLine).filter(Boolean);
+      if (!rows.length) { msg('Nothing to add: put one player on each line, like 7 Jordan Ellis WR.'); return; }
+      for (const r of rows) await putPhoto({ team: s[side].name, ...r });
+      q('.pa-bulk').value = ''; msg('Added ' + rows.length + ' player' + (rows.length === 1 ? '' : 's') + '.'); phChanged();
+    };
+    q('.pa-files').onchange = async e => {
+      const files = [...e.target.files]; e.target.value = ''; if (!files.length) return;
+      let done = 0; const bad = [];
+      for (const f of files) {
+        const base = f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim(), r = parseRosterLine(base);
+        const known = r && findPlayer(s[side].name, r.num, r.name);
+        if (!r || (!r.num && !known)) { bad.push(f.name); continue; }
+        try {
+          const photo = await rosterPhoto(f);
+          await putPhoto(known ? { ...known, photo } : { team: s[side].name, num: r.num, name: r.name, pos: r.pos, photo });
+          done++;
+        } catch (err) { bad.push(f.name); }
+      }
+      msg((done ? 'Added ' + done + ' photo' + (done === 1 ? '' : 's') + '. ' : '') + (bad.length ? "Couldn't match " + bad.join(', ') + '. Name files by number (7.jpg) or by a player already listed.' : ''));
+      phChanged();
+    };
+  };
+  for (const side of ['away', 'home']) wirePhotos(side);
+
+  // ---------- Inserts on air ----------
+  const anyIns = () => s.tc.on || s.lu.on;
+  // How long the new insert waits: another insert's wipe out, or the bug going out
+  const insDelay = () => anyIns() ? 650 : bugShown() ? 850 : 0;
+  const takeInserts = () => { if (anyIns()) { s.tc = { ...s.tc, on: false }; s.lu = { ...s.lu, on: false }; s.bugBackAt = Date.now() + 650; } };
+  const showTc = () => { const d = insDelay(); s.lu = { ...s.lu, on: false }; s.tc = { ...s.tc, on: true, at: Date.now() + d }; save(); };
+  const showLu = (side, group) => { const d = insDelay(); s.tc = { ...s.tc, on: false }; s.lu = { ...s.lu, on: true, side, group, at: Date.now() + d }; save(); };
+  $('btnTakeAll').onclick = () => { takeInserts(); save(); };
+  // Graphics tabs over the right column
+  let gTab = 'td';
+  document.querySelectorAll('#gtabs button').forEach(b => b.onclick = () => { gTab = b.dataset.g; ui(); });
+  // Title card
+  document.querySelectorAll('[data-tcs]').forEach(b => b.onclick = () => {
+    if (s.tc.style === b.dataset.tcs) return;
+    const was = s.tc.on; s.tc = { ...s.tc, style: b.dataset.tcs };
+    if (was) { s.tc.on = false; showTc(); } else save();
+  });
+  [['tcTitle', 'title'], ['tcSub', 'sub'], ['tcWhen', 'when'], ['tcVenue', 'venue']].forEach(([id, k]) => $(id).oninput = e => { s.match = { ...s.match, [k]: e.target.value }; save(); });
+  $('btnTc').onclick = () => { if (s.tc.on) { takeInserts(); save(); } else showTc(); };
+  // Lineups
+  const luRowEls = [];
+  for (let i = 0; i < 6; i++) {
+    const row = document.createElement('div'); row.className = 'lu-row';
+    const n = document.createElement('b'); n.textContent = i + 1;
+    const player = document.createElement('input'); player.setAttribute('list', 'rosterList'); player.placeholder = 'Starter ' + (i + 1); player.maxLength = 40;
+    const pos = document.createElement('input'); pos.placeholder = 'Pos'; pos.maxLength = 8;
+    const ph = document.createElement('span');
+    const cur = () => s.lu[s.lu.edit === 'away' ? 'away' : 'home'][s.lu.egroup || 'ol'][i];
+    player.oninput = () => { cur().line = player.value; save(); };
+    pos.oninput = () => { cur().pos = pos.value.toUpperCase(); save(); };
+    row.append(n, player, pos, ph); $('luRows').append(row);
+    luRowEls.push({ player, pos, ph });
+  }
+  $('luGroups').innerHTML = GROUPS.map(g => `<button class="sm" data-lg="${g.k}">${g.name}</button>`).join('');
+  document.querySelectorAll('[data-lg]').forEach(b => b.onclick = () => { s.lu = { ...s.lu, egroup: b.dataset.lg }; save(); });
+  const luEditSide = () => s.lu.edit === 'away' ? 'away' : 'home';
+  const luLive = () => s.lu.on && s.lu.side === luEditSide() && s.lu.group === (s.lu.egroup || 'ol');
+  $('btnLu').onclick = () => { if (luLive()) { takeInserts(); save(); } else showLu(luEditSide(), s.lu.egroup || 'ol'); };
+  $('btnLuNext').onclick = () => {
+    const i = GROUPS.findIndex(g => g.k === (s.lu.egroup || 'ol'));
+    const next = s.lu.on && s.lu.side === luEditSide() ? GROUPS[(i + 1) % GROUPS.length].k : s.lu.egroup || 'ol';
+    s.lu = { ...s.lu, egroup: next }; showLu(luEditSide(), next);
+  };
+  let rosterSig = '';
+  const insUi = () => {
+    // Header: what's on air
+    const sh = insNow(), names = { pg: 'Title card', tcl: 'Title card lower third', lul: 'Lineup: ' + nameOf(s.lu.side) + ' ' + ((GROUPS.find(g => g.k === s.lu.group) || {}).name || '').toLowerCase() };
+    $('onAir').innerHTML = sh.kind ? '<b>ON AIR:</b> ' + esc(names[sh.kind]) : 'No graphic inserts on air';
+    $('btnTakeAll').disabled = !sh.kind;
+    document.querySelectorAll('#gtabs button').forEach(b => {
+      b.classList.toggle('cur', b.dataset.g === gTab);
+      b.classList.toggle('air', b.dataset.g === 'td' ? !!tdActive() : b.dataset.g === 'tc' ? s.tc.on : s.lu.on);
+    });
+    document.querySelectorAll('[data-gp]').forEach(p => p.hidden = p.dataset.gp !== gTab);
+    // Title card
+    document.querySelectorAll('[data-tcs]').forEach(b => b.classList.toggle('cur', b.dataset.tcs === (s.tc.style === 'lower' ? 'lower' : 'full')));
+    [['tcTitle', 'title'], ['tcSub', 'sub'], ['tcWhen', 'when'], ['tcVenue', 'venue']].forEach(([id, k]) => setVal($(id), s.match[k] || ''));
+    $('btnTc').textContent = s.tc.on ? 'Take down title card' : s.tc.style === 'lower' ? 'Show title card (lower third)' : 'Show title card (full screen)';
+    $('btnTc').className = (s.tc.on ? 'onair' : 'primary') + ' tdbtn';
+    // Lineups
+    const side = luEditSide(), eg = s.lu.egroup || 'ol', g = GROUPS.find(x => x.k === eg);
+    const tsig = JSON.stringify([side, L(), s.away.name, s.home.name]);
+    if ($('luTeams').dataset.sig !== tsig) {
+      $('luTeams').dataset.sig = tsig;
+      $('luTeams').innerHTML = [L(), R()].map(sd => `<button data-lus="${sd}">${esc(nameOf(sd))}</button>`).join('');
+      $('luTeams').querySelectorAll('[data-lus]').forEach(b => b.onclick = () => { s.lu = { ...s.lu, edit: b.dataset.lus }; save(); });
+    }
+    $('luTeams').querySelectorAll('[data-lus]').forEach(b => b.classList.toggle('cur', b.dataset.lus === side));
+    document.querySelectorAll('[data-lg]').forEach(b => { b.classList.toggle('cur', b.dataset.lg === eg); b.classList.toggle('air', s.lu.on && s.lu.side === side && s.lu.group === b.dataset.lg); });
+    const rows = s.lu[side][eg];
+    luRowEls.forEach(({ player, pos, ph }, i) => {
+      setVal(player, rows[i].line); setVal(pos, rows[i].pos); pos.placeholder = g.pos[i] || 'Pos';
+      const p = lineParse(rows[i].line), r = p.name || p.num ? findPlayer(s[side].name, p.num, p.name) : null;
+      ph.textContent = !rows[i].line.trim() ? '' : r && r.photo ? 'Photo ✓' : r ? 'No photo' : 'Not listed';
+      ph.className = r && r.photo ? 'yes' : '';
+    });
+    const roster = rosterOf(side), rs = JSON.stringify([side, roster.map(r => r.num + r.name)]);
+    if (rs !== rosterSig) { rosterSig = rs; $('rosterList').replaceChildren(...roster.map(r => new Option((r.num ? '#' + r.num + ' ' : '') + r.name + (r.pos ? ' · ' + r.pos : ''), (r.num ? '#' + r.num + ' ' : '') + r.name))); }
+    const live = luLive();
+    $('btnLu').textContent = live ? 'Take down ' + g.name.toLowerCase() : 'Show ' + nameOf(side) + ' ' + g.name.toLowerCase();
+    $('btnLu').className = live ? 'onair' : 'primary';
+    // Touchdown: the scorer's photo from Player photos, when none was uploaded
+    const tp = !tdPhoto && findPhoto(s[tdSide].name, $('tdNum').value.trim(), $('tdName').value.trim());
+    $('tdPhFromRoster').hidden = !tp; if (tp && $('tdPhFromRoster').querySelector('img').src !== tp) $('tdPhFromRoster').querySelector('img').src = tp;
+    const tn = JSON.stringify([tdSide, rosterOf(tdSide).map(r => r.name)]);
+    if ($('tdNames').dataset.sig !== tn) { $('tdNames').dataset.sig = tn; $('tdNames').replaceChildren(...rosterOf(tdSide).filter(r => r.name).map(r => new Option(r.name))); }
+    renderPhotos('away'); renderPhotos('home');
+  };
+  // Touchdown: a number in Player photos fills in the name (and a name the number), and the photo comes with it
+  let tdAuto = '';
+  $('tdNum').addEventListener('input', () => {
+    const r = findPlayer(s[tdSide].name, $('tdNum').value.trim(), '');
+    if (r && r.name && (!$('tdName').value.trim() || $('tdName').value === tdAuto)) { $('tdName').value = tdAuto = r.name; }
+    else if (!r && $('tdName').value === tdAuto && tdAuto) { $('tdName').value = tdAuto = ''; }
+    ui();
+  });
+  $('tdName').addEventListener('change', () => {
+    const r = findPlayer(s[tdSide].name, '', $('tdName').value.trim());
+    if (r && r.num && !$('tdNum').value.trim()) $('tdNum').value = r.num;
+    ui();
+  });
+  $('tdName').setAttribute('list', 'tdNames');
   document.querySelectorAll('#views button').forEach(b => b.onclick = () => {
     document.querySelectorAll('#views button').forEach(x => x.classList.toggle('cur', x === b));
     document.querySelectorAll('.view').forEach(v => v.hidden = v.dataset.view !== b.dataset.v);
@@ -947,7 +1611,7 @@
   const ui = () => {
     $('btnShow').textContent = s.visible ? 'Hide score bug' : 'Show score bug';
     $('btnShow').className = s.visible ? 'onair' : 'primary';
-    drawTeams(); drawTdSide(); fillSetup();
+    drawTeams(); drawTdSide(); fillSetup(); insUi();
     document.querySelectorAll('[data-q]').forEach(b => b.classList.toggle('cur', b.dataset.q === s.qtr));
     document.querySelectorAll('[data-d]').forEach(b => b.classList.toggle('cur', +b.dataset.d === s.down));
     $('btnFlag').className = s.note && s.note.kind === 'flag' ? 'flagon' : '';
