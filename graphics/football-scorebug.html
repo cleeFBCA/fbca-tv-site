@@ -525,58 +525,79 @@
   .tcl .lg .crest, .tcl .crest.lg { width: 240px; height: 240px; }
 
   /* ---------- Starting lineup: lower third, by position group ----------
-     In the bug's spot (the bug goes out while it's up): the team's slab (logo, STARTING and the group), then up to six
-     starters, each with a headshot (or the logo, or the number) on the team color, number, name and position.
-     Wipes in, the starters pop in one by one. */
-  .lul { position: absolute; left: 50%; bottom: 42px; width: 1720px; margin-left: -860px; height: 150px; display: flex; color: #fff; z-index: 5;
-         clip-path: inset(0 100% 0 0); transition: clip-path .55s cubic-bezier(.6,0,.3,1); }
-  .lul.on { clip-path: inset(0 0 0 0); }
-  .lul-edge { position: absolute; left: 0; right: 0; top: 0; height: 5px; z-index: 2; overflow: hidden; background: linear-gradient(90deg, var(--a), var(--gold) 40%); }
-  .lul-edge.b { top: auto; bottom: 0; }
-  .lul-edge::after { content: ''; position: absolute; top: 0; bottom: 0; width: 22%; left: 0;
-    background: linear-gradient(90deg, transparent, rgba(255,255,255,.9), transparent); animation: pgRun 3.8s linear infinite; }
-  .lul-edge.b::after { animation-direction: reverse; animation-delay: -1.9s; }
-  .lul-team { position: relative; z-index: 1; width: 330px; flex: none; margin-right: -40px; padding-right: 40px; overflow: hidden;
-              display: flex; align-items: center; justify-content: center; gap: 16px; color: var(--f);
-              background: linear-gradient(160deg, color-mix(in srgb, var(--c) 92%, #fff), color-mix(in srgb, var(--c) 62%, #000));
+     In the bug's spot (the bug goes out while it's up): one long glossy bar in the team's color. On the left the logo
+     and two lines (the group, then the second line from the Lineups tab, or STARTERS), cut off by a slanted edge; then
+     up to six starters in columns, each with the position, a little marker and the number, then the first and last
+     name. Each starter's headshot stands on the bar: it sits behind it, head and shoulders above the top edge.
+     The bar and the headshots are separate layers, so the bar's wipe (a clip-path) doesn't cut off the heads.
+     In: the bar wipes open left to right with a light on its edge, the logo pops with a white flash, the title rises,
+     then the starters come in one by one, each headshot rising up from behind the bar.
+     Out (faster, all inside the 650ms the bug waits): the heads sink, the words drop, the bar wipes closed. These are
+     transitions, not animations, so taking it down plays the entrance in reverse from wherever it is. */
+  .lul { position: absolute; left: 50%; bottom: 42px; width: 1720px; margin-left: -860px; height: 280px; color: var(--f); z-index: 5; pointer-events: none; }
+  .lul-hs { position: absolute; left: 460px; right: 0; top: 0; bottom: 0; overflow: hidden; display: grid; grid-template-columns: repeat(var(--n, 5), minmax(0, 1fr)); }
+  .lul-hs .lul-h { position: relative; min-width: 0; }
+  /* A stored headshot is a 440x528 frame (the head 40px from the top). At this size, 40px below the bar's bottom, the
+     head and shoulders stand about 140px above the bar. The layer's bottom edge is the bar's, so the rest (and a head
+     pushed down) is out of sight. */
+  .lul-hs img { position: absolute; left: 50%; bottom: -40px; width: 250px; height: 300px; object-fit: cover; object-position: center top;
+                filter: drop-shadow(0 4px 8px rgba(0,0,0,.45)); transform: translate(-50%, 101%);
+                transition: transform .22s cubic-bezier(.55,0,1,.45); transition-delay: calc(var(--r, 0) * .03s); }
+  .lul.on .lul-hs img { transform: translate(-50%, 0); transition: transform .65s cubic-bezier(.16,1,.3,1); transition-delay: calc(.6s + var(--i) * .12s); }
+  .lul-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 120px; display: flex; border-radius: 10px; overflow: hidden;
+             background: linear-gradient(100deg, transparent 25%, rgba(0,0,0,.3)),
+                         linear-gradient(color-mix(in srgb, var(--c) 72%, #fff), var(--c) 46%, color-mix(in srgb, var(--c) 66%, #000));
+             box-shadow: inset 0 -3px 0 rgba(0,0,0,.3), inset 0 -4px 0 rgba(255,255,255,.1);
+             clip-path: inset(0 100% 0 0 round 10px); transition: clip-path .4s cubic-bezier(.7,0,.84,0) .22s; }
+  .lul.on .lul-bar { clip-path: inset(0 0 0 0 round 10px); transition: clip-path .55s cubic-bezier(.16,1,.3,1) 0s; }
+  /* The gloss (a lighter top half) and the thin light line along the top edge, over everything in the bar */
+  .lul-bar::before { content: ''; position: absolute; z-index: 3; left: 10px; right: 10px; top: 1px; height: 2px;
+                     background: linear-gradient(90deg, rgba(255,255,255,.2), rgba(255,255,255,.8) 12%, rgba(255,255,255,.45) 70%, rgba(255,255,255,.15)); }
+  .lul-bar::after { content: ''; position: absolute; z-index: 2; inset: 0 0 50% 0; background: linear-gradient(rgba(255,255,255,.2), rgba(255,255,255,.04)); pointer-events: none; }
+  /* The light riding the wipe's edge: it travels with the same timing as the clip, then fades */
+  .lul-streak { position: absolute; z-index: 4; bottom: -6px; height: 132px; left: 0; width: 90px; margin-left: -90px; opacity: 0;
+                background: linear-gradient(90deg, transparent, rgba(255,255,255,.15) 55%, rgba(255,255,255,.95) 92%, transparent); }
+  .lul.on .lul-streak { left: 100%; transition: left .55s cubic-bezier(.16,1,.3,1); animation: luStreak .6s linear both; }
+  @keyframes luStreak { 0% { opacity: 0; } 8% { opacity: 1; } 55% { opacity: .9; } 100% { opacity: 0; } }
+  .lul-team { position: relative; z-index: 1; width: 460px; flex: none; display: flex; align-items: center; gap: 18px; padding: 0 58px 0 22px;
+              background: linear-gradient(color-mix(in srgb, var(--c) 80%, #000), color-mix(in srgb, var(--c) 58%, #000));
               clip-path: polygon(0 0, 100% 0, calc(100% - 40px) 100%, 0 100%); }
-  .lul-team::before { content: ''; position: absolute; top: 0; bottom: 0; left: -40px; right: -40px;
-                      background: repeating-linear-gradient(115deg, rgba(255,255,255,.07) 0 2px, transparent 2px 14px); animation: pgDrift 2.6s linear infinite; }
-  .lul-team::after { content: ''; position: absolute; inset: -30%; background: var(--wm, none) center / 85% no-repeat; opacity: .12;
-                     filter: grayscale(1) brightness(2.4); animation: pgKen 16s ease-in-out infinite alternate; }
-  .lul-team > * { position: relative; }
-  .lul-team img { height: 78px; max-width: 110px; object-fit: contain; filter: drop-shadow(0 3px 6px rgba(0,0,0,.35)); }
-  .lul-team .ini { font-size: 54px; font-weight: 800; line-height: 1; }
-  .lul-team .gt { display: flex; flex-direction: column; line-height: .95; width: 160px; flex: none; }
-  .lul-team .ini + .gt, .lul-team img + .gt { width: 150px; }
-  .lul-team .k { font-size: 20px; font-weight: 800; letter-spacing: .26em; color: rgba(255,255,255,.8); text-shadow: 0 2px 6px rgba(0,0,0,.4); }
-  .lul-team .g { font-size: 40px; font-weight: 800; letter-spacing: .03em; color: #fff; text-shadow: 0 2px 8px rgba(0,0,0,.4); white-space: nowrap; }
-  .lul-team .g span { display: inline-block; transform-origin: left center; }
-  .lul-row { position: relative; flex: 1; display: grid; grid-template-columns: repeat(var(--n, 5), minmax(0, 1fr)); padding-left: 40px; overflow: hidden;
-             background: linear-gradient(#2e2f33, #17181b); }
-  .lul-p { position: relative; display: flex; align-items: stretch; min-width: 0; border-left: 1px solid rgba(255,255,255,.12); opacity: 0; }
-  .lul-p .hs { position: relative; width: 104px; flex: none; overflow: hidden; display: grid; place-items: center;
-               background: linear-gradient(160deg, color-mix(in srgb, var(--c) 90%, #fff), color-mix(in srgb, var(--c) 66%, #000)); }
-  .lul.many .lul-p .hs { width: 92px; }
-  .lul-p .hs img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center top; }
-  .lul-p .hs img.stand-in { left: 18%; top: 22%; width: 64%; height: 56%; object-fit: contain; object-position: center; opacity: .9; }
-  .lul-p .hs .bn { font-size: 58px; font-weight: 800; color: var(--f); }
-  .lul-p .tx { display: flex; flex-direction: column; justify-content: center; padding: 0 12px; min-width: 0; }
-  .lul-p .nu { font-size: 28px; font-weight: 800; line-height: 1; color: var(--gold-hi); }
-  .lul-p .nu:empty { display: none; }
-  .lul-p .fn { font-size: 19px; font-weight: 700; letter-spacing: .06em; color: rgba(255,255,255,.7); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 4px; }
+  /* The light line along the slant */
+  .lul-team::after { content: ''; position: absolute; inset: 0; background: rgba(255,255,255,.55);
+                     clip-path: polygon(calc(100% - 3px) 0, 100% 0, calc(100% - 40px) 100%, calc(100% - 43px) 100%); }
+  .lul-team .lul-lg { flex: none; height: 100px; max-width: 130px; object-fit: contain; filter: drop-shadow(0 3px 6px rgba(0,0,0,.35));
+                  opacity: 0; transform: scale(.85); transition: opacity .18s, transform .18s; }
+  .lul-team .ini.lul-lg { height: auto; font-size: 58px; font-weight: 800; line-height: 1; color: var(--f); }
+  .lul.on .lul-team .lul-lg { opacity: 1; transform: none; animation: luPop .55s cubic-bezier(.2,.8,.2,1) .2s both; }
+  @keyframes luPop { 0% { opacity: 0; transform: scale(.5); filter: brightness(0) invert(1) drop-shadow(0 0 16px #fff); }
+                     45% { opacity: 1; transform: scale(1.1); filter: brightness(0) invert(1) drop-shadow(0 0 22px #fff); }
+                     100% { opacity: 1; transform: none; filter: drop-shadow(0 3px 6px rgba(0,0,0,.35)); } }
+  .lul-team .gt { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+  /* Each title line rises from behind a hard edge (its own box, overflow hidden) */
+  .lul-team .lul-tl { overflow: hidden; line-height: 1.02; }
+  .lul-team .lul-tl span { display: inline-block; white-space: nowrap; transform-origin: left center; }
+  .lul-team .lul-tl > span { transform: translateY(105%); transition: transform .2s cubic-bezier(.55,0,1,.45); }
+  .lul.on .lul-team .lul-tl > span { transform: none; transition: transform .5s cubic-bezier(.16,1,.3,1); transition-delay: calc(.32s + var(--d, 0) * .08s); }
+  .lul-team .g { font-size: 40px; font-weight: 800; letter-spacing: .02em; text-shadow: 0 2px 6px rgba(0,0,0,.35); }
+  .lul-team .lul-su { font-size: 26px; font-weight: 600; letter-spacing: .1em; opacity: .85; }
+  .lul-row { position: relative; z-index: 1; flex: 1; display: grid; grid-template-columns: repeat(var(--n, 5), minmax(0, 1fr)); }
+  .lul-p { position: relative; display: flex; align-items: center; justify-content: center; gap: 12px; min-width: 0; padding: 0 12px; }
+  /* Short, faint dividers between the starters (the slant is the first one's) */
+  .lul-p + .lul-p::before { content: ''; position: absolute; left: 0; top: 26px; bottom: 26px; width: 1px; background: var(--f); opacity: .25; }
+  .lul-p .lul-st, .lul-p .lul-nm { opacity: 0; transform: translateY(22px); transition: opacity .2s, transform .2s cubic-bezier(.55,0,1,.45); transition-delay: calc(var(--r, 0) * .03s); }
+  .lul.on .lul-p .lul-st, .lul.on .lul-p .lul-nm { opacity: 1; transform: none; transition: opacity .4s, transform .5s cubic-bezier(.16,1,.3,1); transition-delay: calc(.6s + var(--i) * .12s); }
+  .lul.on .lul-p .lul-nm { transition-delay: calc(.66s + var(--i) * .12s); }
+  .lul-p .lul-st { flex: none; display: flex; flex-direction: column; align-items: center; line-height: 1; min-width: 34px; }
+  .lul-p .lul-ps { font-size: 17px; font-weight: 700; letter-spacing: .08em; opacity: .85; }
+  .lul-p .lul-tr { font-size: 16px; line-height: .85; opacity: .8; font-family: system-ui, sans-serif; }
+  .lul-p .nu { font-size: 28px; font-weight: 800; }
+  .lul-p .lul-nm { display: flex; flex-direction: column; min-width: 0; line-height: 1; }
+  .lul-p .fn { font-size: 21px; font-weight: 500; letter-spacing: .05em; opacity: .9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .lul-p .fn:empty { display: none; }
-  .lul-p .ln { font-size: 38px; font-weight: 800; line-height: 1; white-space: nowrap; }
+  .lul-p .ln { font-size: 36px; font-weight: 800; white-space: nowrap; text-shadow: 0 2px 5px rgba(0,0,0,.3); }
   .lul-p .ln span { display: inline-block; transform-origin: left center; }
-  .lul-p .dt { font-size: 18px; font-weight: 800; letter-spacing: .12em; color: var(--gold-hi); margin-top: 5px; white-space: nowrap; }
-  .lul-p .dt:empty { display: none; }
-  .lul-team > * { opacity: 0; }
-  .lul.on .lul-team > * { animation: pgUp .45s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(.3s + var(--d, 0) * .08s); }
-  .lul.on .lul-p { animation: luPip .5s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(.45s + var(--i) * .11s); }
-  .lul.on .lul-p .hs img { animation: luSettle 1.2s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(.45s + var(--i) * .11s); }
-  .lul.on.live .lul-team > *, .lul.on.live .lul-p, .lul.on.live .lul-p .hs img { animation: none; opacity: 1; }
-  @keyframes luPip { from { opacity: 0; transform: translateY(26px); } to { opacity: 1; transform: none; } }
-  @keyframes luSettle { from { transform: scale(1.18); filter: brightness(1.6) saturate(.6); } to { transform: none; filter: none; } }
+  /* Edits while it's up (a rebuild) show at once; .live also stops the logo's pop from playing again */
+  .lul.on.live .lul-team .lul-lg, .lul.on.live .lul-streak { animation: none; }
 
   /* ---------- Lower third ----------
      One bar low on the screen, about 1160 wide: a badge on the left (the team's logo, or the player's headshot from
@@ -951,7 +972,7 @@
     <div class="pg-split"><i id="pgBarL2"></i><i id="pgBarR2"></i></div>
   </div>
   <div class="pgd" id="pPreDrop"><div class="pgd-in"><i class="logo"></i><i class="sep"></i><div class="pg-pill" id="pgWhen"></div><i class="sep"></i><div class="pg-venue" id="pgVenue"></div></div></div>
-  <div class="lul" id="luL3"><div class="lul-team" id="lulTeam"></div><div class="lul-row" id="lulRow"></div><i class="lul-edge"></i><i class="lul-edge b"></i></div>
+  <div class="lul" id="luL3"><div class="lul-hs" id="lulHs"></div><div class="lul-bar"><div class="lul-team" id="lulTeam"></div><div class="lul-row" id="lulRow"></div></div><i class="lul-streak"></i></div>
   <div class="l3 hidden" id="l3"><div class="lbar"><i class="tex"></i><i class="gl"></i><i class="sheen"></i><i class="hl"></i><i class="lo"></i>
     <div class="ltx"><div class="l1"><span id="l3L1"><b class="nu"></b><b class="fn"></b><b class="ln"></b><i class="rl"></i></span></div><i class="dv"></i><div class="l2"><span id="l3L2"></span></div></div></div>
     <i class="lrun"></i><div class="lblk"><div class="bg"></div><div class="lg"></div><div class="lph"></div><i class="sl"></i><i class="lfl"></i></div></div>
@@ -1094,6 +1115,7 @@
         <div class="side-pick" id="luTeams"></div>
         <div class="grps" id="luGroups"></div>
         <div id="luRows"></div>
+        <label class="f">Second line (under the group; empty shows STARTERS)<input id="luSub" maxlength="30" placeholder="e.g. Week 1"></label>
         <div class="row"><button class="primary" id="btnLu">Show</button></div>
         <div class="row"><button id="btnLuNext">Show next group &#9656;</button></div>
         <p class="note">Type a number or name to pick from Game setup &rarr; Player photos, or type one like <b>#72 Sam Ortiz</b>. Empty rows are left out. Change the positions for another formation (a 3-4 defense: three linemen, four linebackers).</p>
@@ -1319,7 +1341,7 @@
     note: null, // { kind: 'flag' | 'to' | 'text', text, side }
     match: { title: 'Football', sub: '', when: '', venue: '' }, // the title cards
     tc: { on: false, style: 'full', at: 0 },                    // title card on air (full screen or lower third)
-    lu: { on: false, side: 'home', group: 'ol', at: 0, edit: 'home', egroup: 'ol', home: luTeam(), away: luTeam() }, // starting lineups
+    lu: { on: false, side: 'home', group: 'ol', at: 0, edit: 'home', egroup: 'ol', sub: '', home: luTeam(), away: luTeam() }, // starting lineups (sub: the title's second line)
     bugBackAt: 0, phRev: 0, toCall: null, // toCall { side, at }: the timeout panel
     keyMode: 'alpha', keyColor: '#FF00FF',                       // 'alpha' fill + key windows, 'chroma' one window on keyColor
     stn: { on: false, corner: 'tr', opacity: 60, color: 'gold', size: 100 }, // station bug
@@ -1713,39 +1735,51 @@
     const luBuild = () => {
       const side = luSide(), t = s[side], g = GROUPS.find(x => x.k === s.lu.group) || GROUPS[0], box = $('luL3');
       const players = ((s.lu[side] || {})[g.k] || []).filter(x => String(x.line || '').trim()).map(x => ({ ...lineParse(x.line), pos: String(x.pos || '').trim() }));
-      const c = t.bg || '#333333', n = parseInt(c.slice(1), 16), lum = (.2126 * (n >> 16) + .7152 * (n >> 8 & 255) + .0722 * (n & 255)) / 255;
-      box.style.setProperty('--c', c); box.style.setProperty('--f', t.fg || '#FFFFFF');
-      box.style.setProperty('--a', lum < .3 ? `color-mix(in srgb, ${c} 55%, #fff)` : c);
-      box.style.setProperty('--n', Math.max(1, players.length)); box.style.setProperty('--wm', t.logo ? `url("${t.logo}")` : 'none');
+      box.style.setProperty('--c', t.bg || '#333333'); box.style.setProperty('--f', t.fg || '#FFFFFF');
+      box.style.setProperty('--n', Math.max(1, players.length));
       box.classList.toggle('many', players.length >= 6);
-      const m = mark(t), gt = elm('div', 'gt'), gl = elm('div', 'g'), glText = elm('span', null, g.title);
-      gl.append(glText); gt.append(elm('div', 'k', 'Starting'), gl);
-      m.style.setProperty('--d', 0); gt.style.setProperty('--d', 1);
+      // The title: the group, then the second line typed in the Lineups tab (STARTERS when it's empty)
+      const m = mark(t, 'lul-lg'), gt = elm('div', 'gt'), titles = [[g.title, 'g'], [String(s.lu.sub || '').trim() || 'Starters', 'lul-su']].map(([txt, cls], d) => {
+        const line = elm('div', 'lul-tl ' + cls), outer = elm('span'), inner = elm('span', null, txt);
+        line.style.setProperty('--d', d); outer.append(inner); line.append(outer); gt.append(line);
+        return [line, inner];
+      });
       $('lulTeam').replaceChildren(m, gt);
-      const room = (1720 - 330) / Math.max(1, players.length) - (players.length >= 6 ? 92 : 104) - 26;
+      // Each title line fits the room the logo leaves (measured, so it's right once the logo has loaded)
+      const fitT = () => titles.forEach(([line, inner]) => fitWidth(inner, line.clientWidth));
+      requestAnimationFrame(fitT); document.fonts.ready.then(fitT); if (m.tagName === 'IMG') m.addEventListener('load', fitT);
+      const n = players.length, col = (1720 - 460) / Math.max(1, n);
+      // The headshots, one per column in their own layer behind the bar; a starter without a photo has nothing above
+      $('lulHs').replaceChildren(...players.map((p, i) => {
+        const h = elm('div', 'lul-h'), photo = photoIn(luLib, t.name, p);
+        if (photo) { const img = Object.assign(elm('img'), { src: photo, alt: '' }); img.style.setProperty('--i', i); img.style.setProperty('--r', n - 1 - i); h.append(img); }
+        return h;
+      }));
       $('lulRow').replaceChildren(...players.map((p, i) => {
-        const cell = elm('div', 'lul-p'); cell.style.setProperty('--i', i);
-        const hs = elm('div', 'hs'), photo = photoIn(luLib, t.name, p), pic = photo || t.logo;
-        hs.append(photo ? Object.assign(elm('img'), { src: photo, alt: '' }) : t.logo ? Object.assign(elm('img', 'stand-in'), { src: t.logo, alt: '' }) : elm('div', 'bn', p.num || ''));
-        const [fn, ln] = luSplit(p.name), tx = elm('div', 'tx'), lnEl = elm('div', 'ln'), lnText = elm('span', null, ln);
-        lnEl.append(lnText);
-        tx.append(elm('div', 'nu', p.num && pic ? '#' + p.num : ''), elm('div', 'fn', fn), lnEl, elm('div', 'dt', p.pos));
-        cell.append(hs, tx);
+        const cell = elm('div', 'lul-p'); cell.style.setProperty('--i', i); cell.style.setProperty('--r', n - 1 - i);
+        // The position, a little marker and the number, stacked; then the first name over the LAST NAME
+        const st = elm('div', 'lul-st');
+        if (p.pos) st.append(elm('div', 'lul-ps', p.pos), elm('div', 'lul-tr', '▾'));
+        if (p.num) st.append(elm('div', 'nu', p.num));
+        const [fn, ln] = luSplit(p.name), nm = elm('div', 'lul-nm'), lnEl = elm('div', 'ln'), lnText = elm('span', null, ln);
+        lnEl.append(lnText); nm.append(elm('div', 'fn', fn), lnEl);
+        cell.append(...(st.childNodes.length ? [st] : []), nm);
+        const room = col - 24 - (st.childNodes.length ? 46 : 0);
         const fit = () => fitWidth(lnText, room);
         requestAnimationFrame(fit); document.fonts.ready.then(fit);
         return cell;
       }));
-      const fitG = () => fitWidth(glText, 150);
-      requestAnimationFrame(fitG); document.fonts.ready.then(fitG);
     };
     const renderLineup = on => {
       const box = $('luL3'), side = luSide(), t = s[side];
-      const sig = JSON.stringify([side, s.lu.group, (s.lu[side] || {})[s.lu.group], t.name, t.bg, t.fg, logoSig(t), s.phRev || 0]);
+      const sig = JSON.stringify([side, s.lu.group, (s.lu[side] || {})[s.lu.group], s.lu.sub || '', t.name, t.bg, t.fg, logoSig(t), s.phRev || 0]);
       if (on && !box._want) {
         box._want = true; luSig = sig;
         luPhotos().then(lib => {
           luLib = lib; if (!box._want) return;
           luBuild();
+          // The new parts take their hidden places first (a reflow), so adding .on plays their transitions in
+          void box.offsetWidth;
           requestAnimationFrame(() => { box.classList.add('on'); clearTimeout(box._live); box._live = setTimeout(() => box.classList.add('live'), 2200); });
         });
       } else if (on && sig !== luSig) {
@@ -2676,8 +2710,9 @@
   }
   $('luGroups').innerHTML = GROUPS.map(g => `<button class="sm" data-lg="${g.k}">${g.name}</button>`).join('');
   document.querySelectorAll('[data-lg]').forEach(b => b.onclick = () => { s.lu = { ...s.lu, egroup: b.dataset.lg }; save(); });
+  $('luSub').oninput = e => { s.lu = { ...s.lu, sub: e.target.value }; save(); };
   const luEditSide = () => s.lu.edit === 'away' ? 'away' : 'home';
-  const luLive = () => s.lu.on && s.lu.side === luEditSide() && s.lu.group === (s.lu.egroup || 'ol');
+  const luLive =() => s.lu.on && s.lu.side === luEditSide() && s.lu.group === (s.lu.egroup || 'ol');
   $('btnLu').onclick = () => { if (luLive()) { takeInserts(); save(); } else showLu(luEditSide(), s.lu.egroup || 'ol'); };
   $('btnLuNext').onclick = () => {
     const i = GROUPS.findIndex(g => g.k === (s.lu.egroup || 'ol'));
@@ -3094,6 +3129,7 @@
     $('luTeams').querySelectorAll('[data-lus]').forEach(b => b.classList.toggle('cur', b.dataset.lus === side));
     document.querySelectorAll('[data-lg]').forEach(b => { b.classList.toggle('cur', b.dataset.lg === eg); b.classList.toggle('air', s.lu.on && s.lu.side === side && s.lu.group === b.dataset.lg); });
     const rows = s.lu[side][eg];
+    setVal($('luSub'), s.lu.sub || '');
     luRowEls.forEach(({ player, pos, ph }, i) => {
       setVal(player, rows[i].line); setVal(pos, rows[i].pos); pos.placeholder = g.pos[i] || 'Pos';
       const p = lineParse(rows[i].line), r = p.name || p.num ? findPlayer(s[side].name, p.num, p.name) : null;
