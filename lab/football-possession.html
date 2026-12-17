@@ -271,15 +271,16 @@
   .fb .opt-poss, .fb .rimL, .fb .rimR, .fb .ulL, .fb .ulR, .fb .numL, .fb .numR, .fb .pour, .fb .comet { display: none; }
   .v-now .opt-poss, .v-wrap .opt-poss, .v-chev .opt-poss { display: block; }
   .v-rim .rimL, .v-rim .rimR, .v-two .rimL, .v-two .rimR, .v-two .ulL, .v-two .ulR, .v-floor .rimL, .v-floor .rimR,
-  .v-comet .rimL, .v-comet .rimR, .v-flow .rimL, .v-flow .rimR { display: block; }
+  .v-comet .rimL, .v-comet .rimR, .v-flow .rimL, .v-flow .rimR, .v-chevrim .rimL, .v-chevrim .rimR { display: block; }
   .v-num .numL, .v-num .numR { display: block; }
   .v-floor .pour, .v-comet .comet { display: block; }
 
   /* Crescents: lit only in the options that use them */
   .fb .ctr .brk .ln { opacity: .38; } .fb .ctr .brk .gw, .fb .ctr .brk .core { opacity: 0; }
   .fb .ctr .brk path { transition: opacity var(--t) linear; }
-  .v-chev.ball-L .brk.L .ln, .v-chev.ball-R .brk.R .ln, .v-chev.ball-L .brk.L .gw, .v-chev.ball-R .brk.R .gw { opacity: 1; }
-  .v-chev.ball-L .brk.L .core, .v-chev.ball-R .brk.R .core { opacity: .8; }
+  .v-chev.ball-L .brk.L .ln, .v-chev.ball-R .brk.R .ln, .v-chev.ball-L .brk.L .gw, .v-chev.ball-R .brk.R .gw,
+  .v-chevrim.ball-L .brk.L .ln, .v-chevrim.ball-R .brk.R .ln, .v-chevrim.ball-L .brk.L .gw, .v-chevrim.ball-R .brk.R .gw { opacity: 1; }
+  .v-chev.ball-L .brk.L .core, .v-chev.ball-R .brk.R .core, .v-chevrim.ball-L .brk.L .core, .v-chevrim.ball-R .brk.R .core { opacity: .8; }
   .v-now.ball-L .brk.L .ln, .v-now.ball-R .brk.R .ln, .v-flow.ball-L .brk.L .ln, .v-flow.ball-R .brk.R .ln { opacity: 1; }
   .v-now.ball-L .brk.L .gw, .v-now.ball-R .brk.R .gw, .v-flow.ball-L .brk.L .gw, .v-flow.ball-R .brk.R .gw { opacity: 1; }
   .v-now.ball-L .brk.L .core, .v-now.ball-R .brk.R .core, .v-flow.ball-L .brk.L .core, .v-flow.ball-R .brk.R .core { opacity: .8; }
@@ -312,7 +313,7 @@
 <body>
 <main>
   <h1>Football: who has the ball</h1>
-  <p class="sub">Nine ways to show possession on the football bug, all at the real bug's size and all fading in over a third of a second. Switch the ball between the teams (or let it switch by itself) to see each one change hands. Change the team colors to try dark and light ones.</p>
+  <p class="sub">Ten ways to show possession on the football bug, all at the real bug's size and all fading in over a third of a second. Switch the ball between the teams (or let it switch by itself) to see each one change hands. Change the team colors to try dark and light ones.</p>
   <div class="ctl">
     <div class="grp" id="ballBtns"><button data-b="L">Away ball</button><button data-b="R" class="cur">Home ball</button><button data-b="">No one</button></div>
     <label><input type="checkbox" id="auto"> Switch every 2 s</label>
@@ -338,6 +339,7 @@
     { v: 'floor', name: 'Floor light', text: 'The bottom line glows and casts a soft wash of the team color up behind the score, like a lit floor. Warm, and very readable even on small screens.' },
     { v: 'comet', name: 'Comet', text: 'Like Bottom line, but when the ball changes hands a bright spark runs along the line from the outer end into the clock, then the line stays lit. Calls attention to a change of possession, then settles.' },
     { v: 'chev', name: 'Chevrons', text: 'Like Now, but the brackets around the clock are chevrons pointing out at each team: sharp tips, thickest at the point and tapering to nothing at each end. The side with the ball lights its chevron and its score box.' },
+    { v: 'chevrim', name: 'Chevrons and bottom line', text: 'The chevron by the clock and the bottom line of the team\'s side light together, with no score box glow. The chevron points to the team and the line runs from the clock out under its whole side.' },
     { v: 'flow', name: 'Crescent into the line', text: 'The crescent lights first, then the light pours out of it along the bottom line to the outer end. One continuous glow from the clock out to the team.' }
   ];
   const grid = document.getElementById('grid');
@@ -383,7 +385,7 @@
       ${glowBar('numL', 76, 4, 'L', .3, .3).replace('<svg', '<svg style="left:298px;top:58px"')}
       ${glowBar('numR', 76, 4, 'R', .3, .3).replace('<svg', '<svg style="left:606px;top:58px"')}
       <i class="comet"></i>
-      <div class="ctr">${brk('L', o.v === 'chev')}${brk('R', o.v === 'chev')}<i class="sep"></i><div class="clk"><span class="dgs"><i class="d">1</i><i class="d">2</i><i class="p">:</i><i class="d">0</i><i class="d">0</i></span></div><div class="qtr">1<span class="sm">st</span></div><div class="pc"></div></div>
+      <div class="ctr">${brk('L', o.v.startsWith('chev'))}${brk('R', o.v.startsWith('chev'))}<i class="sep"></i><div class="clk"><span class="dgs"><i class="d">1</i><i class="d">2</i><i class="p">:</i><i class="d">0</i><i class="d">0</i></span></div><div class="qtr">1<span class="sm">st</span></div><div class="pc"></div></div>
     </div>
   </div>`;
   // Tints: the same light tint as the live bug's glows, per side
