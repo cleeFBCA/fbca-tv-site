@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The version: the date of the change, and a letter for each change that day. It goes up with every change (see version.js). -->
-<meta name="eota-version" content="2026.12.17o">
+<meta name="eota-version" content="2026.12.17p">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EOTA Football Scorebug</title>
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAEH0lEQVR42u2WS2xVVRSG/3/tc24vbS99UUoFLgq0xYpIkRSkEA3MfATFCDhgYBz4SoxxqImOjBGZiK+ZJkaQmBBifESDTkRTJTyKwYC1xdsCLdzb1r7u49xz9l4OemlT7MDEMOufNVnJ2uvLztrrz2Zi9RLcSgluseYB84D/L+9mIOEUS6p0a7NL1rmKMpC0VscL+GNQfuo2uWKp5j/KlNVWTvUlIQKn6GhyD6+3VQvUNxDCulJpY7W2Jd3wpAxP0ggIkAABgDc6TKVzAHQqFB1NdluzCyKQ6Enz527vbD8H/pa4j/IyBBHuWe4GRjmS5dSRad2UTotTVnH4mQIFAJbVaCwm352Td7/3MhNsaVRrNTPBsTw3rXRv7S4ao9ZhYJTOsaoCRzrNoU6vMo4De4KldXjtqN/VJyIz9y7NYPtakPAMsgVW1+Lgt8xM8MDeYjFCT9osqrSnU+b8FbQsBUBr9c6lUNXyWnalFMCO1ujJDqXhU+noxb7YHEMey6pn8MInsVRGysq0L8NXHyk+ttG+d9zzPY152Lwq6ur3t78ZE+CdfcG6JF4+5HX1m5GsAth1rw2KyBbcjjW6OOGnJzj9EEoACjyDP69Lb7o0qaFJCUMLxWQe1XEsSiAR1wsDAiAIGY/hUkZ+v0qAd9S7+1td3xDT4+y4Sx5abz8+4U0DSntARWRx+Nngx1fyv71RaFvhLg6yPI7qSkQOJChoWAgReAIhoCjzVAQAdrbZ2gb56qzZ/40vBrs2RiKwOtceVFeoc6iuRNzH0CQLRWxYYeOe5ENGlvUL1Tl4nvqm9GCcQzyGRzdEhTGe6JbTKdOdCjc3YUPSnUrJLIASnsHu98u6r4lvdCzHe1bYyHFNox75RQohayu0GIFEw0Isq9EgpGdI4oEW27qc4xP69t5QEVbEVMjd7dGpVGw2QGEVOhWA78ETNtagL4Mn2m1tpV4dwevHYqpoX+kiC3ej+PGNlsRkASJKIFdkNq/bW11dpQ5PcgZQHgOJz54PcgEaqvHSp7HPT5p9H/r79xYB/NojB4/7l0e4arG7vd6NB0hWIB+iPqEPrrdhxKc/il0cNCIw1CPPBVvu5p5N0Qc/+DND7r2O3uvIjMM3yAa4b7VdlNDOXjnXz/NX5Otz5vII1y53O9uss8gV+dcgR3PY0mRHI/PlGZ5OmWyAiTxGczzc6fVfQ/tKN2uTfQOhOuXWZrut2eWKAHBhQBqqdNNqe/Sktziht9VoEGJBDEdPmb5hRo6eqCpDC2LGhVThC4zRQsgZL3IK6+gUqSEpRkzWqRAVcc0VODQhA6Ncl3ShpVV8ccb0pMU66o0j/5ZTRI6zzI4EWTLFyyO8lJHEAiTi2tKozY1qhPkiLgzIsTNeepwiM8ZGzmVwnHFVzv+L5gHzAPwDMNXxTQ6uySIAAAAASUVORK5CYII=">
@@ -57,6 +57,14 @@
 
   Safety (s.td.kind 'saf'): an end zone in the scoring team's colors sweeps in across the bug's middle, a goal line
   flashes along it, and a +2 badge slams down on it; the badge gives way to the banner (SAFETY, then the player's line).
+
+  Lower third: one bar low on the screen, above the bug (in the bug's spot with the bug hidden): a badge with the team's
+  logo or the player's headshot, the name (last name bold), a role, and a stat or info line. Pop-up: a strip that rises
+  from behind the top of the bug (its own text, the announcers, or a team stat from the stat keeper). Announcers: as a
+  pop-up, or as the lower third in the bug's spot. Player spotlight: a full-screen card (basketball's), photo, name,
+  details and three numbers. Like the title card and lineups, one graphic at a time: the spotlight and the announcers'
+  lower third take the bug's place; the lower third and pop-up sit above the bug. A scoring animation takes them down.
+  While following the stat keeper, the lower third, spotlight and pop-up can fill in tonight's numbers from its plays.
 
   The control page is the only writer. It saves state to localStorage and broadcasts it to the output windows, so all
   must be open in the same browser on the same computer. Clocks are stored as timestamps, not ticks, so they never
@@ -569,6 +577,197 @@
   @keyframes luPip { from { opacity: 0; transform: translateY(26px); } to { opacity: 1; transform: none; } }
   @keyframes luSettle { from { transform: scale(1.18); filter: brightness(1.6) saturate(.6); } to { transform: none; filter: none; } }
 
+  /* ---------- Lower third ----------
+     One bar low on the screen, about 1160 wide: a badge on the left (the team's logo, or the player's headshot from
+     Player photos with the logo small and faint behind it) on a team-color panel with a slanted right edge, rising a
+     little above the bar; then the bar itself, the team color running into near black with the bug's gloss, a light
+     line along its top and a lighter edge along its bottom, its right end cut on the same slant. Line 1: the first name
+     light and the LAST NAME bold, a small white arrow and the title or role in bold caps; a thin rule; line 2: the stat or
+     info line in caps. Centered over the bug and clear of it; with the bug turned off it sits down in the bug's spot. The
+     announcers' lower third (.low) uses it too, in the bug's spot (the bug steps aside for it), with the EOTA logo.
+     The motion (in, out) is Web Animations in renderL3: the badge pops in with a flash, the bar wipes open from behind
+     its slant with a light racing ahead of the wipe, the words slide in, the rule draws, line 2 rises from under it. */
+  .l3 { position: absolute; left: 380px; bottom: 184px; width: 1160px; height: 118px; z-index: 4; color: #fff;
+    --c: #3A3D44; --f: #fff; --lt: color-mix(in srgb, var(--c) 42%, #fff); --hi: color-mix(in srgb, var(--c) 72%, #fff);
+    --dk: color-mix(in srgb, var(--c) 58%, #000); --dd: color-mix(in srgb, var(--c) 30%, #08090B);
+    transition: bottom .45s cubic-bezier(.6,0,.3,1); }
+  .l3.hidden { visibility: hidden; }
+  /* The bug's spot: the bottom of the bar on the bottom of the bug (1038) */
+  .l3.nobug, .l3.low { bottom: 42px; }
+  .l3 .lbar { position: absolute; left: 150px; right: 0; top: 0; bottom: 0; overflow: hidden;
+    clip-path: polygon(0 0, 100% 0, calc(100% - 40px) 100%, 0 100%);
+    background: linear-gradient(90deg, var(--dk), color-mix(in srgb, var(--c) 34%, #08090B) 45%, color-mix(in srgb, var(--c) 14%, #060708) 80%, #060708); }
+  /* Gloss over the top half, shade along the bottom, as on the bug's panels */
+  .l3 .lbar .gl { position: absolute; inset: 0; background: linear-gradient(rgba(255,255,255,.16), rgba(255,255,255,.04) 46%, rgba(0,0,0,0) 50%, rgba(0,0,0,.24)); }
+  .l3 .lbar .tex { position: absolute; inset: 0; background: repeating-linear-gradient(118deg, rgba(255,255,255,.04) 0 2px, transparent 2px 8px);
+    -webkit-mask: linear-gradient(90deg, #000, transparent 55%); mask: linear-gradient(90deg, #000, transparent 55%); }
+  .l3 .lbar .hl { position: absolute; left: 0; right: 0; top: 0; height: 2px; background: linear-gradient(90deg, rgba(255,255,255,.9), rgba(255,255,255,.45) 60%, rgba(255,255,255,.2)); }
+  .l3 .lbar .lo { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: linear-gradient(90deg, var(--lt), color-mix(in srgb, var(--lt) 40%, transparent) 75%, transparent); }
+  /* A slow, faint sheen across the bar every few seconds while it's up */
+  .l3 .lbar .sheen { position: absolute; top: 0; bottom: 0; left: 0; width: 26%; transform: translateX(-120%) skewX(-20deg);
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,.1), transparent); animation: l3Sheen 7s 2s ease-in-out infinite; }
+  @keyframes l3Sheen { 0% { transform: translateX(-120%) skewX(-20deg); } 22%, 100% { transform: translateX(420%) skewX(-20deg); } }
+  /* The light that races along the top just ahead of the wipe */
+  .l3 .lrun { position: absolute; left: 150px; top: -3px; width: 160px; height: 8px; opacity: 0; pointer-events: none;
+    background: radial-gradient(closest-side, #fff, rgba(255,255,255,.5) 45%, transparent); filter: drop-shadow(0 0 6px var(--lt)); }
+  .l3 .ltx { position: absolute; left: 78px; right: 70px; top: 0; bottom: 0; }
+  .l3 .l1 { position: absolute; left: 0; right: 0; top: 13px; height: 58px; display: flex; align-items: baseline; white-space: nowrap; }
+  .l3 .l1 > span { display: inline-flex; align-items: baseline; gap: 14px; transform-origin: left center; }
+  .l3 .l1 b, .l3 .l1 i { font-style: normal; display: inline-block; }
+  .l3 .fn { font: 500 56px/1 var(--font-display); letter-spacing: .02em; text-transform: uppercase; color: rgba(255,255,255,.92); }
+  .l3 .fn:empty { display: none; }
+  .l3 .ln { font: 800 56px/1 var(--font-display); letter-spacing: .02em; text-transform: uppercase; color: #fff; text-shadow: 0 2px 6px rgba(0,0,0,.4); }
+  .l3 .nu { font: 800 34px/1 var(--font-display); color: var(--lt); margin-right: -4px; }
+  .l3 .nu:empty { display: none; }
+  .l3 .l1 .rl { display: inline-flex; align-items: baseline; gap: 12px; margin-left: 4px; font: 700 26px/1 var(--font-body); letter-spacing: .08em; text-transform: uppercase; color: #fff; }
+  .l3 .l1 .rl::before { content: ''; align-self: center; width: 0; height: 0; border-top: 7px solid transparent; border-bottom: 7px solid transparent; border-left: 10px solid #fff; transform: translateY(-1px); }
+  .l3 .l1 .rl:empty { display: none; }
+  .l3 .dv { position: absolute; left: 0; right: 0; top: 76px; height: 2px; transform-origin: left; background: linear-gradient(90deg, rgba(255,255,255,.55), rgba(255,255,255,.18) 70%, transparent); }
+  /* Line 2 rises from under the rule: its box's top edge is the hard edge it comes up behind */
+  .l3 .l2 { position: absolute; left: 0; right: 0; top: 80px; height: 34px; overflow: hidden; }
+  .l3 .l2 > span { display: inline-block; padding-top: 4px; font: 700 26px/1 var(--font-body); letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; color: #E4E6EA; transform-origin: left center; }
+  /* No stat line: line 1 alone, in the middle of the bar */
+  .l3.one .l1 { top: 31px; } .l3.one .dv, .l3.one .l2 { display: none; }
+  /* The badge: the team color with a slanted right edge, rising 24 above the bar */
+  .l3 .lblk { position: absolute; left: 0; top: -24px; width: 200px; height: 142px; transform-origin: 40% 60%; }
+  .l3 .lblk .bg { position: absolute; inset: 0; overflow: hidden; clip-path: polygon(0 0, 100% 0, calc(100% - 40px) 100%, 0 100%);
+    background: radial-gradient(90% 70% at 30% 0%, color-mix(in srgb, var(--hi) 80%, transparent), transparent 70%), linear-gradient(160deg, var(--hi), var(--c) 40%, var(--dk) 85%, var(--dd)); }
+  .l3 .lblk .bg::before { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(118deg, rgba(255,255,255,.06) 0 2px, transparent 2px 8px); }
+  .l3 .lblk .bg::after { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 2px; background: rgba(255,255,255,.7); }
+  /* The slanted edge, lit */
+  .l3 .lblk .sl { position: absolute; right: 0; top: 0; bottom: 0; width: 40px; background: linear-gradient(to bottom right, transparent calc(50% - 1px), rgba(255,255,255,.85) 50%, transparent calc(50% + 1.5px)); }
+  .l3 .lblk .lg { position: absolute; left: 14px; right: 50px; top: 10px; bottom: 10px; display: grid; place-items: center; }
+  .l3 .lblk .lg img { max-width: 100%; max-height: 100%; object-fit: contain; filter: drop-shadow(0 3px 5px rgba(0,0,0,.5)); }
+  .l3 .lblk .lg b { font: 800 60px/1 var(--font-display); color: var(--f); text-shadow: 0 2px 6px rgba(0,0,0,.4); }
+  .l3 .lblk .lg .logo { width: 120px; }
+  /* With a headshot: the photo fills the badge from the top, the logo small and faint behind it */
+  .l3 .lblk.ph .lg { left: auto; right: 44px; top: 8px; bottom: auto; width: 70px; height: 56px; opacity: .25; }
+  .l3 .lblk .lph { position: absolute; inset: 0; clip-path: polygon(0 0, 100% 0, calc(100% - 40px) 100%, 0 100%); }
+  .l3 .lblk .lph img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; object-position: center top; }
+  .l3 .lblk .lfl { position: absolute; inset: -20px; border-radius: 50%; opacity: 0; pointer-events: none; background: radial-gradient(closest-side, #fff, color-mix(in srgb, var(--lt) 60%, transparent) 45%, transparent 75%); }
+
+  /* ---------- Pop-up: a strip that rises from behind the top of the bug (basketball's) ----------
+     Its own text (with an optional team tag), the announcers, or a team stat from the stat keeper (both teams, in screen
+     order). Dark glass like the clock, its sides slanted like the middle tab's, a light bar along the top in the team's
+     tint (gold for the announcers and plain text) and a lit chevron at each end pointing out. The box's bottom edge is
+     the top of the bug (914) and clips the strip, so it rises out from behind the bug and sinks back behind it. */
+  .pop { position: absolute; left: 340px; width: 1240px; bottom: 166px; height: 70px; display: flex; justify-content: center; align-items: flex-end; overflow: hidden; pointer-events: none; z-index: 4; }
+  .pop-in { position: relative; display: flex; align-items: stretch; height: 60px; min-width: 520px; max-width: 1240px; padding: 3px 44px 0; color: #fff; white-space: nowrap;
+    background: radial-gradient(120% 90% at 50% -20%, rgba(255,255,255,.16), rgba(255,255,255,0) 60%), linear-gradient(#34363C, #1A1B1F 50%, #0B0C0E);
+    clip-path: polygon(0 100%, 18px 4px, 23px 0, calc(100% - 23px) 0, calc(100% - 18px) 4px, 100% 100%);
+    transform: translateY(100%); transition: transform .42s cubic-bezier(.2,.8,.2,1); }
+  .pop.on .pop-in { transform: none; }
+  .pop-in::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: var(--pc, #F2D54C); box-shadow: 0 0 10px var(--pc, #F2D54C); }
+  .pop-in > * { opacity: 0; }
+  .pop.on .pop-in > * { animation: popIn .35s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(.22s + var(--d, 0) * .06s); }
+  @keyframes popIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+  .pop .pch { position: absolute; top: 15px; width: 9px; height: 34px; overflow: visible; filter: drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 6px rgba(255,255,255,.6)); }
+  .pop .pch path { fill: #fff; }
+  .pop .pch.L { left: 24px; } .pop .pch.R { right: 24px; }
+  /* Team stat: two equal halves around the label, so the label sits over the middle of the bug */
+  .pop-in.stat { display: grid; grid-template-columns: 1fr auto 1fr; }
+  .pop .p-half { display: flex; align-items: stretch; justify-content: space-between; }
+  .pop .p-tag { display: flex; align-items: center; gap: 10px; padding: 0 18px; margin: 6px 0; border-radius: 3px; background: linear-gradient(color-mix(in srgb, var(--tc) 80%, #fff), var(--tc) 45%, color-mix(in srgb, var(--tc) 62%, #000));
+    color: var(--tf); font: 800 30px/1 var(--font-display); letter-spacing: .05em; }
+  .pop .p-tag img { height: 40px; width: auto; max-width: 110px; object-fit: contain; filter: drop-shadow(0 1px 2px rgba(0,0,0,.4)); }
+  .pop .p-tag:has(img) { padding: 0 12px; }
+  .pop .p-text { display: flex; align-items: center; justify-content: center; gap: 12px; flex: 1; padding: 0 26px; font: 700 30px/1 var(--font-body); letter-spacing: .05em; text-transform: uppercase; text-shadow: 0 1px 2px rgba(0,0,0,.5); }
+  .pop .p-val { display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 140px; padding: 0 18px; font: 800 42px/1 var(--font-display); font-variant-numeric: tabular-nums; }
+  .pop .p-val small { font: 700 22px/1 var(--font-body); color: rgba(255,255,255,.7); letter-spacing: .03em; }
+  .pop .p-lbl { display: flex; align-items: center; justify-content: center; padding: 0 22px; min-width: 190px; font: 700 22px/1 var(--font-body); letter-spacing: .14em; text-transform: uppercase; color: rgba(255,255,255,.78);
+    border-left: 1px solid rgba(255,255,255,.12); border-right: 1px solid rgba(255,255,255,.12); }
+  /* The announcers: ON THE CALL in gold (the bar along the top), the names in white */
+  .pop .p-lbl.ann { color: #F2D54C; border: 0; padding-right: 0; min-width: 0; }
+
+  /* ---------- Player spotlight: full screen, in the bug's place (basketball's, in the football bug's style) ----------
+     The photo (or the team's logo, or the big jersey number) on the team's color with a slanted edge lit along it, like
+     the bug's score box, then the clock's dark glass: the EOTA logo and PLAYER SPOTLIGHT, the name, then number,
+     position, class and team, and up to three numbers over rules in the team's tint. Gold edges top and bottom (as on
+     the lineup), the team's logo in the corner. Wipes in from the left; the bug goes out while it's up. */
+  .sp { position: absolute; left: 50%; top: 276px; width: 1360px; margin-left: -680px; height: 528px; z-index: 5; color: #fff;
+    display: grid; grid-template-columns: 440px 1fr;
+    --c: #555; --f: #fff; --lt: color-mix(in srgb, var(--c) 42%, #fff); --hi: color-mix(in srgb, var(--c) 72%, #fff);
+    --dk: color-mix(in srgb, var(--c) 58%, #000); --dd: color-mix(in srgb, var(--c) 30%, #08090B); --a: var(--lt);
+    background: radial-gradient(70% 55% at 62% -12%, rgba(255,255,255,.13), rgba(255,255,255,0) 60%), linear-gradient(#34363C, #1A1B1F 42%, #0B0C0E 80%, #060607);
+    clip-path: inset(0 100% 0 0 round 6px 6px 16px 16px); transition: clip-path .55s cubic-bezier(.6,0,.3,1); }
+  .sp.on { clip-path: inset(0 0 0 0 round 6px 6px 16px 16px); }
+  .sp-photo { position: relative; overflow: hidden; display: grid; place-items: center; clip-path: polygon(0 0, 100% 0, calc(100% - 36px) 100%, 0 100%);
+    background: linear-gradient(160deg, var(--hi), var(--c) 36%, var(--dk) 80%, var(--dd)); }
+  /* The bug's fine diagonal texture, and the school's logo large and faint behind the player */
+  .sp-photo::before { content: ''; position: absolute; top: 0; bottom: 0; left: -40px; right: -40px;
+    background: repeating-linear-gradient(118deg, rgba(255,255,255,.06) 0 2px, transparent 2px 10px); animation: pgDrift 2.6s linear infinite; }
+  .sp-photo::after { content: ''; position: absolute; inset: -10%; background: var(--wm, none) center / 92% no-repeat; opacity: .09;
+    filter: grayscale(1) brightness(2.4); animation: pgKen 16s ease-in-out infinite alternate; pointer-events: none; }
+  .sp-photo > * { z-index: 1; }
+  .sp-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .sp-photo img.stand-in { position: relative; inset: auto; width: auto; height: 230px; max-width: 340px; object-fit: contain; filter: drop-shadow(0 6px 16px rgba(0,0,0,.35)); }
+  .sp-photo .bignum { position: relative; font: 800 280px/1 var(--font-display); color: var(--f); text-shadow: 0 8px 24px rgba(0,0,0,.35); }
+  /* The light along the photo's slanted edge (from its bottom at 404 to its top at 440), white with a glow in the team's tint */
+  .sp-slant { position: absolute; left: 402px; top: 0; bottom: 0; width: 40px; z-index: 2; pointer-events: none;
+    background: linear-gradient(to bottom right, transparent calc(50% - 1.5px), #fff 50%, transparent calc(50% + 1.5px));
+    filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 8px var(--lt)); }
+  .sp-info { position: relative; display: flex; flex-direction: column; padding: 46px 56px 44px 44px; overflow: hidden; }
+  .sp-info > :not(.sp-ghost) { position: relative; z-index: 1; }
+  .sp-info > .sp-mark { position: absolute; top: 34px; right: 44px; height: 70px; max-width: 160px; object-fit: contain; filter: drop-shadow(0 2px 4px rgba(0,0,0,.45)); }
+  .sp-kicker { display: flex; align-items: center; gap: 16px; font: 700 26px/1 var(--font-body); letter-spacing: .22em; text-transform: uppercase; color: rgba(255,255,255,.7); }
+  /* The EOTA logo leads PLAYER SPOTLIGHT, with a thin rule after it, as on the basketball spotlight; three lit chevrons follow */
+  .sp-kicker .logo { width: 76px; flex: none; }
+  .sp-kicker .bar { width: 2px; height: 30px; background: rgba(255,255,255,.3); flex: none; }
+  .sp-kicker svg { flex: none; margin-left: 4px; overflow: visible; filter: drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 6px var(--lt)); }
+  .sp-kicker svg path { fill: #fff; }
+  .sp-name { font: 800 104px/.95 var(--font-display); letter-spacing: .02em; margin-top: 14px; white-space: nowrap; text-transform: uppercase; }
+  .sp-name span { display: inline-block; transform-origin: left center; }
+  .sp-meta { font: 700 32px/1.2 var(--font-body); letter-spacing: .08em; color: rgba(255,255,255,.78); margin-top: 12px; text-transform: uppercase; }
+  .sp-meta .sp-team { white-space: nowrap; }
+  .sp-meta.sp-wrap .sp-dot { display: none; }
+  .sp-meta.sp-wrap .sp-team { display: block; }
+  .sp-statwrap { margin-top: auto; }
+  /* TONIGHT or SEASON over the numbers, as picked in the spotlight's panel */
+  .sp-when { display: inline-block; margin-bottom: 14px; padding: 5px 12px 4px; border-radius: 3px; background: var(--gold); color: #17181b; font: 700 21px/1 var(--font-body); letter-spacing: .2em; text-transform: uppercase; }
+  .sp-stats { display: flex; gap: 28px; }
+  .sp-stats > div { position: relative; flex: 1; padding-top: 17px; overflow: hidden; }
+  /* Each number's rule grows in from the left, then a highlight runs along it once */
+  .sp-stats > div::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 5px; background: var(--a); transform-origin: left; box-shadow: 0 0 8px color-mix(in srgb, var(--a) 60%, transparent); }
+  .sp-stats > div::after { content: ''; position: absolute; top: 0; left: 0; width: 40%; height: 5px; opacity: 0; background: linear-gradient(90deg, transparent, rgba(255,255,255,.95), transparent); }
+  .sp-stats b { display: block; font: 800 92px/1 var(--font-display); font-variant-numeric: tabular-nums;
+    background: linear-gradient(#FFFFFF 35%, #DADCE1 70%, #AEB1B9); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 2px 2px rgba(0,0,0,.6)); }
+  .sp-stats span { font: 700 23px/1.1 var(--font-body); letter-spacing: .12em; text-transform: uppercase; color: rgba(255,255,255,.68); }
+  /* The jersey number, huge and outlined, behind the info side (when the photo side shows a headshot or logo) */
+  .sp-ghost { position: absolute; right: -24px; bottom: -86px; z-index: 0; font: 800 560px/1 var(--font-display); letter-spacing: -.02em;
+    color: transparent; -webkit-text-stroke: 3px rgba(255,255,255,.075); pointer-events: none; white-space: nowrap; }
+  .sp-edge { position: absolute; left: 0; right: 0; top: 0; height: 5px; z-index: 3; overflow: hidden; transform-origin: left; background: linear-gradient(90deg, var(--a), var(--gold) 45%); }
+  .sp-edge.b { top: auto; bottom: 0; transform-origin: right; background: linear-gradient(270deg, var(--a), var(--gold) 45%); }
+  .sp-edge::after { content: ''; position: absolute; top: 0; bottom: 0; width: 22%; left: 0; background: linear-gradient(90deg, transparent, rgba(255,255,255,.9), transparent); animation: pgRun 3.8s linear infinite; }
+  .sp-edge.b::after { animation-direction: reverse; }
+  .sp-photo > *, .sp-info > *, .sp-slant { opacity: 0; }
+  .sp.on .sp-photo > * { animation: pgFromL .7s .3s cubic-bezier(.2,.8,.2,1) both; }
+  .sp.on .sp-photo > img:not(.stand-in) { animation: spSettle 1.3s .25s cubic-bezier(.2,.8,.2,1) both; }
+  @keyframes spSettle { from { opacity: 0; transform: scale(1.16) translateX(-24px); filter: brightness(1.7) saturate(.5); } 35% { opacity: 1; } to { opacity: 1; transform: none; filter: none; } }
+  .sp.on .sp-slant { animation: spSlant .7s .45s cubic-bezier(.2,.8,.2,1) both; }
+  @keyframes spSlant { from { opacity: 0; clip-path: inset(100% 0 0 0); } to { opacity: 1; clip-path: inset(0 0 0 0); } }
+  .sp.on .sp-info > * { animation: pgUp .5s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(.4s + var(--d, 0) * .08s); }
+  .sp.on .sp-info > .sp-name { animation-name: spName; animation-duration: .7s; }
+  @keyframes spName { from { opacity: 0; transform: translateX(-60px); filter: blur(10px); } to { opacity: 1; transform: none; filter: none; } }
+  .sp.on .sp-info > .sp-mark { animation: spMark .6s .5s cubic-bezier(.2,.9,.25,1.3) both; }
+  @keyframes spMark { from { opacity: 0; transform: scale(1.7); filter: blur(6px); } to { opacity: 1; transform: none; filter: drop-shadow(0 2px 4px rgba(0,0,0,.45)); } }
+  .sp.on .sp-info > .sp-ghost { animation: spGhost 1.4s .35s cubic-bezier(.2,.8,.2,1) both, spGhostDrift 14s 1.75s ease-in-out infinite alternate; }
+  @keyframes spGhost { from { opacity: 0; transform: translateX(120px) scale(1.08); } to { opacity: 1; transform: none; } }
+  @keyframes spGhostDrift { from { opacity: 1; transform: none; } to { opacity: 1; transform: translateX(-36px); } }
+  .sp.on .sp-kicker .bar { animation: spBar .4s .6s cubic-bezier(.2,.8,.2,1) both; }
+  @keyframes spBar { from { transform: scaleY(0); } to { transform: none; } }
+  .sp.on .sp-kicker svg path { animation: spChev .5s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(.8s + var(--i) * .09s); }
+  @keyframes spChev { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: none; } }
+  .sp.on .sp-stats > div { animation: pgUp .5s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(.7s + var(--d, 0) * .1s); }
+  .sp.on .sp-stats > div::before { animation: spGrow .6s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(.65s + var(--d, 0) * .1s); }
+  .sp.on .sp-stats > div::after { animation: spRule 1s ease-in-out both; animation-delay: calc(1.2s + var(--d, 0) * .1s); }
+  .sp.on .sp-edge { animation: spGrow .8s .15s cubic-bezier(.6,0,.3,1) both; }
+  @keyframes spGrow { from { transform: scaleX(0); } to { transform: none; } }
+  @keyframes spRule { from { opacity: 1; transform: translateX(-100%); } to { opacity: 1; transform: translateX(260%); } }
+  /* A light glint crosses the card as it opens, then again every few seconds while it's up */
+  .sp::after { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0; z-index: 3; background: linear-gradient(105deg, transparent 40%, rgba(255,255,255,.14) 50%, transparent 60%); }
+  .sp.on::after { animation: spShine 7s .8s ease-in-out infinite both; }
+  @keyframes spShine { 0% { opacity: 1; transform: translateX(-100%); } 16%, 100% { opacity: 1; transform: translateX(100%); } }
+
   /* ---------- Control page ----------
      Like the other scorebugs: fits one laptop screen with no page scrolling. A top bar with tabs, then Live in three
      columns (clock and score | the preview, the bug, down and distance, the middle strip | the touchdown). */
@@ -661,7 +860,7 @@
   .phrow img { width: 48px; height: 48px; object-fit: cover; border-radius: 6px; background: #000; }
   .tdcheck { display: flex; gap: 6px; align-items: center; font-size: 13px; color: var(--chalk-dim); margin-top: 8px; }
   /* Header: what's on air */
-  header.bar .onair { font-size: 13px; color: var(--chalk-dim); white-space: nowrap; }
+  header.bar .onair { font-size: 13px; color: var(--chalk-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; max-width: 46vw; }
   header.bar .onair b { color: #FF5A50; }
   /* Graphics tabs over the right column */
   .gtabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; flex-shrink: 0; }
@@ -706,6 +905,22 @@
   .fbca-logos button { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; }
   .fbca-logos img { height: 24px; }
   button.danger { background: color-mix(in srgb, var(--off) 12%, #1A1B1E); border-color: var(--off); color: #FF6B6B; font-weight: 700; }
+  /* Lower third, pop-up, announcers, spotlight: the saved lists, the spotlight's numbers and its photo fit */
+  .l3-list { list-style: none; margin: 10px 0 0; padding: 0; }
+  .l3-list li { display: flex; align-items: center; gap: 6px; padding: 6px 0; border-top: 1px solid var(--edge-soft); font-size: 13px; }
+  .l3-list .txt { flex: 1; min-width: 0; }
+  .l3-list .txt b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .l3-list .txt span { display: block; color: var(--chalk-dim); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .l3-list .on-air { color: #FF5A50; font-weight: 700; font-size: 11px; letter-spacing: .06em; }
+  .l3-list button { min-height: 28px; padding: 3px 8px; font-size: 13px; }
+  .spot-stats { display: grid; grid-template-columns: 1fr 2fr; gap: 6px; margin-top: 4px; }
+  .sp-fit { display: grid; grid-template-columns: 96px 1fr; gap: 10px; align-items: start; margin-top: 8px; }
+  .sp-fit[hidden] { display: none; }
+  .sp-fit canvas { width: 96px; height: 115px; border-radius: 4px; background: #000; }
+  .sp-fit input[type=range] { padding: 0; min-height: 24px; }
+  .pstats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px; margin-top: 4px; }
+  .pstats button { white-space: normal; line-height: 1.1; }
+  .gp-sub { margin: 12px 0 2px; font: 800 13px var(--font-display); letter-spacing: .09em; text-transform: uppercase; color: var(--head); }
 </style>
 </head>
 <body>
@@ -736,6 +951,11 @@
   </div>
   <div class="pgd" id="pPreDrop"><div class="pgd-in"><i class="logo"></i><i class="sep"></i><div class="pg-pill" id="pgWhen"></div><i class="sep"></i><div class="pg-venue" id="pgVenue"></div></div></div>
   <div class="lul" id="luL3"><div class="lul-team" id="lulTeam"></div><div class="lul-row" id="lulRow"></div><i class="lul-edge"></i><i class="lul-edge b"></i></div>
+  <div class="l3 hidden" id="l3"><div class="lbar"><i class="tex"></i><i class="gl"></i><i class="sheen"></i><i class="hl"></i><i class="lo"></i>
+    <div class="ltx"><div class="l1"><span id="l3L1"><b class="nu"></b><b class="fn"></b><b class="ln"></b><i class="rl"></i></span></div><i class="dv"></i><div class="l2"><span id="l3L2"></span></div></div></div>
+    <i class="lrun"></i><div class="lblk"><div class="bg"></div><div class="lg"></div><div class="lph"></div><i class="sl"></i><i class="lfl"></i></div></div>
+  <div class="pop" id="pop"><div class="pop-in" id="popIn"></div></div>
+  <div class="sp" id="pSpot"><div class="sp-photo" id="spPhoto"></div><div class="sp-info" id="spInfo"></div><i class="sp-slant"></i><i class="sp-edge"></i><i class="sp-edge b"></i></div>
   <div class="td" id="td">
     <div class="fx"><i class="rays" id="tdRays"></i><i class="flash wide" id="tdFlash2"></i></div>
     <div class="fgp glow" id="fgPosts"><svg viewBox="0 0 400 620"><path class="pst" d="M200 620 V290 M40 290 H360 M40 290 V20 M360 290 V20"/><path class="hl" d="M196 610 V296 M46 286 H354 M36 284 V26 M356 284 V26"/><path class="flag" d="M40 20 l-34 9 l34 9 Z M360 20 l34 9 l-34 9 Z"/></svg></div>
@@ -813,7 +1033,7 @@
     </div>
 
     <div class="col">
-      <nav class="gtabs" id="gtabs"><button data-g="td" class="cur">Touchdown</button><button data-g="fg">Field goal</button><button data-g="saf">Safety</button><button data-g="tc">Title card</button><button data-g="lu">Lineups</button></nav>
+      <nav class="gtabs" id="gtabs"><button data-g="td" class="cur">Touchdown</button><button data-g="fg">Field goal</button><button data-g="saf">Safety</button><button data-g="tc">Title card</button><button data-g="lu">Lineups</button><button data-g="l3">Lower third</button><button data-g="pop">Pop-up</button><button data-g="ann">Announcers</button><button data-g="spot">Spotlight</button></nav>
       <div class="panel" data-gp="td">
         <h2>Touchdown</h2>
         <div class="side-pick" id="tdSide"></div>
@@ -877,7 +1097,96 @@
         <div class="row"><button id="btnLuNext">Show next group &#9656;</button></div>
         <p class="note">Type a number or name to pick from Game setup &rarr; Player photos, or type one like <b>#72 Sam Ortiz</b>. Empty rows are left out. Change the positions for another formation (a 3-4 defense: three linemen, four linebackers).</p>
       </div>
+      <div class="panel" data-gp="l3" hidden>
+        <h2>Lower third <small>a name and a stat line above the bug</small></h2>
+        <div id="l3Stats" hidden>
+          <label class="f">From the stats: pick a player to fill in tonight's line
+            <div class="f2"><select id="lsPlayer"></select><select id="lsFmt" aria-label="Stat line">
+              <option value="pass">Passing: C/ATT · YDS · TD</option><option value="rush">Rushing: CAR · YDS · TD</option>
+              <option value="rec">Receiving: REC · YDS · TD</option><option value="def">Defense: TKL · SACK · INT</option>
+              <option value="kick">Kicking: FG · LONG · PAT</option><option value="total">Yards from scrimmage · TD</option>
+            </select></div></label>
+          <p class="note" id="lsNote" style="margin-top:4px"></p>
+        </div>
+        <label class="f">Name<input id="lName" maxlength="36" placeholder="#7 Jordan Ellis" list="l3Names"></label>
+        <label class="f">Title / role (optional, after the name)<input id="lRole" maxlength="30" placeholder="e.g. Head Coach, QB · Senior"></label>
+        <label class="f">Stat or info line (optional)<input id="lStat" maxlength="70" placeholder="e.g. FBCA tonight: 167 rush yds | 4 rush TD"></label>
+        <div class="f2"><label class="f">Colors<select id="lTeam"><option value="home"></option><option value="away"></option><option value="none">Neutral</option></select></label>
+          <label class="f">Take down after (sec, 0 = stays up)<input id="lSecs" type="number" min="0" max="120" value="8"></label></div>
+        <label class="tdcheck"><input type="checkbox" id="lPhoto" checked> The player's headshot (from Game setup &rarr; Player photos)</label>
+        <div class="row"><button class="primary tdbtn" id="btnL3">Show lower third</button></div>
+        <div class="row"><button id="btnL3Save">Save to list</button></div>
+        <p class="note" id="l3Now"></p>
+        <p class="note">The name with the last name bold, the role after it, and the stat line under them, with the headshot (or the team's logo) in the badge. It sits above the bug (in the bug's spot, with the bug hidden). It shares that space with the pop-up, so showing one takes down the other, and anything full screen or in the bug's spot goes first. Save lower thirds before the game, then show them from the list with one click.</p>
+        <ul class="l3-list" id="l3List"></ul>
+      </div>
+      <div class="panel" data-gp="pop" hidden>
+        <h2>Pop-up <small>a strip that rises above the bug</small></h2>
+        <label class="f">Text<input id="popText" maxlength="70" placeholder="e.g. SENIOR NIGHT · ELLIS NEEDS 40 YDS FOR 1,000"></label>
+        <div class="f2"><label class="f">Team tag<select id="popTeam"><option value="">No team tag</option><option value="home"></option><option value="away"></option></select></label>
+          <label class="f">Take down after (sec, 0 = stays up)<input id="popSecs" type="number" min="0" max="120"></label></div>
+        <div class="row"><button class="primary tdbtn" id="btnPop">Show pop-up</button></div>
+        <div class="gp-sub">Team stat (both teams)</div>
+        <div class="pstats" id="popStats"></div>
+        <p class="note" id="popStatsNote"></p>
+        <p class="note" id="popNow"></p>
+        <p class="note">It rises from behind the bug, so with the bug hidden it waits for it. It shares the space above the bug with the lower third: showing one takes down the other. The take-down time is shared with the announcers.</p>
+      </div>
+      <div class="panel" data-gp="ann" hidden>
+        <h2>Announcers</h2>
+        <div class="side-pick" id="annStyle"><button data-ans="pop">Pop-up</button><button data-ans="l3">Lower third</button></div>
+        <label class="f">Label<input id="annLabel" maxlength="24" placeholder="On the call"></label>
+        <label class="f">Announcers<input id="ann1" maxlength="30" placeholder="First announcer"></label>
+        <input id="ann2" maxlength="30" placeholder="Second announcer (optional)" style="width:100%;margin-top:6px">
+        <input id="ann3" maxlength="30" placeholder="Third announcer (optional)" style="width:100%;margin-top:6px">
+        <div class="row"><button class="primary tdbtn" id="btnAnn">Show announcers</button></div>
+        <p class="note" id="annNow"></p>
+        <p class="note">As a pop-up, the names rise above the bug; as a lower third, they take the bug's spot (the bug steps aside and comes back after). Showing them takes down any other graphic. They come down by themselves after the pop-up's time (<span id="annSecs">8</span> s; 0 = stays up). The names are remembered for next time.</p>
+      </div>
+      <div class="panel" data-gp="spot" hidden>
+        <h2>Player spotlight <small>full screen</small></h2>
+        <label class="f">Player (Game setup &rarr; Player photos, or the stat keeper's roster)<select id="spRoster"></select></label>
+        <p class="note" id="spRosterNote" hidden></p>
+        <div class="f2"><label class="f">Team<select id="spTeam"><option value="home"></option><option value="away"></option></select></label>
+          <label class="f">Number<input id="spNum" maxlength="3" inputmode="numeric"></label></div>
+        <label class="f">Name<input id="spNameIn" maxlength="30" placeholder="Jordan Ellis"></label>
+        <div class="f2"><label class="f">Position<select id="spPos"><option value="">None</option><option>Quarterback</option><option>Running Back</option><option>Wide Receiver</option>
+            <option>Tight End</option><option>Offensive Line</option><option>Defensive Line</option><option>Linebacker</option><option>Defensive Back</option>
+            <option>Kicker</option><option>Punter</option><option>Athlete</option></select></label>
+          <label class="f">Class<select id="spYear"><option value="">None</option><option>Freshman</option><option>Sophomore</option><option>Junior</option><option>Senior</option></select></label></div>
+        <div class="gp-sub">Stats</div>
+        <div class="side-pick" id="spWhen"><button class="sm" data-spw="tonight">Tonight</button><button class="sm" data-spw="season">Season</button></div>
+        <p class="note" id="spWhenHint" style="margin-top:0"></p>
+        <div id="spFromStats" hidden>
+          <label class="f">From the stats: pick a player to fill in tonight's numbers
+            <div class="f2"><select id="spPick"></select><select id="spFmt" aria-label="Which stats">
+              <option value="pass">Passing: C/ATT · YDS · TD</option><option value="rush">Rushing: CAR · YDS · TD</option>
+              <option value="rec">Receiving: REC · YDS · TD</option><option value="def">Defense: TKL · SACK · INT</option>
+              <option value="kick">Kicking: FG · LONG · PAT</option><option value="total">Scrimmage: YDS · TOUCHES · TD</option>
+            </select></div></label>
+        </div>
+        <div class="spot-stats">
+          <input id="spV1" maxlength="7" placeholder="1,024" aria-label="First number"><input id="spL1" maxlength="20" placeholder="Rec yards" aria-label="What it is">
+          <input id="spV2" maxlength="7" placeholder="11" aria-label="Second number"><input id="spL2" maxlength="20" placeholder="Touchdowns" aria-label="What it is">
+          <input id="spV3" maxlength="7" placeholder="18.6" aria-label="Third number"><input id="spL3" maxlength="20" placeholder="Yds per catch" aria-label="What it is">
+        </div>
+        <div class="phrow"><label class="f" style="flex:1">Photo (optional; without one, the team's logo or the number shows)<input type="file" id="spFile" accept="image/*"></label><button class="sm" id="spPhotoClear">Remove</button></div>
+        <div class="sp-fit" id="spFit" hidden>
+          <canvas id="spPrev" width="440" height="528"></canvas>
+          <div>
+            <label class="f">Size<input type="range" id="spZoom" min="60" max="160" value="100"></label>
+            <label class="f">Up / down<input type="range" id="spShift" min="-150" max="150" value="0"></label>
+            <button class="sm" id="spFitReset" style="margin-top:6px">Reset fit</button>
+          </div>
+        </div>
+        <p class="note">Best: a PNG cutout with a transparent background, waist up. It's sized from the player's outline so the top of the head lands on the dashed line, with the team color behind. Use Size and Up / down to adjust.</p>
+        <div class="row"><button class="primary tdbtn" id="btnSp">Show spotlight</button></div>
+        <div class="row"><button id="btnSpSave">Save to list</button></div>
+        <p class="note">The bug goes out while it's up and comes back after.</p>
+        <ul class="l3-list" id="spList"></ul>
+      </div>
       <datalist id="rosterList"></datalist><datalist id="tdNames"></datalist>
+      <datalist id="l3Names"></datalist>
 
     </div>
   </section>
@@ -957,12 +1266,23 @@
     { k: 'db', name: 'Defensive backs', title: 'Defensive Backs', pos: ['CB', 'CB', 'FS', 'SS', '', ''] }
   ];
   const luTeam = () => Object.fromEntries(GROUPS.map(g => [g.k, g.pos.map(pos => ({ line: '', pos }))]));
+  // The player spotlight (sp) and the announcers as a lower third (anl) are inserts too: they take the bug's place. The
+  // announcers' lower third counts until its time is up (until), when it goes down by itself.
+  const annLowUp = () => s.l3.on && s.l3.ann && (!s.l3.until || Date.now() < s.l3.until);
   const insNow = () => {
-    const kind = s.tc.on ? (s.tc.style === 'lower' ? 'tcl' : 'pg') : s.lu.on ? 'lul' : '';
-    const at = s.tc.on ? s.tc.at : s.lu.on ? s.lu.at : 0;
+    const kind = s.tc.on ? (s.tc.style === 'lower' ? 'tcl' : 'pg') : s.lu.on ? 'lul' : s.spot.on ? 'sp' : annLowUp() ? 'anl' : '';
+    const at = { pg: s.tc.at, tcl: s.tc.at, lul: s.lu.at, sp: s.spot.at, anl: s.l3.at }[kind] || 0;
     return { kind, shown: kind && Date.now() >= at ? kind : '' };
   };
-  const bugShown = () => s.visible && !insNow().kind && Date.now() >= (s.bugBackAt || 0);
+  // The announcers' lower third whose time just ran out is still wiping out of the bug's spot: the bug waits for it
+  const annLowOut = () => s.l3.on && s.l3.ann && s.l3.until && Date.now() < s.l3.until + 650;
+  const bugShown = () => s.visible && !insNow().kind && !annLowOut() && Date.now() >= (s.bugBackAt || 0);
+  // The graphics above the bug: a player's lower third and the pop-up. Each comes in at its "at" and goes by itself at
+  // its "until" (0 = stays up). The lower third shows with the bug hidden too (in the bug's spot); the pop-up rises from
+  // behind the bug, so it waits for the bug. Neither shows over an insert or a scoring animation.
+  const timeUp = g => g.until && Date.now() >= g.until;
+  const l3Shown = () => s.l3.on && !s.l3.ann && Date.now() >= s.l3.at && !timeUp(s.l3) && !insNow().kind && !tdActive();
+  const popShown = () => s.pop.on && Date.now() >= s.pop.at && !timeUp(s.pop) && bugShown() && !tdActive();
   const PHOTO_DB = 'eota-football-photos';
   const phTeam = t => String(t || '').trim().toUpperCase();
   const lineParse = line => { const m = String(line || '').trim().match(/^#?(\d{1,3})\s+(.+)$/); return m ? { num: m[1], name: m[2].trim() } : { num: '', name: String(line || '').trim() }; };
@@ -974,10 +1294,18 @@
   // Letters standing in for a missing logo: a short name as it is, else the full name's initials (WCS), at most 4
   const abbrOf = t => { const n = String(t.name || '').trim().toUpperCase(); if (n.length <= 4) return n;
     const f = initials(t.full || ''); return f.length >= 2 && f.length <= 4 ? f : initials(n).slice(0, 4); };
+  // The announcers as one line: "Jordan Lee", "Jordan Lee & Sam Park", "Jordan Lee, Sam Park, & Alex Kim" (as basketball's)
+  const annNames = () => {
+    const n = ((s.ann && s.ann.names) || []).map(x => String(x || '').trim()).filter(Boolean);
+    return n.length > 1 ? n.slice(0, -1).join(', ') + (n.length > 2 ? ',' : '') + ' & ' + n[n.length - 1] : n[0] || '';
+  };
   // The title cards' lines for a team: with a mascot, the school small and the mascot big; without, the school big.
   const pgLines = t => { const full = String(t.full || '').trim(), masc = String(t.mascot || '').trim();
     return masc ? { sc: full || t.name || '', big: masc } : { sc: '', big: full || t.name || '' }; };
 
+  // A player spotlight: team, number, name, position, class, three numbers (v, l), photo; when 'tonight' | 'season' over
+  // the numbers; live: the stat set they came from (refreshed from the stat keeper on Show), '' when typed
+  const blankSpot = () => ({ team: 'home', num: '', name: '', pos: '', year: '', stats: [{ v: '', l: '' }, { v: '', l: '' }, { v: '', l: '' }], photo: '', when: 'tonight', live: '' });
   const team = (name, bg, fg, logo, full, mascot) => ({ name, full: full || '', mascot: mascot || '', rank: '', rec: '', bg, fg, logo: logo || '', score: 0, to: 3 });
   const defaults = () => ({
     v: 1, visible: false,
@@ -994,7 +1322,13 @@
     bugBackAt: 0, phRev: 0, toCall: null, // toCall { side, at }: the timeout panel
     keyMode: 'alpha', keyColor: '#FF00FF',                       // 'alpha' fill + key windows, 'chroma' one window on keyColor
     stn: { on: false, corner: 'tr', opacity: 60, color: 'gold', size: 100 }, // station bug
-    td: null    // { side, at, num, name, desc, photo, prev: { away, home } }
+    td: null,   // { side, at, num, name, desc, photo, prev: { away, home } }
+    // Lower third: a player's name and stat line (team 'home' | 'away' | 'none'), or the announcers (ann) in the bug's spot
+    l3: { on: false, at: 0, until: 0, name: '', role: '', stat: '', team: 'home', photo: '', ann: false }, l3List: [],
+    // Pop-up above the bug: kind 'text' (text, team tag), 'ann' (the announcers) or 'stat' (a team stat: label, vals per side)
+    pop: { on: false, at: 0, until: 0, kind: 'text', text: '', team: '', stat: '', vals: null },
+    ann: { names: ['', '', ''], label: 'On the call', style: 'pop' }, // the announcers, remembered between games
+    spot: { on: false, at: 0, p: blankSpot() }, spotList: []          // player spotlight on air, and the saved ones
   });
 
   const read = () => { try { const v = JSON.parse(localStorage.getItem(STORE)); return v && v.v === 1 ? Object.assign(defaults(), v) : defaults(); } catch (e) { return defaults(); } };
@@ -1419,11 +1753,172 @@
         box._want = false; clearTimeout(box._live); box.classList.remove('on', 'live');
       }
     };
+    // Lower third (a player's, above the bug; the announcers', in the bug's spot). In and out are Web Animations, started
+    // when it comes on or goes off (the fill and key windows do this at the same moment). Off screen it's moved to the
+    // right height first with no transition; one already up slides down to the bug's spot if the bug is turned off (and
+    // back up when it comes back). The old words stay while it goes out.
+    let l3Sig = '', l3Anims = [], l3Up = false;
+    const l3Fill = () => {
+      const l = s.l3, box = $('l3'), t = l.team === 'home' || l.team === 'away' ? s[l.team] : null;
+      const sig = JSON.stringify([l.name, l.role, l.stat, l.ann, (l.photo || '').length, (l.photo || '').slice(-40), t && [t.bg, t.fg, t.name, logoSig(t)]]);
+      if (sig === l3Sig) return;
+      l3Sig = sig;
+      box.style.setProperty('--c', t ? t.bg || '#555' : '#3A3D44'); box.style.setProperty('--f', t ? t.fg || '#fff' : '#fff');
+      // The first name light, the last name bold (Jr. and III stay with the last name); the announcers' names all bold
+      const p = l.ann ? { num: '', name: l.name } : lineParse(l.name), [fn, ln] = l.ann ? ['', p.name] : luSplit(p.name);
+      const L1 = $('l3L1');
+      L1.querySelector('.nu').textContent = p.num ? '#' + p.num : ''; L1.querySelector('.fn').textContent = fn; L1.querySelector('.ln').textContent = ln;
+      L1.querySelector('.rl').textContent = l.role || '';
+      $('l3L2').textContent = l.stat || '';
+      box.classList.toggle('one', !l.stat);
+      // The badge: the headshot (the logo small and faint behind it), or the logo, the team's letters, or for the
+      // neutral colors the EOTA logo
+      const blk = box.querySelector('.lblk'), lg = blk.querySelector('.lg'), ph = blk.querySelector('.lph');
+      lg.replaceChildren(t ? (t.logo ? Object.assign(elm('img'), { src: t.logo, alt: '' }) : elm('b', null, abbrOf(t))) : elm('i', 'logo'));
+      ph.replaceChildren(...(l.photo ? [Object.assign(elm('img'), { src: l.photo, alt: '' })] : []));
+      blk.classList.toggle('ph', !!l.photo);
+      const fit = () => { fitWidth(L1, 860); fitWidth($('l3L2'), 860); };
+      requestAnimationFrame(fit); document.fonts.ready.then(fit);
+    };
+    const l3Play = on => {
+      l3Anims.forEach(a => a.cancel()); l3Anims = [];
+      const box = $('l3'), q = c => box.querySelector(c), L1 = $('l3L1');
+      const OUT = 'cubic-bezier(.16,1,.3,1)', IN = 'cubic-bezier(.7,0,.84,0)', BACK = 'cubic-bezier(.34,1.56,.64,1)';
+      const A = (node, frames, delay, duration, easing = OUT) => { if (!node) return null; const a = node.animate(frames, { delay, duration, easing, fill: 'both' }); l3Anims.push(a); return a; };
+      const words = [L1.querySelector('.nu'), L1.querySelector('.fn'), L1.querySelector('.ln'), L1.querySelector('.rl')];
+      if (on) {
+        box.classList.remove('hidden');
+        // The badge pops in with a flash, then the bar wipes open from behind its slant with a light racing ahead
+        A(q('.lblk'), [{ transform: 'scale(.6)', opacity: 0 }, { transform: 'scale(1.06)', opacity: 1, offset: .7 }, { transform: 'none', opacity: 1 }], 0, 420, BACK);
+        A(q('.lfl'), [{ opacity: 0, transform: 'scale(.4)' }, { opacity: .95, transform: 'scale(1)', offset: .3 }, { opacity: 0, transform: 'scale(1.4)' }], 60, 480, 'ease-out');
+        A(q('.lbar'), [{ clipPath: 'polygon(0 0, 0 0, 0 100%, 0 100%)' }, { clipPath: 'polygon(0 0, 100% 0, calc(100% - 40px) 100%, 0 100%)' }], 240, 520);
+        A(q('.lrun'), [{ opacity: 0, transform: 'translateX(0)' }, { opacity: 1, transform: 'translateX(60px)', offset: .1 }, { opacity: 1, transform: 'translateX(860px)', offset: .85 }, { opacity: 0, transform: 'translateX(920px)' }], 220, 520);
+        // The words slide in from the left one after another, the rule draws, line 2 rises from under the rule
+        words.forEach((w, i) => A(w, [{ opacity: 0, transform: 'translateX(-36px)' }, { opacity: 1, transform: 'none' }], 430 + i * 70, 460));
+        A(q('.dv'), [{ transform: 'scaleX(0)' }, { transform: 'none' }], 600, 520);
+        A($('l3L2'), [{ transform: 'translateY(100%)' }, { transform: 'none' }], 760, 460);
+      } else {
+        // Out, faster: the words drop, the bar wipes back into the badge, the badge shrinks and fades
+        words.forEach((w, i) => A(w, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(14px)' }], i * 25, 160, IN));
+        A($('l3L2'), [{ transform: 'none' }, { transform: 'translateY(100%)' }], 0, 160, IN);
+        A(q('.dv'), [{ transform: 'none' }, { transform: 'scaleX(0)' }], 40, 160, IN);
+        A(q('.lbar'), [{ clipPath: 'polygon(0 0, 100% 0, calc(100% - 40px) 100%, 0 100%)' }, { clipPath: 'polygon(0 0, 0 0, 0 100%, 0 100%)' }], 110, 230, IN);
+        A(q('.lrun'), [{ opacity: 0 }, { opacity: 0 }], 0, 1);
+        const last = A(q('.lblk'), [{ transform: 'none', opacity: 1 }, { transform: 'scale(.6)', opacity: 0 }], 280, 160, IN);
+        last.onfinish = () => { if (!l3Up) box.classList.add('hidden'); };
+      }
+    };
+    const renderL3 = () => {
+      const l = s.l3, box = $('l3'), on = l.ann ? insNow().shown === 'anl' : l3Shown(), nobug = !s.visible;
+      if (on && !l3Up) {
+        box.style.transition = 'none'; box.classList.toggle('low', !!l.ann); box.classList.toggle('nobug', nobug); void box.offsetWidth; box.style.transition = '';
+        l3Fill(); l3Up = true; l3Play(true);
+      } else if (!on && l3Up) { l3Up = false; l3Play(false); }
+      else if (on) { box.classList.toggle('nobug', nobug); l3Fill(); }
+    };
+    // Pop-up: rebuilt when its content changes while it's up (new content animates in on its own)
+    let popSig = '';
+    const popChev = k => `<svg class="pch ${k}" viewBox="0 0 18 76" preserveAspectRatio="none"><path d="${k === 'L' ? 'M18 0 L0 38 L18 76 L4.5 38 Z' : 'M0 0 L18 38 L0 76 L13.5 38 Z'}"/></svg>`;
+    // A team on the pop-up: its logo, or its letters when it has no logo
+    const popTag = side => {
+      const t = s[side], tag = elm('div', 'p-tag');
+      tag.style.setProperty('--tc', t.bg || '#333333'); tag.style.setProperty('--tf', t.fg || '#FFFFFF');
+      if (t.logo) tag.append(Object.assign(elm('img'), { src: t.logo, alt: '' })); else tag.append(abbrOf(t));
+      return tag;
+    };
+    const renderPop = () => {
+      const p = s.pop, on = popShown(), L = s.swap ? 'home' : 'away', R = s.swap ? 'away' : 'home';
+      $('pop').classList.toggle('on', on);
+      const sig = JSON.stringify([p.kind, p.text, p.team, p.stat, p.vals, p.at, p.kind === 'ann' ? s.ann : '', L, ...['away', 'home'].map(k => [s[k].name, s[k].bg, s[k].fg, logoSig(s[k])])]);
+      if (!on || sig === popSig) return;
+      popSig = sig;
+      const box = $('popIn'), parts = [];
+      const tint = side => `color-mix(in srgb, ${s[side].bg || '#555'} 42%, #fff)`;
+      box.style.setProperty('--pc', p.kind === 'text' && (p.team === 'home' || p.team === 'away') ? tint(p.team) : '#F2D54C');
+      box.classList.toggle('stat', p.kind === 'stat');
+      if (p.kind === 'stat') {
+        // FIRST DOWNS: each team's number beside its tag, in screen order, the label in the middle
+        const v = side => { const x = (p.vals || {})[side] || ['-', '']; const d = elm('div', 'p-val'); d.append(String(x[0])); if (x[1]) d.append(elm('small', null, x[1])); return d; };
+        const half = (...kids) => { const h = elm('div', 'p-half'); h.append(...kids); return h; };
+        parts.push(half(popTag(L), v(L)), elm('div', 'p-lbl', p.stat || ''), half(v(R), popTag(R)));
+      } else if (p.kind === 'ann') {
+        // ON THE CALL | JORDAN LEE & SAM PARK
+        parts.push(elm('div', 'p-lbl ann', s.ann.label || 'On the call'), elm('div', 'p-text', annNames()));
+      } else {
+        if (p.team === 'home' || p.team === 'away') parts.push(popTag(p.team));
+        parts.push(elm('div', 'p-text', p.text));
+      }
+      parts.forEach((n, i) => n.style.setProperty('--d', i));
+      box.replaceChildren(...parts);
+      box.insertAdjacentHTML('afterbegin', popChev('L')); box.insertAdjacentHTML('beforeend', popChev('R'));
+      // The two halves of a team stat exactly equal, so its label is dead center over the bug
+      const halves = box.querySelectorAll('.p-half');
+      if (halves.length === 2) { const w = Math.max(...[...halves].map(h => h.offsetWidth)); halves.forEach(h => h.style.minWidth = w + 'px'); }
+    };
+    // Player spotlight (full screen). The numbers count up as it comes in, and when different numbers go up while it's on.
+    let spSig = '';
+    const countUp = (node, delay) => {
+      // A number with thousands commas (1,024) is one number, and keeps its commas as it counts
+      const NUM = /\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?/g;
+      const text = node.dataset.v ??= node.textContent, nums = [...text.matchAll(NUM)];
+      if (!nums.length) return;
+      const show = k => { let i = 0; node.textContent = text.replace(NUM, () => { const n = nums[i++][0], dec = (n.split('.')[1] || '').length, v = parseFloat(n.replace(/,/g, '')) * k;
+        return n.includes(',') ? Math.round(v).toLocaleString('en-US') : v.toFixed(dec); }); };
+      const start = performance.now() + delay, DUR = 900;
+      cancelAnimationFrame(node._count); show(0);
+      const step = now => { const k = Math.min(1, Math.max(0, (now - start) / DUR)); show(1 - (1 - k) ** 3); if (k < 1) node._count = requestAnimationFrame(step); };
+      node._count = requestAnimationFrame(step);
+    };
+    const renderSpot = on => {
+      const box = $('pSpot'), p = (s.spot && s.spot.p) || blankSpot(), t = s[p.team] || s.home, stats = p.stats || [];
+      const sig = JSON.stringify([p.team, p.num, p.name, p.pos, p.year, stats, p.when, (p.photo || '').length, (p.photo || '').slice(-40), t.name, t.full, t.bg, t.fg, logoSig(t)]);
+      const changed = sig !== spSig, coming = on && !box.classList.contains('on');
+      if (changed) {
+        spSig = sig;
+        const c = t.bg || '#333333', n = parseInt(c.slice(1), 16), lum = (.2126 * (n >> 16) + .7152 * (n >> 8 & 255) + .0722 * (n & 255)) / 255;
+        box.style.setProperty('--c', c); box.style.setProperty('--f', t.fg || '#FFFFFF');
+        box.style.setProperty('--wm', t.logo ? `url("${t.logo}")` : 'none');
+        // The rules on the dark side: the team color, lightened when it's too dark to see there
+        box.style.setProperty('--a', lum < .3 ? `color-mix(in srgb, ${c} 50%, #fff)` : c);
+        // No photo: the team's logo stands in (no logo either: the number, big); the logo goes in the corner only when
+        // the photo side isn't showing it
+        const crest = !p.photo && !!t.logo;
+        $('spPhoto').replaceChildren(p.photo ? Object.assign(elm('img'), { src: p.photo, alt: '' })
+          : crest ? Object.assign(elm('img', 'stand-in'), { src: t.logo, alt: '' }) : elm('div', 'bignum', p.num ? '#' + p.num : ''));
+        const markEl = t.logo && !crest ? [Object.assign(elm('img', 'sp-mark'), { src: t.logo, alt: '' })] : [];
+        const name = elm('div', 'sp-name'), nameText = elm('span', null, p.name); name.append(nameText);
+        const statsEl = elm('div', 'sp-stats');
+        stats.filter(x => x.v || x.l).forEach((x, i) => { const d = elm('div'); d.style.setProperty('--d', i); d.append(elm('b', null, x.v), elm('span', null, x.l)); statsEl.append(d); });
+        const statWrap = elm('div', 'sp-statwrap');
+        if (p.when && statsEl.childElementCount) statWrap.append(elm('div', 'sp-when', p.when === 'season' ? 'Season' : 'Tonight'));
+        statWrap.append(statsEl);
+        // Number, position and class, then the team: the team name never splits, and when it doesn't fit on the line
+        // it goes whole to a second line (no dot before it)
+        const meta = elm('div', 'sp-meta'), lead = [p.num && '#' + p.num, p.pos, p.year].filter(Boolean).join(' · ');
+        const metaTeam = elm('span', 'sp-team', String(t.full || '').trim() || t.name);
+        if (lead) meta.append(elm('span', null, lead), elm('span', 'sp-dot', ' · '));
+        meta.append(metaTeam);
+        const kicker = elm('div', 'sp-kicker');
+        kicker.append(elm('i', 'logo'), elm('i', 'bar'), document.createTextNode('Player spotlight'));
+        kicker.insertAdjacentHTML('beforeend', '<svg width="44" height="24" viewBox="0 0 44 24">' + [0, 1, 2].map(i => `<path style="--i:${i}" d="M${i * 14} 0 L${i * 14 + 10} 12 L${i * 14} 24 L${i * 14 + 3} 12 Z"/>`).join('') + '</svg>');
+        const parts = [kicker, name, meta, statWrap];
+        parts.forEach((x, i) => x.style.setProperty('--d', i));
+        const ghost = (p.photo || crest) && p.num ? [elm('div', 'sp-ghost', p.num)] : [];
+        $('spInfo').replaceChildren(...ghost, ...markEl, ...parts);
+        const fit = () => { fitWidth(nameText, 800); meta.classList.remove('sp-wrap'); if (lead && metaTeam.offsetTop > meta.firstChild.offsetTop + 4) meta.classList.add('sp-wrap'); };
+        requestAnimationFrame(fit); document.fonts.ready.then(fit);
+      }
+      if (on !== box.classList.contains('on')) box.classList.toggle('on', on);
+      if (coming || (on && changed)) box.querySelectorAll('.sp-stats b').forEach((b, i) => countUp(b, coming ? 750 + i * 100 : 0));
+    };
     const drawInserts = () => {
       const sh = insNow().shown;
       try { renderPregame(sh === 'pg'); } catch (e) { console.error(e); }
       try { renderTcl(sh === 'tcl'); } catch (e) { console.error(e); }
       try { renderLineup(sh === 'lul'); } catch (e) { console.error(e); }
+      try { renderSpot(sh === 'sp'); } catch (e) { console.error(e); }
+      try { renderL3(); } catch (e) { console.error(e); }
+      try { renderPop(); } catch (e) { console.error(e); }
     };
     const draw = () => {
       const L = s.swap ? 'home' : 'away', R = s.swap ? 'away' : 'home';
@@ -1431,7 +1926,7 @@
       document.documentElement.dataset.key = chroma ? 'chroma' : 'alpha';
       document.documentElement.style.setProperty('--key', chroma && /^#[0-9a-f]{6}$/i.test(s.keyColor) ? s.keyColor : '#000');
       const st = s.stn || {}, stn = $('stn');
-      stn.classList.toggle('on', !!st.on && insNow().shown !== 'pg');
+      stn.classList.toggle('on', !!st.on && insNow().shown !== 'pg' && insNow().shown !== 'sp'); // out under the full-screen graphics
       stn.classList.toggle('tl', st.corner === 'tl'); stn.classList.toggle('tr', st.corner !== 'tl');
       stn.style.setProperty('--o', Math.min(100, Math.max(10, st.opacity || 60)) / 100);
       stn.style.background = { white: '#FFFFFF', black: '#000000' }[st.color] || '#EAAF0F';
@@ -1511,7 +2006,7 @@
     let phase = '';
     const loop = () => {
       render.tick(); render.toStep();
-      const ph = (s.td ? s.td.at + (tdActive() ? (tdElapsed() > tdPlan(s.td).ret + 120 ? 'b' : 'a') : 'x') : '') + '|' + insNow().shown + bugShown();
+      const ph = (s.td ? s.td.at + (tdActive() ? (tdElapsed() > tdPlan(s.td).ret + 120 ? 'b' : 'a') : 'x') : '') + '|' + insNow().shown + bugShown() + l3Shown() + popShown(); // and when a lower third or pop-up comes in or its time runs out
       if (ph !== phase) { phase = ph; render.draw(); }
       requestAnimationFrame(loop);
     };
@@ -1791,6 +2286,7 @@
     // Nothing logged yet (or a new game): the bug is left as it is
     if (!fGame.events.length) { fLine('Following the stat keeper: no plays yet. The bug follows from the first one.'); fLast = ''; return; }
     const r = FB.replay(fGame.meta, fGame.events), sit = r.sit, last = r.plays[r.plays.length - 1];
+    if (popStatFresh(r.tal)) save(); // a team stat on the pop-up keeps up with the plays while it's up
     const lastFg = !!last && last.e.type === 'play' && FB.dataOf(last.e).k === 'fg' && FB.dataOf(last.e).res === 'good';
     const lastSf = !!last && last.e.type === 'play' && last.after.phase === 'ko' && last.after.poss && last.after.sc[FB.other(last.after.poss)] - last.before.sc[FB.other(last.after.poss)] === 2;
     const lastTd = (!!last && last.e.type === 'play' && last.after.phase === 'try' && last.before.phase !== 'try') || lastFg || lastSf;
@@ -2033,11 +2529,13 @@
     if (x1 < 0 || clear < w * h * .05) return null;
     return { x: x0 / k, y: y0 / k, w: (x1 - x0 + 1) / k, h: (y1 - y0 + 1) / k };
   };
-  const fitPlacement = (img, b) => {
+  // z and dy: the spotlight's Size and Up / down (as basketball's), scaling about the top of the head and moving it
+  const fitPlacement = (img, b, z = 1, dy = 0) => {
     let k, ax, ay, fy;
     if (b) { k = Math.max(PHOTO_W * .78 / b.w, (PHOTO_H - HEADROOM) / b.h); ax = b.x + b.w / 2; ay = b.y; fy = HEADROOM; }
     else { k = Math.max(PHOTO_W / img.width, PHOTO_H / img.height); ax = img.width / 2; ay = 0; fy = (PHOTO_H - img.height * k) / 3; }
-    return { x: PHOTO_W / 2 - ax * k, y: fy - ay * k, w: img.width * k, h: img.height * k };
+    k *= z;
+    return { x: PHOTO_W / 2 - ax * k, y: fy + dy - ay * k, w: img.width * k, h: img.height * k };
   };
   const rosterPhoto = file => new Promise((ok, fail) => {
     const img = new Image();
@@ -2130,12 +2628,25 @@
   for (const side of ['away', 'home']) wirePhotos(side);
 
   // ---------- Inserts on air ----------
-  const anyIns = () => s.tc.on || s.lu.on;
-  // How long the new insert waits: another insert's wipe out, or the bug going out
-  const insDelay = () => anyIns() ? 650 : bugShown() ? 850 : 0;
-  const takeInserts = () => { if (anyIns()) { s.tc = { ...s.tc, on: false }; s.lu = { ...s.lu, on: false }; s.bugBackAt = Date.now() + 650; } };
-  const showTc = () => { const d = insDelay(); s.lu = { ...s.lu, on: false }; s.tc = { ...s.tc, on: true, at: Date.now() + d }; save(); };
-  const showLu = (side, group) => { const d = insDelay(); s.tc = { ...s.tc, on: false }; s.lu = { ...s.lu, on: true, side, group, at: Date.now() + d }; save(); };
+  // One graphic at a time, as on basketball: the inserts in the bug's place (title card, lineup, spotlight, the
+  // announcers' lower third) and the graphics above the bug (a player's lower third, the pop-up). Showing any of them
+  // takes the others down first, and it comes in once they (or the bug) are out.
+  const anyIns = () => s.tc.on || s.lu.on || s.spot.on || (s.l3.on && s.l3.ann);
+  const anyAbove = () => (s.l3.on && !s.l3.ann) || s.pop.on;
+  // How long the new insert waits: another insert's wipe out, the bug going out, or a lower third or pop-up going
+  const insDelay = () => anyIns() ? 650 : bugShown() ? 850 : anyAbove() ? 600 : 0;
+  const allOff = () => { s.tc = { ...s.tc, on: false }; s.lu = { ...s.lu, on: false }; s.spot = { ...s.spot, on: false }; s.l3 = { ...s.l3, on: false }; s.pop = { ...s.pop, on: false }; };
+  // Everything down; after an insert the bug comes back once it has wiped out
+  const takeInserts = () => { const ins = anyIns(); if (ins || anyAbove()) { allOff(); if (ins) s.bugBackAt = Date.now() + 650; } };
+  const showTc = () => { const d = insDelay(); allOff(); s.tc = { ...s.tc, on: true, at: Date.now() + d }; save(); };
+  const showLu = (side, group) => { const d = insDelay(); allOff(); s.lu = { ...s.lu, on: true, side, group, at: Date.now() + d }; save(); };
+  // A graphic above the bug: an insert goes out first (and the bug comes back as it does), or the other one above the bug.
+  // extra: more wait after an insert (the pop-up rises once the bug is back). Returns when it comes in.
+  const aboveAt = (extra = 0) => {
+    const now = Date.now(), ins = anyIns(), d = ins ? 650 + extra : anyAbove() ? 600 : 0;
+    allOff(); if (ins) s.bugBackAt = now + 650;
+    return now + d;
+  };
   $('btnTakeAll').onclick = () => { takeInserts(); save(); };
   // Graphics tabs over the right column
   let gTab = 'td';
@@ -2172,16 +2683,399 @@
     const next = s.lu.on && s.lu.side === luEditSide() ? GROUPS[(i + 1) % GROUPS.length].k : s.lu.egroup || 'ol';
     s.lu = { ...s.lu, egroup: next }; showLu(luEditSide(), next);
   };
+  // ---------- Stats from the stat keeper, for the lower third, the pop-up and the spotlight ----------
+  // While following the stat keeper, football.js replays its plays into a box score (players by their roster id).
+  const fRosters = () => follow && fGame && fGame.meta ? (fGame.meta.rosters || {}) : {};
+  const fTal = () => follow && fGame && fGame.events && fGame.events.length ? FB.replay(fGame.meta, fGame.events).tal : null;
+  const statsOn = () => ['home', 'away'].some(side => (fRosters()[side] || []).length);
+  const pLine = (tal, side, id) => Object.assign(FB.LINE(), tal && tal.players[side] && tal.players[side][id]);
+  const plName = p => (p.num ? '#' + p.num + ' ' : '') + (p.name || '');
+  const fPlayer = (side, num, name) => {
+    const n = String(num || '').trim(), nm = String(name || '').trim().toLowerCase(), list = fRosters()[side] || [];
+    return (n && list.find(x => String(x.num || '').trim() === n)) || (nm && list.find(x => String(x.name || '').trim().toLowerCase() === nm)) || null;
+  };
+  // Positions as the spotlight spells them, and the stats that suit each (QB passing, RB rushing, WR and TE receiving...)
+  const POS_FULL = { QB: 'Quarterback', RB: 'Running Back', HB: 'Running Back', FB: 'Running Back', TB: 'Running Back', WR: 'Wide Receiver', SE: 'Wide Receiver', FL: 'Wide Receiver',
+    SL: 'Wide Receiver', SB: 'Wide Receiver', TE: 'Tight End', OL: 'Offensive Line', OT: 'Offensive Line', OG: 'Offensive Line', T: 'Offensive Line', G: 'Offensive Line', C: 'Offensive Line',
+    LT: 'Offensive Line', LG: 'Offensive Line', RG: 'Offensive Line', RT: 'Offensive Line', DL: 'Defensive Line', DE: 'Defensive Line', DT: 'Defensive Line', NT: 'Defensive Line',
+    NG: 'Defensive Line', EDGE: 'Defensive Line', LB: 'Linebacker', ILB: 'Linebacker', OLB: 'Linebacker', MLB: 'Linebacker', WLB: 'Linebacker', SLB: 'Linebacker',
+    DB: 'Defensive Back', CB: 'Defensive Back', S: 'Defensive Back', FS: 'Defensive Back', SS: 'Defensive Back', NB: 'Defensive Back', K: 'Kicker', PK: 'Kicker', P: 'Punter', ATH: 'Athlete' };
+  const posFull = pos => POS_FULL[String(pos || '').trim().toUpperCase().split('/')[0]] || String(pos || '').trim();
+  const FMT_OF = { Quarterback: 'pass', 'Running Back': 'rush', 'Wide Receiver': 'rec', 'Tight End': 'rec', 'Defensive Line': 'def', Linebacker: 'def', 'Defensive Back': 'def', Kicker: 'kick' };
+  const fmtFor = pos => FMT_OF[posFull(pos)] || 'total';
+  // Tonight's line for a lower third: "12/18 · 184 YDS · 2 TD", "14 CAR · 96 YDS · 1 TD", "6 TKL · 1 SACK"
+  const L3_FMT = {
+    pass: d => [d.cmp + '/' + d.att, d.pyds + ' YDS', d.ptd + ' TD', d.pint && d.pint + ' INT'],
+    rush: d => [d.car + ' CAR', d.ryds + ' YDS', d.rtd + ' TD'],
+    rec: d => [d.rec + ' REC', d.cyds + ' YDS', d.ctd + ' TD'],
+    def: d => [d.tk + ' TKL', d.sk && d.sk + (d.sk === 1 ? ' SACK' : ' SACKS'), d.int && d.int + ' INT', d.fr && d.fr + ' FUM REC'],
+    kick: d => [d.fgm + '/' + d.fga + ' FG', d.fgm && 'LONG ' + d.fglng, d.xpm + '/' + d.xpa + ' PAT'],
+    total: d => [(d.ryds + d.cyds) + ' YDS FROM SCRIMMAGE', (d.rtd + d.ctd + d.dtd + d.rettd) + ' TD']
+  };
+  const statLine = (d, fmt) => (L3_FMT[fmt] || L3_FMT.total)(d).filter(Boolean).join(' · ');
+  // Tonight's three numbers for a spotlight
+  const SPOT_SETS = {
+    pass: d => [[d.cmp + '/' + d.att, 'Comp / Att'], [d.pyds, 'Pass yards'], [d.ptd, 'Pass TD']],
+    rush: d => [[d.car, 'Carries'], [d.ryds, 'Rush yards'], [d.rtd, 'Rush TD']],
+    rec: d => [[d.rec, 'Receptions'], [d.cyds, 'Rec yards'], [d.ctd, 'Rec TD']],
+    def: d => [[d.tk, 'Tackles'], [d.sk, 'Sacks'], [d.int, 'Interceptions']],
+    kick: d => [[d.fgm + '/' + d.fga, 'Field goals'], [d.fglng, 'Long'], [d.xpm + '/' + d.xpa, 'Extra points']],
+    total: d => [[d.ryds + d.cyds, 'Scrimmage yds'], [d.car + d.rec, 'Touches'], [d.rtd + d.ctd + d.dtd + d.rettd, 'Touchdowns']]
+  };
+  const spotStats = (d, fmt) => (SPOT_SETS[fmt] || SPOT_SETS.total)(d).map(([v, l]) => ({ v: String(v), l }));
+  // A menu of the stat keeper's players, both teams, value side:id (kept while it's rebuilt)
+  const fillPlayerMenu = (sel, sig, prompt) => {
+    const lists = ['away', 'home'].map(side => [side, fRosters()[side] || []]);
+    const k = JSON.stringify([s.away.name, s.home.name, lists.map(([, l]) => l.map(p => p.id + p.num + p.name))]);
+    if (sel.dataset.sig === k) return;
+    sel.dataset.sig = k;
+    const keep = sel.value;
+    sel.replaceChildren(new Option(prompt, ''));
+    for (const [side, l] of lists) {
+      if (!l.length) continue;
+      const g = document.createElement('optgroup'); g.label = nameOf(side);
+      [...l].sort((a, b) => (parseInt(a.num, 10) || 999) - (parseInt(b.num, 10) || 999)).forEach(p => g.append(new Option(plName(p) + (p.pos ? ' · ' + p.pos : ''), side + ':' + p.id)));
+      sel.append(g);
+    }
+    sel.value = keep;
+  };
+  const pickOf = sel => { const [side, id] = (sel.value || '').split(':'); const p = side && (fRosters()[side] || []).find(x => x.id === id); return p ? { side, p } : null; };
+  const listRow = (title, sub, live, acts) => {
+    const li = document.createElement('li'), txt = document.createElement('div'); txt.className = 'txt';
+    if (live) { const o = document.createElement('div'); o.className = 'on-air'; o.textContent = 'ON AIR'; txt.append(o); }
+    const b = document.createElement('b'); b.textContent = title; const sp = document.createElement('span'); sp.textContent = sub || ' ';
+    txt.append(b, sp); li.append(txt);
+    acts.forEach(([label, fn, tip]) => { const x = document.createElement('button'); x.textContent = label; if (tip) x.title = tip; x.onclick = fn; li.append(x); });
+    return li;
+  };
+
+  // ---------- Lower third ----------
+  const photoForLine = (side, line) => { if (side !== 'home' && side !== 'away') return ''; const p = lineParse(line); return findPhoto(s[side].name, p.num, p.name); };
+  const secsOf = id => Math.max(0, Math.min(120, parseInt($(id).value, 10) || 0));
+  const l3Item = () => ({ name: $('lName').value.trim(), role: $('lRole').value.trim(), stat: $('lStat').value.trim(), team: $('lTeam').value });
+  const l3Live = it => s.l3.on && !s.l3.ann && !timeUp(s.l3) && s.l3.name === it.name && s.l3.team === it.team;
+  // The same player again (a fresh stat line, a fixed typo) changes in place; another player goes out first.
+  const showL3 = it => {
+    const secs = secsOf('lSecs'), photo = $('lPhoto').checked ? photoForLine(it.team, it.name) : '';
+    if (l3Live(it)) { const from = Math.max(Date.now(), s.l3.at); s.l3 = { ...s.l3, role: it.role || '', stat: it.stat, photo, until: secs ? from + secs * 1000 : 0 }; save(); return; }
+    const at = aboveAt();
+    s.l3 = { on: true, at, until: secs ? at + secs * 1000 : 0, name: it.name, role: it.role || '', stat: it.stat, team: it.team, photo, ann: false };
+    save();
+  };
+  const hideL3 = () => { s.l3 = { ...s.l3, on: false }; save(); };
+  // A player picked from the stats: the line takes the newest numbers on Show, as long as the name is still theirs
+  let lsRole = '';
+  const lsFill = () => { const pk = pickOf($('lsPlayer')); if (!pk) return; $('lName').value = plName(pk.p); $('lTeam').value = pk.side;
+    if (!$('lRole').value.trim() || $('lRole').value === lsRole) $('lRole').value = lsRole = String(pk.p.pos || '').toUpperCase(); $('lStat').value = statLine(pLine(fTal(), pk.side, pk.p.id), $('lsFmt').value); ui(); };
+  $('lsPlayer').onchange = () => { const pk = pickOf($('lsPlayer')); if (pk && pk.p.pos) $('lsFmt').value = fmtFor(pk.p.pos); lsFill(); };
+  $('lsFmt').onchange = lsFill;
+  $('btnL3').onclick = () => {
+    const it = l3Item();
+    if (!it.name) { $('lName').focus(); return; }
+    const pk = pickOf($('lsPlayer'));
+    if (pk && it.name === plName(pk.p) && it.team === pk.side) { it.stat = statLine(pLine(fTal(), pk.side, pk.p.id), $('lsFmt').value); $('lStat').value = it.stat; }
+    if (l3Live(it) && s.l3.stat === it.stat && (s.l3.role || '') === it.role) hideL3(); else showL3(it);
+  };
+  ['lName', 'lRole', 'lStat'].forEach(id => $(id).addEventListener('keydown', e => { if (e.key === 'Enter') { $('btnL3').click(); e.target.blur(); } }));
+  ['lName', 'lRole', 'lStat', 'lTeam'].forEach(id => $(id).addEventListener('input', () => ui()));
+  $('btnL3Save').onclick = () => { const it = l3Item(); if (!it.name) { $('lName').focus(); return; } s.l3List = [...s.l3List, it]; $('lName').value = $('lRole').value = $('lStat').value = ''; save(); };
+  const renderL3Tab = () => {
+    $('lTeam').options[0].text = nameOf('home'); $('lTeam').options[1].text = nameOf('away');
+    $('l3Stats').hidden = !statsOn();
+    if (statsOn()) fillPlayerMenu($('lsPlayer'), 'ls', 'Pick a player…');
+    $('lsNote').textContent = statsOn() ? (fTal() ? 'Show takes the newest numbers while the name is still that player\'s.' : 'No plays yet: the numbers are all 0 until the first one.') : '';
+    const it = l3Item(), live = it.name && l3Live(it), same = live && s.l3.stat === it.stat && (s.l3.role || '') === it.role;
+    $('btnL3').textContent = live ? (same ? 'Take down lower third' : 'Update lower third') : 'Show lower third';
+    $('btnL3').className = (same ? 'onair' : 'primary') + ' tdbtn';
+    // The name box suggests the picked team's players (Game setup → Player photos and the stat keeper's roster)
+    const side = it.team === 'away' ? 'away' : 'home', names = [...new Set([...rosterOf(side), ...(fRosters()[side] || [])].filter(p => p.name).map(plName))];
+    const ns = JSON.stringify(names);
+    if ($('l3Names').dataset.sig !== ns) { $('l3Names').dataset.sig = ns; $('l3Names').replaceChildren(...names.map(n => new Option(n))); }
+    const ls = JSON.stringify([s.l3.on, s.l3.ann, s.l3.name, s.l3.role, s.l3.stat, s.l3.team, s.home.name, s.away.name, s.l3List]);
+    if ($('l3List').dataset.sig !== ls) {
+      $('l3List').dataset.sig = ls;
+      $('l3List').replaceChildren(...s.l3List.map((it2, i) => {
+        const live2 = l3Live(it2) && s.l3.stat === it2.stat && (s.l3.role || '') === (it2.role || '');
+        return listRow(it2.name + (it2.role ? ' · ' + it2.role : ''), [it2.stat, it2.team === 'none' ? 'Neutral' : nameOf(it2.team)].filter(Boolean).join(' · '), live2, [
+          [live2 ? 'Hide' : 'Show', () => live2 ? hideL3() : showL3(it2)],
+          ['Edit', () => { $('lName').value = it2.name; $('lRole').value = it2.role || ''; $('lStat').value = it2.stat; $('lTeam').value = it2.team; ui(); }],
+          ['✕', () => { if (confirm('Remove the lower third for ' + (it2.name || 'this one') + ' from the list?')) { s.l3List = s.l3List.filter((_, j) => j !== i); save(); } }, 'Remove']
+        ]);
+      }));
+    }
+  };
+
+  // ---------- Pop-up ----------
+  // Its take-down time is kept on this computer (shared with the announcers), as basketball's is
+  const POP_KEY = 'eota-football-pop-secs';
+  let popSecs = 8;
+  try { const v = localStorage.getItem(POP_KEY); if (v !== null) popSecs = Math.max(0, Math.min(120, parseInt(v, 10) || 0)); } catch (e) {}
+  $('popSecs').value = popSecs;
+  $('popSecs').addEventListener('input', e => { popSecs = Math.max(0, Math.min(120, parseInt(e.target.value, 10) || 0)); try { localStorage.setItem(POP_KEY, popSecs); } catch (err) {} ui(); });
+  const popUp = () => s.pop.on && !timeUp(s.pop);
+  // New content on a pop-up that's up changes in place (it animates in again); otherwise the others go out first and it
+  // rises once the bug is there
+  const showPop = patch => {
+    const now = Date.now();
+    if (popUp() && now >= s.pop.at) { s.pop = { ...s.pop, ...patch, at: now, until: popSecs ? now + popSecs * 1000 : 0 }; save(); return; }
+    const at = aboveAt(400);
+    s.pop = { ...s.pop, ...patch, on: true, at, until: popSecs ? at + popSecs * 1000 : 0 };
+    save();
+  };
+  const hidePop = () => { s.pop = { ...s.pop, on: false }; save(); };
+  const popTextLive = () => popUp() && s.pop.kind === 'text' && s.pop.text === $('popText').value.trim() && s.pop.team === $('popTeam').value;
+  $('btnPop').onclick = () => {
+    const text = $('popText').value.trim();
+    if (!text) { $('popText').focus(); return; }
+    if (popTextLive()) hidePop(); else showPop({ kind: 'text', text, team: $('popTeam').value });
+  };
+  $('popText').addEventListener('keydown', e => { if (e.key === 'Enter') { $('btnPop').click(); e.target.blur(); } });
+  ['popText', 'popTeam'].forEach(id => $(id).addEventListener('input', () => ui()));
+  // Team stats from the stat keeper's plays: [label, team totals → [number, small text]]
+  const POP_STATS = [
+    ['First downs', T => [T.fd]],
+    ['Total yards', T => [T.ryds + T.pyds]],
+    ['Rushing yards', T => [T.ryds, T.car + ' CAR']],
+    ['Passing yards', T => [T.pyds, T.cmp + '/' + T.att]],
+    ['Third down', T => [T.c3 + '/' + T.d3]],
+    ['Turnovers', T => [T.pint + T.fuml]],
+    ['Penalties', T => [T.pen, T.penyds + ' YDS']],
+    ['Sacks', T => [T.sk]]
+  ];
+  const popStatVals = (tal, stat) => { const r = POP_STATS.find(x => x[0] === stat); return r && tal ? Object.fromEntries(['home', 'away'].map(side => [side, r[1](tal.team[side]).map(String)])) : null; };
+  const popStatFresh = tal => {
+    if (!popUp() || s.pop.kind !== 'stat') return false;
+    const v = popStatVals(tal, s.pop.stat);
+    if (!v || JSON.stringify(v) === JSON.stringify(s.pop.vals)) return false;
+    s.pop = { ...s.pop, vals: v }; return true;
+  };
+  $('popStats').innerHTML = POP_STATS.map(([l]) => `<button class="sm" data-pst="${l}">${l}</button>`).join('');
+  document.querySelectorAll('[data-pst]').forEach(b => b.onclick = () => {
+    const tal = fTal(), stat = b.dataset.pst;
+    if (!tal) return;
+    if (popUp() && s.pop.kind === 'stat' && s.pop.stat === stat) { hidePop(); return; }
+    showPop({ kind: 'stat', stat, vals: popStatVals(tal, stat) });
+  });
+  const renderPopTab = () => {
+    $('popTeam').options[1].text = nameOf('home'); $('popTeam').options[2].text = nameOf('away');
+    const live = popTextLive();
+    $('btnPop').textContent = live ? 'Take down pop-up' : popUp() && s.pop.kind !== 'ann' ? 'Show this pop-up instead' : 'Show pop-up';
+    $('btnPop').className = (live ? 'onair' : 'primary') + ' tdbtn';
+    const tal = fTal();
+    document.querySelectorAll('[data-pst]').forEach(b => { b.disabled = !tal; b.classList.toggle('onair', popUp() && s.pop.kind === 'stat' && s.pop.stat === b.dataset.pst); });
+    $('popStatsNote').textContent = tal ? 'From the stat keeper\'s plays; it keeps up with them while it\'s up. Press it again to take it down.' : follow ? 'The stat keeper has no plays yet.' : 'Follow the stat keeper (Connections) to show team stats.';
+  };
+
+  // ---------- Announcers ----------
+  const annIds = ['ann1', 'ann2', 'ann3'];
+  annIds.forEach((id, i) => { $(id).value = (s.ann.names || [])[i] || ''; $(id).addEventListener('input', () => { s.ann = { ...s.ann, names: annIds.map(x => $(x).value) }; save(); }); });
+  $('annLabel').value = s.ann.label || '';
+  $('annLabel').addEventListener('input', () => { s.ann = { ...s.ann, label: $('annLabel').value }; save(); });
+  document.querySelectorAll('[data-ans]').forEach(b => b.onclick = () => { s.ann = { ...s.ann, style: b.dataset.ans }; save(); });
+  const annPopUp = () => popUp() && s.pop.kind === 'ann', annLowOn = () => s.l3.on && s.l3.ann && !timeUp(s.l3);
+  // As a lower third the names take the bug's spot: everything else goes out first (and the bug), and the bug comes
+  // back after it goes down
+  const showAnn = () => {
+    const names = annNames(), label = s.ann.label || 'On the call';
+    if (!names) { $('ann1').focus(); return; }
+    if (s.ann.style !== 'l3') { showPop({ kind: 'ann' }); return; }
+    if (annLowOn()) { s.l3 = { ...s.l3, name: names, role: label, stat: '' }; save(); return; }
+    const d = insDelay(); allOff();
+    const at = Date.now() + d;
+    s.l3 = { on: true, at, until: popSecs ? at + popSecs * 1000 : 0, name: names, role: label, stat: '', team: 'none', photo: '', ann: true };
+    save();
+  };
+  const takeAnn = () => {
+    if (annLowOn()) { s.l3 = { ...s.l3, on: false }; s.bugBackAt = Date.now() + 650; }
+    if (annPopUp()) s.pop = { ...s.pop, on: false };
+    save();
+  };
+  $('btnAnn').onclick = () => { if (annPopUp() || annLowOn()) takeAnn(); else showAnn(); };
+  annIds.forEach(id => $(id).addEventListener('keydown', e => { if (e.key === 'Enter') { $('btnAnn').click(); e.target.blur(); } }));
+  const renderAnnTab = () => {
+    document.querySelectorAll('[data-ans]').forEach(b => b.classList.toggle('cur', b.dataset.ans === (s.ann.style === 'l3' ? 'l3' : 'pop')));
+    annIds.forEach((id, i) => setVal($(id), (s.ann.names || [])[i] || '')); setVal($('annLabel'), s.ann.label || '');
+    const up = annPopUp() || annLowOn();
+    $('btnAnn').textContent = up ? 'Take down announcers' : 'Show announcers';
+    $('btnAnn').className = (up ? 'onair' : 'primary') + ' tdbtn';
+    $('annSecs').textContent = popSecs;
+  };
+
+  // ---------- Player spotlight ----------
+  let spotPhoto = '', photoImg = null, photoBox = null, spLive = '', spWhen = 'tonight';
+  const spotFromForm = () => {
+    const team = $('spTeam').value, num = $('spNum').value.trim(), name = $('spNameIn').value.trim();
+    return { team, num, name, pos: $('spPos').value.trim(), year: $('spYear').value.trim(),
+      stats: [1, 2, 3].map(i => ({ v: $('spV' + i).value.trim(), l: $('spL' + i).value.trim() })),
+      when: spWhen, live: spWhen === 'tonight' ? spLive : '',
+      // A photo fitted here, or else the player's headshot from Player photos
+      photo: spotPhoto || findPhoto(s[team].name, num, name) };
+  };
+  // A menu set to a saved value; one that isn't on the list is added to it, so it's kept
+  const setChoice = (sel, v) => { v = String(v || '').trim(); if (v && ![...sel.options].some(o => o.value === v)) sel.append(new Option(v, v)); sel.value = v; };
+  const clearPhoto = () => { spotPhoto = ''; photoImg = photoBox = null; $('spFile').value = ''; $('spFit').hidden = true; };
+  const resetFit = () => { $('spZoom').value = 100; $('spShift').value = 0; };
+  // The photo fitted to the 440 x 528 frame with Size and Up / down, and the preview on the team color with the
+  // dashed line where the top of the head goes
+  const refitPhoto = () => {
+    if (!photoImg) return;
+    const p = fitPlacement(photoImg, photoBox, $('spZoom').value / 100, +$('spShift').value);
+    const out = document.createElement('canvas'); out.width = PHOTO_W; out.height = PHOTO_H;
+    out.getContext('2d').drawImage(photoImg, p.x, p.y, p.w, p.h);
+    spotPhoto = out.toDataURL('image/webp', .85);
+    const ctx = $('spPrev').getContext('2d');
+    ctx.fillStyle = s[$('spTeam').value].bg || '#333333'; ctx.fillRect(0, 0, PHOTO_W, PHOTO_H);
+    ctx.drawImage(photoImg, p.x, p.y, p.w, p.h);
+    ctx.setLineDash([14, 10]); ctx.lineWidth = 3; ctx.strokeStyle = '#F3F4F6';
+    ctx.beginPath(); ctx.moveTo(0, HEADROOM); ctx.lineTo(PHOTO_W, HEADROOM); ctx.stroke();
+  };
+  const loadPhoto = src => { const img = new Image(); img.onload = () => { photoImg = img; photoBox = subjectBox(img); resetFit(); $('spFit').hidden = false; refitPhoto(); }; img.src = src; };
+  // A player's headshot from Player photos into the fit (so Size and Up / down still work); without one, a note
+  const loadSpotHeadshot = (num, name, photo) => {
+    clearPhoto();
+    $('spRosterNote').hidden = !!photo;
+    $('spRosterNote').textContent = photo ? '' : 'No headshot for ' + (num ? '#' + num + ' ' : '') + name + ' yet. Add one in Game setup → Player photos, or upload a photo below.';
+    if (photo) loadPhoto(photo);
+  };
+  $('spFile').addEventListener('change', () => { const f = $('spFile').files[0]; if (f) { $('spRosterNote').hidden = true; loadPhoto(URL.createObjectURL(f)); } });
+  $('spZoom').addEventListener('input', refitPhoto); $('spShift').addEventListener('input', refitPhoto);
+  $('spTeam').addEventListener('change', refitPhoto);
+  $('spFitReset').onclick = () => { resetFit(); refitPhoto(); };
+  $('spPhotoClear').onclick = () => { clearPhoto(); $('spRosterNote').hidden = true; };
+  const spotToForm = p => {
+    $('spTeam').value = p.team; $('spNum').value = p.num; $('spNameIn').value = p.name;
+    setChoice($('spPos'), p.pos); setChoice($('spYear'), p.year);
+    [1, 2, 3].forEach(i => { $('spV' + i).value = (p.stats[i - 1] || {}).v || ''; $('spL' + i).value = (p.stats[i - 1] || {}).l || ''; });
+    clearPhoto(); $('spRosterNote').hidden = true; spotPhoto = p.photo || '';
+    spLive = p.live || ''; if (spLive) $('spFmt').value = spLive;
+    spWhen = p.when || 'tonight';
+    ui();
+  };
+  const putStats = list => list.forEach((x, k) => { $('spV' + (k + 1)).value = x.v; $('spL' + (k + 1)).value = x.l; });
+  // Tonight's numbers from the stats for a spotlight that took them from there (unchanged when the player isn't in them)
+  const freshSpot = p => {
+    const tal = p.live && fTal(), fp = tal && fPlayer(p.team, p.num, p.name);
+    return fp ? { ...p, stats: spotStats(pLine(tal, p.team, fp.id), p.live) } : p;
+  };
+  const spotLive = () => s.spot.on;
+  const showSpot = p => {
+    if (s.spot.on && Date.now() >= s.spot.at) { s.spot = { ...s.spot, p }; save(); return; } // another player on the card that's up: in place
+    const d = insDelay(); allOff(); s.spot = { on: true, at: Date.now() + d, p }; save();
+  };
+  $('btnSp').onclick = () => {
+    if (spotLive()) { takeInserts(); save(); return; }
+    let p = spotFromForm();
+    if (!p.name) { $('spNameIn').focus(); return; }
+    p = freshSpot(p);
+    if (p.live) putStats(p.stats);
+    showSpot(p);
+  };
+  $('btnSpSave').onclick = () => { const p = spotFromForm(); if (!p.name) { $('spNameIn').focus(); return; } s.spotList = [...s.spotList, p]; spotToForm(blankSpot()); save(); };
+  document.querySelectorAll('[data-spw]').forEach(b => b.onclick = () => {
+    if (spWhen === b.dataset.spw) return;
+    spWhen = b.dataset.spw; spLive = '';
+    if (spWhen === 'season') [1, 2, 3].forEach(i => $('spV' + i).value = '');
+    else { // back to tonight: the player's numbers from the stats, when they're in them
+      const tal = fTal(), fp = tal && fPlayer($('spTeam').value, $('spNum').value.trim(), $('spNameIn').value.trim());
+      if (fp) { putStats(spotStats(pLine(tal, $('spTeam').value, fp.id), $('spFmt').value)); spLive = $('spFmt').value; } else [1, 2, 3].forEach(i => $('spV' + i).value = '');
+    }
+    ui();
+  });
+  const spFill = newPlayer => {
+    const pk = pickOf($('spPick')); if (!pk) return;
+    $('spTeam').value = pk.side; $('spNum').value = pk.p.num || ''; $('spNameIn').value = pk.p.name || '';
+    if (newPlayer && pk.p.pos) setChoice($('spPos'), posFull(pk.p.pos));
+    putStats(spotStats(pLine(fTal(), pk.side, pk.p.id), $('spFmt').value)); spLive = $('spFmt').value;
+    if (newPlayer) loadSpotHeadshot(pk.p.num || '', pk.p.name || '', findPhoto(s[pk.side].name, pk.p.num, pk.p.name));
+    ui();
+  };
+  $('spPick').onchange = () => { const pk = pickOf($('spPick')); if (pk) $('spFmt').value = fmtFor(pk.p.pos); spFill(true); };
+  $('spFmt').onchange = () => spFill(false);
+  for (let i = 1; i <= 3; i++) for (const id of ['spV' + i, 'spL' + i]) $(id).addEventListener('input', () => { spLive = ''; });
+  // Picking a player (Player photos and the stat keeper's roster, both teams): team, number, name and position, the
+  // headshot into the fit, and tonight's numbers when they're in the stats
+  let spRosterList = {};
+  $('spRoster').addEventListener('change', () => {
+    const [side, i] = ($('spRoster').value || '').split(':'), pl = side && (spRosterList[side] || [])[+i];
+    $('spRoster').value = '';
+    if (!pl) return;
+    $('spTeam').value = side; $('spNum').value = pl.num || ''; $('spNameIn').value = pl.name || '';
+    if (pl.pos) setChoice($('spPos'), posFull(pl.pos));
+    loadSpotHeadshot(pl.num || '', pl.name || '', pl.photo);
+    const tal = spWhen === 'tonight' && fTal(), fp = tal && fPlayer(side, pl.num, pl.name);
+    if (fp) { $('spPick').value = side + ':' + fp.id; $('spFmt').value = fmtFor(pl.pos || fp.pos); putStats(spotStats(pLine(tal, side, fp.id), $('spFmt').value)); spLive = $('spFmt').value; }
+    else { $('spPick').value = ''; spLive = ''; }
+    ui();
+  });
+  const renderSpotTab = () => {
+    ['home', 'away'].forEach(side => { $('spTeam').querySelector(`[value="${side}"]`).textContent = nameOf(side); });
+    // The roster menu: Player photos and the stat keeper's roster together, by number
+    const lists = ['away', 'home'].map(side => {
+      const out = [], key = p => String(p.num || '').trim() ? '#' + String(p.num).trim() : 'n:' + String(p.name || '').trim().toLowerCase();
+      const seen = new Map();
+      for (const r of rosterOf(side)) { const x = { num: r.num, name: r.name, pos: r.pos, photo: r.photo || '' }; seen.set(key(r), x); out.push(x); }
+      for (const p of fRosters()[side] || []) { const k = key(p), had = seen.get(k); if (had) { if (!had.name) had.name = p.name; if (!had.pos) had.pos = p.pos; } else { const x = { num: p.num, name: p.name, pos: p.pos, photo: findPhoto(s[side].name, p.num, p.name) }; seen.set(k, x); out.push(x); } }
+      out.sort((a, b) => (parseInt(a.num, 10) || 999) - (parseInt(b.num, 10) || 999) || String(a.name).localeCompare(String(b.name)));
+      return [side, out];
+    });
+    const rsig = JSON.stringify(lists.map(([side, l]) => [nameOf(side), l.map(p => p.num + p.name + p.pos + p.photo.length)]));
+    if ($('spRoster').dataset.sig !== rsig) {
+      $('spRoster').dataset.sig = rsig; spRosterList = Object.fromEntries(lists);
+      const sel = $('spRoster'); sel.replaceChildren(new Option('Pick a player…', ''));
+      for (const [side, l] of lists) {
+        if (!l.length) continue;
+        const g = document.createElement('optgroup'); g.label = nameOf(side);
+        l.forEach((p, i) => g.append(new Option(plName(p) + (p.pos ? ' · ' + p.pos : '') + (p.photo ? '' : ' (no photo)'), side + ':' + i)));
+        sel.append(g);
+      }
+      if (!lists.some(([, l]) => l.length)) sel.append(new Option('No players yet: add them in Game setup → Player photos', ''));
+    }
+    const on = statsOn();
+    $('spFromStats').hidden = !on || spWhen === 'season';
+    if (on) fillPlayerMenu($('spPick'), 'sp', 'Pick a player…');
+    document.querySelectorAll('[data-spw]').forEach(b => b.classList.toggle('cur', b.dataset.spw === spWhen));
+    $('spWhenHint').textContent = spWhen === 'season' ? 'Type the season numbers below (1,024 rec yards, for one). Save to list keeps them for the next game.'
+      : on ? 'Show takes the newest numbers when they came from the stats.' : 'Type tonight\'s numbers below, or follow the stat keeper (Connections) to fill them in.';
+    $('btnSp').textContent = spotLive() ? 'Take down spotlight' : 'Show spotlight';
+    $('btnSp').className = (spotLive() ? 'onair' : 'primary') + ' tdbtn';
+    const ls = JSON.stringify([s.spot.on, s.spot.p && s.spot.p.name, s.spot.p && s.spot.p.num, s.home.name, s.away.name, s.spotList.map(x => [x.team, x.num, x.name, x.pos, x.year])]);
+    if ($('spList').dataset.sig !== ls) {
+      $('spList').dataset.sig = ls;
+      $('spList').replaceChildren(...s.spotList.map((it, i) => {
+        const live2 = s.spot.on && s.spot.p && s.spot.p.name === it.name && s.spot.p.num === it.num;
+        return listRow((it.num ? '#' + it.num + ' ' : '') + it.name, [it.pos, it.year, s[it.team] ? nameOf(it.team) : ''].filter(Boolean).join(' · '), live2, [
+          [live2 ? 'Hide' : 'Show', () => { if (live2) { takeInserts(); save(); } else showSpot(freshSpot(clone(it))); }],
+          ['Edit', () => spotToForm(it)],
+          ['✕', () => { if (confirm('Remove ' + (it.name || 'this player') + "'s spotlight from the list? Its photo goes too.")) { s.spotList = s.spotList.filter((_, j) => j !== i); save(); } }, 'Remove']
+        ]);
+      }));
+    }
+  };
+  // What's up and for how long (each tick, for the countdowns)
+  const gfxNow = () => {
+    const left = g => g.until ? ', down in ' + Math.max(0, Math.ceil((g.until - Math.max(Date.now(), g.at)) / 1000)) + ' s' : '';
+    $('l3Now').textContent = s.l3.on && !s.l3.ann && !timeUp(s.l3) ? 'On air: ' + s.l3.name + left(s.l3) + '.' : '';
+    const pk = { text: '"' + s.pop.text + '"', ann: 'the announcers', stat: s.pop.stat };
+    $('popNow').textContent = popUp() ? (s.visible ? 'On air: ' : 'Waiting for the score bug (hidden now): ') + (pk[s.pop.kind] || '') + left(s.pop) + '.' : '';
+    $('annNow').textContent = annPopUp() || annLowOn() ? 'On air' + (annLowOn() ? ' as a lower third' : s.visible ? '' : ' when the score bug is shown') + left(annLowOn() ? s.l3 : s.pop) + '.' : '';
+  };
   let rosterSig = '';
   const insUi = () => {
     // Header: what's on air
-    const sh = insNow(), names = { pg: 'Title card', tcl: 'Title card lower third', lul: 'Lineup: ' + nameOf(s.lu.side) + ' ' + ((GROUPS.find(g => g.k === s.lu.group) || {}).name || '').toLowerCase() };
-    $('onAir').innerHTML = sh.kind ? '<b>ON AIR:</b> ' + esc(names[sh.kind]) : 'No graphic inserts on air';
-    $('btnTakeAll').disabled = !sh.kind; $('btnTakeAll').classList.toggle('take', !!sh.kind); // red while a graphic is on screen
+    const sh = insNow(), names = { pg: 'Title card', tcl: 'Title card lower third', lul: 'Lineup: ' + nameOf(s.lu.side) + ' ' + ((GROUPS.find(g => g.k === s.lu.group) || {}).name || '').toLowerCase(),
+      sp: 'Spotlight: ' + ((s.spot.p && s.spot.p.name) || ''), anl: 'Announcers lower third' };
+    const air = [sh.kind && names[sh.kind], s.l3.on && !s.l3.ann && !timeUp(s.l3) && 'Lower third: ' + s.l3.name,
+      popUp() && (s.pop.kind === 'ann' ? 'Announcers' : 'Pop-up') + (s.visible ? '' : ' (waits for the bug)')].filter(Boolean);
+    $('onAir').innerHTML = air.length ? '<b>ON AIR:</b> ' + esc(air.join(', ')) : 'No graphic inserts on air';
+    $('onAir').title = $('onAir').textContent;
+    $('btnTakeAll').disabled = !air.length; $('btnTakeAll').classList.toggle('take', !!air.length); // red while a graphic is on screen
+    const tabAir = { td: !!tdActive() && !s.td.kind, fg: !!tdActive() && s.td.kind === 'fg', saf: !!tdActive() && s.td.kind === 'saf', tc: s.tc.on, lu: s.lu.on,
+      l3: s.l3.on && !s.l3.ann && !timeUp(s.l3), pop: popUp() && s.pop.kind !== 'ann', ann: annPopUp() || annLowOn(), spot: s.spot.on };
     document.querySelectorAll('#gtabs button').forEach(b => {
       b.classList.toggle('cur', b.dataset.g === gTab);
-      b.classList.toggle('air', b.dataset.g === 'td' ? !!tdActive() && !s.td.kind : b.dataset.g === 'fg' || b.dataset.g === 'saf' ? !!tdActive() && s.td.kind === b.dataset.g : b.dataset.g === 'tc' ? s.tc.on : s.lu.on);
+      b.classList.toggle('air', !!tabAir[b.dataset.g]);
     });
+    renderL3Tab(); renderPopTab(); renderAnnTab(); renderSpotTab(); gfxNow();
     document.querySelectorAll('[data-gp]').forEach(p => p.hidden = p.dataset.gp !== gTab);
     // Title card
     document.querySelectorAll('[data-tcs]').forEach(b => b.classList.toggle('cur', b.dataset.tcs === (s.tc.style === 'lower' ? 'lower' : 'full')));
@@ -2314,6 +3208,11 @@
   };
   const ctlTick = () => {
     if (s.toCall && Date.now() > s.toCall.at + 3600) { s.toCall = null; save(); return; } // the timeout panel is over
+    // A lower third or pop-up whose time is up comes down (the outputs take it down on time by themselves too). After
+    // the announcers' lower third, the bug comes back once it has wiped out of its spot.
+    if (s.l3.on && timeUp(s.l3)) { const ann = s.l3.ann; s.l3 = { ...s.l3, on: false }; if (ann) s.bugBackAt = Math.max(s.bugBackAt || 0, s.l3.until + 650); save(); return; }
+    if (s.pop.on && timeUp(s.pop)) { s.pop = { ...s.pop, on: false }; save(); return; }
+    gfxNow();
     setHtml($('cClk'), digits(fmtClock(clockMs(s.clock))));
     $('cQtr').textContent = s.qtr === 'HALF' ? 'HALF' : s.qtr === 'FINAL' ? 'FINAL' : s.qtr === 'OT' ? 'OT' : ord(s.qtr).toUpperCase();
     const run = s.clock.run && clockMs(s.clock) > 0;
