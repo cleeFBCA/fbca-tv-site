@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The version: the date of the change, and a letter for each change that day. It goes up with every change (see version.js). -->
-<meta name="eota-version" content="2026.12.16f">
+<meta name="eota-version" content="2026.12.16g">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EOTA Football Scorebug</title>
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAEH0lEQVR42u2WS2xVVRSG/3/tc24vbS99UUoFLgq0xYpIkRSkEA3MfATFCDhgYBz4SoxxqImOjBGZiK+ZJkaQmBBifESDTkRTJTyKwYC1xdsCLdzb1r7u49xz9l4OemlT7MDEMOufNVnJ2uvLztrrz2Zi9RLcSgluseYB84D/L+9mIOEUS6p0a7NL1rmKMpC0VscL+GNQfuo2uWKp5j/KlNVWTvUlIQKn6GhyD6+3VQvUNxDCulJpY7W2Jd3wpAxP0ggIkAABgDc6TKVzAHQqFB1NdluzCyKQ6Enz527vbD8H/pa4j/IyBBHuWe4GRjmS5dSRad2UTotTVnH4mQIFAJbVaCwm352Td7/3MhNsaVRrNTPBsTw3rXRv7S4ao9ZhYJTOsaoCRzrNoU6vMo4De4KldXjtqN/VJyIz9y7NYPtakPAMsgVW1+Lgt8xM8MDeYjFCT9osqrSnU+b8FbQsBUBr9c6lUNXyWnalFMCO1ujJDqXhU+noxb7YHEMey6pn8MInsVRGysq0L8NXHyk+ttG+d9zzPY152Lwq6ur3t78ZE+CdfcG6JF4+5HX1m5GsAth1rw2KyBbcjjW6OOGnJzj9EEoACjyDP69Lb7o0qaFJCUMLxWQe1XEsSiAR1wsDAiAIGY/hUkZ+v0qAd9S7+1td3xDT4+y4Sx5abz8+4U0DSntARWRx+Nngx1fyv71RaFvhLg6yPI7qSkQOJChoWAgReAIhoCjzVAQAdrbZ2gb56qzZ/40vBrs2RiKwOtceVFeoc6iuRNzH0CQLRWxYYeOe5ENGlvUL1Tl4nvqm9GCcQzyGRzdEhTGe6JbTKdOdCjc3YUPSnUrJLIASnsHu98u6r4lvdCzHe1bYyHFNox75RQohayu0GIFEw0Isq9EgpGdI4oEW27qc4xP69t5QEVbEVMjd7dGpVGw2QGEVOhWA78ETNtagL4Mn2m1tpV4dwevHYqpoX+kiC3ej+PGNlsRkASJKIFdkNq/bW11dpQ5PcgZQHgOJz54PcgEaqvHSp7HPT5p9H/r79xYB/NojB4/7l0e4arG7vd6NB0hWIB+iPqEPrrdhxKc/il0cNCIw1CPPBVvu5p5N0Qc/+DND7r2O3uvIjMM3yAa4b7VdlNDOXjnXz/NX5Otz5vII1y53O9uss8gV+dcgR3PY0mRHI/PlGZ5OmWyAiTxGczzc6fVfQ/tKN2uTfQOhOuXWZrut2eWKAHBhQBqqdNNqe/Sktziht9VoEGJBDEdPmb5hRo6eqCpDC2LGhVThC4zRQsgZL3IK6+gUqSEpRkzWqRAVcc0VODQhA6Ncl3ShpVV8ccb0pMU66o0j/5ZTRI6zzI4EWTLFyyO8lJHEAiTi2tKozY1qhPkiLgzIsTNeepwiM8ZGzmVwnHFVzv+L5gHzAPwDMNXxTQ6uySIAAAAASUVORK5CYII=">
@@ -214,6 +214,25 @@
   .td .wlg.L { left: 42px; } .td .wlg.R { right: 42px; }
   .td .wipe { position: absolute; left: 50%; top: 100%; width: 760px; height: 150px; margin-left: -380px; background: #fff;
     clip-path: polygon(0 100%, 50% 0, 100% 100%, 86% 100%, 50% 22%, 14% 100%); }
+  /* Effects: light rays turning behind the shield and banner, rings, sparks, flashes, centered on the bug's middle */
+  .td .fx { position: absolute; left: 960px; top: 930px; width: 0; height: 0; }
+  .td .fx > * { position: absolute; left: 0; top: 0; }
+  .td .rays { width: 1500px; height: 1500px; margin: -750px 0 0 -750px; border-radius: 50%;
+    background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--lt) 70%, transparent) 0 4deg, transparent 4deg 15deg);
+    -webkit-mask: radial-gradient(closest-side, #000 5%, rgba(0,0,0,.4) 26%, transparent 58%); mask: radial-gradient(closest-side, #000 5%, rgba(0,0,0,.4) 26%, transparent 58%); opacity: 0; }
+  .td .ring { width: 420px; height: 420px; margin: -210px 0 0 -210px; border-radius: 50%; border: 5px solid #fff; box-shadow: 0 0 18px var(--lt), inset 0 0 18px var(--lt); opacity: 0; }
+  .td .flash { width: 700px; height: 700px; margin: -350px 0 0 -350px; border-radius: 50%; background: radial-gradient(closest-side, #fff, color-mix(in srgb, var(--lt) 60%, transparent) 35%, transparent 70%); opacity: 0; }
+  .td .flash.wide { width: 1500px; height: 420px; margin: -210px 0 0 -750px; }
+  .td .sparks i { position: absolute; left: 0; top: -2px; width: 70px; height: 4px; border-radius: 2px; transform-origin: 0 50%; opacity: 0;
+    background: linear-gradient(90deg, transparent, #fff 40%, var(--lt)); box-shadow: 0 0 8px var(--lt); }
+  .td .sparks i:nth-child(3n) { height: 3px; width: 46px; background: linear-gradient(90deg, transparent, #FFE27A); box-shadow: 0 0 8px #F2C14E; }
+  /* The banner's light bars, racing out to its ends as it opens (and back in as it closes) */
+  .td .bedges { position: absolute; left: 397px; top: 862px; width: 1126px; height: 160px; }
+  .td .edge { position: absolute; left: 50%; top: -14px; bottom: -14px; width: 8px; margin-left: -4px; border-radius: 4px; opacity: 0; z-index: 2;
+    background: linear-gradient(transparent, #fff 20%, #fff 80%, transparent); box-shadow: 0 0 16px #fff, 0 0 34px var(--lt); }
+  .td .shield .shine { position: absolute; left: -20%; right: -20%; top: 0; height: 40%; background: linear-gradient(transparent, rgba(255,255,255,.55), transparent); transform: translateY(-120%) skewY(-20deg); }
+  .td .shield .slg { will-change: transform; }
+  .td .wipe2 { background: var(--lt); }
   /* The scorer's line */
   .td .lt { position: absolute; inset: 0; }
   .td .lt .wm { position: absolute; left: 6px; top: -10px; bottom: -10px; width: 210px; display: grid; place-items: center; opacity: .55; }
@@ -543,14 +562,17 @@
   <div class="pgd" id="pPreDrop"><div class="pgd-in"><i class="logo"></i><i class="sep"></i><div class="pg-pill" id="pgWhen"></div><i class="sep"></i><div class="pg-venue" id="pgVenue"></div></div></div>
   <div class="lul" id="luL3"><div class="lul-team" id="lulTeam"></div><div class="lul-row" id="lulRow"></div><i class="lul-edge"></i><i class="lul-edge b"></i></div>
   <div class="td" id="td">
+    <div class="fx"><i class="rays" id="tdRays"></i><i class="flash wide" id="tdFlash2"></i></div>
     <div class="bnw glow" id="tdBnw">
       <div class="bn" id="tdBn"><i class="in"></i>
         <div class="layer" id="tdWordL"><div class="word" id="tdWord"></div><div class="wlg L"></div><div class="wlg R"></div></div>
         <div class="layer" id="tdLtL"><div class="lt"><div class="wm"></div><div class="ph" id="tdPh"></div><div class="txt"><div class="pn" id="tdPn"><span></span></div><div class="pd" id="tdPd"><span></span></div></div><div class="mk"></div></div></div>
-        <div class="layer"><i class="bglint" id="tdGlint"></i><i class="wipe" id="tdWipe"></i></div>
+        <div class="layer"><i class="bglint" id="tdGlint"></i><i class="wipe wipe2" id="tdWipe2"></i><i class="wipe" id="tdWipe"></i></div>
       </div>
     </div>
-    <div class="shw glow" id="tdShw"><div class="shield"><i class="in"></i><div class="slg"></div><i class="chev"></i></div></div>
+    <div class="bedges"><i class="edge" id="tdEdgeL"></i><i class="edge" id="tdEdgeR"></i></div>
+    <div class="shw glow" id="tdShw"><div class="shield"><i class="in"></i><i class="shine"></i><div class="slg"></div><i class="chev"></i></div></div>
+    <div class="fx"><div class="sparks" id="tdSparks1"></div><div class="sparks" id="tdSparks2"></div><i class="ring" id="tdRing"></i><i class="ring" id="tdRing2"></i><i class="flash" id="tdFlash"></i></div>
   </div>
 </div>
 
@@ -744,12 +766,12 @@
   // Times in ms from the start. Without a scorer the banner goes straight back into the shield after TOUCHDOWN.
   const tdPlan = td => {
     const lt = !!(td && td.name);
-    const P = { fold: 0, shieldIn: 250, open: 1050, letters: 1350, fill: 1650, ends: 2350 };
-    P.wipe = lt ? 4300 : null;
-    P.close = lt ? 8300 : 4700;
-    P.back = P.close + 350;
-    P.ret = P.back + 450;       // the bug comes back
-    P.end = P.ret + 1300;
+    const P = { fold: 0, shieldIn: 400, open: 1200, letters: 1500, fill: 2050, ends: 2550 };
+    P.wipe = lt ? 4500 : null;
+    P.close = lt ? 8600 : 4900;
+    P.back = P.close + 600;
+    P.ret = P.close + 1050;     // the shield drops into the bug, which comes back with the new score
+    P.end = P.ret + 1500;
     return P;
   };
   const tdElapsed = () => s.td ? Date.now() - s.td.at : Infinity;
@@ -793,51 +815,104 @@
       $('tdPn').querySelector('span').innerHTML = (td.num ? `<small>#${esc(td.num)}</small>` : '') + esc(td.name || '');
       $('tdPd').querySelector('span').textContent = td.desc || '';
       requestAnimationFrame(() => { squeeze($('tdPn').querySelector('span'), td.photo ? 640 : 760); squeeze($('tdPd').querySelector('span'), td.photo ? 640 : 760); });
+      // Two bursts of sparks (the shield landing, the word landing), each streak at its own angle and length
+      const sparks = (box, n, seed) => { box.innerHTML = Array.from({ length: n }, (_, i) => { const a = (360 / n) * i + ((i * 47 + seed) % 17) - 8, len = 180 + ((i * 73 + seed) % 140); return `<i style="--a:${a}deg;--l:${len}px"></i>`; }).join(''); };
+      sparks($('tdSparks1'), 22, 3); sparks($('tdSparks2'), 28, 11);
       el.classList.add('on');
 
-      const P = tdPlan(td), ease = 'cubic-bezier(.2,.8,.2,1)', inOut = 'cubic-bezier(.6,0,.3,1)';
+      const P = tdPlan(td);
+      // Easing: expo out for things arriving, expo in for things leaving, a slight overshoot for things that land
+      const OUT = 'cubic-bezier(.16,1,.3,1)', IN = 'cubic-bezier(.7,0,.84,0)', IO = 'cubic-bezier(.87,0,.13,1)', BACK = 'cubic-bezier(.34,1.56,.64,1)';
       // The first step on an element fills backwards (it holds its first frame until it starts); later steps on the same
       // element only fill forwards, or their first frame would cover the earlier steps from the start
       const seen = new Set();
-      const A = (node, frames, start, dur, easing = ease) => { if (!node) return; const fill = seen.has(node) ? 'forwards' : 'both'; seen.add(node); const an = node.animate(frames, { delay: start, duration: dur, fill, easing }); an.persist(); anims.push(an); }; // persist: Chrome drops a finished step a later one covers, which brought the banner back at the end
-      const top = fb.querySelector('.tdTop'), main = fb.querySelector('.tdMain');
-      const shw = $('tdShw'), bnw = $('tdBnw'), wordL = $('tdWordL'), ltL = $('tdLtL');
-      // The bug folds away: the top row drops behind the main row, then the main row sinks
-      A(top, [{ transform: 'translateY(0)', opacity: 1 }, { transform: 'translateY(34px)', opacity: 0 }], P.fold, 320, inOut);
-      A(main, [{ transform: 'translateY(0)', opacity: 1 }, { transform: 'translateY(26px)', opacity: 0 }], P.shieldIn + 150, 380, inOut);
-      // The shield rises out of the bug's center, then stretches into the banner
-      A(shw, [{ transform: 'translateY(150px) scale(.3)', opacity: 0 }, { transform: 'translateY(0) scale(1)', opacity: 1, offset: .75 }, { transform: 'translateY(0) scale(1)', opacity: 1 }], P.shieldIn, 650);
-      A(shw, [{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(1.35, .62) translateY(20px)', opacity: 0 }], P.open, 300, inOut);
-      A(bnw, [{ clipPath: 'inset(0 46% 0 46%)', opacity: 0 }, { clipPath: 'inset(0 46% 0 46%)', opacity: 1, offset: .15 }, { clipPath: 'inset(0 0 0 0)', opacity: 1 }], P.open + 80, 480, inOut);
-      // TOUCHDOWN: outlined letters, then each fills from the middle out
-      const chs = [...$('tdWord').children], mid = (chs.length - 1) / 2;
+      const A = (node, frames, start, dur, easing = OUT) => { if (!node) return; const fill = seen.has(node) ? 'forwards' : 'both'; seen.add(node); const an = node.animate(frames, { delay: start, duration: dur, fill, easing }); an.persist(); anims.push(an); }; // persist: Chrome drops a finished step a later one covers, which brought the banner back at the end
+      const shw = $('tdShw'), bnw = $('tdBnw'), bn = $('tdBn'), wordL = $('tdWordL'), ltL = $('tdLtL');
+      const nmL = $('nmL'), nmR = $('nmR'), mid = $('midTop'), panL = $('panL'), panR = $('panR'), ctr = $('ctr');
+      const C = P.close, R = P.ret;
+
+      // ---- The bug comes apart: the name strips and the team panels pull in to the center, the clock flashes and goes ----
+      A(mid, [{ transform: 'none', opacity: 1 }, { transform: 'translateY(30px)', opacity: 0 }], 0, 260, IN);
+      A(nmL, [{ clipPath: 'inset(0 0 0 0)' }, { clipPath: 'inset(0 0 0 100%)' }], 20, 260, IN);
+      A(nmR, [{ clipPath: 'inset(0 0 0 0)' }, { clipPath: 'inset(0 100% 0 0)' }], 20, 260, IN);
+      A(panL, [{ clipPath: 'inset(0 0 0 0 round 4px 0 0 14px)' }, { clipPath: 'inset(0 0 0 100% round 4px 0 0 14px)' }], 80, 300, IN);
+      A(panR, [{ clipPath: 'inset(0 0 0 0 round 0 4px 14px 0)' }, { clipPath: 'inset(0 100% 0 0 round 0 4px 14px 0)' }], 80, 300, IN);
+      A(ctr, [{ transform: 'scale(1)', filter: 'brightness(1)', opacity: 1 }, { transform: 'scale(1.06)', filter: 'brightness(2.6)', opacity: 1, offset: .35 }, { transform: 'scale(.15)', filter: 'brightness(3)', opacity: 0 }], 230, 240, IN);
+
+      // ---- The shield bursts out of that spot: a flash, a ring, sparks, light rays turning slowly behind it ----
+      A($('tdFlash'), [{ opacity: 0, transform: 'scale(.3)' }, { opacity: .95, transform: 'scale(1)', offset: .25 }, { opacity: 0, transform: 'scale(1.5)' }], P.shieldIn, 520, 'ease-out');
+      A($('tdRing'), [{ opacity: 0, transform: 'scale(.15)' }, { opacity: 1, transform: 'scale(.3)', offset: .06 }, { opacity: 0, transform: 'scale(2.6)' }], P.shieldIn + 40, 700);
+      A($('tdRing2'), [{ opacity: 0, transform: 'scale(.15)' }, { opacity: .8, transform: 'scale(.3)', offset: .06 }, { opacity: 0, transform: 'scale(1.9)' }], P.shieldIn + 160, 650);
+      [...$('tdSparks1').children].forEach((n, i) => A(n, [{ opacity: 0, transform: 'rotate(var(--a)) translateX(30px) scaleX(.2)' }, { opacity: 1, transform: 'rotate(var(--a)) translateX(40px) scaleX(.3)', offset: .04 }, { opacity: 1, transform: 'rotate(var(--a)) translateX(calc(var(--l) * .6)) scaleX(1)', offset: .4 }, { opacity: 0, transform: 'rotate(var(--a)) translateX(var(--l)) scaleX(.3)' }], P.shieldIn + 60 + (i % 5) * 18, 620));
+      A($('tdRays'), [{ opacity: 0, transform: 'rotate(0deg) scale(.6)' }, { opacity: .38, transform: 'rotate(12deg) scale(1)', offset: .12 }, { opacity: .2, transform: 'rotate(70deg) scale(1.05)' }], P.shieldIn, C - P.shieldIn, 'linear');
+      A($('tdRays'), [{ opacity: .2, transform: 'rotate(70deg) scale(1.05)' }, { opacity: 0, transform: 'rotate(78deg) scale(.7)' }], C, 450, IN);
+      A(shw, [{ transform: 'translateY(120px) scale(.2)', opacity: 0, filter: 'brightness(3)' }, { transform: 'translateY(-10px) scale(1.08)', opacity: 1, filter: 'brightness(1.6)', offset: .6 }, { transform: 'none', opacity: 1, filter: 'brightness(1)' }], P.shieldIn, 620, OUT);
+      A(shw.querySelector('.slg'), [{ transform: 'scale(.4)', opacity: 0 }, { transform: 'scale(1.12)', opacity: 1, offset: .7 }, { transform: 'none', opacity: 1 }], P.shieldIn + 220, 480, OUT);
+      A(shw.querySelector('.shine'), [{ transform: 'translateY(-120%) skewY(-20deg)' }, { transform: 'translateY(140%) skewY(-20deg)' }], P.shieldIn + 480, 520, 'ease-in-out');
+
+      // ---- The shield gives way to the banner, which opens from the center behind two racing light bars ----
+      A(shw, [{ transform: 'none', opacity: 1, filter: 'brightness(1)' }, { transform: 'scale(1.18, .55)', opacity: 0, filter: 'brightness(2.4)' }], P.open, 260, IN);
+      A(bnw, [{ clipPath: 'inset(0 50% 0 50%)', opacity: 1 }, { clipPath: 'inset(0 0 0 0)', opacity: 1 }], P.open + 160, 620, OUT);
+      A($('tdEdgeL'), [{ opacity: 0, transform: 'translateX(0)' }, { opacity: 1, transform: 'translateX(-30px)', offset: .08 }, { opacity: 1, transform: 'translateX(-540px)', offset: .85 }, { opacity: 0, transform: 'translateX(-563px)' }], P.open + 160, 640, OUT);
+      A($('tdEdgeR'), [{ opacity: 0, transform: 'translateX(0)' }, { opacity: 1, transform: 'translateX(30px)', offset: .08 }, { opacity: 1, transform: 'translateX(540px)', offset: .85 }, { opacity: 0, transform: 'translateX(563px)' }], P.open + 160, 640, OUT);
+
+      // ---- TOUCHDOWN: the letters slam in from the middle out, the banner takes the hit, then a fill sweeps across ----
+      const chs = [...$('tdWord').children], m = (chs.length - 1) / 2;
       chs.forEach((c, i) => {
-        A(c, [{ opacity: 0, transform: 'translateY(18px)' }, { opacity: 1, transform: 'translateY(0)' }], P.letters + Math.abs(i - mid) * 40, 260);
-        A(c.querySelector('.f'), [{ opacity: 0, transform: 'scale(1.25)' }, { opacity: 1, transform: 'scale(1)' }], P.fill + Math.abs(i - mid) * 90, 240);
+        A(c, [{ opacity: 0, transform: 'scale(2.6)', filter: 'blur(14px)' }, { opacity: 1, transform: 'scale(.94)', filter: 'blur(0)', offset: .72 }, { opacity: 1, transform: 'scale(1)', filter: 'blur(0)' }], P.letters + Math.abs(i - m) * 55, 340, OUT);
+        A(c.querySelector('.f'), [{ clipPath: 'inset(-10% 100% -10% 0)' }, { clipPath: 'inset(-10% 0 -10% 0)' }], P.fill + i * 52, 170, 'linear');
       });
-      // A glint of light across the banner once the word is full
-      A($('tdGlint'), [{ left: '-30%' }, { left: '115%' }], P.ends + 150, 750, 'cubic-bezier(.4,0,.2,1)');
-      A(wordL.querySelector('.wlg.L'), [{ opacity: 0, transform: 'translateX(-20px)' }, { opacity: 1, transform: 'none' }], P.ends, 300);
-      A(wordL.querySelector('.wlg.R'), [{ opacity: 0, transform: 'translateX(20px)' }, { opacity: 1, transform: 'none' }], P.ends, 300);
+      A(bn, [{ transform: 'none' }, { transform: 'translate(-5px, 3px)', offset: .15 }, { transform: 'translate(4px, -3px)', offset: .35 }, { transform: 'translate(-3px, 2px)', offset: .55 }, { transform: 'translate(2px, -1px)', offset: .75 }, { transform: 'none' }], P.letters + 230, 320, 'linear');
+      [...$('tdSparks2').children].forEach((n, i) => A(n, [{ opacity: 0, transform: 'rotate(var(--a)) translateX(60px) scaleX(.2)' }, { opacity: 1, transform: 'rotate(var(--a)) translateX(70px) scaleX(.3)', offset: .04 }, { opacity: 1, transform: 'rotate(var(--a)) translateX(calc(var(--l) * 1.3)) scaleX(1)', offset: .4 }, { opacity: 0, transform: 'rotate(var(--a)) translateX(calc(var(--l) * 2.1)) scaleX(.3)' }], P.letters + 200 + (i % 6) * 16, 700));
+      A($('tdFlash2'), [{ opacity: 0 }, { opacity: .55, offset: .2 }, { opacity: 0 }], P.letters + 200, 420, 'ease-out');
+      A($('tdGlint'), [{ left: '-30%' }, { left: '115%' }], P.ends + 120, 700, 'cubic-bezier(.4,0,.2,1)');
+      A($('tdGlint'), [{ left: '-30%' }, { left: '115%' }], P.ends + 1500, 700, 'cubic-bezier(.4,0,.2,1)');
+      A(wordL.querySelector('.wlg.L'), [{ opacity: 0, transform: 'scale(0) rotate(-30deg)' }, { opacity: 1, transform: 'none' }], P.ends, 420, BACK);
+      A(wordL.querySelector('.wlg.R'), [{ opacity: 0, transform: 'scale(0) rotate(30deg)' }, { opacity: 1, transform: 'none' }], P.ends + 60, 420, BACK);
+
       if (P.wipe != null) {
-        // A white chevron sweeps up through the banner; TOUCHDOWN goes with it and the scorer's line comes in behind it
-        A($('tdWipe'), [{ transform: 'translateY(0)' }, { transform: 'translateY(-330px)' }], P.wipe, 520, 'cubic-bezier(.5,0,.5,1)');
-        A(wordL, [{ opacity: 1 }, { opacity: 0 }], P.wipe + 180, 160);
-        A(ltL, [{ opacity: 0 }, { opacity: 1 }], P.wipe + 220, 120);
-        A(ltL.querySelector('.wm'), [{ opacity: 0, transform: 'translateX(-60px)' }, { opacity: .55, transform: 'none' }], P.wipe + 260, 420);
-        A($('tdPh'), [{ opacity: 0, transform: 'translateY(30px)' }, { opacity: 1, transform: 'none' }], P.wipe + 320, 380);
-        A($('tdPn'), [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], P.wipe + 360, 520, inOut);
-        A($('tdPd'), [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], P.wipe + 560, 480, inOut);
-        A(ltL.querySelector('.mk'), [{ opacity: 0 }, { opacity: 1 }], P.wipe + 700, 300);
+        // ---- A double chevron sweeps up through the banner: TOUCHDOWN goes, the scorer's line comes in behind it ----
+        A($('tdWipe2'), [{ transform: 'translateY(0)' }, { transform: 'translateY(-340px)' }], P.wipe, 560, IO);
+        A($('tdWipe'), [{ transform: 'translateY(0)' }, { transform: 'translateY(-340px)' }], P.wipe + 70, 560, IO);
+        chs.forEach((c, i) => A(c, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-40px)' }], P.wipe + 120 + i * 12, 200, IN));
+        A(wordL.querySelector('.wlg.L'), [{ opacity: 1 }, { opacity: 0 }], P.wipe + 160, 120);
+        A(wordL.querySelector('.wlg.R'), [{ opacity: 1 }, { opacity: 0 }], P.wipe + 160, 120);
+        A(ltL, [{ opacity: 0 }, { opacity: 1 }], P.wipe + 250, 60);
+        A(ltL.querySelector('.wm'), [{ opacity: 0, transform: 'translateX(-80px) scale(1.2)' }, { opacity: .55, transform: 'none' }], P.wipe + 280, 700);
+        A($('tdPh'), [{ clipPath: 'inset(100% 0 0 0)', transform: 'translateY(24px)' }, { clipPath: 'inset(0 0 0 0)', transform: 'none' }], P.wipe + 320, 560);
+        A($('tdPn'), [{ clipPath: 'inset(0 100% 0 0)', transform: 'translateX(-30px)' }, { clipPath: 'inset(0 0 0 0)', transform: 'none' }], P.wipe + 380, 620);
+        A($('tdPd'), [{ clipPath: 'inset(0 100% 0 0)', transform: 'translateX(-30px)' }, { clipPath: 'inset(0 0 0 0)', transform: 'none' }], P.wipe + 540, 600);
+        A(ltL.querySelector('.mk'), [{ opacity: 0, transform: 'scale(0) rotate(-30deg)' }, { opacity: 1, transform: 'none' }], P.wipe + 700, 420, BACK);
+        A($('tdGlint'), [{ left: '-30%' }, { left: '115%' }], P.wipe + 1400, 800, 'cubic-bezier(.4,0,.2,1)');
+        // Out: the scorer's line clips away to the right
+        A($('tdPd'), [{ clipPath: 'inset(0 0 0 0)', transform: 'none' }, { clipPath: 'inset(0 0 0 100%)', transform: 'translateX(30px)' }], C - 260, 260, IN);
+        A($('tdPn'), [{ clipPath: 'inset(0 0 0 0)', transform: 'none' }, { clipPath: 'inset(0 0 0 100%)', transform: 'translateX(30px)' }], C - 200, 260, IN);
+        A($('tdPh'), [{ clipPath: 'inset(0 0 0 0)', transform: 'none' }, { clipPath: 'inset(100% 0 0 0)', transform: 'translateY(24px)' }], C - 200, 260, IN);
+        A(ltL, [{ opacity: 1 }, { opacity: 0 }], C, 160);
       } else {
         A(ltL, [{ opacity: 0 }, { opacity: 0 }], 0, 1);
+        // Out: the letters fall in toward the middle
+        chs.forEach((c, i) => A(c, [{ opacity: 1, transform: 'none', filter: 'blur(0)' }, { opacity: 0, transform: 'scale(.4)', filter: 'blur(8px)' }], C - 260 + (m - Math.abs(i - m)) * 30, 240, IN));
+        A(wordL.querySelector('.wlg.L'), [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(0)' }], C - 260, 220, IN);
+        A(wordL.querySelector('.wlg.R'), [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(0)' }], C - 260, 220, IN);
       }
-      // Back: the banner folds to the middle, the shield returns and sinks into the bug, which comes back with the score
-      A(bnw, [{ clipPath: 'inset(0 0 0 0)', opacity: 1 }, { clipPath: 'inset(0 46% 0 46%)', opacity: 1, offset: .85 }, { clipPath: 'inset(0 46% 0 46%)', opacity: 0 }], P.close, 420, inOut);
-      A(shw, [{ transform: 'scale(1)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }], P.close + 300, 150);
-      A(shw, [{ transform: 'scale(1)', opacity: 1 }, { transform: 'translateY(150px) scale(.3)', opacity: 0 }], P.ret, 520, inOut);
-      A(main, [{ transform: 'translateY(26px)', opacity: 0 }, { transform: 'translateY(0)', opacity: 1 }], P.ret + 120, 420);
-      A(top, [{ transform: 'translateY(34px)', opacity: 0 }, { transform: 'translateY(0)', opacity: 1 }], P.ret + 380, 400);
+
+      // ---- Back: the banner closes to the center behind the light bars, the shield flashes and drops into the bug ----
+      A(bnw, [{ clipPath: 'inset(0 0 0 0)', opacity: 1 }, { clipPath: 'inset(0 50% 0 50%)', opacity: 1 }], C + 100, 480, IN);
+      A($('tdEdgeL'), [{ opacity: 0, transform: 'translateX(-563px)' }, { opacity: 1, transform: 'translateX(-540px)', offset: .1 }, { opacity: 1, transform: 'translateX(-10px)', offset: .95 }, { opacity: 0, transform: 'translateX(0)' }], C + 100, 480, IN);
+      A($('tdEdgeR'), [{ opacity: 0, transform: 'translateX(563px)' }, { opacity: 1, transform: 'translateX(540px)', offset: .1 }, { opacity: 1, transform: 'translateX(10px)', offset: .95 }, { opacity: 0, transform: 'translateX(0)' }], C + 100, 480, IN);
+      A($('tdFlash'), [{ opacity: 0, transform: 'scale(.4)' }, { opacity: .8, transform: 'scale(.9)', offset: .3 }, { opacity: 0, transform: 'scale(1.2)' }], C + 540, 420, 'ease-out');
+      A(shw, [{ transform: 'scale(.6)', opacity: 0, filter: 'brightness(2.5)' }, { transform: 'scale(1.06)', opacity: 1, filter: 'brightness(1.3)', offset: .6 }, { transform: 'none', opacity: 1, filter: 'brightness(1)' }], C + 520, 380, OUT);
+      A(shw, [{ transform: 'none', opacity: 1, filter: 'brightness(1)' }, { transform: 'translateY(-14px) scale(1.04)', opacity: 1, filter: 'brightness(1.2)', offset: .3 }, { transform: 'translateY(110px) scale(.22)', opacity: 0, filter: 'brightness(3)' }], R, 460, IN);
+      A($('tdRing'), [{ opacity: 0, transform: 'translateY(40px) scale(.1)' }, { opacity: .9, transform: 'translateY(40px) scale(.2)', offset: .06 }, { opacity: 0, transform: 'translateY(40px) scale(1.6)' }], R + 380, 560);
+
+      // ---- The bug rebuilds: the clock pops back, the panels slide out from behind it, the name strips unfold ----
+      A(ctr, [{ transform: 'scale(.15)', filter: 'brightness(3)', opacity: 0 }, { transform: 'scale(1.08)', filter: 'brightness(1.8)', opacity: 1, offset: .55 }, { transform: 'scale(1)', filter: 'brightness(1)', opacity: 1 }], R + 380, 460, OUT);
+      A(panL, [{ clipPath: 'inset(0 0 0 100% round 4px 0 0 14px)' }, { clipPath: 'inset(0 0 0 0 round 4px 0 0 14px)' }], R + 560, 560, OUT);
+      A(panR, [{ clipPath: 'inset(0 100% 0 0 round 0 4px 14px 0)' }, { clipPath: 'inset(0 0 0 0 round 0 4px 14px 0)' }], R + 560, 560, OUT);
+      A(nmL, [{ clipPath: 'inset(0 0 0 100%)' }, { clipPath: 'inset(0 0 0 0)' }], R + 760, 480, OUT);
+      A(nmR, [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], R + 760, 480, OUT);
+      A(mid, [{ transform: 'translateY(30px)', opacity: 0 }, { transform: 'none', opacity: 1 }], R + 900, 380);
       animFor = td.at;
       tdSync();
     };
