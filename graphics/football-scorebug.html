@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The version: the date of the change, and a letter for each change that day. It goes up with every change (see version.js). -->
-<meta name="eota-version" content="2026.12.17k">
+<meta name="eota-version" content="2026.12.17m">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EOTA Football Scorebug</title>
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAEH0lEQVR42u2WS2xVVRSG/3/tc24vbS99UUoFLgq0xYpIkRSkEA3MfATFCDhgYBz4SoxxqImOjBGZiK+ZJkaQmBBifESDTkRTJTyKwYC1xdsCLdzb1r7u49xz9l4OemlT7MDEMOufNVnJ2uvLztrrz2Zi9RLcSgluseYB84D/L+9mIOEUS6p0a7NL1rmKMpC0VscL+GNQfuo2uWKp5j/KlNVWTvUlIQKn6GhyD6+3VQvUNxDCulJpY7W2Jd3wpAxP0ggIkAABgDc6TKVzAHQqFB1NdluzCyKQ6Enz527vbD8H/pa4j/IyBBHuWe4GRjmS5dSRad2UTotTVnH4mQIFAJbVaCwm352Td7/3MhNsaVRrNTPBsTw3rXRv7S4ao9ZhYJTOsaoCRzrNoU6vMo4De4KldXjtqN/VJyIz9y7NYPtakPAMsgVW1+Lgt8xM8MDeYjFCT9osqrSnU+b8FbQsBUBr9c6lUNXyWnalFMCO1ujJDqXhU+noxb7YHEMey6pn8MInsVRGysq0L8NXHyk+ttG+d9zzPY152Lwq6ur3t78ZE+CdfcG6JF4+5HX1m5GsAth1rw2KyBbcjjW6OOGnJzj9EEoACjyDP69Lb7o0qaFJCUMLxWQe1XEsSiAR1wsDAiAIGY/hUkZ+v0qAd9S7+1td3xDT4+y4Sx5abz8+4U0DSntARWRx+Nngx1fyv71RaFvhLg6yPI7qSkQOJChoWAgReAIhoCjzVAQAdrbZ2gb56qzZ/40vBrs2RiKwOtceVFeoc6iuRNzH0CQLRWxYYeOe5ENGlvUL1Tl4nvqm9GCcQzyGRzdEhTGe6JbTKdOdCjc3YUPSnUrJLIASnsHu98u6r4lvdCzHe1bYyHFNox75RQohayu0GIFEw0Isq9EgpGdI4oEW27qc4xP69t5QEVbEVMjd7dGpVGw2QGEVOhWA78ETNtagL4Mn2m1tpV4dwevHYqpoX+kiC3ej+PGNlsRkASJKIFdkNq/bW11dpQ5PcgZQHgOJz54PcgEaqvHSp7HPT5p9H/r79xYB/NojB4/7l0e4arG7vd6NB0hWIB+iPqEPrrdhxKc/il0cNCIw1CPPBVvu5p5N0Qc/+DND7r2O3uvIjMM3yAa4b7VdlNDOXjnXz/NX5Otz5vII1y53O9uss8gV+dcgR3PY0mRHI/PlGZ5OmWyAiTxGczzc6fVfQ/tKN2uTfQOhOuXWZrut2eWKAHBhQBqqdNNqe/Sktziht9VoEGJBDEdPmb5hRo6eqCpDC2LGhVThC4zRQsgZL3IK6+gUqSEpRkzWqRAVcc0VODQhA6Ncl3ShpVV8ccb0pMU66o0j/5ZTRI6zzI4EWTLFyyO8lJHEAiTi2tKozY1qhPkiLgzIsTNeepwiM8ZGzmVwnHFVzv+L5gHzAPwDMNXxTQ6uySIAAAAASUVORK5CYII=">
@@ -674,6 +674,7 @@
   .lu-row > span.yes { color: #5FC48A; }
   .tdroster { display: flex; gap: 8px; align-items: center; font-size: 12px; color: #5FC48A; margin-top: 6px; }
   .tdroster img { width: 40px; height: 48px; object-fit: cover; border-radius: 5px; background: #000; }
+  .tdroster[hidden] { display: none; }
   /* Player photos (Game setup) */
   .pph { margin-top: 8px; border-top: 1px solid var(--edge-soft); padding-top: 8px; }
   .pph-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; margin-top: 8px; max-height: 440px; overflow-y: auto; }
@@ -834,11 +835,13 @@
         <div class="side-pick" id="fgSide"></div>
         <div class="tdf"><input id="fgNum" placeholder="#" inputmode="numeric"><input id="fgName" placeholder="Kicker's name (optional)" list="tdNames"></div>
         <label class="f">Distance (yards)<input id="fgYds" placeholder="e.g. 38" inputmode="numeric"></label>
+        <div class="phrow"><img id="fgPhPrev" alt="" hidden><label class="f" style="flex:1">Photo (optional, beside the name)<input type="file" id="fgPhFile" accept="image/*"></label><button class="sm" id="fgPhClear" hidden>Remove</button></div>
+        <div class="tdroster" id="fgPhFromRoster" hidden><img alt="">Photo from Player photos</div>
         <label class="tdcheck"><input type="checkbox" id="fgAdd3" checked> Add 3 points (they show when the bug comes back)</label>
         <div class="row"><button class="primary tdbtn" id="btnFG">Field goal!</button></div>
         <div class="row"><button id="btnFGStop" class="take" hidden>Stop it</button></div>
         <p class="note" id="fgLine"></p>
-        <p class="note">Left empty, the kicker's name skips the kicker's line and it shows only FIELD GOAL. A number or name in Player photos fills in the other, and brings the photo.</p>
+        <p class="note">Left empty, the kicker's name skips the kicker's line and it shows only FIELD GOAL. A number or name in Player photos fills in the other, and brings the photo (or upload one above).</p>
       </div>
       <div class="panel" data-gp="saf" hidden>
         <h2>Safety</h2>
@@ -846,6 +849,8 @@
         <div class="side-pick" id="sfSide"></div>
         <div class="tdf"><input id="sfNum" placeholder="#" inputmode="numeric"><input id="sfName" placeholder="Player credited (optional)" list="tdNames"></div>
         <label class="f">Line under the name<input id="sfDesc" maxlength="40" placeholder="Safety"></label>
+        <div class="phrow"><img id="sfPhPrev" alt="" hidden><label class="f" style="flex:1">Photo (optional, beside the name)<input type="file" id="sfPhFile" accept="image/*"></label><button class="sm" id="sfPhClear" hidden>Remove</button></div>
+        <div class="tdroster" id="sfPhFromRoster" hidden><img alt="">Photo from Player photos</div>
         <label class="tdcheck"><input type="checkbox" id="sfAdd2" checked> Add 2 points (they show when the bug comes back)</label>
         <div class="row"><button class="primary tdbtn" id="btnSF">Safety!</button></div>
         <div class="row"><button id="btnSFStop" class="take" hidden>Stop it</button></div>
@@ -1014,11 +1019,11 @@
   // Times in ms from the start. Without a scorer the banner goes straight back into the shield after TOUCHDOWN.
   const tdPlan = td => {
     const lt = !!(td && td.name), fg = !!(td && td.kind === 'fg'), sf = !!(td && td.kind === 'saf');
-    const P = sf ? { fold: 0, zoneIn: 360, lines: 640, two: 900, twoOut: 1800, open: 1950, letters: 2250, fill: 2800, ends: 3300 }
-            : fg ? { fold: 0, postsIn: 380, kick: 900, good: 1400, postsOut: 1780, open: 1950, letters: 2250, fill: 2800, ends: 3300 }
+    // Every score opens with the clamp (lift, open, lock); a safety plays its end zone and +2 first
+    const P = sf ? { fold: 0, zoneIn: 360, lines: 640, two: 900, twoOut: 1800, lift: 2050, open: 2490, lock: 3010, letters: 3070, fill: 3550, ends: 3970 }
                  : { fold: 0, lift: 380, open: 820, lock: 1340, letters: 1400, fill: 1880, ends: 2300 };
-    P.wipe = lt ? (fg || sf ? 5100 : 4500) : null;
-    P.close = lt ? (fg || sf ? 8900 : 8600) : (fg || sf ? 5500 : 4900);
+    P.wipe = lt ? (sf ? 5800 : 4500) : null;
+    P.close = lt ? (sf ? 9600 : 8600) : (sf ? 6200 : 4900);
     P.back = P.close + 600;
     P.ret = P.close + 1050;     // the shield drops into the bug, which comes back with the new score
     P.end = P.ret + 1500;
@@ -1110,7 +1115,7 @@
       // Clamp+ (touchdowns): chevrons placed over the bug's own (18 x 76; the left at 861, the right at 1041, top 954)
       const chv = (k, h, dim) => `<svg class="${dim ? 'dim' : ''}" width="${(h * 18 / 76).toFixed(1)}" height="${h}" viewBox="0 0 18 76"><path d="${k === 'L' ? 'M18 0 L0 38 L18 76 L4.5 38 Z' : 'M0 0 L18 38 L0 76 L13.5 38 Z'}"/></svg>`;
       const at = k => `left:${k === 'L' ? 861 : 1041}px;top:954px;transform-origin:${k === 'L' ? '0' : '100%'} 50%`, CW = 200 * 18 / 76;
-      $('tdCx').innerHTML = fg || sf ? '' : ['L', 'R'].map(k =>
+      $('tdCx').innerHTML = ['L', 'R'].map(k =>
         [1, 2, 3].map(j => `<div class="ec ${k}" data-j="${j}" style="${at(k)};opacity:0">${chv(k, 76)}</div>`).join('') +
         [1, 2].map(j => `<div class="sx ${k}" data-j="${j}" style="left:${k === 'L' ? 381 - j * 30 : 1539 - CW + j * 30}px;top:842px;opacity:0">${chv(k, 200, j === 2)}</div>`).join('') +
         Array.from({ length: 8 }, (_, n) => { const h = 50 + (n % 3) * 22; return `<div class="vx ${k}" data-n="${n}" style="left:${k === 'L' ? 370 - h * 18 / 76 : 1550}px;top:${942 - h / 2}px;opacity:0">${chv(k, h, n % 4 === 3)}</div>`; }).join('')
@@ -1141,10 +1146,9 @@
       A(panR, [{ clipPath: 'inset(0 0 0 0 round 0 4px 14px 0)' }, { clipPath: 'inset(0 100% 0 0 round 0 4px 14px 0)' }], 80, 300, IN);
       A(ctr, [{ transform: 'scale(1)', filter: 'brightness(1)', opacity: 1 }, { transform: 'scale(1.06)', filter: 'brightness(2.6)', opacity: 1, offset: .35 }, { transform: 'scale(.15)', filter: 'brightness(3)', opacity: 0 }], 230, 240, IN);
 
-      if (fg || sf) {
-        const rayStart = fg ? P.postsIn : sf ? P.zoneIn : P.shieldIn;
-        A($('tdRays'), [{ opacity: 0, transform: 'rotate(0deg) scale(.6)' }, { opacity: .38, transform: 'rotate(12deg) scale(1)', offset: .12 }, { opacity: .2, transform: 'rotate(70deg) scale(1.05)' }], rayStart, C - rayStart, 'linear');
-        A($('tdRays'), [{ opacity: .2, transform: 'rotate(70deg) scale(1.05)' }, { opacity: 0, transform: 'rotate(78deg) scale(.7)' }], C, 450, IN);
+      if (sf) {
+        A($('tdRays'), [{ opacity: 0, transform: 'rotate(0deg) scale(.6)' }, { opacity: .38, transform: 'rotate(12deg) scale(1)', offset: .12 }, { opacity: .25, transform: 'rotate(40deg) scale(1.05)' }], P.zoneIn, P.lift - P.zoneIn, 'linear');
+        A($('tdRays'), [{ opacity: .25, transform: 'rotate(40deg) scale(1.05)' }, { opacity: 0, transform: 'rotate(46deg) scale(.7)' }], P.lift, 400, IN);
       } else A($('tdRays'), [{ opacity: 0 }, { opacity: 0 }], 0, 1);
       const posts = $('fgPosts'), ball = $('fgBall');
       if (sf) {
@@ -1164,36 +1168,19 @@
         // ---- Out: the badge squashes into a flash and the zone wipes away to the right as the banner opens ----
         A(two, [{ opacity: 1, transform: 'none', filter: 'brightness(1)' }, { opacity: 0, transform: 'scale(1.18, .55)', filter: 'brightness(2.4)' }], P.twoOut, 260, IN);
         A(zone, [{ opacity: 1, clipPath: 'polygon(60px 0, 100% 0, calc(100% - 60px) 100%, 0 100%)' }, { opacity: 1, clipPath: 'polygon(100% 0, 100% 0, calc(100% - 60px) 100%, calc(100% - 60px) 100%)' }], P.twoOut + 60, 380, IN);
-      } else if (fg) {
-        // ---- Field goal: the goalposts shoot up out of the bug's middle and settle ----
-        A($('tdFlash'), [{ opacity: 0, transform: 'scale(.3)' }, { opacity: .9, transform: 'scale(1)', offset: .25 }, { opacity: 0, transform: 'scale(1.4)' }], P.postsIn, 480, 'ease-out');
-        A(posts, [{ transform: 'scaleY(0) scaleX(.6)', opacity: 0, filter: 'brightness(3)' }, { transform: 'scaleY(1.06) scaleX(1.02)', opacity: 1, filter: 'brightness(1.5)', offset: .65 }, { transform: 'none', opacity: 1, filter: 'brightness(1)' }], P.postsIn, 520, OUT);
-        // ---- The kick: the ball comes up from the bottom, tumbling end over end and getting smaller as it goes away,
-        // and sails through the middle of the uprights ----
-        A(ball, [{ opacity: 0 }, { opacity: 0 }], 0, 1); // hidden until the kick (a later step only fills forwards)
-        A(ball, [
-          { opacity: 1, transform: 'translate(950px, 1060px) rotate(0deg) scale(1.7)' },
-          { opacity: 1, transform: 'translate(956px, 860px) rotate(330deg) scale(1.2)', offset: .3 },
-          { opacity: 1, transform: 'translate(962px, 690px) rotate(640deg) scale(.82)', offset: .58 },
-          { opacity: 1, transform: 'translate(966px, 560px) rotate(900deg) scale(.56)', offset: .8 },
-          { opacity: 0, transform: 'translate(968px, 470px) rotate(1080deg) scale(.36)' }], P.kick, 640, 'cubic-bezier(.25,.55,.45,1)');
-        // ---- Good: a flash and a ring between the uprights, sparks, and the posts light up ----
-        A($('fgFlash'), [{ opacity: 0, transform: 'scale(.2)' }, { opacity: .9, transform: 'scale(.7)', offset: .25 }, { opacity: 0, transform: 'scale(1)' }], P.good, 560, 'ease-out');
-        A($('fgRing'), [{ opacity: 0, transform: 'scale(.1)' }, { opacity: 1, transform: 'scale(.18)', offset: .06 }, { opacity: 0, transform: 'scale(1.5)' }], P.good + 20, 620);
-        [...$('fgSparks').children].forEach((n, i) => A(n, [{ opacity: 0, transform: 'rotate(var(--a)) translateX(20px) scaleX(.2)' }, { opacity: 1, transform: 'rotate(var(--a)) translateX(30px) scaleX(.3)', offset: .04 }, { opacity: 1, transform: 'rotate(var(--a)) translateX(calc(var(--l) * .5)) scaleX(1)', offset: .4 }, { opacity: 0, transform: 'rotate(var(--a)) translateX(calc(var(--l) * .9)) scaleX(.3)' }], P.good + (i % 5) * 16, 560));
-        A(posts, [{ transform: 'none', filter: 'brightness(1)' }, { transform: 'scale(1.03)', filter: 'brightness(1.9)', offset: .3 }, { transform: 'none', filter: 'brightness(1)' }], P.good, 360, 'ease-out');
-        // ---- The posts drop back down as the banner opens ----
-        A(posts, [{ transform: 'none', opacity: 1, filter: 'brightness(1)' }, { transform: 'scaleY(0) scaleX(.7)', opacity: 0, filter: 'brightness(2.4)' }], P.postsOut, 300, IN);
-      } else {
-        A(posts, [{ opacity: 0 }, { opacity: 0 }], 0, 1); A(ball, [{ opacity: 0 }, { opacity: 0 }], 0, 1);
-        A(shw, [{ opacity: 0 }, { opacity: 0 }], 0, 1); // hidden until it comes back for the return
-        // ---- Clamp+: the bug's two chevrons lift out of the clock and grow, the team's logo rising between them ----
+      }
+      A(posts, [{ opacity: 0 }, { opacity: 0 }], 0, 1); A(ball, [{ opacity: 0 }, { opacity: 0 }], 0, 1); // the goalposts and kick are retired
+      {
+        A(shw, [{ opacity: 0 }, { opacity: 0 }], 0, 1); // the shield is retired too
+        // ---- The clamp: the bug's two chevrons lift out of the clock and grow, the team's logo rising between them ----
         const cx = $('tdCx'), K = 200 / 76, CW = 200 * 18 / 76;
         const U = `translate(0px, -50px) scale(${K})`, OL = `translate(-480px, -50px) scale(${K})`, OR = `translate(480px, -50px) scale(${K})`;
         const Q = (k, sel) => cx.querySelectorAll(sel);
         // brk: the bug's chevrons hide while these stand in for them (same place and size), and come back as these go
-        $('ctr').querySelectorAll('.brk').forEach(b => A(b, [{ opacity: 0 }, { opacity: 0 }], 0, 1));
+        // (a safety: once the bug has folded away, and these come back in at the same spot after the end zone and +2)
+        $('ctr').querySelectorAll('.brk').forEach(b => A(b, [{ opacity: 0 }, { opacity: 0 }], sf ? 400 : 0, 1));
         const mains = [...Q(0, '.cvm')], [mL, mR] = mains, em = cx.querySelector('.em'), LK = P.lock;
+        if (sf) mains.forEach(e => A(e, [{ opacity: 0, transform: 'scale(.3)', filter: 'brightness(2.5)' }, { opacity: 1, transform: 'none', filter: 'brightness(1)' }], P.lift - 260, 260, OUT));
         mains.forEach(e => A(e, [{ transform: 'none', opacity: 1 }, { transform: U, opacity: 1 }], P.lift, 420, OUT));
         A(em, [{ opacity: 0, transform: 'translateY(110px) scale(.3)' }, { opacity: 1, transform: 'translateY(-8px) scale(1.06)', offset: .75 }, { opacity: 1, transform: 'none' }], P.lift + 60, 460, OUT);
         A(cx.querySelector('.fc'), [{ opacity: 0, transform: 'scale(.3)' }, { opacity: .8, transform: 'scale(1)', offset: .3 }, { opacity: 0, transform: 'scale(1.4)' }], P.lift + 300, 420, 'ease-out');
@@ -1232,29 +1219,15 @@
           Q(0, '.sx').forEach(e => A(e, [{ filter: 'brightness(1)' }, { filter: 'brightness(2.2)', offset: .3 }, { filter: 'brightness(1)' }], t + +e.dataset.j * 110, 420, 'ease-out'));
         }
       }
-      if (fg || sf) {
-        A(bnw, [{ clipPath: 'inset(0 50% 0 50%)', opacity: 1 }, { clipPath: 'inset(0 0 0 0)', opacity: 1 }], P.open + 160, 620, OUT);
-        A($('tdEdgeL'), [{ opacity: 0, transform: 'translateX(0)' }, { opacity: 1, transform: 'translateX(-30px)', offset: .08 }, { opacity: 1, transform: 'translateX(-540px)', offset: .85 }, { opacity: 0, transform: 'translateX(-563px)' }], P.open + 160, 640, OUT);
-        A($('tdEdgeR'), [{ opacity: 0, transform: 'translateX(0)' }, { opacity: 1, transform: 'translateX(30px)', offset: .08 }, { opacity: 1, transform: 'translateX(540px)', offset: .85 }, { opacity: 0, transform: 'translateX(563px)' }], P.open + 160, 640, OUT);
-      } else { A($('tdEdgeL'), [{ opacity: 0 }, { opacity: 0 }], 0, 1); A($('tdEdgeR'), [{ opacity: 0 }, { opacity: 0 }], 0, 1); }
+      A($('tdEdgeL'), [{ opacity: 0 }, { opacity: 0 }], 0, 1); A($('tdEdgeR'), [{ opacity: 0 }, { opacity: 0 }], 0, 1);
 
       // ---- TOUCHDOWN: the letters slam in from the middle out, the banner takes the hit, then a fill sweeps across ----
       const chs = [...$('tdWord').children], m = (chs.length - 1) / 2;
-      if (fg || sf) {
-        chs.forEach((c, i) => {
-          A(c, [{ opacity: 0, transform: 'scale(2.6)', filter: 'blur(14px)' }, { opacity: 1, transform: 'scale(.94)', filter: 'blur(0)', offset: .72 }, { opacity: 1, transform: 'scale(1)', filter: 'blur(0)' }], P.letters + Math.abs(i - m) * 55, 340, OUT);
-          A(c.querySelector('.f'), [{ clipPath: 'inset(-10% 100% -10% 0)' }, { clipPath: 'inset(-10% 0 -10% 0)' }], P.fill + i * 52, 170, 'linear');
-        });
-        A(bn, [{ transform: 'none' }, { transform: 'translate(-5px, 3px)', offset: .15 }, { transform: 'translate(4px, -3px)', offset: .35 }, { transform: 'translate(-3px, 2px)', offset: .55 }, { transform: 'translate(2px, -1px)', offset: .75 }, { transform: 'none' }], P.letters + 230, 320, 'linear');
-        [...$('tdSparks2').children].forEach((n, i) => A(n, [{ opacity: 0, transform: 'rotate(var(--a)) translateX(60px) scaleX(.2)' }, { opacity: 1, transform: 'rotate(var(--a)) translateX(70px) scaleX(.3)', offset: .04 }, { opacity: 1, transform: 'rotate(var(--a)) translateX(calc(var(--l) * 1.3)) scaleX(1)', offset: .4 }, { opacity: 0, transform: 'rotate(var(--a)) translateX(calc(var(--l) * 2.1)) scaleX(.3)' }], P.letters + 200 + (i % 6) * 16, 700));
-        A($('tdFlash2'), [{ opacity: 0 }, { opacity: .55, offset: .2 }, { opacity: 0 }], P.letters + 200, 420, 'ease-out');
-      } else {
-        // Touchdown: the outlines drop in one by one, then each letter fills from the bottom
-        chs.forEach((c, i) => {
-          A(c, [{ opacity: 0, transform: 'translateY(-60px)' }, { opacity: 1, transform: 'none' }], P.letters + i * 40, 380, BACK);
-          A(c.querySelector('.f'), [{ clipPath: 'inset(100% 0 -10% 0)' }, { clipPath: 'inset(-10% 0 -10% 0)' }], P.fill + i * 55, 380, OUT);
-        });
-      }
+      // The outlines drop in one by one, then each letter fills from the bottom (a space has no fill)
+      chs.forEach((c, i) => {
+        A(c, [{ opacity: 0, transform: 'translateY(-60px)' }, { opacity: 1, transform: 'none' }], P.letters + i * 40, 380, BACK);
+        A(c.querySelector('.f'), [{ clipPath: 'inset(100% 0 -10% 0)' }, { clipPath: 'inset(-10% 0 -10% 0)' }], P.fill + i * 55, 380, OUT);
+      });
       A($('tdGlint'), [{ left: '-30%' }, { left: '115%' }], P.ends + 120, 700, 'cubic-bezier(.4,0,.2,1)');
       A($('tdGlint'), [{ left: '-30%' }, { left: '115%' }], P.ends + 1500, 700, 'cubic-bezier(.4,0,.2,1)');
       A(wordL.querySelector('.wlg.L'), [{ opacity: 0, transform: 'scale(0) rotate(-30deg)' }, { opacity: 1, transform: 'none' }], P.ends, 420, BACK);
@@ -1287,16 +1260,9 @@
         A(wordL.querySelector('.wlg.R'), [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(0)' }], C - 260, 220, IN);
       }
 
-      // ---- Back: the banner closes to the center behind the light bars, the shield flashes and drops into the bug ----
-      if (fg || sf) {
-        A(bnw, [{ clipPath: 'inset(0 0 0 0)', opacity: 1 }, { clipPath: 'inset(0 50% 0 50%)', opacity: 1 }], C + 100, 480, IN);
-        A($('tdEdgeL'), [{ opacity: 0, transform: 'translateX(-563px)' }, { opacity: 1, transform: 'translateX(-540px)', offset: .1 }, { opacity: 1, transform: 'translateX(-10px)', offset: .95 }, { opacity: 0, transform: 'translateX(0)' }], C + 100, 480, IN);
-        A($('tdEdgeR'), [{ opacity: 0, transform: 'translateX(563px)' }, { opacity: 1, transform: 'translateX(540px)', offset: .1 }, { opacity: 1, transform: 'translateX(10px)', offset: .95 }, { opacity: 0, transform: 'translateX(0)' }], C + 100, 480, IN);
-        A($('tdFlash'), [{ opacity: 0, transform: 'scale(.4)' }, { opacity: .8, transform: 'scale(.9)', offset: .3 }, { opacity: 0, transform: 'scale(1.2)' }], C + 540, 420, 'ease-out');
-        A(shw, [{ transform: 'scale(.6)', opacity: 0, filter: 'brightness(2.5)' }, { transform: 'scale(1.06)', opacity: 1, filter: 'brightness(1.3)', offset: .6 }, { transform: 'none', opacity: 1, filter: 'brightness(1)' }], C + 520, 380, OUT);
-        A(shw, [{ transform: 'none', opacity: 1, filter: 'brightness(1)' }, { transform: 'translateY(-14px) scale(1.04)', opacity: 1, filter: 'brightness(1.2)', offset: .3 }, { transform: 'translateY(110px) scale(.22)', opacity: 0, filter: 'brightness(3)' }], R, 460, IN);
-      } else {
-        // Touchdown: the stacks fold into the tips, the chevrons pull the banner shut, the logo comes back between them,
+      // ---- Back: the clamp in reverse, into the bug ----
+      {
+        // The stacks fold into the tips, the chevrons pull the banner shut, the logo comes back between them,
         // and they all sink into the clock, where the bug's own chevrons take over again
         const cx = $('tdCx'), K = 200 / 76, U = `translate(0px, -50px) scale(${K})`;
         const [mL, mR] = cx.querySelectorAll('.cvm'), em = cx.querySelector('.em');
@@ -1654,7 +1620,7 @@
   $('noteIn').onkeydown = e => { if (e.key === 'Enter') $('btnNote').click(); };
 
   // ---------- Touchdown ----------
-  let tdSide = 'home', tdPhoto = '', fgSide = 'home', fgAuto = '', sfSide = 'home', sfAuto = '';
+  let tdSide = 'home', tdPhoto = '', fgSide = 'home', fgAuto = '', fgPhoto = '', sfSide = 'home', sfAuto = '', sfPhoto = '';
   const drawTdSide = () => {
     $('tdSide').innerHTML = [L(), R()].map(side => `<button class="sm${tdSide === side ? ' cur' : ''}" data-tds="${side}">${esc(nameOf(side))}</button>`).join('');
     $('tdSide').querySelectorAll('button').forEach(b => b.onclick = () => { tdSide = b.dataset.tds; drawTdSide(); });
@@ -1679,6 +1645,17 @@
     $('tdPhPrev').src = tdPhoto; $('tdPhPrev').hidden = $('tdPhClear').hidden = !tdPhoto;
   };
   $('tdPhClear').onclick = () => { tdPhoto = ''; $('tdPhFile').value = ''; $('tdPhPrev').hidden = $('tdPhClear').hidden = true; };
+  // The field goal and safety take a photo the same way (uploaded here, or else from Player photos)
+  const kickPhoto = { fg: v => { fgPhoto = v; }, sf: v => { sfPhoto = v; } };
+  const clearKindPhoto = k => { kickPhoto[k](''); $(k + 'PhFile').value = ''; $(k + 'PhPrev').hidden = $(k + 'PhClear').hidden = true; };
+  ['fg', 'sf'].forEach(k => {
+    $(k + 'PhFile').onchange = async e => {
+      const f = e.target.files[0]; if (!f) return;
+      let v = ''; try { v = await shrinkPhoto(f); } catch (err) { v = ''; }
+      kickPhoto[k](v); $(k + 'PhPrev').src = v; $(k + 'PhPrev').hidden = $(k + 'PhClear').hidden = !v; ui();
+    };
+    $(k + 'PhClear').onclick = () => { clearKindPhoto(k); ui(); };
+  });
   $('btnTD').onclick = () => {
     if (tdActive()) return;
     if (fHeld) fFired = fHeld; // the stat keeper's touchdown: its 6 points come with this one
@@ -1700,10 +1677,12 @@
     const r = findPlayer(s[fgSide].name, $('fgNum').value.trim(), '');
     if (r && r.name && (!$('fgName').value.trim() || $('fgName').value === fgAuto)) $('fgName').value = fgAuto = r.name;
     else if (!r && $('fgName').value === fgAuto && fgAuto) $('fgName').value = fgAuto = '';
+    ui();
   });
   $('fgName').addEventListener('change', () => {
     const r = findPlayer(s[fgSide].name, '', $('fgName').value.trim());
     if (r && r.num && !$('fgNum').value.trim()) $('fgNum').value = r.num;
+    ui();
   });
   $('btnFG').onclick = () => {
     if (tdActive()) return;
@@ -1711,7 +1690,7 @@
     const prev = { away: s.away.score, home: s.home.score };
     const name = $('fgName').value.trim(), num = $('fgNum').value.trim();
     takeInserts();
-    s.td = { kind: 'fg', side: fgSide, at: Date.now() + 150, num, name, desc: fgDesc($('fgYds').value), photo: name ? findPhoto(s[fgSide].name, num, name) : '', prev };
+    s.td = { kind: 'fg', side: fgSide, at: Date.now() + 150, num, name, desc: fgDesc($('fgYds').value), photo: name ? fgPhoto || findPhoto(s[fgSide].name, num, name) : '', prev };
     if ($('fgAdd3').checked) s[fgSide].score += 3;
     s.visible = true; s.note = null;
     if (s.clock.run) setClock(clockMs(s.clock), false);
@@ -1725,10 +1704,12 @@
     const r = findPlayer(s[sfSide].name, $('sfNum').value.trim(), '');
     if (r && r.name && (!$('sfName').value.trim() || $('sfName').value === sfAuto)) $('sfName').value = sfAuto = r.name;
     else if (!r && $('sfName').value === sfAuto && sfAuto) $('sfName').value = sfAuto = '';
+    ui();
   });
   $('sfName').addEventListener('change', () => {
     const r = findPlayer(s[sfSide].name, '', $('sfName').value.trim());
     if (r && r.num && !$('sfNum').value.trim()) $('sfNum').value = r.num;
+    ui();
   });
   $('btnSF').onclick = () => {
     if (tdActive()) return;
@@ -1736,7 +1717,7 @@
     const prev = { away: s.away.score, home: s.home.score };
     const name = $('sfName').value.trim(), num = $('sfNum').value.trim();
     takeInserts();
-    s.td = { kind: 'saf', side: sfSide, at: Date.now() + 150, num, name, desc: $('sfDesc').value.trim() || 'Safety', photo: name ? findPhoto(s[sfSide].name, num, name) : '', prev };
+    s.td = { kind: 'saf', side: sfSide, at: Date.now() + 150, num, name, desc: $('sfDesc').value.trim() || 'Safety', photo: name ? sfPhoto || findPhoto(s[sfSide].name, num, name) : '', prev };
     if ($('sfAdd2').checked) s[sfSide].score += 2;
     s.visible = true; s.note = null;
     if (s.clock.run) setClock(clockMs(s.clock), false);
@@ -1786,7 +1767,7 @@
       // A safety: the Safety panel, for the team that scored (the sack's tackler, when there is one)
       const d = FB.dataOf(last.e), side = FB.other(lp.poss), id = d.k === 'sack' ? d.by : d.tk || '';
       const p = id ? (fGame.meta.rosters[side] || []).find(x => x.id === id) : null;
-      sfSide = side; $('sfNum').value = p ? p.num : ''; $('sfName').value = p ? p.name : ''; sfAuto = ''; $('sfDesc').value = ''; $('sfAdd2').checked = true;
+      clearKindPhoto('sf'); sfSide = side; $('sfNum').value = p ? p.num : ''; $('sfName').value = p ? p.name : ''; sfAuto = ''; $('sfDesc').value = ''; $('sfAdd2').checked = true;
       const tab = document.querySelector('#gtabs [data-g="saf"]'); if (tab) tab.click();
       $('sfLine').textContent = 'Safety from the stat keeper: filled in above. Press Safety! and the 2 points come with it.';
       return;
@@ -1794,7 +1775,7 @@
     if (FB.dataOf(last.e).k === 'fg') {
       // A good field goal: the Field goal panel, with the kicker and the distance
       const d = FB.dataOf(last.e), side = last.e.side, p = (fGame.meta.rosters[side] || []).find(x => x.id === d.by);
-      fgSide = side; $('fgNum').value = p ? p.num : ''; $('fgName').value = p ? p.name : ''; fgAuto = '';
+      clearKindPhoto('fg'); fgSide = side; $('fgNum').value = p ? p.num : ''; $('fgName').value = p ? p.name : ''; fgAuto = '';
       if (p && p.num && !p.name) { const r = findPlayer(s[side].name, p.num, ''); if (r && r.name) $('fgName').value = fgAuto = r.name; }
       $('fgYds').value = d.dist > 0 ? d.dist : ''; $('fgAdd3').checked = true;
       const tab = document.querySelector('#gtabs [data-g="fg"]'); if (tab) tab.click();
@@ -2240,6 +2221,10 @@
     // Touchdown: the scorer's photo from Player photos, when none was uploaded
     const tp = !tdPhoto && findPhoto(s[tdSide].name, $('tdNum').value.trim(), $('tdName').value.trim());
     $('tdPhFromRoster').hidden = !tp; if (tp && $('tdPhFromRoster').querySelector('img').src !== tp) $('tdPhFromRoster').querySelector('img').src = tp;
+    [['fg', fgPhoto, fgSide], ['sf', sfPhoto, sfSide]].forEach(([k, up, sd]) => {
+      const nm = $(k + 'Name').value.trim(), rp = !up && nm && findPhoto(s[sd].name, $(k + 'Num').value.trim(), nm), box = $(k + 'PhFromRoster');
+      box.hidden = !rp; if (rp && box.querySelector('img').src !== rp) box.querySelector('img').src = rp;
+    });
     const tn = JSON.stringify([tdSide, rosterOf(tdSide).map(r => r.name)]);
     if ($('tdNames').dataset.sig !== tn) { $('tdNames').dataset.sig = tn; $('tdNames').replaceChildren(...rosterOf(tdSide).filter(r => r.name).map(r => new Option(r.name))); }
     renderPhotos('away'); renderPhotos('home');
