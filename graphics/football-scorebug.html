@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The version: the date of the change, and a letter for each change that day. It goes up with every change (see version.js). -->
-<meta name="eota-version" content="2026.12.16u">
+<meta name="eota-version" content="2026.12.16w">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EOTA Football Scorebug</title>
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAEH0lEQVR42u2WS2xVVRSG/3/tc24vbS99UUoFLgq0xYpIkRSkEA3MfATFCDhgYBz4SoxxqImOjBGZiK+ZJkaQmBBifESDTkRTJTyKwYC1xdsCLdzb1r7u49xz9l4OemlT7MDEMOufNVnJ2uvLztrrz2Zi9RLcSgluseYB84D/L+9mIOEUS6p0a7NL1rmKMpC0VscL+GNQfuo2uWKp5j/KlNVWTvUlIQKn6GhyD6+3VQvUNxDCulJpY7W2Jd3wpAxP0ggIkAABgDc6TKVzAHQqFB1NdluzCyKQ6Enz527vbD8H/pa4j/IyBBHuWe4GRjmS5dSRad2UTotTVnH4mQIFAJbVaCwm352Td7/3MhNsaVRrNTPBsTw3rXRv7S4ao9ZhYJTOsaoCRzrNoU6vMo4De4KldXjtqN/VJyIz9y7NYPtakPAMsgVW1+Lgt8xM8MDeYjFCT9osqrSnU+b8FbQsBUBr9c6lUNXyWnalFMCO1ujJDqXhU+noxb7YHEMey6pn8MInsVRGysq0L8NXHyk+ttG+d9zzPY152Lwq6ur3t78ZE+CdfcG6JF4+5HX1m5GsAth1rw2KyBbcjjW6OOGnJzj9EEoACjyDP69Lb7o0qaFJCUMLxWQe1XEsSiAR1wsDAiAIGY/hUkZ+v0qAd9S7+1td3xDT4+y4Sx5abz8+4U0DSntARWRx+Nngx1fyv71RaFvhLg6yPI7qSkQOJChoWAgReAIhoCjzVAQAdrbZ2gb56qzZ/40vBrs2RiKwOtceVFeoc6iuRNzH0CQLRWxYYeOe5ENGlvUL1Tl4nvqm9GCcQzyGRzdEhTGe6JbTKdOdCjc3YUPSnUrJLIASnsHu98u6r4lvdCzHe1bYyHFNox75RQohayu0GIFEw0Isq9EgpGdI4oEW27qc4xP69t5QEVbEVMjd7dGpVGw2QGEVOhWA78ETNtagL4Mn2m1tpV4dwevHYqpoX+kiC3ej+PGNlsRkASJKIFdkNq/bW11dpQ5PcgZQHgOJz54PcgEaqvHSp7HPT5p9H/r79xYB/NojB4/7l0e4arG7vd6NB0hWIB+iPqEPrrdhxKc/il0cNCIw1CPPBVvu5p5N0Qc/+DND7r2O3uvIjMM3yAa4b7VdlNDOXjnXz/NX5Otz5vII1y53O9uss8gV+dcgR3PY0mRHI/PlGZ5OmWyAiTxGczzc6fVfQ/tKN2uTfQOhOuXWZrut2eWKAHBhQBqqdNNqe/Sktziht9VoEGJBDEdPmb5hRo6eqCpDC2LGhVThC4zRQsgZL3IK6+gUqSEpRkzWqRAVcc0VODQhA6Ncl3ShpVV8ccb0pMU66o0j/5ZTRI6zzI4EWTLFyyO8lJHEAiTi2tKozY1qhPkiLgzIsTNeepwiM8ZGzmVwnHFVzv+L5gHzAPwDMNXxTQ6uySIAAAAASUVORK5CYII=">
@@ -37,8 +37,12 @@
   Station bug: the EOTA logo in a top corner, see-through, on its own button. It goes out under a full-screen title card.
 
   The bug: two rows along the bottom. On top, each team's long name on a strip in its color, and between them the down and
-  distance (or a timeout, a note of the operator's, or the EOTA logo when there's none of those). A flag is a
-  yellow strip in the down and distance's place that rises out from behind the clock and sinks back when it's cleared. Below, each
+  distance (or a timeout, a note of the operator's, or the EOTA logo when there's none). A flag is a yellow strip in the
+  down and distance's place that rises out from behind the clock and sinks back when it's cleared.
+
+  Timeout (like the basketball bug's): a panel in the team's color wipes across that team's side behind a gold light bar,
+  TIMEOUT rises in letter by letter, then marks for the timeouts left (the one just used flares and dims). It holds,
+  then plays out backward. s.toCall { side, at } starts it; the control page clears it once it's over. Below, each
   team's panel: logo, record, timeouts left (three bars), and a big score on a darker end; between them a dark center
   with the game clock, the quarter and the play clock. A small arrow under a score shows who has the ball.
 
@@ -120,6 +124,58 @@
     background: linear-gradient(#26282D, #0C0D0F 70%, #060607); font: 700 24px/1 var(--font-body); letter-spacing: .03em; text-transform: uppercase; white-space: nowrap; }
   .fb .mid-top::before { content: ''; position: absolute; left: 14px; right: 14px; top: 0; height: 1px; background: linear-gradient(90deg, transparent, rgba(255,255,255,.45), transparent); }
   .fb .mid-top .logo { width: 64px; filter: drop-shadow(0 0 4px rgba(234,175,15,.35)); }
+  /* Timeout (the basketball bug's): over the team's panel from its outer end to the score box, matching the box's slant */
+  .fb .pan .tov { position: absolute; top: 0; bottom: 0; width: 272px; z-index: 5; overflow: hidden; pointer-events: none; color: var(--f, #fff); }
+  .fb .pan.L .tov { left: 0; clip-path: polygon(0 0, 100% 0, calc(100% - 22px) 100%, 0 100%); }
+  .fb .pan.R .tov { right: 0; clip-path: polygon(0 0, 100% 0, 100% 100%, 22px 100%); }
+  .tov .tv-bg { position: absolute; inset: 0; overflow: hidden;
+    background: linear-gradient(160deg, color-mix(in srgb, var(--c) 92%, #fff), color-mix(in srgb, var(--c) 72%, #000));
+    clip-path: inset(0 100% 0 0); transition: clip-path .46s cubic-bezier(.7,0,.25,1); }
+  .pan.R .tov .tv-bg { clip-path: inset(0 0 0 100%); }
+  .tov.on .tv-bg, .pan.R .tov.on .tv-bg { clip-path: inset(0 0 0 0); }
+  .tov .tv-bg::before { content: ''; position: absolute; top: 0; bottom: 0; left: -32px; right: -32px;
+    background: repeating-linear-gradient(115deg, rgba(255,255,255,.07) 0 2px, transparent 2px 14px); animation: tvDrift 3s linear infinite; }
+  @keyframes tvDrift { to { transform: translateX(15.45px); } }
+  .tov .tv-bg::after { content: ''; position: absolute; top: 0; bottom: 0; width: 4px; background: #F2D54C; box-shadow: 0 0 14px #F2D54C; }
+  .pan.L .tov .tv-bg::after { right: 11px; transform: skewX(-15deg); } .pan.R .tov .tv-bg::after { left: 11px; transform: skewX(15deg); }
+  .tov .tv-mark { position: absolute; top: -18%; bottom: -18%; width: 150px; background: center / contain no-repeat;
+    filter: grayscale(1) brightness(2.2); opacity: 0; transform: scale(1.3); transition: opacity .2s, transform .2s; }
+  .pan.L .tov .tv-mark { left: -22px; } .pan.R .tov .tv-mark { right: -22px; }
+  .tov.on .tv-mark { opacity: .17; transform: none; transition: opacity .7s .25s, transform 1.4s .2s cubic-bezier(.2,.8,.2,1); }
+  .tov .tv-sweep { position: absolute; top: -14px; bottom: -14px; left: 0; width: 48px; opacity: 0;
+    background: linear-gradient(90deg, transparent, rgba(242,213,76,.55) 35%, #fff 52%, rgba(242,213,76,.55) 68%, transparent); }
+  .pan.L .tov.on .tv-sweep { animation: tvSweepL .46s cubic-bezier(.7,0,.25,1) both; }
+  .pan.R .tov.on .tv-sweep { animation: tvSweepR .46s cubic-bezier(.7,0,.25,1) both; }
+  @keyframes tvSweepL { 0% { opacity: 1; transform: translateX(-48px) skewX(-18deg); } 88% { opacity: 1; } 100% { opacity: 0; transform: translateX(272px) skewX(-18deg); } }
+  @keyframes tvSweepR { 0% { opacity: 1; transform: translateX(272px) skewX(18deg); } 88% { opacity: 1; } 100% { opacity: 0; transform: translateX(-48px) skewX(18deg); } }
+  .pan.L .tov.back .tv-sweep { animation: tvSweepLBack .46s cubic-bezier(.7,0,.25,1) both; }
+  .pan.R .tov.back .tv-sweep { animation: tvSweepRBack .46s cubic-bezier(.7,0,.25,1) both; }
+  @keyframes tvSweepLBack { 0% { opacity: 0; transform: translateX(272px) skewX(-18deg); } 12% { opacity: 1; } 100% { opacity: 1; transform: translateX(-48px) skewX(-18deg); } }
+  @keyframes tvSweepRBack { 0% { opacity: 0; transform: translateX(-48px) skewX(18deg); } 12% { opacity: 1; } 100% { opacity: 1; transform: translateX(272px) skewX(18deg); } }
+  .tov .tv-txt { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 2px 30px 0; opacity: 0; transition: opacity .14s; }
+  .pan.L .tov .tv-txt { padding-right: 40px; } .pan.R .tov .tv-txt { padding-left: 40px; }
+  .tov.on .tv-txt { opacity: 1; transition: none; }
+  .tov .tv-main { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .tov .tv-word { font: 800 46px/1 var(--font-display); letter-spacing: .12em; margin-right: -.12em; white-space: nowrap; text-shadow: 0 2px 10px rgba(0,0,0,.35); }
+  .tov .tv-word span { display: inline-block; opacity: 0; }
+  .tov.on .tv-word span { animation: tvLetter .5s cubic-bezier(.2,.9,.25,1.25) both; animation-delay: calc(.2s + var(--i) * .035s); }
+  @keyframes tvLetter { from { opacity: 0; transform: translateY(16px) scale(.8); filter: blur(5px); } to { opacity: 1; transform: none; filter: none; } }
+  .tov.on.out .tv-word span { animation: tvLetterOut .4s cubic-bezier(.75,-.25,.8,.1) both; animation-delay: calc(.12s + (6 - var(--i)) * .035s); }
+  .pan.R .tov.on .tv-word span { animation-delay: calc(.2s + (6 - var(--i)) * .035s); }
+  .pan.R .tov.on.out .tv-word span { animation-delay: calc(.12s + var(--i) * .035s); }
+  @keyframes tvLetterOut { from { opacity: 1; transform: none; filter: none; } to { opacity: 0; transform: translateY(16px) scale(.8); filter: blur(5px); } }
+  .tov .tv-sub { display: flex; align-items: center; opacity: 0; }
+  .tov.on .tv-sub { animation: tvUp .35s .45s ease-out both; }
+  .tov.on.out .tv-sub { animation: tvDown .3s ease-in both; }
+  @keyframes tvUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  @keyframes tvDown { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(8px); } }
+  .tov .tv-pips { display: flex; gap: 6px; }
+  .pan.R .tov .tv-pips { flex-direction: row-reverse; }
+  .tov .tv-pips i { width: 22px; height: 5px; border-radius: 2px; background: currentColor; opacity: .25; }
+  .tov .tv-pips i.on { opacity: 1; }
+  .tov.on .tv-pips i.just { animation: tvJust 1.2s .6s ease-out both; }
+  @keyframes tvJust { 0%, 45% { opacity: 1; background: #F2D54C; box-shadow: 0 0 10px #F2D54C; } 100% { opacity: .25; } }
+
   /* Flag: a yellow strip in the down and distance's place. It rises out from behind the game clock (the clock box comes
      later in the page, so it covers the strip until it's clear of it) and sinks back behind it when cleared. */
   .fb .flagc { position: absolute; left: 388px; top: 0; width: 204px; height: 34px; z-index: 1; display: flex; align-items: center; justify-content: center; gap: 9px;
@@ -625,8 +681,8 @@
     </div>
     <div class="flagc" id="flagCard"><i class="sh"></i><b>Flag</b></div>
     <div class="tdMain">
-      <div class="pan L side" id="panL"><i class="tex"></i><i class="glow"></i><div class="lg"></div><div class="rec"></div><div class="tos"><i></i><i></i><i></i></div><i class="end"></i><i class="edge"></i><div class="sc"><span></span></div><i class="gl"></i><i class="rim"></i><i class="sh"></i><i class="ball"></i></div>
-      <div class="pan R side" id="panR"><i class="tex"></i><i class="glow"></i><div class="lg"></div><div class="rec"></div><div class="tos"><i></i><i></i><i></i></div><i class="end"></i><i class="edge"></i><div class="sc"><span></span></div><i class="gl"></i><i class="rim"></i><i class="sh"></i><i class="ball"></i></div>
+      <div class="pan L side" id="panL"><i class="tex"></i><i class="glow"></i><div class="lg"></div><div class="rec"></div><div class="tos"><i></i><i></i><i></i></div><i class="end"></i><i class="edge"></i><div class="sc"><span></span></div><i class="gl"></i><i class="rim"></i><i class="sh"></i><i class="ball"></i><div class="tov" aria-hidden="true"><div class="tv-bg"></div><div class="tv-mark"></div><div class="tv-sweep"></div><div class="tv-txt"><div class="tv-main"><div class="tv-word"><span style="--i:0">T</span><span style="--i:1">I</span><span style="--i:2">M</span><span style="--i:3">E</span><span style="--i:4">O</span><span style="--i:5">U</span><span style="--i:6">T</span></div><div class="tv-sub"><span class="tv-pips"></span></div></div></div></div></div>
+      <div class="pan R side" id="panR"><i class="tex"></i><i class="glow"></i><div class="lg"></div><div class="rec"></div><div class="tos"><i></i><i></i><i></i></div><i class="end"></i><i class="edge"></i><div class="sc"><span></span></div><i class="gl"></i><i class="rim"></i><i class="sh"></i><i class="ball"></i><div class="tov" aria-hidden="true"><div class="tv-bg"></div><div class="tv-mark"></div><div class="tv-sweep"></div><div class="tv-txt"><div class="tv-main"><div class="tv-word"><span style="--i:0">T</span><span style="--i:1">I</span><span style="--i:2">M</span><span style="--i:3">E</span><span style="--i:4">O</span><span style="--i:5">U</span><span style="--i:6">T</span></div><div class="tv-sub"><span class="tv-pips"></span></div></div></div></div></div>
       <div class="ctr" id="ctr"><i class="brk L"></i><i class="brk R"></i><i class="sep"></i><div class="clk" id="oClk"></div><div class="qtr" id="oQtr"></div><div class="pc" id="oPc"></div></div>
     </div>
   </div>
@@ -892,7 +948,7 @@
     match: { title: 'Football', sub: '', when: '', venue: '' }, // the title cards
     tc: { on: false, style: 'full', at: 0 },                    // title card on air (full screen or lower third)
     lu: { on: false, side: 'home', group: 'ol', at: 0, edit: 'home', egroup: 'ol', home: luTeam(), away: luTeam() }, // starting lineups
-    bugBackAt: 0, phRev: 0,
+    bugBackAt: 0, phRev: 0, toCall: null, // toCall { side, at }: the timeout panel
     keyMode: 'alpha', keyColor: '#FF00FF',                       // 'alpha' fill + key windows, 'chroma' one window on keyColor
     stn: { on: false, corner: 'tr', opacity: 60, color: 'gold', size: 100 }, // station bug
     td: null    // { side, at, num, name, desc, photo, prev: { away, home } }
@@ -948,6 +1004,34 @@
     const fit = () => stage.style.transform = `scale(${Math.min(innerWidth / 1920, innerHeight / 1080)})`;
     addEventListener('resize', fit); fit();
     const lastScore = { L: null, R: null };
+    // Timeout panel. Timeline from the call: in (about 1 s), up to TO_HOLD, the text goes out (TO_TEXT), then the panel
+    // wipes back (TO_WIPE). A new call restarts it; clearing toCall afterward doesn't cut it short.
+    const TO_HOLD = 2000, TO_TEXT = 650, TO_WIPE = 500;
+    const toSeen = { L: '', R: '' }, pipSig = { L: '', R: '' }, toAt = { L: 0, R: 0 };
+    const paintTimeout = (k, side) => {
+      const node = $('pan' + k).querySelector('.tov'), t = s[side], call = s.toCall && s.toCall.side === side ? s.toCall : null;
+      const mark = node.querySelector('.tv-mark'), img = t.logo ? 'url("' + t.logo + '")' : 'none';
+      if (mark.dataset.v !== img) { mark.dataset.v = img; mark.style.backgroundImage = img; }
+      const key = call ? side + ':' + call.at : '';
+      if (call && key !== toSeen[k] && Date.now() < call.at + TO_HOLD && bugShown() && !tdActive()) {
+        toSeen[k] = key; pipSig[k] = ''; toAt[k] = call.at;
+        node.classList.remove('on', 'out', 'back'); void node.offsetWidth; node.classList.add('on');
+      }
+      if (!call) return;
+      // The timeouts left after this one, lit; the one just used flares, then dims
+      const max = /OT/.test(s.qtr) ? s.toOT : s.toHalf, dots = Math.max(max, t.to + 1), sig = dots + ':' + t.to;
+      if (sig !== pipSig[k]) { pipSig[k] = sig; node.querySelector('.tv-pips').innerHTML = Array.from({ length: dots }, (_, i) => `<i class="${i < t.to ? 'on' : i === t.to ? 'just' : ''}"></i>`).join(''); }
+    };
+    const toStep = () => {
+      const now = Date.now();
+      for (const k of ['L', 'R']) {
+        if (!toAt[k]) continue;
+        const node = $('pan' + k).querySelector('.tov'), t = now - toAt[k];
+        if (t >= TO_HOLD + TO_TEXT + TO_WIPE) { node.classList.remove('on', 'out', 'back'); toAt[k] = 0; }
+        else if (t >= TO_HOLD + TO_TEXT) { if (node.classList.contains('on')) { node.classList.remove('on', 'out'); node.classList.add('back'); } }
+        else if (t >= TO_HOLD) node.classList.add('out');
+      }
+    };
     const logoHtml = t => t.logo ? `<img src="${esc(t.logo)}" alt="">` : `<b>${esc((t.name || '').split(/\s+/).map(w => w[0]).join('').slice(0, 3))}</b>`;
     const sideVars = (n, t) => { n.style.setProperty('--c', t.bg || '#555'); n.style.setProperty('--f', t.fg || '#fff'); };
     // Too wide for its space: narrowed (to 72%), never cut off
@@ -965,7 +1049,7 @@
     let built = '';
 
     // The touchdown animation: Web Animations, all set to the same moment (now - start), so they're in step anywhere
-    let anims = [], animFor = 0, flagFold = false;
+    let anims = [], animFor = 0, flagFold = ''; // flagFold: the flag, when it's up as a scoring animation starts
     const tdBuild = () => {
       anims.forEach(a => a.cancel()); anims = [];
       const td = s.td, el = $('td');
@@ -1002,8 +1086,8 @@
       // ---- The bug comes apart: the name strips and the team panels pull in to the center, the clock flashes and goes ----
       if (flagFold) A(mid, [{ opacity: 0 }, { opacity: 0 }], 0, 1); // under the flag: gone at once, so it can't show through
       else A(mid, [{ transform: 'none', opacity: 1 }, { transform: 'translateY(30px)', opacity: 0 }], 0, 260, IN);
-      if (flagFold) A($('flagCard'), [{ transform: 'none', opacity: 1 }, { transform: 'translateY(30px)', opacity: 0 }], 0, 260, IN);
-      flagFold = false;
+      if (flagFold) A($(flagFold), [{ transform: 'none', opacity: 1 }, { transform: 'translateY(30px)', opacity: 0 }], 0, 260, IN);
+      flagFold = '';
       A(nmL, [{ clipPath: 'inset(0 0 0 0)' }, { clipPath: 'inset(0 0 0 100%)' }], 20, 260, IN);
       A(nmR, [{ clipPath: 'inset(0 0 0 0)' }, { clipPath: 'inset(0 100% 0 0)' }], 20, 260, IN);
       A(panL, [{ clipPath: 'inset(0 0 0 0 round 4px 0 0 14px)' }, { clipPath: 'inset(0 0 0 100% round 4px 0 0 14px)' }], 80, 300, IN);
@@ -1297,6 +1381,7 @@
         if (pan.dataset.lg !== lgKey) { pan.querySelector('.lg').innerHTML = logoHtml(t); pan.dataset.lg = lgKey; }
         pan.querySelector('.rec').textContent = t.rec || '';
         pan.querySelectorAll('.tos i').forEach((i, n) => i.classList.toggle('used', n >= t.to));
+        paintTimeout(k, side);
         const shown = beforeRet && s.td.side === side && s.td.prev ? s.td.prev[side] : t.score;
         const sp = pan.querySelector('.sc span');
         if (sp.textContent !== String(shown)) {
@@ -1321,7 +1406,7 @@
       mt.className = 'mid-top' + (cls ? ' ' + cls : '');
       // The flag: up out of the clock, over the down and distance, while there's a flag. A scoring animation starting
       // with it up takes it out with the rest of the bug (flagFold, in tdBuild) instead of sinking it into a clock that's going.
-      flagFold = !!(s.td && s.td.at !== animFor && $('flagCard').classList.contains('on'));
+      flagFold = s.td && s.td.at !== animFor && $('flagCard').classList.contains('on') ? 'flagCard' : '';
       $('flagCard').classList.toggle('on', !!(s.note && s.note.kind === 'flag') && bugShown() && !tdActive());
       if (html) { if (txt.innerHTML !== html) txt.innerHTML = html; txt.classList.remove('out'); logo.classList.add('out'); }
       else { txt.classList.add('out'); logo.classList.remove('out'); }
@@ -1343,7 +1428,7 @@
       if (s.play.on) { const p = Math.ceil(clockMs(s.play) / 1000); setHtml(pc, digits(p)); pc.classList.toggle('red', p <= 5); }
       else pc.textContent = '';
     };
-    return { draw, tick, tdSync };
+    return { draw, tick, tdSync, toStep };
   })();
 
   if (isBug) {
@@ -1355,7 +1440,7 @@
     // Redraw when the touchdown reaches the moment the bug comes back (the new score) and when it ends
     let phase = '';
     const loop = () => {
-      render.tick();
+      render.tick(); render.toStep();
       const ph = (s.td ? s.td.at + (tdActive() ? (tdElapsed() > tdPlan(s.td).ret + 120 ? 'b' : 'a') : 'x') : '') + '|' + insNow().shown + bugShown();
       if (ph !== phase) { phase = ph; render.draw(); }
       requestAnimationFrame(loop);
@@ -1430,7 +1515,7 @@
         const d = +b.dataset.to, t = s[side];
         const max = s.qtr === 'OT' ? s.toOT : s.toHalf;
         t.to = Math.max(0, Math.min(max, t.to + d));
-        if (d < 0) { s.note = { kind: 'to', side }; if (s.clock.run) setClock(clockMs(s.clock), false); s.play.on = false; }
+        if (d < 0) { s.note = { kind: 'to', side }; s.toCall = { side, at: Date.now() }; if (s.clock.run) setClock(clockMs(s.clock), false); s.play.on = false; }
         save();
       });
       card.querySelector('[data-poss]').onclick = () => { s.poss = s.poss === side ? '' : side; save(); };
@@ -1634,7 +1719,10 @@
     if (sig === fLast) return;
     fLast = sig;
     s.home.score = sc.home; s.away.score = sc.away; s.down = down; s.dist = dist; s.poss = sit.poss;
-    s.home.to = sit.to.home; s.away.to = sit.to.away; clearTO();
+    const lastE = fGame.events[fGame.events.length - 1];
+    const toNow = fresh && lastE && lastE.type === 'to' && (lastE.side === 'home' || lastE.side === 'away');
+    s.home.to = sit.to.home; s.away.to = sit.to.away;
+    if (toNow) { s.note = { kind: 'to', side: lastE.side }; s.toCall = { side: lastE.side, at: Date.now() }; if (s.clock.run) setClock(clockMs(s.clock), false); s.play.on = false; } else clearTO();
     save();
   };
   $('follow').checked = follow;
@@ -2135,6 +2223,7 @@
     ctlTick();
   };
   const ctlTick = () => {
+    if (s.toCall && Date.now() > s.toCall.at + 3600) { s.toCall = null; save(); return; } // the timeout panel is over
     setHtml($('cClk'), digits(fmtClock(clockMs(s.clock))));
     $('cQtr').textContent = s.qtr === 'HALF' ? 'HALF' : s.qtr === 'FINAL' ? 'FINAL' : s.qtr === 'OT' ? 'OT' : ord(s.qtr).toUpperCase();
     const run = s.clock.run && clockMs(s.clock) > 0;
