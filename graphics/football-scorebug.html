@@ -418,6 +418,101 @@
   .td .lt .mk img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 2px 3px rgba(0,0,0,.5)); }
 
 
+  /* ---------- Break score: the bug grows into a big score at the end of a quarter ----------
+     1400 x 334 in the lower third (260 to 1660 across, 680 to 1014 down). A title tab on top (it rises from behind the
+     main row, cut off hard like the bug's top row), the main row (each team's panel with its logo large at the outer
+     end and its score huge in the darker slanted box, the EOTA shield in the middle), and a bottom strip (the names
+     and records, the status in a dark pill). The panels, scores and the clock box are copies of the bug's that start
+     exactly over it; the build (bsBuild) stretches them out into this, and the out plays it backward. */
+  .bsc { position: absolute; inset: 0; z-index: 1; pointer-events: none; visibility: hidden; color: #fff; }
+  .bsc.bs-on { visibility: visible; }
+  .bsc .bs-side { --c: #555; --f: #fff; --lt: color-mix(in srgb, var(--c) 42%, #fff); --hi: color-mix(in srgb, var(--c) 72%, #fff);
+    --dk: color-mix(in srgb, var(--c) 58%, #000); --dd: color-mix(in srgb, var(--c) 30%, #08090B); }
+  .bsc i { font-style: normal; }
+  /* The title tab, cut off along the top of the main row */
+  .bsc .bs-tw { position: absolute; left: 600px; top: 600px; width: 720px; height: 136px; clip-path: inset(-100px -100px 0 -100px); }
+  .bsc .bs-title { position: absolute; left: 0; right: 0; bottom: 0; height: 56px; display: grid; place-items: center; padding: 2px 40px 0;
+    clip-path: polygon(0 100%, 16px 4px, 22px 0, calc(100% - 22px) 0, calc(100% - 16px) 4px, 100% 100%);
+    background: radial-gradient(70% 120% at 50% -30%, rgba(255,255,255,.16), rgba(255,255,255,0) 70%), linear-gradient(#2A2C31, #101114 70%, #08090A);
+    font: 800 38px/1 var(--font-display); letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
+  .bsc .bs-title::before { content: ''; position: absolute; left: 22px; right: 22px; top: 0; height: 1px; background: linear-gradient(90deg, transparent, rgba(255,255,255,.6), transparent); }
+  .bsc .bs-title span { display: inline-block; margin-right: -.08em; background: linear-gradient(#FFFFFF 40%, #D4D6DB); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  /* The team panels: the bug's, larger */
+  .bsc .bs-pan { position: absolute; top: 736px; width: 588px; height: 220px; overflow: hidden; }
+  .bsc .bs-pan.bs-L { left: 260px; border-radius: 6px 0 0 0; background: linear-gradient(90deg, var(--hi), var(--c) 26%, var(--dk) 62%, var(--dd)); }
+  .bsc .bs-pan.bs-R { left: 1072px; border-radius: 0 6px 0 0; background: linear-gradient(270deg, var(--hi), var(--c) 26%, var(--dk) 62%, var(--dd)); }
+  .bsc .bs-pan .bs-tex { position: absolute; inset: 0; background: repeating-linear-gradient(118deg, rgba(255,255,255,.05) 0 2px, transparent 2px 8px); }
+  .bsc .bs-pan.bs-L .bs-tex { -webkit-mask: linear-gradient(90deg, #000, transparent 60%); mask: linear-gradient(90deg, #000, transparent 60%); }
+  .bsc .bs-pan.bs-R .bs-tex { -webkit-mask: linear-gradient(270deg, #000, transparent 60%); mask: linear-gradient(270deg, #000, transparent 60%); }
+  .bsc .bs-pan .bs-glow { position: absolute; top: -36%; width: 48%; height: 172%; background: radial-gradient(closest-side, color-mix(in srgb, var(--lt) 55%, transparent), transparent); opacity: .7; }
+  .bsc .bs-pan.bs-L .bs-glow { left: -8%; } .bsc .bs-pan.bs-R .bs-glow { right: -8%; }
+  .bsc .bs-pan .bs-end { position: absolute; top: 0; bottom: 0; width: 300px; }
+  .bsc .bs-pan.bs-L .bs-end { right: 0; clip-path: polygon(50px 0, 100% 0, 100% 100%, 0 100%); background: linear-gradient(90deg, var(--dd), color-mix(in srgb, var(--c) 16%, #060708)); }
+  .bsc .bs-pan.bs-R .bs-end { left: 0; clip-path: polygon(0 0, calc(100% - 50px) 0, 100% 100%, 0 100%); background: linear-gradient(270deg, var(--dd), color-mix(in srgb, var(--c) 16%, #060708)); }
+  .bsc .bs-pan .bs-edge { position: absolute; top: 0; bottom: 0; width: 52px; clip-path: inset(0 0 2px 0); }
+  .bsc .bs-pan.bs-L .bs-edge { right: 250px; background: linear-gradient(to top right, transparent calc(50% - 1px), color-mix(in srgb, var(--lt) 70%, transparent) 50%, transparent calc(50% + 1.5px)); }
+  .bsc .bs-pan.bs-R .bs-edge { left: 250px; background: linear-gradient(to top left, transparent calc(50% - 1px), color-mix(in srgb, var(--lt) 70%, transparent) 50%, transparent calc(50% + 1.5px)); }
+  .bsc .bs-pan .bs-sc { position: absolute; top: 0; height: 100%; width: 250px; font: 800 200px/1 var(--font-display); white-space: nowrap; }
+  .bsc .bs-pan.bs-L .bs-sc { right: 0; } .bsc .bs-pan.bs-R .bs-sc { left: 0; }
+  .bsc .bs-pan .bs-sc span { position: absolute; left: 50%; top: 50%; translate: -50% -50%; padding: 0 5px; transform-origin: 50% 50%; background: linear-gradient(#FFFFFF 30%, #E6E7EB 62%, #B8BBC3); -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 5px 5px rgba(0,0,0,.55)); }
+  .bsc .bs-pan .bs-gl { position: absolute; inset: 0; background: linear-gradient(rgba(255,255,255,.2), rgba(255,255,255,.05) 46%, rgba(0,0,0,0) 50%, rgba(0,0,0,.28)); }
+  .bsc .bs-pan .bs-rim { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; }
+  .bsc .bs-pan.bs-L .bs-rim { background: linear-gradient(90deg, var(--lt), color-mix(in srgb, var(--lt) 30%, transparent) 70%, transparent); }
+  .bsc .bs-pan.bs-R .bs-rim { background: linear-gradient(270deg, var(--lt), color-mix(in srgb, var(--lt) 30%, transparent) 70%, transparent); }
+  .bsc .bs-pan::after { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 1px; background: rgba(255,255,255,.35); }
+  /* A sweep of light across each panel every few seconds while it's up */
+  .bsc .bs-pan .bs-sh { position: absolute; top: 0; bottom: 0; left: -40%; width: 26%; background: linear-gradient(100deg, transparent, rgba(255,255,255,.3), transparent); transform: skewX(-18deg); opacity: 0; }
+  .bsc.bs-held .bs-pan .bs-sh { animation: bsSweep 6s 1s cubic-bezier(.4,0,.2,1) infinite; }
+  .bsc.bs-held .bs-pan.bs-R .bs-sh { animation-delay: 1.25s; }
+  @keyframes bsSweep { 0% { left: -40%; opacity: 1; } 16% { left: 120%; opacity: 1; } 16.1%, 100% { left: 120%; opacity: 0; } }
+  /* The dark glass between the panels, behind the shield: it grows out of the clock box's place with the panels */
+  .bsc .bs-mid { position: absolute; left: 848px; top: 736px; width: 224px; height: 220px;
+    background: radial-gradient(120% 60% at 50% -10%, rgba(255,255,255,.16), rgba(255,255,255,0) 60%), linear-gradient(#2C2E33, #141518 45%, #08090A); }
+  .bsc .bs-mid::after { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 1px; background: rgba(255,255,255,.3); }
+  /* The copy of the bug's clock box: it flashes and shrinks into the middle, where the shield comes out */
+  .bsc .bs-ctr { position: absolute; left: 858px; top: 948px; width: 204px; height: 90px; border-radius: 0 0 20px 20px; z-index: 1;
+    background: radial-gradient(120% 70% at 50% -12%, rgba(255,255,255,.2), rgba(255,255,255,0) 60%), linear-gradient(#34363C, #1A1B1F 42%, #0B0C0E 80%, #060607);
+    box-shadow: 0 4px 10px rgba(0,0,0,.45), inset 0 -1px 0 rgba(255,255,255,.12), inset 0 1px 0 rgba(255,255,255,.18); }
+  .bsc .bs-ctr svg { position: absolute; top: 6px; width: 18px; height: 76px; overflow: visible; filter: drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 6px rgba(255,255,255,.7)); }
+  .bsc .bs-ctr svg.bs-L { left: 3px; } .bsc .bs-ctr svg.bs-R { right: 3px; }
+  .bsc .bs-ctr path { fill: #fff; }
+  /* The shield: the EOTA logo on dark glass, a thin light rim with a soft glow */
+  .bsc .bs-shw { position: absolute; left: 858px; top: 724px; width: 204px; height: 232px; z-index: 2;
+    filter: drop-shadow(0 0 2px rgba(255,255,255,.9)) drop-shadow(0 0 10px rgba(255,255,255,.45)) drop-shadow(0 6px 10px rgba(0,0,0,.5)); }
+  .bsc .bs-shield, .bsc .bs-shield i.bs-in { position: absolute; inset: 0; clip-path: polygon(9% 0, 91% 0, 100% 7%, 100% 62%, 50% 100%, 0 62%, 0 7%); }
+  .bsc .bs-shield { background: linear-gradient(#FFFFFF, #C9CCD3 45%, #8A8E97); }
+  .bsc .bs-shield i.bs-in { inset: 3px; background: radial-gradient(90% 50% at 50% 0%, rgba(255,255,255,.2), transparent 70%), linear-gradient(#2E3036, #141518 55%, #060607); }
+  .bsc .bs-shield i.bs-in::after { content: ''; position: absolute; inset: 0; background: linear-gradient(rgba(255,255,255,.14), rgba(255,255,255,0) 42%); }
+  .bsc .bs-shield .logo { position: absolute; left: 30px; right: 30px; top: 50px; filter: drop-shadow(0 0 6px rgba(234,175,15,.35)); }
+  .bsc .bs-shield .bs-chv { position: absolute; left: 82px; top: 152px; width: 40px; height: 14px; background: var(--gold); opacity: .85; clip-path: polygon(0 0, 50% 100%, 100% 0, 82% 0, 50% 64%, 18% 0); }
+  .bsc .bs-shield .bs-shine { position: absolute; left: -20%; right: -20%; top: 0; height: 40%; background: linear-gradient(transparent, rgba(255,255,255,.4), transparent); transform: translateY(-140%) skewY(-20deg); }
+  .bsc .bs-flash { position: absolute; left: 960px; top: 840px; width: 520px; height: 520px; margin: -260px 0 0 -260px; border-radius: 50%; z-index: 3; opacity: 0;
+    background: radial-gradient(closest-side, #fff, rgba(255,255,255,.45) 30%, transparent 70%); }
+  /* The logos, large at the outer ends, over the panels' edges */
+  .bsc .bs-lg { position: absolute; top: 722px; width: 250px; height: 248px; z-index: 2; display: grid; place-items: center; }
+  .bsc .bs-lg.bs-L { left: 228px; } .bsc .bs-lg.bs-R { left: 1442px; }
+  .bsc .bs-lg img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 6px 8px rgba(0,0,0,.5)) drop-shadow(0 0 1px rgba(0,0,0,.4)); }
+  .bsc .bs-lg b { font: 800 110px/1 var(--font-display); color: var(--f); letter-spacing: .02em; text-shadow: 0 4px 10px rgba(0,0,0,.45); }
+  /* The bottom strip: it drops from behind the main row (cut off hard along its top) */
+  .bsc .bs-bw { position: absolute; left: 260px; top: 956px; width: 1400px; height: 100px; clip-path: inset(0 -100px -100px -100px); }
+  .bsc .bs-bot { position: absolute; left: 0; top: 0; width: 100%; height: 58px; border-radius: 0 0 16px 16px; overflow: hidden; background: #0B0C0E; }
+  .bsc .bs-bot::after { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 1px; background: rgba(255,255,255,.28); }
+  .bsc .bs-nm { position: absolute; top: 0; bottom: 0; width: 560px; display: flex; align-items: center; padding: 3px 30px 0; white-space: nowrap; overflow: hidden; }
+  .bsc .bs-nm.bs-L { left: 0; background: linear-gradient(90deg, var(--dk), var(--dd) 62%, #0B0C0E); }
+  .bsc .bs-nm.bs-R { right: 0; justify-content: flex-end; background: linear-gradient(270deg, var(--dk), var(--dd) 62%, #0B0C0E); }
+  .bsc .bs-nm .bs-gl { position: absolute; inset: 0; background: linear-gradient(rgba(255,255,255,.12), rgba(255,255,255,0) 50%, rgba(0,0,0,.2)); }
+  .bsc .bs-nm > span { position: relative; display: inline-block; transform-origin: left center; font: 700 34px/1 var(--font-body); letter-spacing: .03em; text-transform: uppercase; text-shadow: 0 1px 3px rgba(0,0,0,.5); }
+  .bsc .bs-nm.bs-R > span { transform-origin: right center; }
+  .bsc .bs-nm .bs-rk { font-size: .7em; margin-right: 9px; opacity: .9; font-weight: 700; }
+  .bsc .bs-nm small { font: 600 .76em/1 var(--font-body); margin-left: 14px; letter-spacing: .02em; color: rgba(255,255,255,.78); }
+  .bsc .bs-st { position: absolute; left: 560px; top: 0; bottom: 0; width: 280px; display: grid; place-items: center; padding: 4px 18px 0;
+    background: linear-gradient(#202227, #0B0C0E 70%, #060607); font: 800 32px/1 var(--font-display); letter-spacing: .07em; text-transform: uppercase; white-space: nowrap; }
+  .bsc .bs-st::before, .bsc .bs-st::after { content: ''; position: absolute; top: 8px; bottom: 8px; width: 2px; background: linear-gradient(transparent, rgba(255,255,255,.85), transparent); box-shadow: 0 0 6px rgba(255,255,255,.5); }
+  .bsc .bs-st::before { left: 0; } .bsc .bs-st::after { right: 0; }
+  .bsc .bs-st span { display: inline-block; margin-right: -.07em; }
+  .bsc .bs-st .sm { font-size: .78em; text-transform: none; letter-spacing: .02em; }
+
   /* ---------- Inserts: the title card (full screen and lower third) and the starting lineup lower third ----------
      One at a time; the bug goes out while one is up and comes back after. The full-screen title card is basketball's,
      the lower third is the shared titlebar.js. */
@@ -1018,6 +1113,11 @@
   .pstats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px; margin-top: 4px; }
   .pstats button { white-space: normal; line-height: 1.1; }
   .gp-sub { margin: 12px 0 2px; font: 800 13px var(--font-display); letter-spacing: .09em; text-transform: uppercase; color: var(--head); }
+  /* Break score: its tab a full row of its own under the others; at 0:00 at the end of a quarter the tab and its Show
+     button pulse gold as a reminder */
+  .gtabs button[data-g="brk"] { grid-column: 1 / -1; }
+  button.brk-suggest { animation: brkHint 1.1s ease-in-out infinite; border-color: var(--gold-ctl); }
+  @keyframes brkHint { 0%, 100% { box-shadow: inset 0 0 0 1px rgba(242,193,78,.5), 0 0 0 0 rgba(242,193,78,0); } 50% { box-shadow: inset 0 0 0 1px var(--gold-ctl), 0 0 14px 2px rgba(242,193,78,.55); } }
 </style>
 </head>
 <body>
@@ -1058,6 +1158,22 @@
     <div class="sch-band"><div class="sch-mk"></div><div class="sch-ttl"><span>Upcoming</span><b>Schedule</b></div></div>
     <div class="sch-list"></div></div>
   <div class="sp" id="pSpot"><div class="sp-photo" id="spPhoto"></div><div class="sp-info" id="spInfo"></div><i class="sp-slant"></i><i class="sp-edge"></i><i class="sp-edge b"></i></div>
+  <div class="bsc" id="bsc">
+    <div class="bs-tw"><div class="bs-title" id="bsTitle"><span></span></div></div>
+    <div class="bs-pan bs-L bs-side" id="bsPanL"><i class="bs-tex"></i><i class="bs-glow"></i><i class="bs-end"></i><i class="bs-edge"></i><div class="bs-sc"><span></span></div><i class="bs-gl"></i><i class="bs-rim"></i><i class="bs-sh"></i></div>
+    <div class="bs-pan bs-R bs-side" id="bsPanR"><i class="bs-tex"></i><i class="bs-glow"></i><i class="bs-end"></i><i class="bs-edge"></i><div class="bs-sc"><span></span></div><i class="bs-gl"></i><i class="bs-rim"></i><i class="bs-sh"></i></div>
+    <div class="bs-bw" id="bsBw"><div class="bs-bot" id="bsBot">
+      <div class="bs-nm bs-L bs-side" id="bsNmL"><i class="bs-gl"></i><span></span></div>
+      <div class="bs-st" id="bsSt"><span></span></div>
+      <div class="bs-nm bs-R bs-side" id="bsNmR"><i class="bs-gl"></i><span></span></div>
+    </div></div>
+    <i class="bs-mid" id="bsMid"></i>
+    <div class="bs-ctr" id="bsCtr"><svg class="bs-L" viewBox="0 0 18 76"><path d="M18 0 L0 38 L18 76 L4.5 38 Z"/></svg><svg class="bs-R" viewBox="0 0 18 76"><path d="M0 0 L18 38 L0 76 L13.5 38 Z"/></svg></div>
+    <div class="bs-shw" id="bsShw"><div class="bs-shield"><i class="bs-in"></i><i class="logo"></i><i class="bs-chv"></i><i class="bs-shine"></i></div></div>
+    <div class="bs-lg bs-L bs-side" id="bsLgL"></div>
+    <div class="bs-lg bs-R bs-side" id="bsLgR"></div>
+    <i class="bs-flash" id="bsFlash"></i>
+  </div>
   <div class="td" id="td">
     <div class="fx"><i class="rays" id="tdRays"></i><i class="flash wide" id="tdFlash2"></i></div>
     <div class="fgp glow" id="fgPosts"><svg viewBox="0 0 400 620"><path class="pst" d="M200 620 V290 M40 290 H360 M40 290 V20 M360 290 V20"/><path class="hl" d="M196 610 V296 M46 286 H354 M36 284 V26 M356 284 V26"/><path class="flag" d="M40 20 l-34 9 l34 9 Z M360 20 l34 9 l-34 9 Z"/></svg></div>
@@ -1135,7 +1251,7 @@
     </div>
 
     <div class="col">
-      <nav class="gtabs" id="gtabs"><button data-g="td" class="cur">Touchdown</button><button data-g="fg">Field goal</button><button data-g="saf">Safety</button><button data-g="tc">Title card</button><button data-g="lu">Lineups</button><button data-g="l3">Lower third</button><button data-g="pop">Pop-up</button><button data-g="ann">Announcers</button><button data-g="spot">Spotlight</button></nav>
+      <nav class="gtabs" id="gtabs"><button data-g="td" class="cur">Touchdown</button><button data-g="fg">Field goal</button><button data-g="saf">Safety</button><button data-g="tc">Title card</button><button data-g="lu">Lineups</button><button data-g="l3">Lower third</button><button data-g="pop">Pop-up</button><button data-g="ann">Announcers</button><button data-g="spot">Spotlight</button><button data-g="brk">Break score</button></nav>
       <div class="panel" data-gp="td">
         <h2>Touchdown</h2>
         <div class="side-pick" id="tdSide"></div>
@@ -1287,6 +1403,16 @@
         <div class="row"><button id="btnSpSave">Save to list</button></div>
         <p class="note">The bug goes out while it's up and comes back after.</p>
         <ul class="l3-list" id="spList"></ul>
+      </div>
+      <div class="panel" data-gp="brk" hidden>
+        <h2>Break score <small>the bug grows into a big score</small></h2>
+        <label class="f">Title<input id="brkTitle" maxlength="40" placeholder="EOTA Football"></label>
+        <label class="f" style="margin-top:8px">Status</label>
+        <div class="side-pick" id="brkMode" style="margin:3px 0 6px"><button data-bsm="auto">Automatic</button><button data-bsm="text">Typed</button></div>
+        <input id="brkStatus" maxlength="24" placeholder="e.g. Weather delay" style="width:100%">
+        <p class="note" id="brkAutoNow"></p>
+        <div class="row"><button class="primary tdbtn" id="btnBrk">Show break score</button></div>
+        <p class="note">The bug grows into the big score: logos, scores, names and records from Game setup, the EOTA shield in the middle. Take it down and it shrinks back into the bug. Automatic status follows the quarter and the clock (END OF 1st QTR, HALFTIME, END OF 3rd QTR, FINAL). When the clock reaches 0:00 at the end of a quarter this tab pulses as a reminder; it never comes up by itself. Any other graphic or a score takes it down first.</p>
       </div>
       <datalist id="rosterList"></datalist><datalist id="tdNames"></datalist>
       <datalist id="l3Names"></datalist>
@@ -1490,6 +1616,43 @@
     return (y >= 0 ? y + '-yd ' : '') + words;
   };
 
+
+  // ---------- Break score ----------
+  // The big score at the end of a quarter, which the bug grows into. s.brk { on, at, off, title, mode, status, seen }:
+  // it builds from "at" while on; taken down at "off", the build plays backward from wherever it had got to, a little
+  // faster. title '' = the title card's title (EOTA Football for the default); mode 'auto' | 'text' (status, typed).
+  // seen: the end of a quarter it was last shown at (so the reminder stops).
+  const BRK_IN = 1400, BRK_OUT_RATE = 1.25;
+  const brkS = () => s.brk || { on: false, at: 0, off: 0, title: '', mode: 'auto', status: '', seen: '' };
+  const brkDefTitle = () => { const m = String(s.match.title || '').trim(); return m && !/^football$/i.test(m) ? m : 'EOTA Football'; };
+  const brkTitle = () => String(brkS().title || '').trim() || brkDefTitle();
+  // The end of a quarter: '1' to '4' (halftime counts as the end of the 2nd, final as the 4th), 'OT', or '' mid-quarter
+  const brkEnd = () => {
+    const q = s.qtr;
+    if (q === 'HALF') return '2';
+    if (q === 'FINAL') return '4';
+    return (/^[1-4]$/.test(q) || (q === 'OT' && s.otLen)) && clockMs(s.clock) <= 0 ? q : '';
+  };
+  // Automatic status (HTML): END OF 1st QTR, HALFTIME, END OF 3rd QTR, FINAL (END OF REGULATION when tied); mid-quarter
+  // the quarter and the clock
+  const brkAuto = () => {
+    const q = s.qtr, tied = s.home.score === s.away.score;
+    if (q === 'FINAL') return 'Final';
+    if (q === 'HALF') return 'Halftime';
+    if (q === 'OT') return s.otLen && clockMs(s.clock) <= 0 ? (tied ? 'End of OT' : 'Final/OT') : !s.otLen && !tied ? 'Final/OT' : 'Overtime';
+    if (clockMs(s.clock) <= 0) return q === '2' ? 'Halftime' : q === '4' ? (tied ? 'End of regulation' : 'Final') : 'End of ' + ordHtml(q) + ' Qtr';
+    return ordHtml(q) + ' Qtr &nbsp;' + fmtClock(clockMs(s.clock));
+  };
+  const brkStatus = () => { const b = brkS(); return b.mode === 'text' && String(b.status || '').trim() ? esc(b.status.trim()) : brkAuto(); };
+  // How far along the build is (0 to BRK_IN): going up while on, coming back down after it's taken down
+  const brkPos = () => {
+    const b = brkS(), now = Date.now();
+    if (b.on) return Math.max(0, Math.min(BRK_IN, now - b.at));
+    if (!b.off) return 0;
+    return Math.max(0, Math.min(BRK_IN, b.off - b.at) - (now - b.off) * BRK_OUT_RATE);
+  };
+  // How long until it's all the way down if it's taken down now (0 when it's down)
+  const brkDownIn = () => { const b = brkS(); return (b.on ? Math.max(0, Math.min(BRK_IN, Date.now() - b.at)) : brkPos()) / BRK_OUT_RATE; };
 
   // ======================= OUTPUT =======================
   const render = (() => {
@@ -2039,6 +2202,118 @@
       if (on !== box.classList.contains('on')) box.classList.toggle('on', on);
       if (coming || (on && changed)) box.querySelectorAll('.sp-stats b').forEach((b, i) => countUp(b, coming ? 750 + i * 100 : 0));
     };
+    // ----- Break score -----
+    // Copies of the bug's panels (with their scores) and clock box start exactly over the bug and stretch out into the
+    // big score. Web Animations on one timeline, 0 to BRK_IN: the in plays it forward from s.brk.at, the out plays it
+    // backward from where it had got to (brkPos), so the fill and key windows stay in step and a window that reloads
+    // picks it up where it is. fromBug: the bug is on screen as it starts (its top row sinks behind the main row and its
+    // details fade, then the copies take its place); without it the copies build in where the bug would be, as it does.
+    let bsAnims = [], bsKey = '', bsSig = '', bsTimer = 0;
+    const bsFill = () => {
+      const L = s.swap ? 'home' : 'away', R = s.swap ? 'away' : 'home';
+      // A score that's waiting for its animation (one fired while this goes down): the score from before it, as the bug shows
+      const held = s.td && s.td.prev && tdElapsed() < tdPlan(s.td).ret + 120 ? s.td : null;
+      const pts = side => held && held.side === side ? held.prev[side] : s[side].score;
+      const sig = JSON.stringify([brkTitle(), brkStatus(), L, ...['away', 'home'].map(k => { const t = s[k]; return [t.name, t.full, t.rec, t.rank, t.bg, t.fg, pts(k), logoSig(t)]; })]);
+      if (sig === bsSig) return;
+      bsSig = sig;
+      const title = $('bsTitle').querySelector('span'), st = $('bsSt').querySelector('span');
+      title.textContent = brkTitle(); st.innerHTML = brkStatus();
+      const fits = [() => fitWidth(title, 640), () => fitWidth(st, 244)];
+      [['L', L], ['R', R]].forEach(([k, side]) => {
+        const t = s[side];
+        ['bsPan', 'bsLg', 'bsNm'].forEach(id => sideVars($(id + k), t));
+        $('bsPan' + k).querySelector('.bs-sc span').textContent = pts(side);
+        $('bsLg' + k).replaceChildren(t.logo ? Object.assign(elm('img'), { src: t.logo, alt: '' }) : elm('b', null, abbrOf(t)));
+        // The long name (the short one when there's none), the ranking small before it, the record small after it
+        const nm = $('bsNm' + k).querySelector('span');
+        nm.replaceChildren(...(t.rank ? [elm('b', 'bs-rk', t.rank)] : []), String(t.full || '').trim() || t.name || '', ...(t.rec ? [elm('small', null, t.rec)] : []));
+        fits.push(() => fitWidth(nm, 500));
+      });
+      const fit = () => fits.forEach(f => f());
+      fit(); requestAnimationFrame(fit); document.fonts.ready.then(fit);
+    };
+    const bsBuild = fromBug => {
+      bsAnims.forEach(a => a.cancel()); bsAnims = [];
+      const OUT = 'cubic-bezier(.16,1,.3,1)', IN = 'cubic-bezier(.7,0,.84,0)', STR = 'cubic-bezier(.65,0,.25,1)';
+      // A property's first step on an element fills backwards (holds its first frame until it starts); later steps on it
+      // only fill forwards. persist(): finished steps stay, so the timeline can play backward through them.
+      const seen = new Map();
+      const A = (node, frames, start, dur, easing = OUT) => {
+        if (!node) return;
+        const props = Object.keys(frames[0]).filter(k => k !== 'offset' && k !== 'easing'), had = seen.get(node) || new Set();
+        const fill = props.some(p => had.has(p)) ? 'forwards' : 'both';
+        props.forEach(p => had.add(p)); seen.set(node, had);
+        const an = node.animate(frames, { delay: start, duration: dur, fill, easing }); an.persist(); bsAnims.push(an);
+      };
+      const fb = $('fb'), pans = [['L', $('bsPanL')], ['R', $('bsPanR')]], ctr = $('bsCtr'), SW = 300;
+      if (fromBug) {
+        // ---- The bug's top row sinks behind its main row; its logos, records, timeouts and clock fade ----
+        ['nmL', 'nmR', 'midTop', 'flagCard'].forEach(id => A($(id), [{ translate: '0 0' }, { translate: '0 40px' }], 0, 260, IN));
+        fb.querySelectorAll('.pan .lg, .pan .rec, .pan .tos, .pan .poss, .ctr .brk, .ctr .clk, .ctr .qtr, .ctr .pc, .ctr .sep').forEach(n => A(n, [{ opacity: 1 }, { opacity: 0 }], 40, 220, 'linear'));
+        // ---- The copies take its place (they look the same at this moment) ----
+        A(fb, [{ opacity: 1 }, { opacity: 0 }], SW, 1, 'linear');
+        [ctr, ...pans.map(p => p[1])].forEach(n => A(n, [{ opacity: 0 }, { opacity: 1 }], SW, 1, 'linear'));
+      } else {
+        // ---- No bug: the copies build in where it would be (the clock box, then the panels out from behind it) ----
+        A(fb, [{ opacity: 0 }, { opacity: 0 }], 0, BRK_IN, 'linear');
+        A(ctr, [{ opacity: 0, transform: 'scale(.55)' }, { opacity: 1, transform: 'none' }], 0, 320);
+        pans.forEach(([k, p]) => A(p, [{ opacity: 0, translate: (k === 'L' ? 150 : -150) + 'px 0' }, { opacity: 1, translate: '0 0' }], 60, 300));
+      }
+      // ---- The panels stretch out and up into the main row, the scores growing with them ----
+      const ST = SW, SD = 620;
+      pans.forEach(([k, p]) => {
+        const l = k === 'L', near = l ? 'right' : 'left';
+        A(p, [{ left: (l ? 470 : 1050) + 'px', top: '948px', width: '400px', height: '82px', borderRadius: l ? '4px 0 0 14px' : '0 4px 14px 0' },
+          { left: (l ? 260 : 1072) + 'px', top: '736px', width: '588px', height: '220px', borderRadius: l ? '6px 0 0 0' : '0 6px 0 0' }], ST, SD, STR);
+        const slant = w => l ? `polygon(${w}px 0, 100% 0, 100% 100%, 0 100%)` : `polygon(0 0, calc(100% - ${w}px) 0, 100% 100%, 0 100%)`;
+        A(p.querySelector('.bs-end'), [{ width: '150px', clipPath: slant(22) }, { width: '300px', clipPath: slant(50) }], ST, SD, STR);
+        A(p.querySelector('.bs-edge'), [{ [near]: '128px', width: '24px' }, { [near]: '250px', width: '52px' }], ST, SD, STR);
+        A(p.querySelector('.bs-sc'), [{ width: '128px' }, { width: '250px' }], ST, SD, STR);
+        A(p.querySelector('.bs-sc span'), [{ transform: 'scale(.4)' }, { transform: 'none' }], ST, SD, STR);
+      });
+      const mid = $('bsMid');
+      A(mid, [{ opacity: 0 }, { opacity: 1 }], SW, 1, 'linear');
+      A(mid, [{ left: '858px', top: '948px', width: '204px', height: '90px', borderRadius: '0 0 20px 20px' }, { left: '848px', top: '736px', width: '224px', height: '220px', borderRadius: '0' }], ST, SD, STR);
+      // ---- The clock box lights its chevrons, flashes and shrinks into the middle; the EOTA shield comes out of it ----
+      ctr.querySelectorAll('svg').forEach(v => A(v, [{ opacity: 0 }, { opacity: 1 }], SW - 40, 140, 'linear'));
+      A(ctr, [{ transform: 'none', filter: 'brightness(1)', opacity: 1, easing: 'ease-out' }, { transform: 'translateY(-24px) scale(1.04)', filter: 'brightness(2.2)', opacity: 1, offset: .25, easing: 'cubic-bezier(.5,0,.75,.3)' },
+        { transform: 'translateY(-150px) scale(.22)', filter: 'brightness(3)', opacity: 0 }], ST + 40, 420, 'linear');
+      const shw = $('bsShw');
+      A(shw, [{ opacity: 0, transform: 'scale(.2)' }, { opacity: 1, transform: 'scale(1.08)', offset: .6 }, { opacity: 1, transform: 'none' }], ST + 380, 440);
+      A(shw.querySelector('.bs-shield'), [{ filter: 'brightness(2.6)' }, { filter: 'brightness(1)' }], ST + 380, 620, 'ease-out');
+      A($('bsFlash'), [{ opacity: 0, transform: 'scale(.2)' }, { opacity: .9, transform: 'scale(.7)', offset: .3 }, { opacity: 0, transform: 'scale(1.15)' }], ST + 380, 520, 'ease-out');
+      A(shw.querySelector('.bs-shine'), [{ transform: 'translateY(-140%) skewY(-20deg)' }, { transform: 'translateY(400%) skewY(-20deg)' }], ST + 700, 450, 'cubic-bezier(.4,0,.2,1)');
+      // ---- The title rises out from behind the main row; the bottom strip drops out from under it ----
+      A($('bsTitle'), [{ translate: '0 60px' }, { translate: '0 0' }], ST + 540, 420);
+      A($('bsBot'), [{ translate: '0 -62px' }, { translate: '0 0' }], ST + 580, 420);
+      // ---- Last: the logos, the names and records, the status ----
+      pans.forEach(([k], i) => {
+        const d = k === 'L' ? -1 : 1;
+        A($('bsLg' + k), [{ opacity: 0, transform: `translateX(${d * 50}px) scale(.6)` }, { opacity: 1, transform: 'scale(1.06)', offset: .65 }, { opacity: 1, transform: 'none' }], ST + 620 + i * 60, 460);
+        A($('bsNm' + k).querySelector('span'), [{ opacity: 0, translate: `${d * 30}px 0` }, { opacity: 1, translate: '0 0' }], ST + 760 + i * 40, 340);
+      });
+      A($('bsSt').querySelector('span'), [{ opacity: 0, scale: '.6' }, { opacity: 1, scale: '1.08', offset: .6 }, { opacity: 1, scale: '1' }], ST + 720, 380);
+    };
+    const bsDraw = () => {
+      clearTimeout(bsTimer);
+      const b = brkS(), box = $('bsc'), pos = brkPos(), now = Date.now();
+      bsFill();
+      if (!b.on && pos <= 0) {
+        if (bsAnims.length) { bsAnims.forEach(a => a.cancel()); bsAnims = []; }
+        box.classList.remove('bs-on', 'bs-held'); bsKey = '';
+        return;
+      }
+      const key = b.on ? 'in' + b.at : 'out' + b.at + ':' + b.off;
+      if (key !== bsKey) { bsKey = key; bsBuild(bugShown()); box.classList.add('bs-on'); }
+      bsAnims.forEach(a => { a.playbackRate = b.on ? 1 : -BRK_OUT_RATE; a.currentTime = b.on ? now - b.at : pos; });
+      box.classList.toggle('bs-held', b.on && now - b.at >= BRK_IN);
+      // Back once it's all the way up (the sweeps start) or all the way down (the copies go, the bug is itself again)
+      const wait = b.on ? b.at + BRK_IN - now : pos / BRK_OUT_RATE;
+      if (wait > 0) bsTimer = setTimeout(bsDraw, wait + 30);
+    };
+    // The automatic status follows a running clock while it's up
+    if (isBug) setInterval(() => { if (bsKey) bsFill(); }, 500);
     const drawInserts = () => {
       const sh = insNow().shown;
       try { renderPregame(sh === 'pg'); } catch (e) { console.error(e); }
@@ -2047,6 +2322,7 @@
       try { renderSpot(sh === 'sp'); } catch (e) { console.error(e); }
       try { renderL3(); } catch (e) { console.error(e); }
       try { renderPop(); } catch (e) { console.error(e); }
+      try { bsDraw(); } catch (e) { console.error(e); }
     };
     const draw = () => {
       const L = s.swap ? 'home' : 'away', R = s.swap ? 'away' : 'home';
@@ -2593,7 +2869,7 @@
     const name = $('tdName').value.trim();
     takeInserts();
     const photo = tdPhoto || findPhoto(s[tdSide].name, $('tdNum').value.trim(), name);
-    s.td = { side: tdSide, at: Date.now() + 150, num: $('tdNum').value.trim(), name, desc: tdDesc($('tdType').value, $('tdYds').value), photo: name ? photo : '', prev };
+    s.td = { side: tdSide, at: Date.now() + 150 + brkDownIn(), num: $('tdNum').value.trim(), name, desc: tdDesc($('tdType').value, $('tdYds').value), photo: name ? photo : '', prev };
     if ($('tdAdd6').checked) s[tdSide].score += 6;
     s.visible = true; s.note = null;
     if (s.clock.run) setClock(clockMs(s.clock), false);
@@ -2620,7 +2896,7 @@
     const prev = { away: s.away.score, home: s.home.score };
     const name = $('fgName').value.trim(), num = $('fgNum').value.trim();
     takeInserts();
-    s.td = { kind: 'fg', side: fgSide, at: Date.now() + 150, num, name, desc: fgDesc($('fgYds').value), photo: name ? fgPhoto || findPhoto(s[fgSide].name, num, name) : '', prev };
+    s.td = { kind: 'fg', side: fgSide, at: Date.now() + 150 + brkDownIn(), num, name, desc: fgDesc($('fgYds').value), photo: name ? fgPhoto || findPhoto(s[fgSide].name, num, name) : '', prev };
     if ($('fgAdd3').checked) s[fgSide].score += 3;
     s.visible = true; s.note = null;
     if (s.clock.run) setClock(clockMs(s.clock), false);
@@ -2647,7 +2923,7 @@
     const prev = { away: s.away.score, home: s.home.score };
     const name = $('sfName').value.trim(), num = $('sfNum').value.trim();
     takeInserts();
-    s.td = { kind: 'saf', side: sfSide, at: Date.now() + 150, num, name, desc: $('sfDesc').value.trim() || 'Safety', photo: name ? sfPhoto || findPhoto(s[sfSide].name, num, name) : '', prev };
+    s.td = { kind: 'saf', side: sfSide, at: Date.now() + 150 + brkDownIn(), num, name, desc: $('sfDesc').value.trim() || 'Safety', photo: name ? sfPhoto || findPhoto(s[sfSide].name, num, name) : '', prev };
     if ($('sfAdd2').checked) s[sfSide].score += 2;
     s.visible = true; s.note = null;
     if (s.clock.run) setClock(clockMs(s.clock), false);
@@ -3077,16 +3353,16 @@
   const anyIns = () => s.tc.on || s.lu.on || s.spot.on || (s.l3.on && s.l3.ann);
   const anyAbove = () => (s.l3.on && !s.l3.ann) || s.pop.on;
   // How long the new insert waits: another insert's wipe out, the bug going out, or a lower third or pop-up going
-  const insDelay = () => anyIns() ? 650 : bugShown() ? 850 : anyAbove() ? 600 : 0;
-  const allOff = () => { s.tc = { ...s.tc, on: false }; s.lu = { ...s.lu, on: false }; s.spot = { ...s.spot, on: false }; s.l3 = { ...s.l3, on: false }; s.pop = { ...s.pop, on: false }; };
+  const insDelay = () => Math.max(brkDownIn(), anyIns() ? 650 : bugShown() ? 850 : anyAbove() ? 600 : 0); // and the break score going down
+  const allOff = () => { s.tc = { ...s.tc, on: false }; s.lu = { ...s.lu, on: false }; s.spot = { ...s.spot, on: false }; s.l3 = { ...s.l3, on: false }; s.pop = { ...s.pop, on: false }; if (brkS().on) s.brk = { ...brkS(), on: false, off: Date.now() }; };
   // Everything down; after an insert the bug comes back once it has wiped out
-  const takeInserts = () => { const ins = anyIns(); if (ins || anyAbove()) { allOff(); if (ins) s.bugBackAt = Date.now() + 650; } };
+  const takeInserts = () => { const ins = anyIns(); if (ins || anyAbove() || brkS().on) { allOff(); if (ins) s.bugBackAt = Date.now() + 650; } };
   const showTc = () => { const d = insDelay(); allOff(); s.tc = { ...s.tc, on: true, at: Date.now() + d }; save(); };
   const showLu = (side, group) => { const d = insDelay(); allOff(); s.lu = { ...s.lu, on: true, side, group, at: Date.now() + d }; save(); };
   // A graphic above the bug: an insert goes out first (and the bug comes back as it does), or the other one above the bug.
   // extra: more wait after an insert (the pop-up rises once the bug is back). Returns when it comes in.
   const aboveAt = (extra = 0) => {
-    const now = Date.now(), ins = anyIns(), d = ins ? 650 + extra : anyAbove() ? 600 : 0;
+    const now = Date.now(), ins = anyIns(), d = Math.max(brkDownIn(), ins ? 650 + extra : anyAbove() ? 600 : 0);
     allOff(); if (ins) s.bugBackAt = now + 650;
     return now + d;
   };
@@ -3639,11 +3915,58 @@
     document.querySelectorAll('.view').forEach(v => v.hidden = v.dataset.view !== b.dataset.v);
   });
 
+  // ---------- Break score ----------
+  // Show takes down any other graphic first (the bug grows straight into it; after an insert it builds where the bug
+  // would be once the insert has wiped out). Shown again while it's still going down, it turns around where it is.
+  const brkSet = o => { s.brk = { ...brkS(), ...o }; };
+  const showBrk = () => {
+    if (tdActive()) return;
+    const now = Date.now(), b = brkS(), ins = anyIns(), d = ins ? 650 : anyAbove() ? 600 : 150, back = b.on ? 0 : brkPos();
+    allOff(); if (ins) s.bugBackAt = now + 650;
+    brkSet({ on: true, at: back ? now - back : now + d, off: 0, seen: brkEnd() || b.seen || '' });
+    save();
+  };
+  $('btnBrk').onclick = () => { if (brkS().on) { brkSet({ on: false, off: Date.now() }); save(); } else showBrk(); };
+  $('brkTitle').oninput = e => { brkSet({ title: e.target.value }); save(); };
+  $('brkStatus').oninput = e => { brkSet({ status: e.target.value, mode: e.target.value.trim() ? 'text' : brkS().mode }); save(); };
+  document.querySelectorAll('[data-bsm]').forEach(b => b.onclick = () => { brkSet({ mode: b.dataset.bsm }); save(); if (b.dataset.bsm === 'text') $('brkStatus').focus(); });
+  // The reminder: at the end of a quarter (0:00, halftime, final) the tab and its Show button pulse until it has been
+  // shown for that quarter; the next quarter's clock starting over clears it
+  const brkTick = () => {
+    const b = brkS(), end = brkEnd();
+    if (!end && b.seen) { brkSet({ seen: '' }); save(); return; }
+    const hint = !b.on && !!end && b.seen !== end && !tdActive();
+    document.querySelector('#gtabs [data-g="brk"]').classList.toggle('brk-suggest', hint);
+    $('btnBrk').classList.toggle('brk-suggest', hint);
+    $('btnBrk').disabled = !!tdActive();
+    const tmp = document.createElement('span'); tmp.innerHTML = brkAuto();
+    const auto = tmp.textContent.replace(/\s+/g, ' ');
+    if ($('brkAutoNow').textContent !== 'Automatic now: ' + auto) { $('brkAutoNow').textContent = 'Automatic now: ' + auto; }
+  };
+  setInterval(brkTick, 250);
+  const brkUi = () => {
+    const b = brkS();
+    $('btnBrk').textContent = b.on ? 'Take down break score' : 'Show break score';
+    $('btnBrk').className = (b.on ? 'onair' : 'primary') + ' tdbtn';
+    setVal($('brkTitle'), b.title || ''); $('brkTitle').placeholder = brkDefTitle();
+    setVal($('brkStatus'), b.status || '');
+    document.querySelectorAll('[data-bsm]').forEach(x => x.classList.toggle('cur', x.dataset.bsm === (b.mode === 'text' ? 'text' : 'auto')));
+    document.querySelector('#gtabs [data-g="brk"]').classList.toggle('air', !!b.on);
+    // In the header's on-air line (insUi writes it first) and the Take down button
+    if (b.on) {
+      const rest = $('onAir').textContent.replace(/^ON AIR:\s*/, '');
+      $('onAir').innerHTML = '<b>ON AIR:</b> ' + esc(['Break score', ...(/^No graphic/.test(rest) ? [] : [rest])].join(', '));
+      $('onAir').title = $('onAir').textContent;
+      $('btnTakeAll').disabled = false; $('btnTakeAll').classList.add('take');
+    }
+    brkTick();
+  };
+
   // ---------- Draw the controls ----------
   const ui = () => {
     $('btnShow').textContent = s.visible ? 'Hide score bug' : 'Show score bug';
     $('btnShow').className = s.visible ? 'onair' : 'primary';
-    drawTeams(); drawTdSide(); fillSetup(); insUi(); outUi();
+    drawTeams(); drawTdSide(); fillSetup(); insUi(); outUi(); brkUi();
     document.querySelectorAll('[data-q]').forEach(b => b.classList.toggle('cur', b.dataset.q === s.qtr));
     document.querySelectorAll('[data-d]').forEach(b => b.classList.toggle('cur', +b.dataset.d === s.down));
     $('btnFlag').className = s.note && s.note.kind === 'flag' ? 'flagon' : '';
