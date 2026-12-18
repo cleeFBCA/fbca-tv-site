@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The version: the date of the change, and a letter for each change that day. It goes up with every change (see version.js). -->
-<meta name="eota-version" content="2026.12.17w">
+<meta name="eota-version" content="2026.12.17x">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EOTA Football Scorebug</title>
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAEH0lEQVR42u2WS2xVVRSG/3/tc24vbS99UUoFLgq0xYpIkRSkEA3MfATFCDhgYBz4SoxxqImOjBGZiK+ZJkaQmBBifESDTkRTJTyKwYC1xdsCLdzb1r7u49xz9l4OemlT7MDEMOufNVnJ2uvLztrrz2Zi9RLcSgluseYB84D/L+9mIOEUS6p0a7NL1rmKMpC0VscL+GNQfuo2uWKp5j/KlNVWTvUlIQKn6GhyD6+3VQvUNxDCulJpY7W2Jd3wpAxP0ggIkAABgDc6TKVzAHQqFB1NdluzCyKQ6Enz527vbD8H/pa4j/IyBBHuWe4GRjmS5dSRad2UTotTVnH4mQIFAJbVaCwm352Td7/3MhNsaVRrNTPBsTw3rXRv7S4ao9ZhYJTOsaoCRzrNoU6vMo4De4KldXjtqN/VJyIz9y7NYPtakPAMsgVW1+Lgt8xM8MDeYjFCT9osqrSnU+b8FbQsBUBr9c6lUNXyWnalFMCO1ujJDqXhU+noxb7YHEMey6pn8MInsVRGysq0L8NXHyk+ttG+d9zzPY152Lwq6ur3t78ZE+CdfcG6JF4+5HX1m5GsAth1rw2KyBbcjjW6OOGnJzj9EEoACjyDP69Lb7o0qaFJCUMLxWQe1XEsSiAR1wsDAiAIGY/hUkZ+v0qAd9S7+1td3xDT4+y4Sx5abz8+4U0DSntARWRx+Nngx1fyv71RaFvhLg6yPI7qSkQOJChoWAgReAIhoCjzVAQAdrbZ2gb56qzZ/40vBrs2RiKwOtceVFeoc6iuRNzH0CQLRWxYYeOe5ENGlvUL1Tl4nvqm9GCcQzyGRzdEhTGe6JbTKdOdCjc3YUPSnUrJLIASnsHu98u6r4lvdCzHe1bYyHFNox75RQohayu0GIFEw0Isq9EgpGdI4oEW27qc4xP69t5QEVbEVMjd7dGpVGw2QGEVOhWA78ETNtagL4Mn2m1tpV4dwevHYqpoX+kiC3ej+PGNlsRkASJKIFdkNq/bW11dpQ5PcgZQHgOJz54PcgEaqvHSp7HPT5p9H/r79xYB/NojB4/7l0e4arG7vd6NB0hWIB+iPqEPrrdhxKc/il0cNCIw1CPPBVvu5p5N0Qc/+DND7r2O3uvIjMM3yAa4b7VdlNDOXjnXz/NX5Otz5vII1y53O9uss8gV+dcgR3PY0mRHI/PlGZ5OmWyAiTxGczzc6fVfQ/tKN2uTfQOhOuXWZrut2eWKAHBhQBqqdNNqe/Sktziht9VoEGJBDEdPmb5hRo6eqCpDC2LGhVThC4zRQsgZL3IK6+gUqSEpRkzWqRAVcc0VODQhA6Ncl3ShpVV8ccb0pMU66o0j/5ZTRI6zzI4EWTLFyyO8lJHEAiTi2tKozY1qhPkiLgzIsTNeepwiM8ZGzmVwnHFVzv+L5gHzAPwDMNXxTQ6uySIAAAAASUVORK5CYII=">
@@ -465,15 +465,23 @@
   .bsc .bs-pan.bs-L .bs-rim { background: linear-gradient(90deg, var(--lt), color-mix(in srgb, var(--lt) 30%, transparent) 70%, transparent); }
   .bsc .bs-pan.bs-R .bs-rim { background: linear-gradient(270deg, var(--lt), color-mix(in srgb, var(--lt) 30%, transparent) 70%, transparent); }
   .bsc .bs-pan::after { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 1px; background: rgba(255,255,255,.35); }
+  .bsc.bs-on .bs-pan::after { display: none; } /* (the row's one glass draws the top highlight) */
   /* A sweep of light across each panel every few seconds while it's up */
   .bsc .bs-pan .bs-sh { position: absolute; top: 0; bottom: 0; left: -40%; width: 26%; background: linear-gradient(100deg, transparent, rgba(255,255,255,.3), transparent); transform: skewX(-18deg); opacity: 0; }
-  .bsc.bs-held .bs-pan .bs-sh { animation: bsSweep 6s 1s cubic-bezier(.4,0,.2,1) infinite; }
-  .bsc.bs-held .bs-pan.bs-R .bs-sh { animation-delay: 1.25s; }
+  .bsc .bs-pan .bs-sh { display: none; }
+  /* One glass over the whole main row (both panels and the middle), so it reads as a single piece: one gloss, one
+     highlight along the top, one sweep of light from end to end. It grows with the panels during the build. */
+  .bsc .bs-one { position: absolute; left: 260px; top: 736px; width: 1400px; height: 220px; z-index: 1; overflow: hidden; border-radius: 6px 6px 16px 16px;
+    background: linear-gradient(rgba(255,255,255,.2), rgba(255,255,255,.05) 46%, rgba(0,0,0,0) 50%, rgba(0,0,0,.28)); }
+  .bsc .bs-one::after { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 1px; background: linear-gradient(90deg, rgba(255,255,255,.2), rgba(255,255,255,.45) 50%, rgba(255,255,255,.2)); }
+  .bsc .bs-one .bs-sw { position: absolute; top: -10%; bottom: -10%; left: 0; width: 260px; transform: translateX(-400px) skewX(-18deg); opacity: 0;
+    background: linear-gradient(100deg, transparent, rgba(255,255,255,.22) 50%, transparent); }
+  .bsc.bs-held .bs-one .bs-sw { animation: bsSweep1 7s 1s cubic-bezier(.45,0,.25,1) infinite; }
+  @keyframes bsSweep1 { 0% { transform: translateX(-400px) skewX(-18deg); opacity: 1; } 24% { transform: translateX(1600px) skewX(-18deg); opacity: 1; } 24.1%, 100% { transform: translateX(1600px) skewX(-18deg); opacity: 0; } }
   @keyframes bsSweep { 0% { left: -40%; opacity: 1; } 16% { left: 120%; opacity: 1; } 16.1%, 100% { left: 120%; opacity: 0; } }
   /* The dark glass between the panels, behind the shield: it grows out of the clock box's place with the panels */
   .bsc .bs-mid { position: absolute; left: 848px; top: 736px; width: 224px; height: 220px;
-    background: linear-gradient(rgba(255,255,255,.2), rgba(255,255,255,.05) 46%, rgba(0,0,0,0) 50%, rgba(0,0,0,.28)), linear-gradient(#2C2E33, #141518 45%, #08090A); }
-  .bsc .bs-mid::after { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 1px; background: rgba(255,255,255,.35); }
+    background: linear-gradient(#2C2E33, #141518 45%, #08090A); }
   /* The copy of the bug's clock box: it flashes and shrinks into the middle, where the shield comes out */
   .bsc .bs-ctr { position: absolute; left: 858px; top: 948px; width: 204px; height: 90px; border-radius: 0 0 20px 20px; z-index: 1;
     background: radial-gradient(120% 70% at 50% -12%, rgba(255,255,255,.2), rgba(255,255,255,0) 60%), linear-gradient(#34363C, #1A1B1F 42%, #0B0C0E 80%, #060607);
@@ -1281,6 +1289,7 @@
       <div class="bs-nm bs-R bs-side" id="bsNmR"><i class="bs-gl"></i><span></span></div>
     </div></div>
     <i class="bs-mid" id="bsMid"></i>
+    <i class="bs-one" id="bsOne"><i class="bs-sw"></i></i>
     <div class="bs-ctr" id="bsCtr"><svg class="bs-L" viewBox="0 0 18 76"><path d="M18 0 L0 38 L18 76 L4.5 38 Z"/></svg><svg class="bs-R" viewBox="0 0 18 76"><path d="M0 0 L18 38 L0 76 L13.5 38 Z"/></svg></div>
     <div class="bs-st" id="bsSt"><span></span></div>
     <div class="bs-shw" id="bsShw"><div class="bs-shield"><i class="bs-in"></i><i class="logo"></i><i class="bs-chv"></i><i class="bs-shine"></i></div></div>
@@ -2452,6 +2461,10 @@
         A(p.querySelector('.bs-sc'), [{ width: '128px' }, { width: '250px' }], ST, SD, STR);
         A(p.querySelector('.bs-sc span'), [{ transform: 'scale(.4)' }, { transform: 'none' }], ST, SD, STR);
       });
+      // ---- One glass over the whole row takes over from the panels' own as they open, so the seams disappear ----
+      A($('bsOne'), [{ left: '470px', top: '948px', width: '980px', height: '82px', borderRadius: '4px 4px 14px 14px', opacity: 0 },
+        { opacity: 1, offset: .3 }, { left: '260px', top: '736px', width: '1400px', height: '220px', borderRadius: '6px 6px 16px 16px', opacity: 1 }], ST, SD, STR);
+      pans.forEach(([, p]) => { A(p.querySelector('.bs-gl'), [{ opacity: 1 }, { opacity: 0 }], ST, SD * .3, 'linear'); });
       const mid = $('bsMid');
       A(mid, [{ opacity: 0 }, { opacity: 1 }], SW, 1, 'linear');
       A(mid, [{ left: '858px', top: '948px', width: '204px', height: '90px', borderRadius: '0 0 20px 20px' }, { left: '848px', top: '736px', width: '224px', height: '220px', borderRadius: '0' }], ST, SD, STR);
