@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The version: the date of the change, and a letter for each change that day. It goes up with every change (see version.js). -->
-<meta name="eota-version" content="2026.12.17v">
+<meta name="eota-version" content="2026.12.17w">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EOTA Football Scorebug</title>
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAEH0lEQVR42u2WS2xVVRSG/3/tc24vbS99UUoFLgq0xYpIkRSkEA3MfATFCDhgYBz4SoxxqImOjBGZiK+ZJkaQmBBifESDTkRTJTyKwYC1xdsCLdzb1r7u49xz9l4OemlT7MDEMOufNVnJ2uvLztrrz2Zi9RLcSgluseYB84D/L+9mIOEUS6p0a7NL1rmKMpC0VscL+GNQfuo2uWKp5j/KlNVWTvUlIQKn6GhyD6+3VQvUNxDCulJpY7W2Jd3wpAxP0ggIkAABgDc6TKVzAHQqFB1NdluzCyKQ6Enz527vbD8H/pa4j/IyBBHuWe4GRjmS5dSRad2UTotTVnH4mQIFAJbVaCwm352Td7/3MhNsaVRrNTPBsTw3rXRv7S4ao9ZhYJTOsaoCRzrNoU6vMo4De4KldXjtqN/VJyIz9y7NYPtakPAMsgVW1+Lgt8xM8MDeYjFCT9osqrSnU+b8FbQsBUBr9c6lUNXyWnalFMCO1ujJDqXhU+noxb7YHEMey6pn8MInsVRGysq0L8NXHyk+ttG+d9zzPY152Lwq6ur3t78ZE+CdfcG6JF4+5HX1m5GsAth1rw2KyBbcjjW6OOGnJzj9EEoACjyDP69Lb7o0qaFJCUMLxWQe1XEsSiAR1wsDAiAIGY/hUkZ+v0qAd9S7+1td3xDT4+y4Sx5abz8+4U0DSntARWRx+Nngx1fyv71RaFvhLg6yPI7qSkQOJChoWAgReAIhoCjzVAQAdrbZ2gb56qzZ/40vBrs2RiKwOtceVFeoc6iuRNzH0CQLRWxYYeOe5ENGlvUL1Tl4nvqm9GCcQzyGRzdEhTGe6JbTKdOdCjc3YUPSnUrJLIASnsHu98u6r4lvdCzHe1bYyHFNox75RQohayu0GIFEw0Isq9EgpGdI4oEW27qc4xP69t5QEVbEVMjd7dGpVGw2QGEVOhWA78ETNtagL4Mn2m1tpV4dwevHYqpoX+kiC3ej+PGNlsRkASJKIFdkNq/bW11dpQ5PcgZQHgOJz54PcgEaqvHSp7HPT5p9H/r79xYB/NojB4/7l0e4arG7vd6NB0hWIB+iPqEPrrdhxKc/il0cNCIw1CPPBVvu5p5N0Qc/+DND7r2O3uvIjMM3yAa4b7VdlNDOXjnXz/NX5Otz5vII1y53O9uss8gV+dcgR3PY0mRHI/PlGZ5OmWyAiTxGczzc6fVfQ/tKN2uTfQOhOuXWZrut2eWKAHBhQBqqdNNqe/Sktziht9VoEGJBDEdPmb5hRo6eqCpDC2LGhVThC4zRQsgZL3IK6+gUqSEpRkzWqRAVcc0VODQhA6Ncl3ShpVV8ccb0pMU66o0j/5ZTRI6zzI4EWTLFyyO8lJHEAiTi2tKozY1qhPkiLgzIsTNeepwiM8ZGzmVwnHFVzv+L5gHzAPwDMNXxTQ6uySIAAAAASUVORK5CYII=">
@@ -439,8 +439,8 @@
   .bsc .bs-title span { display: inline-block; margin-right: -.08em; background: linear-gradient(#FFFFFF 40%, #D4D6DB); -webkit-background-clip: text; background-clip: text; color: transparent; }
   /* The team panels: the bug's, larger */
   .bsc .bs-pan { position: absolute; top: 736px; width: 588px; height: 220px; overflow: hidden; }
-  .bsc .bs-pan.bs-L { left: 260px; border-radius: 6px 0 0 0; background: linear-gradient(90deg, var(--hi), var(--c) 26%, var(--dk) 62%, var(--dd)); }
-  .bsc .bs-pan.bs-R { left: 1072px; border-radius: 0 6px 0 0; background: linear-gradient(270deg, var(--hi), var(--c) 26%, var(--dk) 62%, var(--dd)); }
+  .bsc .bs-pan.bs-L { left: 260px; border-radius: 6px 0 0 16px; background: linear-gradient(90deg, var(--hi), var(--c) 26%, var(--dk) 62%, var(--dd)); }
+  .bsc .bs-pan.bs-R { left: 1072px; border-radius: 0 6px 16px 0; background: linear-gradient(270deg, var(--hi), var(--c) 26%, var(--dk) 62%, var(--dd)); }
   .bsc .bs-pan .bs-tex { position: absolute; inset: 0; background: repeating-linear-gradient(118deg, rgba(255,255,255,.05) 0 2px, transparent 2px 8px); }
   .bsc .bs-pan.bs-L .bs-tex { -webkit-mask: linear-gradient(90deg, #000, transparent 60%); mask: linear-gradient(90deg, #000, transparent 60%); }
   .bsc .bs-pan.bs-R .bs-tex { -webkit-mask: linear-gradient(270deg, #000, transparent 60%); mask: linear-gradient(270deg, #000, transparent 60%); }
@@ -471,8 +471,9 @@
   .bsc.bs-held .bs-pan.bs-R .bs-sh { animation-delay: 1.25s; }
   @keyframes bsSweep { 0% { left: -40%; opacity: 1; } 16% { left: 120%; opacity: 1; } 16.1%, 100% { left: 120%; opacity: 0; } }
   /* The dark glass between the panels, behind the shield: it grows out of the clock box's place with the panels */
-  .bsc .bs-mid { position: absolute; left: 848px; top: 736px; width: 224px; height: 220px; background: linear-gradient(#2C2E33, #141518 45%, #08090A); }
-  .bsc .bs-mid::after { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 1px; background: rgba(255,255,255,.3); }
+  .bsc .bs-mid { position: absolute; left: 848px; top: 736px; width: 224px; height: 220px;
+    background: linear-gradient(rgba(255,255,255,.2), rgba(255,255,255,.05) 46%, rgba(0,0,0,0) 50%, rgba(0,0,0,.28)), linear-gradient(#2C2E33, #141518 45%, #08090A); }
+  .bsc .bs-mid::after { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 1px; background: rgba(255,255,255,.35); }
   /* The copy of the bug's clock box: it flashes and shrinks into the middle, where the shield comes out */
   .bsc .bs-ctr { position: absolute; left: 858px; top: 948px; width: 204px; height: 90px; border-radius: 0 0 20px 20px; z-index: 1;
     background: radial-gradient(120% 70% at 50% -12%, rgba(255,255,255,.2), rgba(255,255,255,0) 60%), linear-gradient(#34363C, #1A1B1F 42%, #0B0C0E 80%, #060607);
@@ -484,7 +485,7 @@
   .bsc .bs-shw { position: absolute; left: 848px; top: 736px; width: 224px; height: 220px; z-index: 2; filter: drop-shadow(0 4px 8px rgba(0,0,0,.5)); }
   .bsc .bs-shield { position: absolute; inset: 0; }
   .bsc .bs-shield i.bs-in, .bsc .bs-shield .bs-chv, .bsc .bs-shield .bs-shine { display: none; }
-  .bsc .bs-shield .logo { position: absolute; left: 22px; right: 22px; top: 50%; translate: 0 -50%; filter: drop-shadow(0 0 8px rgba(234,175,15,.4)); }
+  .bsc .bs-shield .logo { position: absolute; left: 26px; right: 26px; top: 26px; filter: drop-shadow(0 0 8px rgba(234,175,15,.4)); }
   .bsc .bs-shield .bs-chv { position: absolute; left: 82px; top: 152px; width: 40px; height: 14px; background: var(--gold); opacity: .85; clip-path: polygon(0 0, 50% 100%, 100% 0, 82% 0, 50% 64%, 18% 0); }
   .bsc .bs-shield .bs-shine { position: absolute; left: -20%; right: -20%; top: 0; height: 40%; background: linear-gradient(transparent, rgba(255,255,255,.4), transparent); transform: translateY(-140%) skewY(-20deg); }
   .bsc .bs-flash { position: absolute; left: 960px; top: 840px; width: 520px; height: 520px; margin: -260px 0 0 -260px; border-radius: 50%; z-index: 3; opacity: 0;
@@ -495,6 +496,7 @@
   .bsc .bs-lg img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 6px 8px rgba(0,0,0,.5)) drop-shadow(0 0 1px rgba(0,0,0,.4)); }
   .bsc .bs-lg b { font: 800 110px/1 var(--font-display); color: var(--f); letter-spacing: .02em; text-shadow: 0 4px 10px rgba(0,0,0,.45); }
   /* The bottom strip: it drops from behind the main row (cut off hard along its top) */
+  .bsc .bs-bw { display: none; } /* (the names strip is gone: the period and clock sit under the logo) */
   .bsc .bs-bw { position: absolute; left: 260px; top: 956px; width: 1400px; height: 100px; clip-path: inset(0 -100px -100px -100px); }
   .bsc .bs-bot { position: absolute; left: 0; top: 0; width: 100%; height: 58px; border-radius: 0 0 16px 16px; overflow: hidden; background: #0B0C0E; }
   .bsc .bs-bot::after { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 1px; background: rgba(255,255,255,.28); }
@@ -506,10 +508,9 @@
   .bsc .bs-nm.bs-R > span { transform-origin: right center; }
   .bsc .bs-nm .bs-rk { font-size: .7em; margin-right: 9px; opacity: .9; font-weight: 700; }
   .bsc .bs-nm small { font: 600 .76em/1 var(--font-body); margin-left: 14px; letter-spacing: .02em; color: rgba(255,255,255,.78); }
-  .bsc .bs-st { position: absolute; left: 560px; top: 0; bottom: 0; width: 280px; display: grid; place-items: center; padding: 4px 18px 0;
-    background: linear-gradient(#202227, #0B0C0E 70%, #060607); font: 800 32px/1 var(--font-display); letter-spacing: .07em; text-transform: uppercase; white-space: nowrap; }
-  .bsc .bs-st::before, .bsc .bs-st::after { content: ''; position: absolute; top: 8px; bottom: 8px; width: 2px; background: linear-gradient(transparent, rgba(255,255,255,.85), transparent); box-shadow: 0 0 6px rgba(255,255,255,.5); }
-  .bsc .bs-st::before { left: 0; } .bsc .bs-st::after { right: 0; }
+  /* The period and clock (or END OF 3rd QTR, HALFTIME, FINAL), under the EOTA logo in the charcoal middle */
+  .bsc .bs-st { position: absolute; left: 800px; top: 878px; width: 320px; height: 44px; z-index: 2; display: grid; place-items: center;
+    font: 800 32px/1 var(--font-display); letter-spacing: .07em; text-transform: uppercase; white-space: nowrap; text-shadow: 0 2px 6px rgba(0,0,0,.6); }
   .bsc .bs-st span { display: inline-block; margin-right: -.07em; }
   .bsc .bs-st .sm { font-size: .78em; text-transform: none; letter-spacing: .02em; }
 
@@ -1277,11 +1278,11 @@
     <div class="bs-pan bs-R bs-side" id="bsPanR"><i class="bs-tex"></i><i class="bs-glow"></i><i class="bs-end"></i><i class="bs-fade"></i><i class="bs-edge"></i><div class="bs-sc"><span></span></div><i class="bs-gl"></i><i class="bs-rim"></i><i class="bs-sh"></i></div>
     <div class="bs-bw" id="bsBw"><div class="bs-bot" id="bsBot">
       <div class="bs-nm bs-L bs-side" id="bsNmL"><i class="bs-gl"></i><span></span></div>
-      <div class="bs-st" id="bsSt"><span></span></div>
       <div class="bs-nm bs-R bs-side" id="bsNmR"><i class="bs-gl"></i><span></span></div>
     </div></div>
     <i class="bs-mid" id="bsMid"></i>
     <div class="bs-ctr" id="bsCtr"><svg class="bs-L" viewBox="0 0 18 76"><path d="M18 0 L0 38 L18 76 L4.5 38 Z"/></svg><svg class="bs-R" viewBox="0 0 18 76"><path d="M0 0 L18 38 L0 76 L13.5 38 Z"/></svg></div>
+    <div class="bs-st" id="bsSt"><span></span></div>
     <div class="bs-shw" id="bsShw"><div class="bs-shield"><i class="bs-in"></i><i class="logo"></i><i class="bs-chv"></i><i class="bs-shine"></i></div></div>
     <div class="bs-lg bs-L bs-side" id="bsLgL"></div>
     <div class="bs-lg bs-R bs-side" id="bsLgR"></div>
@@ -2440,7 +2441,7 @@
       pans.forEach(([k, p]) => {
         const l = k === 'L', near = l ? 'right' : 'left';
         A(p, [{ left: (l ? 470 : 1050) + 'px', top: '948px', width: '400px', height: '82px', borderRadius: l ? '4px 0 0 14px' : '0 4px 14px 0' },
-          { left: (l ? 260 : 1072) + 'px', top: '736px', width: '588px', height: '220px', borderRadius: l ? '6px 0 0 0' : '0 6px 0 0' }], ST, SD, STR);
+          { left: (l ? 260 : 1072) + 'px', top: '736px', width: '588px', height: '220px', borderRadius: l ? '6px 0 0 16px' : '0 6px 16px 0' }], ST, SD, STR);
         const slant = w => l ? `polygon(${w}px 0, 100% 0, 100% 100%, 0 100%)` : `polygon(0 0, calc(100% - ${w}px) 0, 100% 100%, 0 100%)`;
         A(p.querySelector('.bs-end'), [{ width: '150px', clipPath: slant(22) }, { width: '300px', clipPath: slant(50) }], ST, SD, STR);
         A(p.querySelector('.bs-edge'), [{ [near]: '128px', width: '24px' }, { [near]: '250px', width: '52px' }], ST, SD, STR);
