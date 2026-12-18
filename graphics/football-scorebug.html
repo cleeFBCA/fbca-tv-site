@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The version: the date of the change, and a letter for each change that day. It goes up with every change (see version.js). -->
-<meta name="eota-version" content="2026.12.17y">
+<meta name="eota-version" content="2026.12.17z">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EOTA Football Scorebug</title>
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAEH0lEQVR42u2WS2xVVRSG/3/tc24vbS99UUoFLgq0xYpIkRSkEA3MfATFCDhgYBz4SoxxqImOjBGZiK+ZJkaQmBBifESDTkRTJTyKwYC1xdsCLdzb1r7u49xz9l4OemlT7MDEMOufNVnJ2uvLztrrz2Zi9RLcSgluseYB84D/L+9mIOEUS6p0a7NL1rmKMpC0VscL+GNQfuo2uWKp5j/KlNVWTvUlIQKn6GhyD6+3VQvUNxDCulJpY7W2Jd3wpAxP0ggIkAABgDc6TKVzAHQqFB1NdluzCyKQ6Enz527vbD8H/pa4j/IyBBHuWe4GRjmS5dSRad2UTotTVnH4mQIFAJbVaCwm352Td7/3MhNsaVRrNTPBsTw3rXRv7S4ao9ZhYJTOsaoCRzrNoU6vMo4De4KldXjtqN/VJyIz9y7NYPtakPAMsgVW1+Lgt8xM8MDeYjFCT9osqrSnU+b8FbQsBUBr9c6lUNXyWnalFMCO1ujJDqXhU+noxb7YHEMey6pn8MInsVRGysq0L8NXHyk+ttG+d9zzPY152Lwq6ur3t78ZE+CdfcG6JF4+5HX1m5GsAth1rw2KyBbcjjW6OOGnJzj9EEoACjyDP69Lb7o0qaFJCUMLxWQe1XEsSiAR1wsDAiAIGY/hUkZ+v0qAd9S7+1td3xDT4+y4Sx5abz8+4U0DSntARWRx+Nngx1fyv71RaFvhLg6yPI7qSkQOJChoWAgReAIhoCjzVAQAdrbZ2gb56qzZ/40vBrs2RiKwOtceVFeoc6iuRNzH0CQLRWxYYeOe5ENGlvUL1Tl4nvqm9GCcQzyGRzdEhTGe6JbTKdOdCjc3YUPSnUrJLIASnsHu98u6r4lvdCzHe1bYyHFNox75RQohayu0GIFEw0Isq9EgpGdI4oEW27qc4xP69t5QEVbEVMjd7dGpVGw2QGEVOhWA78ETNtagL4Mn2m1tpV4dwevHYqpoX+kiC3ej+PGNlsRkASJKIFdkNq/bW11dpQ5PcgZQHgOJz54PcgEaqvHSp7HPT5p9H/r79xYB/NojB4/7l0e4arG7vd6NB0hWIB+iPqEPrrdhxKc/il0cNCIw1CPPBVvu5p5N0Qc/+DND7r2O3uvIjMM3yAa4b7VdlNDOXjnXz/NX5Otz5vII1y53O9uss8gV+dcgR3PY0mRHI/PlGZ5OmWyAiTxGczzc6fVfQ/tKN2uTfQOhOuXWZrut2eWKAHBhQBqqdNNqe/Sktziht9VoEGJBDEdPmb5hRo6eqCpDC2LGhVThC4zRQsgZL3IK6+gUqSEpRkzWqRAVcc0VODQhA6Ncl3ShpVV8ccb0pMU66o0j/5ZTRI6zzI4EWTLFyyO8lJHEAiTi2tKozY1qhPkiLgzIsTNeepwiM8ZGzmVwnHFVzv+L5gHzAPwDMNXxTQ6uySIAAAAASUVORK5CYII=">
@@ -129,11 +129,15 @@
   .fb .nm.R span { transform-origin: right center; }
   .fb .nm b, .fb .nm i { font-weight: inherit; }
   .fb .nm .rk { font-size: 18px; margin-right: 7px; opacity: .9; }
-  .fb .mid-top { position: absolute; left: 388px; top: 0; width: 204px; z-index: 1; height: 34px; display: grid; place-items: center; overflow: hidden;
-    clip-path: polygon(0 100%, 9px 3px, 13px 0, calc(100% - 13px) 0, calc(100% - 9px) 3px, 100% 100%);
-    background: linear-gradient(#26282D, #0C0D0F 70%, #060607); font: 700 24px/1 var(--font-body); letter-spacing: .03em; text-transform: uppercase; white-space: nowrap; }
-  .fb .mid-top::before { content: ''; position: absolute; left: 14px; right: 14px; top: 0; height: 1px; background: linear-gradient(90deg, transparent, rgba(255,255,255,.45), transparent); }
-  .fb .mid-top .logo { width: 64px; filter: drop-shadow(0 0 4px rgba(234,175,15,.35)); }
+  /* The down and distance: a small tab hanging under the clock box's flat bottom (between its rounded corners), sized to
+     its words; it's cut off along the clock's bottom edge so it drops out from behind it and goes back up into it */
+  .fb .tdBot { position: absolute; left: 0; top: 124px; width: 100%; height: 26px; clip-path: inset(0 -300px -300px -300px); }
+  .fb .mid-top { position: absolute; left: 0; right: 0; top: 0; margin: 0 auto; width: fit-content; min-width: 104px; max-width: 160px; height: 26px; padding: 2px 16px 0;
+    display: grid; place-items: center; overflow: hidden; box-sizing: border-box;
+    clip-path: polygon(0 0, 100% 0, calc(100% - 8px) calc(100% - 4px), calc(100% - 13px) 100%, 13px 100%, 8px calc(100% - 4px));
+    background: linear-gradient(#202227, #0C0D0F 60%, #060607); font: 700 19px/1 var(--font-body); letter-spacing: .03em; text-transform: uppercase; white-space: nowrap; }
+  .fb .mid-top::before { content: ''; position: absolute; left: 14px; right: 14px; bottom: 0; height: 1px; background: linear-gradient(90deg, transparent, rgba(255,255,255,.3), transparent); }
+  .fb .mid-top .logo { width: 46px; filter: drop-shadow(0 0 4px rgba(234,175,15,.35)); }
   /* Timeout (the basketball bug's): over the team's panel from its outer end to the score box, matching the box's slant */
   .fb .pan .tov { position: absolute; top: 0; bottom: 0; width: 272px; z-index: 5; overflow: hidden; pointer-events: none; color: var(--f, #fff); }
   .fb .pan.L .tov { left: 0; clip-path: polygon(0 0, 100% 0, calc(100% - 22px) 100%, 0 100%); }
@@ -204,7 +208,7 @@
   .fb .mid-top > * { grid-area: 1 / 1; transition: opacity .25s, transform .3s; }
   .fb .mid-top > span { text-shadow: 0 1px 2px rgba(0,0,0,.5); }
   .fb .mid-top.flag > span { text-shadow: none; }
-  .fb .mid-top > .out { opacity: 0; transform: translateY(-10px); }
+  .fb .mid-top > .out { opacity: 0; transform: translateY(10px); }
 
   /* Main row: each team's panel */
   .fb .pan { position: absolute; top: 0; height: 82px; width: 400px; overflow: hidden; }
@@ -300,11 +304,12 @@
 
   /* In and out: the center first, then the panels open out from it, then the name strips drop in (out: the reverse) */
   .fb .ctr, .fb .pan { transition: transform .5s cubic-bezier(.2,.9,.25,1), opacity .35s ease; }
-  .fb .tdTop > * { transition: transform .5s cubic-bezier(.2,.9,.25,1); }
-  .fb .ctr { transition-delay: 0s; } .fb .pan { transition-delay: .12s; } .fb .tdTop > * { transition-delay: .32s; }
+  .fb .tdTop > *, .fb .tdBot > * { transition: transform .5s cubic-bezier(.2,.9,.25,1); }
+  .fb .ctr { transition-delay: 0s; } .fb .pan { transition-delay: .12s; } .fb .tdTop > *, .fb .tdBot > * { transition-delay: .32s; }
   .fb.off .ctr { transform: scale(.55); opacity: 0; transition-delay: .4s; }
   .fb.off .pan.L { transform: translateX(150px); opacity: 0; transition-delay: .26s; }
   .fb.off .pan.R { transform: translateX(-150px); opacity: 0; transition-delay: .26s; }
+  .fb.off .tdBot > * { transform: translateY(-28px); transition: transform .28s cubic-bezier(.45,0,.8,.5) 0s; }
   .fb.off .tdTop > * { transform: translateY(36px); transition: transform .28s cubic-bezier(.45,0,.8,.5) 0s; } /* gone behind the main row before it leaves */
 
   /* ---------- Touchdown ---------- */
@@ -1253,10 +1258,10 @@
   <div class="fb off" id="fb">
     <div class="tdTop">
       <div class="nm L side" id="nmL"><i class="gl"></i><i class="dots"></i><span><b class="rk"></b><i class="t"></i></span></div>
-      <div class="mid-top" id="midTop"><i class="logo"></i><span class="out"></span></div>
       <div class="nm R side" id="nmR"><i class="gl"></i><i class="dots"></i><span><b class="rk"></b><i class="t"></i></span></div>
     </div>
     <div class="flagc" id="flagCard"><i class="sh"></i><b>Flag</b></div>
+    <div class="tdBot"><div class="mid-top" id="midTop"><i class="logo"></i><span class="out"></span></div></div>
     <div class="tdMain">
       <div class="pan L side" id="panL"><i class="tex"></i><i class="glow"></i><div class="lg"></div><div class="rec"></div><div class="tos"><i></i><i></i><i></i></div><i class="end"></i><i class="edge"></i><div class="sc"><span></span></div><i class="gl"></i><i class="rim"></i><i class="sh"></i><svg class="poss" viewBox="0 0 150 82" aria-hidden="true"><defs><linearGradient id="possTL" class="tint-g" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="82"><stop offset="0" stop-opacity="0"/><stop offset=".25" stop-opacity=".15"/><stop offset=".9" stop-opacity="1"/></linearGradient><linearGradient id="possWL" class="core-g" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="82"><stop offset="0" stop-opacity="0"/><stop offset=".25" stop-opacity=".15"/><stop offset=".9" stop-opacity="1"/></linearGradient></defs><path class="gw" d="M150 82 L0 82 L22 0 L4 79 L150 79 Z" fill="url(#possTL)" filter="url(#brkGlow)"/><path class="core" d="M150 82 L0 82 L22 0 L4 79 L150 79 Z" fill="url(#possWL)" filter="url(#brkCore)"/><path class="ln" d="M150 82 L0 82 L22 0 L4 79 L150 79 Z" fill="url(#possTL)"/></svg><div class="tov" aria-hidden="true"><div class="tv-bg"></div><div class="tv-mark"></div><div class="tv-sweep"></div><div class="tv-txt"><div class="tv-main"><div class="tv-word"><span style="--i:0">T</span><span style="--i:1">I</span><span style="--i:2">M</span><span style="--i:3">E</span><span style="--i:4">O</span><span style="--i:5">U</span><span style="--i:6">T</span></div><div class="tv-sub"><span class="tv-pips"></span></div></div></div></div></div>
       <div class="pan R side" id="panR"><i class="tex"></i><i class="glow"></i><div class="lg"></div><div class="rec"></div><div class="tos"><i></i><i></i><i></i></div><i class="end"></i><i class="edge"></i><div class="sc"><span></span></div><i class="gl"></i><i class="rim"></i><i class="sh"></i><svg class="poss" viewBox="0 0 150 82" aria-hidden="true"><defs><linearGradient id="possTR" class="tint-g" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="82"><stop offset="0" stop-opacity="0"/><stop offset=".25" stop-opacity=".15"/><stop offset=".9" stop-opacity="1"/></linearGradient><linearGradient id="possWR" class="core-g" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="82"><stop offset="0" stop-opacity="0"/><stop offset=".25" stop-opacity=".15"/><stop offset=".9" stop-opacity="1"/></linearGradient></defs><path class="gw" d="M0 82 L150 82 L128 0 L146 79 L0 79 Z" fill="url(#possTR)" filter="url(#brkGlow)"/><path class="core" d="M0 82 L150 82 L128 0 L146 79 L0 79 Z" fill="url(#possWR)" filter="url(#brkCore)"/><path class="ln" d="M0 82 L150 82 L128 0 L146 79 L0 79 Z" fill="url(#possTR)"/></svg><div class="tov" aria-hidden="true"><div class="tv-bg"></div><div class="tv-mark"></div><div class="tv-sweep"></div><div class="tv-txt"><div class="tv-main"><div class="tv-word"><span style="--i:0">T</span><span style="--i:1">I</span><span style="--i:2">M</span><span style="--i:3">E</span><span style="--i:4">O</span><span style="--i:5">U</span><span style="--i:6">T</span></div><div class="tv-sub"><span class="tv-pips"></span></div></div></div></div></div>
@@ -1943,7 +1948,7 @@
       // ---- The bug comes apart: the name strips and the team panels pull in to the center, the clock flashes and goes ----
       const F = P.fold; // the bug folds once the chevrons have lit up
       if (flagFold) A(mid, [{ opacity: 0 }, { opacity: 0 }], F, 1); // under the flag: gone at once, so it can't show through
-      else A(mid, [{ transform: 'none', opacity: 1 }, { transform: 'translateY(30px)', opacity: 0 }], F, 260, IN);
+      else A(mid, [{ transform: 'none', opacity: 1 }, { transform: 'translateY(-28px)', opacity: 0 }], F, 260, IN);
       if (flagFold) A($(flagFold), [{ transform: 'none', opacity: 1 }, { transform: 'translateY(30px)', opacity: 0 }], F, 260, IN);
       flagFold = '';
       A(nmL, [{ clipPath: 'inset(0 0 0 0)' }, { clipPath: 'inset(0 0 0 100%)' }], F + 20, 260, IN);
@@ -2083,7 +2088,7 @@
       A(panR, [{ clipPath: 'inset(0 100% 0 0 round 0 4px 14px 0)' }, { clipPath: 'inset(0 0 0 0 round 0 4px 14px 0)' }], R + 560, 560, OUT);
       A(nmL, [{ clipPath: 'inset(0 0 0 100%)' }, { clipPath: 'inset(0 0 0 0)' }], R + 760, 480, OUT);
       A(nmR, [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], R + 760, 480, OUT);
-      A(mid, [{ transform: 'translateY(30px)', opacity: 0 }, { transform: 'none', opacity: 1 }], R + 900, 380);
+      A(mid, [{ transform: 'translateY(-28px)', opacity: 0 }, { transform: 'none', opacity: 1 }], R + 900, 380);
       animFor = td.at;
       tdSync();
     };
@@ -2440,7 +2445,7 @@
       const fb = $('fb'), pans = [['L', $('bsPanL')], ['R', $('bsPanR')]], ctr = $('bsCtr'), SW = 300;
       if (fromBug) {
         // ---- The bug's top row sinks behind its main row; its logos, records, timeouts and clock fade ----
-        ['nmL', 'nmR', 'midTop', 'flagCard'].forEach(id => A($(id), [{ translate: '0 0' }, { translate: '0 40px' }], 0, 260, IN));
+        ['nmL', 'nmR', 'midTop', 'flagCard'].forEach(id => A($(id), [{ translate: '0 0' }, { translate: id === 'midTop' ? '0 -30px' : '0 40px' }], 0, 260, IN));
         fb.querySelectorAll('.pan .lg, .pan .rec, .pan .tos, .pan .poss, .ctr .brk, .ctr .clk, .ctr .qtr, .ctr .pc, .ctr .sep').forEach(n => A(n, [{ opacity: 1 }, { opacity: 0 }], 40, 220, 'linear'));
         // ---- The copies take its place (they look the same at this moment) ----
         A(fb, [{ opacity: 1 }, { opacity: 0 }], SW, 1, 'linear');
