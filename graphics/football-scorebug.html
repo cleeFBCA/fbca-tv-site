@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The version: the date of the change, and a letter for each change that day. It goes up with every change (see version.js). -->
-<meta name="eota-version" content="2026.12.17u">
+<meta name="eota-version" content="2026.12.17v">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EOTA Football Scorebug</title>
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAEH0lEQVR42u2WS2xVVRSG/3/tc24vbS99UUoFLgq0xYpIkRSkEA3MfATFCDhgYBz4SoxxqImOjBGZiK+ZJkaQmBBifESDTkRTJTyKwYC1xdsCLdzb1r7u49xz9l4OemlT7MDEMOufNVnJ2uvLztrrz2Zi9RLcSgluseYB84D/L+9mIOEUS6p0a7NL1rmKMpC0VscL+GNQfuo2uWKp5j/KlNVWTvUlIQKn6GhyD6+3VQvUNxDCulJpY7W2Jd3wpAxP0ggIkAABgDc6TKVzAHQqFB1NdluzCyKQ6Enz527vbD8H/pa4j/IyBBHuWe4GRjmS5dSRad2UTotTVnH4mQIFAJbVaCwm352Td7/3MhNsaVRrNTPBsTw3rXRv7S4ao9ZhYJTOsaoCRzrNoU6vMo4De4KldXjtqN/VJyIz9y7NYPtakPAMsgVW1+Lgt8xM8MDeYjFCT9osqrSnU+b8FbQsBUBr9c6lUNXyWnalFMCO1ujJDqXhU+noxb7YHEMey6pn8MInsVRGysq0L8NXHyk+ttG+d9zzPY152Lwq6ur3t78ZE+CdfcG6JF4+5HX1m5GsAth1rw2KyBbcjjW6OOGnJzj9EEoACjyDP69Lb7o0qaFJCUMLxWQe1XEsSiAR1wsDAiAIGY/hUkZ+v0qAd9S7+1td3xDT4+y4Sx5abz8+4U0DSntARWRx+Nngx1fyv71RaFvhLg6yPI7qSkQOJChoWAgReAIhoCjzVAQAdrbZ2gb56qzZ/40vBrs2RiKwOtceVFeoc6iuRNzH0CQLRWxYYeOe5ENGlvUL1Tl4nvqm9GCcQzyGRzdEhTGe6JbTKdOdCjc3YUPSnUrJLIASnsHu98u6r4lvdCzHe1bYyHFNox75RQohayu0GIFEw0Isq9EgpGdI4oEW27qc4xP69t5QEVbEVMjd7dGpVGw2QGEVOhWA78ETNtagL4Mn2m1tpV4dwevHYqpoX+kiC3ej+PGNlsRkASJKIFdkNq/bW11dpQ5PcgZQHgOJz54PcgEaqvHSp7HPT5p9H/r79xYB/NojB4/7l0e4arG7vd6NB0hWIB+iPqEPrrdhxKc/il0cNCIw1CPPBVvu5p5N0Qc/+DND7r2O3uvIjMM3yAa4b7VdlNDOXjnXz/NX5Otz5vII1y53O9uss8gV+dcgR3PY0mRHI/PlGZ5OmWyAiTxGczzc6fVfQ/tKN2uTfQOhOuXWZrut2eWKAHBhQBqqdNNqe/Sktziht9VoEGJBDEdPmb5hRo6eqCpDC2LGhVThC4zRQsgZL3IK6+gUqSEpRkzWqRAVcc0VODQhA6Ncl3ShpVV8ccb0pMU66o0j/5ZTRI6zzI4EWTLFyyO8lJHEAiTi2tKozY1qhPkiLgzIsTNeepwiM8ZGzmVwnHFVzv+L5gHzAPwDMNXxTQ6uySIAAAAASUVORK5CYII=">
@@ -449,6 +449,10 @@
   .bsc .bs-pan .bs-end { position: absolute; top: 0; bottom: 0; width: 300px; }
   .bsc .bs-pan.bs-L .bs-end { right: 0; clip-path: polygon(50px 0, 100% 0, 100% 100%, 0 100%); background: linear-gradient(90deg, var(--dd), color-mix(in srgb, var(--c) 16%, #060708)); }
   .bsc .bs-pan.bs-R .bs-end { left: 0; clip-path: polygon(0 0, calc(100% - 50px) 0, 100% 100%, 0 100%); background: linear-gradient(270deg, var(--dd), color-mix(in srgb, var(--c) 16%, #060708)); }
+  /* The charcoal the team colors fade into toward the middle (the bug's dark score box gives way to it as the panels open) */
+  .bsc .bs-pan .bs-fade { position: absolute; top: 0; bottom: 0; width: 420px; opacity: 0; background: linear-gradient(#2C2E33, #141518 45%, #08090A); }
+  .bsc .bs-pan.bs-L .bs-fade { right: 0; -webkit-mask: linear-gradient(90deg, transparent, #000 72%); mask: linear-gradient(90deg, transparent, #000 72%); }
+  .bsc .bs-pan.bs-R .bs-fade { left: 0; -webkit-mask: linear-gradient(270deg, transparent, #000 72%); mask: linear-gradient(270deg, transparent, #000 72%); }
   .bsc .bs-pan .bs-edge { position: absolute; top: 0; bottom: 0; width: 52px; clip-path: inset(0 0 2px 0); }
   .bsc .bs-pan.bs-L .bs-edge { right: 250px; background: linear-gradient(to top right, transparent calc(50% - 1px), color-mix(in srgb, var(--lt) 70%, transparent) 50%, transparent calc(50% + 1.5px)); }
   .bsc .bs-pan.bs-R .bs-edge { left: 250px; background: linear-gradient(to top left, transparent calc(50% - 1px), color-mix(in srgb, var(--lt) 70%, transparent) 50%, transparent calc(50% + 1.5px)); }
@@ -467,8 +471,7 @@
   .bsc.bs-held .bs-pan.bs-R .bs-sh { animation-delay: 1.25s; }
   @keyframes bsSweep { 0% { left: -40%; opacity: 1; } 16% { left: 120%; opacity: 1; } 16.1%, 100% { left: 120%; opacity: 0; } }
   /* The dark glass between the panels, behind the shield: it grows out of the clock box's place with the panels */
-  .bsc .bs-mid { position: absolute; left: 848px; top: 736px; width: 224px; height: 220px;
-    background: radial-gradient(120% 60% at 50% -10%, rgba(255,255,255,.16), rgba(255,255,255,0) 60%), linear-gradient(#2C2E33, #141518 45%, #08090A); }
+  .bsc .bs-mid { position: absolute; left: 848px; top: 736px; width: 224px; height: 220px; background: linear-gradient(#2C2E33, #141518 45%, #08090A); }
   .bsc .bs-mid::after { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 1px; background: rgba(255,255,255,.3); }
   /* The copy of the bug's clock box: it flashes and shrinks into the middle, where the shield comes out */
   .bsc .bs-ctr { position: absolute; left: 858px; top: 948px; width: 204px; height: 90px; border-radius: 0 0 20px 20px; z-index: 1;
@@ -478,13 +481,10 @@
   .bsc .bs-ctr svg.bs-L { left: 3px; } .bsc .bs-ctr svg.bs-R { right: 3px; }
   .bsc .bs-ctr path { fill: #fff; }
   /* The shield: the EOTA logo on dark glass, a thin light rim with a soft glow */
-  .bsc .bs-shw { position: absolute; left: 858px; top: 724px; width: 204px; height: 232px; z-index: 2;
-    filter: drop-shadow(0 0 2px rgba(255,255,255,.9)) drop-shadow(0 0 10px rgba(255,255,255,.45)) drop-shadow(0 6px 10px rgba(0,0,0,.5)); }
-  .bsc .bs-shield, .bsc .bs-shield i.bs-in { position: absolute; inset: 0; clip-path: polygon(9% 0, 91% 0, 100% 7%, 100% 62%, 50% 100%, 0 62%, 0 7%); }
-  .bsc .bs-shield { background: linear-gradient(#FFFFFF, #C9CCD3 45%, #8A8E97); }
-  .bsc .bs-shield i.bs-in { inset: 3px; background: radial-gradient(90% 50% at 50% 0%, rgba(255,255,255,.2), transparent 70%), linear-gradient(#2E3036, #141518 55%, #060607); }
-  .bsc .bs-shield i.bs-in::after { content: ''; position: absolute; inset: 0; background: linear-gradient(rgba(255,255,255,.14), rgba(255,255,255,0) 42%); }
-  .bsc .bs-shield .logo { position: absolute; left: 30px; right: 30px; top: 50px; filter: drop-shadow(0 0 6px rgba(234,175,15,.35)); }
+  .bsc .bs-shw { position: absolute; left: 848px; top: 736px; width: 224px; height: 220px; z-index: 2; filter: drop-shadow(0 4px 8px rgba(0,0,0,.5)); }
+  .bsc .bs-shield { position: absolute; inset: 0; }
+  .bsc .bs-shield i.bs-in, .bsc .bs-shield .bs-chv, .bsc .bs-shield .bs-shine { display: none; }
+  .bsc .bs-shield .logo { position: absolute; left: 22px; right: 22px; top: 50%; translate: 0 -50%; filter: drop-shadow(0 0 8px rgba(234,175,15,.4)); }
   .bsc .bs-shield .bs-chv { position: absolute; left: 82px; top: 152px; width: 40px; height: 14px; background: var(--gold); opacity: .85; clip-path: polygon(0 0, 50% 100%, 100% 0, 82% 0, 50% 64%, 18% 0); }
   .bsc .bs-shield .bs-shine { position: absolute; left: -20%; right: -20%; top: 0; height: 40%; background: linear-gradient(transparent, rgba(255,255,255,.4), transparent); transform: translateY(-140%) skewY(-20deg); }
   .bsc .bs-flash { position: absolute; left: 960px; top: 840px; width: 520px; height: 520px; margin: -260px 0 0 -260px; border-radius: 50%; z-index: 3; opacity: 0;
@@ -1273,8 +1273,8 @@
   <div class="sp" id="pSpot"><div class="sp-photo" id="spPhoto"></div><div class="sp-info" id="spInfo"></div><i class="sp-slant"></i><i class="sp-edge"></i><i class="sp-edge b"></i></div>
   <div class="bsc" id="bsc">
     <div class="bs-tw"><div class="bs-title" id="bsTitle"><span></span></div></div>
-    <div class="bs-pan bs-L bs-side" id="bsPanL"><i class="bs-tex"></i><i class="bs-glow"></i><i class="bs-end"></i><i class="bs-edge"></i><div class="bs-sc"><span></span></div><i class="bs-gl"></i><i class="bs-rim"></i><i class="bs-sh"></i></div>
-    <div class="bs-pan bs-R bs-side" id="bsPanR"><i class="bs-tex"></i><i class="bs-glow"></i><i class="bs-end"></i><i class="bs-edge"></i><div class="bs-sc"><span></span></div><i class="bs-gl"></i><i class="bs-rim"></i><i class="bs-sh"></i></div>
+    <div class="bs-pan bs-L bs-side" id="bsPanL"><i class="bs-tex"></i><i class="bs-glow"></i><i class="bs-end"></i><i class="bs-fade"></i><i class="bs-edge"></i><div class="bs-sc"><span></span></div><i class="bs-gl"></i><i class="bs-rim"></i><i class="bs-sh"></i></div>
+    <div class="bs-pan bs-R bs-side" id="bsPanR"><i class="bs-tex"></i><i class="bs-glow"></i><i class="bs-end"></i><i class="bs-fade"></i><i class="bs-edge"></i><div class="bs-sc"><span></span></div><i class="bs-gl"></i><i class="bs-rim"></i><i class="bs-sh"></i></div>
     <div class="bs-bw" id="bsBw"><div class="bs-bot" id="bsBot">
       <div class="bs-nm bs-L bs-side" id="bsNmL"><i class="bs-gl"></i><span></span></div>
       <div class="bs-st" id="bsSt"><span></span></div>
@@ -1364,7 +1364,7 @@
     </div>
 
     <div class="col">
-      <nav class="gtabs" id="gtabs"><button data-g="td" class="cur">Touchdown</button><button data-g="fg">Field goal</button><button data-g="saf">Safety</button><button data-g="tc">Title card</button><button data-g="lu">Lineups</button><button data-g="l3">Lower third</button><button data-g="pop">Pop-up</button><button data-g="ann">Announcers</button><button data-g="spot">Spotlight</button><button data-g="brk">Break score</button><button data-g="xp">Stat panel</button></nav>
+      <nav class="gtabs" id="gtabs"><button data-g="td" class="cur">Touchdown</button><button data-g="fg">Field goal</button><button data-g="saf">Safety</button><button data-g="tc">Title card</button><button data-g="lu">Lineups</button><button data-g="l3">Lower third</button><button data-g="pop">Pop-up</button><button data-g="ann">Announcers</button><button data-g="spot">Spotlight</button><button data-g="brk">Going to break</button><button data-g="xp">Stat panel</button></nav>
       <div class="panel" data-gp="td">
         <h2>Touchdown</h2>
         <div class="side-pick" id="tdSide"></div>
@@ -1518,13 +1518,13 @@
         <ul class="l3-list" id="spList"></ul>
       </div>
       <div class="panel" data-gp="brk" hidden>
-        <h2>Break score <small>the bug grows into a big score</small></h2>
+        <h2>Going to break <small>the bug grows into a big score</small></h2>
         <label class="f">Title<input id="brkTitle" maxlength="40" placeholder="EOTA Football"></label>
         <label class="f" style="margin-top:8px">Status</label>
         <div class="side-pick" id="brkMode" style="margin:3px 0 6px"><button data-bsm="auto">Automatic</button><button data-bsm="text">Typed</button></div>
         <input id="brkStatus" maxlength="24" placeholder="e.g. Weather delay" style="width:100%">
         <p class="note" id="brkAutoNow"></p>
-        <div class="row"><button class="primary tdbtn" id="btnBrk">Show break score</button></div>
+        <div class="row"><button class="primary tdbtn" id="btnBrk">Show going to break</button></div>
         <p class="note">The bug grows into the big score: logos, scores, names and records from Game setup, the EOTA shield in the middle. Take it down and it shrinks back into the bug. Automatic status follows the quarter and the clock (END OF 1st QTR, HALFTIME, END OF 3rd QTR, FINAL). When the clock reaches 0:00 at the end of a quarter this tab pulses as a reminder; it never comes up by itself. Any other graphic or a score takes it down first.</p>
       </div>
       <div class="panel" data-gp="xp" hidden>
@@ -2444,6 +2444,10 @@
         const slant = w => l ? `polygon(${w}px 0, 100% 0, 100% 100%, 0 100%)` : `polygon(0 0, calc(100% - ${w}px) 0, 100% 100%, 0 100%)`;
         A(p.querySelector('.bs-end'), [{ width: '150px', clipPath: slant(22) }, { width: '300px', clipPath: slant(50) }], ST, SD, STR);
         A(p.querySelector('.bs-edge'), [{ [near]: '128px', width: '24px' }, { [near]: '250px', width: '52px' }], ST, SD, STR);
+        // ...and as it opens, the dark slanted score box gives way to the team color fading into the charcoal middle
+        A(p.querySelector('.bs-fade'), [{ opacity: 0 }, { opacity: 1 }], ST + SD * .35, SD * .65, 'ease-in-out');
+        A(p.querySelector('.bs-end'), [{ opacity: 1 }, { opacity: 0 }], ST + SD * .35, SD * .65, 'ease-in-out');
+        A(p.querySelector('.bs-edge'), [{ opacity: 1 }, { opacity: 0 }], ST + SD * .35, SD * .5, 'ease-in-out');
         A(p.querySelector('.bs-sc'), [{ width: '128px' }, { width: '250px' }], ST, SD, STR);
         A(p.querySelector('.bs-sc span'), [{ transform: 'scale(.4)' }, { transform: 'none' }], ST, SD, STR);
       });
@@ -2495,7 +2499,9 @@
     // Web Animations started when it comes on or goes off, as the lower third's are, the bug sliding with its translate.
     const xpBox = $('xp');
     let xpSig = '', xpShape = '', xpK = '', xpW = 0, xpUp = false, xpAnims = [], fbMove = null;
-    const XP_MIN = 200, XP_MAX = 600;
+    // The bug stays put and the panel opens toward the screen's edge, so it can be no wider than the room beside the bug
+    // (470 px each side; 420 leaves a 50 px margin)
+    const XP_MIN = 200, XP_MAX = 420;
     const xpKOf = side => side === (s.swap ? 'home' : 'away') ? 'L' : 'R';
     // The drive's time on its stat, as the clock runs; a drive this page didn't see start shows no time
     const xpDriveText = key => { const ms = driveMs(key); return ms == null ? '' : fmtSpan(ms); };
@@ -2581,7 +2587,7 @@
       const old = [$('pan' + k).querySelector('.lg'), $('pan' + k).querySelector('.rec'), $('nm' + k).querySelector('span')];
       const gone = R ? 'inset(0 0 0 100%)' : 'inset(0 100% 0 0)', whole = 'inset(0 0 0 0)';
       const shut = R ? 'inset(-30px 100% -30px 0)' : 'inset(-30px 0 -30px 100%)', open = 'inset(-30px 0 -30px 0)';
-      const run = (980 + xpW - 712) * (R ? 1 : -1), shift = (R ? -1 : 1) * xpW / 2;
+      const run = (980 + xpW - 712) * (R ? 1 : -1), shift = 0; // the bug doesn't move
       const words = [q('.xp-tx'), ...xpBox.querySelectorAll('.xp-s, .xp-pn'), q('.xp-ex')];
       const end = [q('.xp-ph img'), q('.xp-wm'), q('.xp-lg')];
       if (on) {
@@ -2628,7 +2634,7 @@
           // New words on the panel that's up: they come in again, the panel and the bug easing to the new width
           {
             const R = xpK === 'R', q = c => xpBox.querySelector(c);
-            if (was !== xpW) { fbTo((R ? -1 : 1) * xpW / 2, 0, 420, 'cubic-bezier(.16,1,.3,1)'); xpBox.animate([{ width: 980 + was + 'px' }, { width: 980 + xpW + 'px' }], { duration: 420, easing: 'cubic-bezier(.16,1,.3,1)' }); }
+            if (was !== xpW) { fbTo(0, 0, 420, 'cubic-bezier(.16,1,.3,1)'); xpBox.animate([{ width: 980 + was + 'px' }, { width: 980 + xpW + 'px' }], { duration: 420, easing: 'cubic-bezier(.16,1,.3,1)' }); }
             [q('.xp-tx'), ...xpBox.querySelectorAll('.xp-s, .xp-pn'), q('.xp-ex')].forEach((n, i) => n && n.animate([{ opacity: 0, transform: 'translateY(20px)' }, { opacity: 1, transform: 'none' }], { delay: i * 70, duration: 420, easing: 'cubic-bezier(.16,1,.3,1)', fill: 'backwards' }));
             const ph = q('.xp-ph img'); if (ph) ph.animate([{ transform: 'translateY(105%)' }, { transform: 'none' }], { duration: 560, easing: 'cubic-bezier(.16,1,.3,1)' });
           }
@@ -4575,7 +4581,7 @@
   setInterval(brkTick, 250);
   const brkUi = () => {
     const b = brkS();
-    $('btnBrk').textContent = b.on ? 'Take down break score' : 'Show break score';
+    $('btnBrk').textContent = b.on ? 'Take down going to break' : 'Show going to break';
     $('btnBrk').className = (b.on ? 'onair' : 'primary') + ' tdbtn';
     setVal($('brkTitle'), b.title || ''); $('brkTitle').placeholder = brkDefTitle();
     setVal($('brkStatus'), b.status || '');
@@ -4584,7 +4590,7 @@
     // In the header's on-air line (insUi writes it first) and the Take down button
     if (b.on) {
       const rest = $('onAir').textContent.replace(/^ON AIR:\s*/, '');
-      $('onAir').innerHTML = '<b>ON AIR:</b> ' + esc(['Break score', ...(/^No graphic/.test(rest) ? [] : [rest])].join(', '));
+      $('onAir').innerHTML = '<b>ON AIR:</b> ' + esc(['Going to break', ...(/^No graphic/.test(rest) ? [] : [rest])].join(', '));
       $('onAir').title = $('onAir').textContent;
       $('btnTakeAll').disabled = false; $('btnTakeAll').classList.add('take');
     }
