@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The version: the date of the change, and a letter for each change that day. It goes up with every change (see version.js). -->
-<meta name="eota-version" content="2026.12.17z">
+<meta name="eota-version" content="2026.12.17za">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EOTA Football Scorebug</title>
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAEH0lEQVR42u2WS2xVVRSG/3/tc24vbS99UUoFLgq0xYpIkRSkEA3MfATFCDhgYBz4SoxxqImOjBGZiK+ZJkaQmBBifESDTkRTJTyKwYC1xdsCLdzb1r7u49xz9l4OemlT7MDEMOufNVnJ2uvLztrrz2Zi9RLcSgluseYB84D/L+9mIOEUS6p0a7NL1rmKMpC0VscL+GNQfuo2uWKp5j/KlNVWTvUlIQKn6GhyD6+3VQvUNxDCulJpY7W2Jd3wpAxP0ggIkAABgDc6TKVzAHQqFB1NdluzCyKQ6Enz527vbD8H/pa4j/IyBBHuWe4GRjmS5dSRad2UTotTVnH4mQIFAJbVaCwm352Td7/3MhNsaVRrNTPBsTw3rXRv7S4ao9ZhYJTOsaoCRzrNoU6vMo4De4KldXjtqN/VJyIz9y7NYPtakPAMsgVW1+Lgt8xM8MDeYjFCT9osqrSnU+b8FbQsBUBr9c6lUNXyWnalFMCO1ujJDqXhU+noxb7YHEMey6pn8MInsVRGysq0L8NXHyk+ttG+d9zzPY152Lwq6ur3t78ZE+CdfcG6JF4+5HX1m5GsAth1rw2KyBbcjjW6OOGnJzj9EEoACjyDP69Lb7o0qaFJCUMLxWQe1XEsSiAR1wsDAiAIGY/hUkZ+v0qAd9S7+1td3xDT4+y4Sx5abz8+4U0DSntARWRx+Nngx1fyv71RaFvhLg6yPI7qSkQOJChoWAgReAIhoCjzVAQAdrbZ2gb56qzZ/40vBrs2RiKwOtceVFeoc6iuRNzH0CQLRWxYYeOe5ENGlvUL1Tl4nvqm9GCcQzyGRzdEhTGe6JbTKdOdCjc3YUPSnUrJLIASnsHu98u6r4lvdCzHe1bYyHFNox75RQohayu0GIFEw0Isq9EgpGdI4oEW27qc4xP69t5QEVbEVMjd7dGpVGw2QGEVOhWA78ETNtagL4Mn2m1tpV4dwevHYqpoX+kiC3ej+PGNlsRkASJKIFdkNq/bW11dpQ5PcgZQHgOJz54PcgEaqvHSp7HPT5p9H/r79xYB/NojB4/7l0e4arG7vd6NB0hWIB+iPqEPrrdhxKc/il0cNCIw1CPPBVvu5p5N0Qc/+DND7r2O3uvIjMM3yAa4b7VdlNDOXjnXz/NX5Otz5vII1y53O9uss8gV+dcgR3PY0mRHI/PlGZ5OmWyAiTxGczzc6fVfQ/tKN2uTfQOhOuXWZrut2eWKAHBhQBqqdNNqe/Sktziht9VoEGJBDEdPmb5hRo6eqCpDC2LGhVThC4zRQsgZL3IK6+gUqSEpRkzWqRAVcc0VODQhA6Ncl3ShpVV8ccb0pMU66o0j/5ZTRI6zzI4EWTLFyyO8lJHEAiTi2tKozY1qhPkiLgzIsTNeepwiM8ZGzmVwnHFVzv+L5gHzAPwDMNXxTQ6uySIAAAAASUVORK5CYII=">
@@ -1125,7 +1125,8 @@
   .bugrow > * { min-width: 0; }
   .bugrow > [hidden] { display: none; }
   button { font: 600 14px var(--font-body); color: var(--chalk); background: linear-gradient(#32343A, #282A2F); border: 1px solid #43464E; border-radius: 7px; padding: 6px 10px; cursor: pointer; min-height: 34px; white-space: nowrap; box-shadow: inset 0 1px 0 rgba(255,255,255,.07); }
-  button:hover:not(:disabled) { background: linear-gradient(#3B3E45, #30333A); border-color: #555962; }
+  /* Hover: amber */
+  button:hover:not(:disabled) { background: linear-gradient(#4A3A16, #3A2D10); border-color: #FFB300; color: #FFD27A; }
   button:disabled { opacity: .38; cursor: default; }
   button.cur { color: #fff; background: color-mix(in srgb, var(--cue) 28%, #24262B); border-color: var(--cue); box-shadow: inset 0 0 0 1px var(--cue); }
   button.primary { background: linear-gradient(color-mix(in srgb, var(--cue) 88%, #fff), var(--cue)); border-color: var(--cue); color: #fff; font-weight: 700; }
@@ -1238,12 +1239,10 @@
   .pstats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px; margin-top: 4px; }
   .pstats button { white-space: normal; line-height: 1.1; }
   .gp-sub { margin: 12px 0 2px; font: 800 13px var(--font-display); letter-spacing: .09em; text-transform: uppercase; color: var(--head); }
-  /* Break score: its tab a full row of its own under the others; at 0:00 at the end of a quarter the tab and its Show
-     button pulse gold as a reminder */
-  .gtabs button[data-g="brk"] { grid-column: 1 / -1; }
+  /* Going to break: at 0:00 at the end of a quarter its tab and its Show button pulse gold as a reminder */
   button.brk-suggest { animation: brkHint 1.1s ease-in-out infinite; border-color: var(--gold-ctl); }
   @keyframes brkHint { 0%, 100% { box-shadow: inset 0 0 0 1px rgba(242,193,78,.5), 0 0 0 0 rgba(242,193,78,0); } 50% { box-shadow: inset 0 0 0 1px var(--gold-ctl), 0 0 14px 2px rgba(242,193,78,.55); } }
-  /* Stat panel: its tab two columns wide, after the break score's row, sharing its row with the schedule's tab */
+  /* Stat panel: its tab one of three in the last row, with Going to break and the schedule's */
   .gtabs button[data-g="xp"] { grid-column: span 2; }
   /* Stat panel: the four kinds, the numbers to edit (label and number, three rows) */
   .xp-modes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-bottom: 8px; }
