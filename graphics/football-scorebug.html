@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The version: the date of the change, and a letter for each change that day. It goes up with every change (see version.js). -->
-<meta name="eota-version" content="2026.12.17zf">
+<meta name="eota-version" content="2026.12.17zg">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EOTA Football Scorebug</title>
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAEH0lEQVR42u2WS2xVVRSG/3/tc24vbS99UUoFLgq0xYpIkRSkEA3MfATFCDhgYBz4SoxxqImOjBGZiK+ZJkaQmBBifESDTkRTJTyKwYC1xdsCLdzb1r7u49xz9l4OemlT7MDEMOufNVnJ2uvLztrrz2Zi9RLcSgluseYB84D/L+9mIOEUS6p0a7NL1rmKMpC0VscL+GNQfuo2uWKp5j/KlNVWTvUlIQKn6GhyD6+3VQvUNxDCulJpY7W2Jd3wpAxP0ggIkAABgDc6TKVzAHQqFB1NdluzCyKQ6Enz527vbD8H/pa4j/IyBBHuWe4GRjmS5dSRad2UTotTVnH4mQIFAJbVaCwm352Td7/3MhNsaVRrNTPBsTw3rXRv7S4ao9ZhYJTOsaoCRzrNoU6vMo4De4KldXjtqN/VJyIz9y7NYPtakPAMsgVW1+Lgt8xM8MDeYjFCT9osqrSnU+b8FbQsBUBr9c6lUNXyWnalFMCO1ujJDqXhU+noxb7YHEMey6pn8MInsVRGysq0L8NXHyk+ttG+d9zzPY152Lwq6ur3t78ZE+CdfcG6JF4+5HX1m5GsAth1rw2KyBbcjjW6OOGnJzj9EEoACjyDP69Lb7o0qaFJCUMLxWQe1XEsSiAR1wsDAiAIGY/hUkZ+v0qAd9S7+1td3xDT4+y4Sx5abz8+4U0DSntARWRx+Nngx1fyv71RaFvhLg6yPI7qSkQOJChoWAgReAIhoCjzVAQAdrbZ2gb56qzZ/40vBrs2RiKwOtceVFeoc6iuRNzH0CQLRWxYYeOe5ENGlvUL1Tl4nvqm9GCcQzyGRzdEhTGe6JbTKdOdCjc3YUPSnUrJLIASnsHu98u6r4lvdCzHe1bYyHFNox75RQohayu0GIFEw0Isq9EgpGdI4oEW27qc4xP69t5QEVbEVMjd7dGpVGw2QGEVOhWA78ETNtagL4Mn2m1tpV4dwevHYqpoX+kiC3ej+PGNlsRkASJKIFdkNq/bW11dpQ5PcgZQHgOJz54PcgEaqvHSp7HPT5p9H/r79xYB/NojB4/7l0e4arG7vd6NB0hWIB+iPqEPrrdhxKc/il0cNCIw1CPPBVvu5p5N0Qc/+DND7r2O3uvIjMM3yAa4b7VdlNDOXjnXz/NX5Otz5vII1y53O9uss8gV+dcgR3PY0mRHI/PlGZ5OmWyAiTxGczzc6fVfQ/tKN2uTfQOhOuXWZrut2eWKAHBhQBqqdNNqe/Sktziht9VoEGJBDEdPmb5hRo6eqCpDC2LGhVThC4zRQsgZL3IK6+gUqSEpRkzWqRAVcc0VODQhA6Ncl3ShpVV8ccb0pMU66o0j/5ZTRI6zzI4EWTLFyyO8lJHEAiTi2tKozY1qhPkiLgzIsTNeepwiM8ZGzmVwnHFVzv+L5gHzAPwDMNXxTQ6uySIAAAAASUVORK5CYII=">
@@ -259,7 +259,7 @@
   .fb .pan .poss .core-g stop { stop-color: #fff; }
   .fb .pan .poss .ln, .fb .pan .poss .gw, .fb .pan .poss .core { opacity: 0; transition: opacity .33s linear; }
   .fb .pan .poss .ln, .fb .pan .poss .gw { fill: #fff; filter: none; } .fb .pan .poss .gw { filter: url(#possThin); }
-  .fb .pan.has .poss .ln { opacity: 1; } .fb .pan.has .poss .gw { opacity: .9; } /* solid white, a thin white glow (the halo layer stays off) */
+  .fb .pan .poss { display: none; } /* possession shows on the clock's chevrons only (no score box line) */
 
   /* The center: dark glass, rounded at the bottom, with a curved light at each side in that team's tint (bright on
      the side with the ball) */
@@ -269,7 +269,7 @@
   /* The brackets around the clock: a chevron each (SVG), pointing out at its team, in the team's tint: 4.5 px thick at
      the point and tapering to a sharp tip at each end. The side with the ball lights up: its chevron turns solid white
      with a thin white glow (a blurred copy, its filter region well outside the chevron so the blur is never cut off in
-     a straight line), along with that side's score box line (.poss). */
+     a straight line). */
   .fb .ctr .brk { position: absolute; top: 6px; width: 18px; height: 76px; overflow: visible; pointer-events: none; }
   .fb .ctr .brk.L { left: 3px; } .fb .ctr .brk.R { right: 3px; }
   .fb .ctr .brk path { fill: var(--b, #888); stroke: none; }
