@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The version: the date of the change, and a letter for each change that day. It goes up with every change (see version.js). -->
-<meta name="eota-version" content="2026.12.20k">
+<meta name="eota-version" content="2026.12.20l">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EOTA Football Scorebug</title>
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAEH0lEQVR42u2WS2xVVRSG/3/tc24vbS99UUoFLgq0xYpIkRSkEA3MfATFCDhgYBz4SoxxqImOjBGZiK+ZJkaQmBBifESDTkRTJTyKwYC1xdsCLdzb1r7u49xz9l4OemlT7MDEMOufNVnJ2uvLztrrz2Zi9RLcSgluseYB84D/L+9mIOEUS6p0a7NL1rmKMpC0VscL+GNQfuo2uWKp5j/KlNVWTvUlIQKn6GhyD6+3VQvUNxDCulJpY7W2Jd3wpAxP0ggIkAABgDc6TKVzAHQqFB1NdluzCyKQ6Enz527vbD8H/pa4j/IyBBHuWe4GRjmS5dSRad2UTotTVnH4mQIFAJbVaCwm352Td7/3MhNsaVRrNTPBsTw3rXRv7S4ao9ZhYJTOsaoCRzrNoU6vMo4De4KldXjtqN/VJyIz9y7NYPtakPAMsgVW1+Lgt8xM8MDeYjFCT9osqrSnU+b8FbQsBUBr9c6lUNXyWnalFMCO1ujJDqXhU+noxb7YHEMey6pn8MInsVRGysq0L8NXHyk+ttG+d9zzPY152Lwq6ur3t78ZE+CdfcG6JF4+5HX1m5GsAth1rw2KyBbcjjW6OOGnJzj9EEoACjyDP69Lb7o0qaFJCUMLxWQe1XEsSiAR1wsDAiAIGY/hUkZ+v0qAd9S7+1td3xDT4+y4Sx5abz8+4U0DSntARWRx+Nngx1fyv71RaFvhLg6yPI7qSkQOJChoWAgReAIhoCjzVAQAdrbZ2gb56qzZ/40vBrs2RiKwOtceVFeoc6iuRNzH0CQLRWxYYeOe5ENGlvUL1Tl4nvqm9GCcQzyGRzdEhTGe6JbTKdOdCjc3YUPSnUrJLIASnsHu98u6r4lvdCzHe1bYyHFNox75RQohayu0GIFEw0Isq9EgpGdI4oEW27qc4xP69t5QEVbEVMjd7dGpVGw2QGEVOhWA78ETNtagL4Mn2m1tpV4dwevHYqpoX+kiC3ej+PGNlsRkASJKIFdkNq/bW11dpQ5PcgZQHgOJz54PcgEaqvHSp7HPT5p9H/r79xYB/NojB4/7l0e4arG7vd6NB0hWIB+iPqEPrrdhxKc/il0cNCIw1CPPBVvu5p5N0Qc/+DND7r2O3uvIjMM3yAa4b7VdlNDOXjnXz/NX5Otz5vII1y53O9uss8gV+dcgR3PY0mRHI/PlGZ5OmWyAiTxGczzc6fVfQ/tKN2uTfQOhOuXWZrut2eWKAHBhQBqqdNNqe/Sktziht9VoEGJBDEdPmb5hRo6eqCpDC2LGhVThC4zRQsgZL3IK6+gUqSEpRkzWqRAVcc0VODQhA6Ncl3ShpVV8ccb0pMU66o0j/5ZTRI6zzI4EWTLFyyO8lJHEAiTi2tKozY1qhPkiLgzIsTNeepwiM8ZGzmVwnHFVzv+L5gHzAPwDMNXxTQ6uySIAAAAASUVORK5CYII=">
@@ -1208,6 +1208,7 @@
   /* The outer end: a headshot (from the top of the photo) rising from behind the panel's bottom edge, the logo large and
      faint behind it; or the team's logo */
   .fb .xp-end { position: absolute; top: -14px; bottom: 8px; width: var(--e, 0px); overflow: hidden; }
+  .fb .xp-ghost { z-index: 3; pointer-events: none; }
   .fb .xp.R .xp-end { right: 0; border-radius: 0 0 14px 0; } .fb .xp.L .xp-end { left: 0; border-radius: 0 0 0 14px; }
   .fb .xp-wm { position: absolute; inset: 16px -26px -16px; background: center / contain no-repeat; opacity: .2; filter: grayscale(.3) brightness(1.6); }
   .fb .xp-ph { position: absolute; inset: 0; }
@@ -2732,7 +2733,12 @@
       const show = k => { let i = 0; node.textContent = text.replace(NUM, () => { const n = nums[i++][0], dec = (n.split('.')[1] || '').length, v = parseFloat(n.replace(/,/g, '')) * k;
         return n.includes(',') ? Math.round(v).toLocaleString('en-US') : v.toFixed(dec); }); };
       const start = performance.now() + delay, DUR = 900;
-      cancelAnimationFrame(node._count); show(0);
+      cancelAnimationFrame(node._count);
+      // The number holds its final width while it counts, so nothing beside it moves as digits are added
+      node.style.minWidth = ''; node.textContent = text;
+      if (getComputedStyle(node).display === 'inline') node.style.display = 'inline-block';
+      const w = node.offsetWidth; if (w) node.style.minWidth = w + 'px';
+      show(0);
       const step = now => { const k = Math.min(1, Math.max(0, (now - start) / DUR)); show(1 - (1 - k) ** 3); if (k < 1) node._count = requestAnimationFrame(step); };
       node._count = requestAnimationFrame(step);
     };
@@ -2989,6 +2995,35 @@
       const x = xpOf(), t = s[x.side] || s.home;
       xpBox.querySelectorAll('.xp-tos i').forEach((i, n) => i.classList.toggle('used', n >= t.to));
     };
+    // The logo as drawn in its box (a logo picture fits inside it keeping its shape; the team's letters as set), on screen
+    const logoRect = (box, nat) => {
+      const r = box.getBoundingClientRect(), img = box.querySelector('img'), b = box.querySelector('b');
+      if (!img && b) return b.getBoundingClientRect();
+      const nw = img ? img.naturalWidth : nat && nat.w, nh = img ? img.naturalHeight : nat && nat.h;
+      if (!nw || !nh) return r;
+      const k = Math.min(r.width / nw, r.height / nh), w = nw * k, h = nh * k;
+      return { left: r.left + (r.width - w) / 2, top: r.top + (r.height - h) / 2, width: w, height: h };
+    };
+    // Where the panel's logo would be drawn to sit exactly on the bug's logo: the transform that puts it there
+    const flyFrom = (src, dst, nat) => {
+      const a = logoRect(src, nat), z = logoRect(dst, nat), sc = stage.getBoundingClientRect().width / 1920 || 1;
+      if (!a.width || !z.width) return null;
+      const dx = (a.left + a.width / 2 - (z.left + z.width / 2)) / sc, dy = (a.top + a.height / 2 - (z.top + z.height / 2)) / sc;
+      return `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px) scale(${(a.width / z.width).toFixed(4)})`;
+    };
+    // The bug's logo flies out to the panel's end: to its logo, or with a headshot to the large faint logo behind it
+    const xpFly = k => {
+      const lg = $('pan' + k).querySelector('.lg'), img = lg && lg.querySelector('img'), q = c => xpBox.querySelector(c);
+      const nat = img && img.naturalWidth ? { w: img.naturalWidth, h: img.naturalHeight } : null;
+      const to = q('.xp-ph img') ? (nat ? q('.xp-wm') : null) : q('.xp-lg');
+      const from = lg && to ? flyFrom(lg, to, nat) : null;
+      if (!from) return null;
+      // A copy of the panel's logo flies (the panel's end clips what's outside it), over the real one, which shows as it lands
+      const zr = to.getBoundingClientRect(), br = xpBox.getBoundingClientRect(), sc = stage.getBoundingClientRect().width / 1920 || 1;
+      const ghost = to.cloneNode(true); ghost.classList.add('xp-ghost');
+      Object.assign(ghost.style, { left: (zr.left - br.left) / sc + 'px', top: (zr.top - br.top) / sc + 'px', width: zr.width / sc + 'px', height: zr.height / sc + 'px', right: 'auto', bottom: 'auto' });
+      return { lg, to, from, ghost, faint: to.classList.contains('xp-wm') };
+    };
     const xpPlay = on => {
       xpAnims.forEach(a => a.cancel()); xpAnims = [];
       const k = xpK, R = k === 'R', q = c => xpBox.querySelector(c);
@@ -3001,10 +3036,14 @@
       const run = (980 + xpW - 712) * (R ? 1 : -1), shift = 0; // the bug doesn't move
       const words = [q('.xp-tx'), ...xpBox.querySelectorAll('.xp-s, .xp-pn'), q('.xp-ex')];
       const end = [q('.xp-ph img'), q('.xp-wm'), q('.xp-lg')];
+      xpBox.querySelectorAll('.xp-ghost').forEach(n => n.remove());
+      const fly = xpFly(k);
+      if (fly) xpBox.append(fly.ghost);
       if (on) {
         xpBox.style.transition = '';
         xpBox.classList.add('xp-on');
-        const oldA = old.map(n => A(n, [{ clipPath: whole }, { clipPath: gone }], 0, 240, IN));
+        // The logo leaves the bug as the panel's copy of it takes its place and flies out; the record and name wipe away
+        const oldA = old.map(n => fly && n === fly.lg ? A(n, [{ opacity: 0 }, { opacity: 0 }], 0, 1, 'linear') : A(n, [{ clipPath: whole }, { clipPath: gone }], 0, 240, IN));
         fbTo(shift, 80, 640, OUT);
         A(q('.xp-main'), [{ clipPath: shut }, { clipPath: open }], 80, 640);
         A(q('.xp-top'), [{ clipPath: shut }, { clipPath: open }], 150, 620);
@@ -3018,8 +3057,14 @@
           const b = n.querySelector('b'); if (b && !b.dataset.dt) { delete b.dataset.v; countUp(b, 480 + i * 90); } });
         A(words[words.length - 1], [{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], 760, 420);
         A(end[0], [{ transform: 'translateY(105%)' }, { transform: 'none' }], 520, 620);
-        A(end[1], [{ opacity: 0, transform: 'scale(1.4)' }, { opacity: .2, transform: 'none' }], 460, 1000);
-        A(end[2], [{ opacity: 0, transform: 'scale(1.3)' }, { opacity: 1, transform: 'none' }], 460, 620);
+        // The logo slides out and grows to the panel's end as the panel opens (fading to the faint one behind a headshot)
+        if (fly) {
+          const g = A(fly.ghost, [{ transform: fly.from, opacity: 1 }, { transform: 'none', opacity: fly.faint ? .2 : 1 }], 40, 760, 'cubic-bezier(.5,0,.15,1)');
+          A(fly.to, [{ opacity: 0 }, { opacity: 0 }], 0, 800, 'linear', 'none');
+          g.finished.then(() => fly.ghost.remove(), () => {});
+        }
+        if (!fly || fly.to !== end[1]) A(end[1], [{ opacity: 0, transform: 'scale(1.4)' }, { opacity: .2, transform: 'none' }], 460, 1000);
+        if (!fly || fly.to !== end[2]) A(end[2], [{ opacity: 0, transform: 'scale(1.3)' }, { opacity: 1, transform: 'none' }], 460, 620);
         // Once each part is in, its animation is dropped: every one ends on the part's own style, so the panel then stays
         // open on its own instead of on a finished animation holding its last frame (which a GPU hiccup could leave shut).
         // The team's logo, record and name stay wiped (their animations are kept).
@@ -3028,13 +3073,19 @@
       } else {
         // Out, faster: the words go, the panel closes back under the score as the bug slides home, the logo, record and
         // name back in behind its closing edge
-        words.concat(end).forEach(n => A(n, [{ opacity: 1 }, { opacity: 0 }], 0, 140, IN));
+        words.concat(end).forEach(n => { if (!fly || n !== fly.to) A(n, [{ opacity: 1 }, { opacity: 0 }], 0, 140, IN); });
         A(q('.xp-main'), [{ clipPath: open }, { clipPath: shut }], 100, 340, IN);
         A(q('.xp-top'), [{ clipPath: open }, { clipPath: shut }], 80, 340, IN);
-        old.forEach(n => A(n, [{ clipPath: gone }, { clipPath: gone }], 0, 100, 'linear', 'none'));
+        old.forEach(n => { if (!fly || n !== fly.lg) A(n, [{ clipPath: gone }, { clipPath: gone }], 0, 100, 'linear', 'none'); });
+        // The logo flies back into the bug and is the bug's own again as it lands
+        if (fly) {
+          A(fly.ghost, [{ transform: 'none', opacity: fly.faint ? .2 : 1 }, { transform: fly.from, opacity: 1 }], 60, XP_OUT_MS - 90, IO);
+          A(fly.to, [{ opacity: 0 }, { opacity: 0 }], 0, XP_OUT_MS, 'linear');
+          A(fly.lg, [{ opacity: 0 }, { opacity: 0 }], 0, XP_OUT_MS - 30, 'linear', 'none');
+        }
         fbTo(0, 100, 380, IO);
         const last = A(q('.xp-run'), [{ opacity: 0 }, { opacity: 0 }], 0, XP_OUT_MS - 20, 'linear');
-        last.onfinish = () => { if (xpUp) return; xpBox.classList.remove('xp-on'); xpAnims.forEach(a => a.cancel()); xpAnims = []; };
+        last.onfinish = () => { if (xpUp) return; xpBox.querySelectorAll('.xp-ghost').forEach(n => n.remove()); xpBox.classList.remove('xp-on'); xpAnims.forEach(a => a.cancel()); xpAnims = []; };
       }
     };
     const renderXp = () => {
