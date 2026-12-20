@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The version: the date of the change, and a letter for each change that day. It goes up with every change (see version.js). -->
-<meta name="eota-version" content="2026.12.20f">
+<meta name="eota-version" content="2026.12.20g">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EOTA Football Scorebug</title>
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAEH0lEQVR42u2WS2xVVRSG/3/tc24vbS99UUoFLgq0xYpIkRSkEA3MfATFCDhgYBz4SoxxqImOjBGZiK+ZJkaQmBBifESDTkRTJTyKwYC1xdsCLdzb1r7u49xz9l4OemlT7MDEMOufNVnJ2uvLztrrz2Zi9RLcSgluseYB84D/L+9mIOEUS6p0a7NL1rmKMpC0VscL+GNQfuo2uWKp5j/KlNVWTvUlIQKn6GhyD6+3VQvUNxDCulJpY7W2Jd3wpAxP0ggIkAABgDc6TKVzAHQqFB1NdluzCyKQ6Enz527vbD8H/pa4j/IyBBHuWe4GRjmS5dSRad2UTotTVnH4mQIFAJbVaCwm352Td7/3MhNsaVRrNTPBsTw3rXRv7S4ao9ZhYJTOsaoCRzrNoU6vMo4De4KldXjtqN/VJyIz9y7NYPtakPAMsgVW1+Lgt8xM8MDeYjFCT9osqrSnU+b8FbQsBUBr9c6lUNXyWnalFMCO1ujJDqXhU+noxb7YHEMey6pn8MInsVRGysq0L8NXHyk+ttG+d9zzPY152Lwq6ur3t78ZE+CdfcG6JF4+5HX1m5GsAth1rw2KyBbcjjW6OOGnJzj9EEoACjyDP69Lb7o0qaFJCUMLxWQe1XEsSiAR1wsDAiAIGY/hUkZ+v0qAd9S7+1td3xDT4+y4Sx5abz8+4U0DSntARWRx+Nngx1fyv71RaFvhLg6yPI7qSkQOJChoWAgReAIhoCjzVAQAdrbZ2gb56qzZ/40vBrs2RiKwOtceVFeoc6iuRNzH0CQLRWxYYeOe5ENGlvUL1Tl4nvqm9GCcQzyGRzdEhTGe6JbTKdOdCjc3YUPSnUrJLIASnsHu98u6r4lvdCzHe1bYyHFNox75RQohayu0GIFEw0Isq9EgpGdI4oEW27qc4xP69t5QEVbEVMjd7dGpVGw2QGEVOhWA78ETNtagL4Mn2m1tpV4dwevHYqpoX+kiC3ej+PGNlsRkASJKIFdkNq/bW11dpQ5PcgZQHgOJz54PcgEaqvHSp7HPT5p9H/r79xYB/NojB4/7l0e4arG7vd6NB0hWIB+iPqEPrrdhxKc/il0cNCIw1CPPBVvu5p5N0Qc/+DND7r2O3uvIjMM3yAa4b7VdlNDOXjnXz/NX5Otz5vII1y53O9uss8gV+dcgR3PY0mRHI/PlGZ5OmWyAiTxGczzc6fVfQ/tKN2uTfQOhOuXWZrut2eWKAHBhQBqqdNNqe/Sktziht9VoEGJBDEdPmb5hRo6eqCpDC2LGhVThC4zRQsgZL3IK6+gUqSEpRkzWqRAVcc0VODQhA6Ncl3ShpVV8ccb0pMU66o0j/5ZTRI6zzI4EWTLFyyO8lJHEAiTi2tKozY1qhPkiLgzIsTNeepwiM8ZGzmVwnHFVzv+L5gHzAPwDMNXxTQ6uySIAAAAASUVORK5CYII=">
@@ -748,6 +748,16 @@
   .lul-p .ln span { display: inline-block; transform-origin: left center; }
   /* Edits while it's up (a rebuild) show at once; .live also stops the logo's pop from playing again */
   .lul.on.live .lul-team .lul-lg, .lul.on.live .lul-streak { animation: none; }
+  /* The next group of the same team (.swap): the bar stays up while the headshots drop, the names and the title slide
+     out, and the new group comes back in (.re: sooner than on the first entrance, as the bar is already there) */
+  .lul.on.swap .lul-hs img { transform: translate(-50%, 101%); transition: transform .22s cubic-bezier(.55,0,1,.45); transition-delay: calc(var(--r, 0) * .03s); }
+  .lul.on.swap .lul-p .lul-st, .lul.on.swap .lul-p .lul-nm { opacity: 0; transform: translateY(22px); transition: opacity .2s, transform .2s cubic-bezier(.55,0,1,.45); transition-delay: calc(var(--r, 0) * .03s); }
+  .lul.on.swap .lul-team .lul-tl.g > span { transform: translateY(105%); transition: transform .2s cubic-bezier(.55,0,1,.45); }
+  .lul.on.re .lul-hs img { transition-delay: calc(.1s + var(--i) * .1s); }
+  .lul.on.re .lul-p .lul-st { transition-delay: calc(.1s + var(--i) * .1s); }
+  .lul.on.re .lul-p .lul-nm { transition-delay: calc(.16s + var(--i) * .1s); }
+  .lul.on.re .lul-team .lul-tl > span { transition-delay: calc(.02s + var(--d, 0) * .08s); }
+  .lul.on.re .lul-team .lul-lg { animation: none; }
 
   /* ---------- Lower third ----------
      One bar low on the screen, about 1160 wide: a badge on the left (the team's logo, or the player's headshot from
@@ -2320,8 +2330,9 @@
     const renderLineup = on => {
       const box = $('luL3'), side = luSide(), t = s[side];
       const sig = JSON.stringify([side, s.lu.group, (s.lu[side] || {})[s.lu.group], s.lu.sub || '', t.name, t.bg, t.fg, logoSig(t), s.phRev || 0]);
+      const grp = side + '|' + s.lu.group;
       if (on && !box._want) {
-        box._want = true; luSig = sig;
+        box._want = true; luSig = sig; box._grp = grp; box._swap = (box._swap || 0) + 1; box.classList.remove('swap', 're');
         luPhotos().then(lib => {
           luLib = lib; if (!box._want) return Promise.reject();
           // This group's headshots are decoded before it comes in (0.8 s at most), as on baseball's batting order,
@@ -2336,10 +2347,28 @@
           void box.offsetWidth;
           requestAnimationFrame(() => { box.classList.add('on'); clearTimeout(box._live); box._live = setTimeout(() => box.classList.add('live'), 2200); });
         }).catch(() => {});
+      } else if (on && sig !== luSig && grp !== box._grp) {
+        // The next group of the same team: the old one goes out while the bar stays, the new one's headshots are
+        // decoded meanwhile (0.8 s at most), then it comes in
+        luSig = sig; box._grp = grp; const gen = box._swap = (box._swap || 0) + 1;
+        box.classList.remove('re'); box.classList.add('swap');
+        const outDone = new Promise(ok => setTimeout(ok, 430));
+        luPhotos().then(lib => {
+          luLib = lib;
+          const g = (s.lu[side] || {})[s.lu.group] || [];
+          const pics = g.map(x => photoIn(lib, t.name, { ...lineParse(x.line) })).filter(Boolean);
+          return Promise.all([outDone, window.EOTA_READY ? Promise.race([Promise.all(EOTA_READY.warm(pics)), new Promise(ok => setTimeout(ok, 800))]) : null]);
+        }).then(() => {
+          if (!box._want || box._swap !== gen) return;
+          luBuild(); // (from the state as it is now, so an edit made meanwhile is in it) void box.offsetWidth;
+          requestAnimationFrame(() => { box.classList.add('re'); box.classList.remove('swap'); });
+        }).catch(() => {});
       } else if (on && sig !== luSig) {
-        luSig = sig; luPhotos().then(lib => { luLib = lib; if (box._want && luSig === sig) luBuild(); });
+        // An edit to the group that's up: redrawn in place (mid-swap, the swap builds from it when it comes in)
+        luSig = sig;
+        luPhotos().then(lib => { luLib = lib; if (box._want && luSig === sig && !box.classList.contains('swap')) luBuild(); });
       } else if (!on && box._want) {
-        box._want = false; clearTimeout(box._live); box.classList.remove('on', 'live');
+        box._want = false; box._swap = (box._swap || 0) + 1; clearTimeout(box._live); box.classList.remove('on', 'live', 'swap', 're');
       }
     };
     // Lower third (a player's, above the bug; the announcers', in the bug's spot). In and out are Web Animations, started
@@ -3866,7 +3895,12 @@
   // Everything down; after an insert the bug comes back once it has wiped out
   const takeInserts = () => { const ins = anyIns(); if (ins || anyAbove() || brkS().on) { allOff(); if (ins) s.bugBackAt = Date.now() + 650; } };
   const showTc = () => { const d = insDelay(); allOff(); s.tc = { ...s.tc, on: true, at: Date.now() + d }; save(); };
-  const showLu = (side, group) => { const d = insDelay(); allOff(); s.lu = { ...s.lu, on: true, side, group, at: Date.now() + d }; save(); };
+  // Another group of the team that's up stays up (the names and headshots change in place); another team's lineup
+  // takes the bar out and brings it back in
+  const showLu = (side, group) => {
+    if (s.lu.on && s.lu.side === side) { const at = s.lu.at; allOff(); s.lu = { ...s.lu, on: true, side, group, at }; save(); return; }
+    const d = insDelay(); allOff(); s.lu = { ...s.lu, on: true, side, group, at: Date.now() + d }; save();
+  };
   // A graphic above the bug: an insert goes out first (and the bug comes back as it does), or the other one above the bug.
   // extra: more wait after an insert (the pop-up rises once the bug is back). Returns when it comes in.
   const aboveAt = (extra = 0) => {
