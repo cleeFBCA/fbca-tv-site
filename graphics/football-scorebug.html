@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The version: the date of the change, and a letter for each change that day. It goes up with every change (see version.js). -->
-<meta name="eota-version" content="2026.12.20c">
+<meta name="eota-version" content="2026.12.20d">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EOTA Football Scorebug</title>
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAEH0lEQVR42u2WS2xVVRSG/3/tc24vbS99UUoFLgq0xYpIkRSkEA3MfATFCDhgYBz4SoxxqImOjBGZiK+ZJkaQmBBifESDTkRTJTyKwYC1xdsCLdzb1r7u49xz9l4OemlT7MDEMOufNVnJ2uvLztrrz2Zi9RLcSgluseYB84D/L+9mIOEUS6p0a7NL1rmKMpC0VscL+GNQfuo2uWKp5j/KlNVWTvUlIQKn6GhyD6+3VQvUNxDCulJpY7W2Jd3wpAxP0ggIkAABgDc6TKVzAHQqFB1NdluzCyKQ6Enz527vbD8H/pa4j/IyBBHuWe4GRjmS5dSRad2UTotTVnH4mQIFAJbVaCwm352Td7/3MhNsaVRrNTPBsTw3rXRv7S4ao9ZhYJTOsaoCRzrNoU6vMo4De4KldXjtqN/VJyIz9y7NYPtakPAMsgVW1+Lgt8xM8MDeYjFCT9osqrSnU+b8FbQsBUBr9c6lUNXyWnalFMCO1ujJDqXhU+noxb7YHEMey6pn8MInsVRGysq0L8NXHyk+ttG+d9zzPY152Lwq6ur3t78ZE+CdfcG6JF4+5HX1m5GsAth1rw2KyBbcjjW6OOGnJzj9EEoACjyDP69Lb7o0qaFJCUMLxWQe1XEsSiAR1wsDAiAIGY/hUkZ+v0qAd9S7+1td3xDT4+y4Sx5abz8+4U0DSntARWRx+Nngx1fyv71RaFvhLg6yPI7qSkQOJChoWAgReAIhoCjzVAQAdrbZ2gb56qzZ/40vBrs2RiKwOtceVFeoc6iuRNzH0CQLRWxYYeOe5ENGlvUL1Tl4nvqm9GCcQzyGRzdEhTGe6JbTKdOdCjc3YUPSnUrJLIASnsHu98u6r4lvdCzHe1bYyHFNox75RQohayu0GIFEw0Isq9EgpGdI4oEW27qc4xP69t5QEVbEVMjd7dGpVGw2QGEVOhWA78ETNtagL4Mn2m1tpV4dwevHYqpoX+kiC3ej+PGNlsRkASJKIFdkNq/bW11dpQ5PcgZQHgOJz54PcgEaqvHSp7HPT5p9H/r79xYB/NojB4/7l0e4arG7vd6NB0hWIB+iPqEPrrdhxKc/il0cNCIw1CPPBVvu5p5N0Qc/+DND7r2O3uvIjMM3yAa4b7VdlNDOXjnXz/NX5Otz5vII1y53O9uss8gV+dcgR3PY0mRHI/PlGZ5OmWyAiTxGczzc6fVfQ/tKN2uTfQOhOuXWZrut2eWKAHBhQBqqdNNqe/Sktziht9VoEGJBDEdPmb5hRo6eqCpDC2LGhVThC4zRQsgZL3IK6+gUqSEpRkzWqRAVcc0VODQhA6Ncl3ShpVV8ccb0pMU66o0j/5ZTRI6zzI4EWTLFyyO8lJHEAiTi2tKozY1qhPkiLgzIsTNeepwiM8ZGzmVwnHFVzv+L5gHzAPwDMNXxTQ6uySIAAAAASUVORK5CYII=">
@@ -1127,6 +1127,7 @@
   button:disabled { opacity: .38; cursor: default; }
   button.cur { color: #fff; background: color-mix(in srgb, var(--cue) 28%, #24262B); border-color: var(--cue); box-shadow: inset 0 0 0 1px var(--cue); }
   button.primary { background: linear-gradient(color-mix(in srgb, var(--cue) 88%, #fff), var(--cue)); border-color: var(--cue); color: #fff; font-weight: 700; }
+  button.queued { background: linear-gradient(color-mix(in srgb, var(--wait) 85%, #fff), var(--wait)); border-color: var(--wait); color: #1F1400; font-weight: 700; }
   button.running, button.onair { background: linear-gradient(color-mix(in srgb, var(--on) 85%, #fff), var(--on)); border-color: var(--on); color: var(--on-ink); font-weight: 700; }
   button.flagon { background: linear-gradient(#FFE14D, #F2C200); border-color: #F2C200; color: #141000; font-weight: 700; }
   button.take { background: linear-gradient(color-mix(in srgb, var(--off) 85%, #fff), var(--off)); border-color: var(--off); color: #fff; font-weight: 700; }
@@ -1687,12 +1688,16 @@
     const at = { pg: s.tc.at, tcl: s.tc.at, lul: s.lu.at, sp: s.spot.at, anl: s.l3.at }[kind] || 0;
     return { kind, shown: kind && Date.now() >= at ? kind : '' };
   };
-  // The announcers' lower third whose time just ran out is still wiping out of the bug's spot: the bug waits for it
-  const annLowOut = () => s.l3.on && s.l3.ann && s.l3.until && Date.now() < s.l3.until + 650;
-  const bugShown = () => s.visible && !insNow().kind && !annLowOut() && Date.now() >= (s.bugBackAt || 0);
-  // The graphics above the bug: a player's lower third and the pop-up. Each comes in at its "at" and goes by itself at
-  // its "until" (0 = stays up). The lower third shows with the bug hidden too (in the bug's spot); the pop-up rises from
-  // behind the bug, so it waits for the bug. Neither shows over an insert or a scoring animation.
+  // A lower third (a player's or the announcers') whose time just ran out is still wiping out of the bug's spot: the
+  // bug waits for it
+  const l3LowOut = () => s.l3.on && s.l3.until && Date.now() < s.l3.until + 650;
+  // A player's lower third takes the bug's place too: the bug goes out as soon as it's called (it comes in once the bug
+  // is out) and comes back after it, unless the score bug button was clicked meanwhile to keep it hidden
+  const pl3Holds = () => s.l3.on && !s.l3.ann && !timeUp(s.l3);
+  const bugShown = () => s.visible && !insNow().kind && !pl3Holds() && !l3LowOut() && Date.now() >= (s.bugBackAt || 0);
+  // A player's lower third (in the bug's spot) and the pop-up (above the bug). Each comes in at its "at" and goes by
+  // itself at its "until" (0 = stays up). The pop-up rises from behind the bug, so it waits for the bug. Neither shows
+  // over an insert or a scoring animation.
   const timeUp = g => g.until && Date.now() >= g.until;
   const l3Shown = () => s.l3.on && !s.l3.ann && Date.now() >= s.l3.at && !timeUp(s.l3) && !insNow().kind && !tdActive();
   const popShown = () => s.pop.on && Date.now() >= s.pop.at && !timeUp(s.pop) && bugShown() && !tdActive();
@@ -2311,7 +2316,7 @@
       }
     };
     const renderL3 = () => {
-      const l = s.l3, box = $('l3'), on = l.ann ? insNow().shown === 'anl' : l3Shown(), nobug = !s.visible;
+      const l = s.l3, box = $('l3'), on = l.ann ? insNow().shown === 'anl' : l3Shown(), nobug = true; // (in the bug's spot)
       if (on && !l3Up) {
         box.style.transition = 'none'; box.classList.toggle('low', !!l.ann); box.classList.toggle('nobug', nobug); void box.offsetWidth; box.style.transition = '';
         l3Fill(); l3Up = true; l3Play(true);
@@ -3253,9 +3258,9 @@
     if (fHeld) fFired = fHeld; // the stat keeper's touchdown: its 6 points come with this one
     const prev = { away: s.away.score, home: s.home.score };
     const name = $('tdName').value.trim();
-    takeInserts();
+    const wipe = anyIns() ? 500 : 0; takeInserts(); // whatever is in the bug's spot wipes out before the score starts from the bug
     const photo = tdPhoto || findPhoto(s[tdSide].name, $('tdNum').value.trim(), name);
-    s.td = { side: tdSide, at: Date.now() + 150 + Math.max(brkDownIn(), xpLag()), num: $('tdNum').value.trim(), name, desc: tdDesc($('tdType').value, $('tdYds').value), photo: name ? photo : '', prev };
+    s.td = { side: tdSide, at: Date.now() + 150 + Math.max(brkDownIn(), xpLag(), wipe), num: $('tdNum').value.trim(), name, desc: tdDesc($('tdType').value, $('tdYds').value), photo: name ? photo : '', prev };
     if ($('tdAdd6').checked) s[tdSide].score += 6;
     s.visible = true; s.note = null;
     if (s.clock.run) setClock(clockMs(s.clock), false);
@@ -3281,8 +3286,8 @@
     if (fHeld) fFired = fHeld; // the stat keeper's field goal: its 3 points come with this one
     const prev = { away: s.away.score, home: s.home.score };
     const name = $('fgName').value.trim(), num = $('fgNum').value.trim();
-    takeInserts();
-    s.td = { kind: 'fg', side: fgSide, at: Date.now() + 150 + Math.max(brkDownIn(), xpLag()), num, name, desc: fgDesc($('fgYds').value), photo: name ? fgPhoto || findPhoto(s[fgSide].name, num, name) : '', prev };
+    const wipe = anyIns() ? 500 : 0; takeInserts(); // whatever is in the bug's spot wipes out before the score starts from the bug
+    s.td = { kind: 'fg', side: fgSide, at: Date.now() + 150 + Math.max(brkDownIn(), xpLag(), wipe), num, name, desc: fgDesc($('fgYds').value), photo: name ? fgPhoto || findPhoto(s[fgSide].name, num, name) : '', prev };
     if ($('fgAdd3').checked) s[fgSide].score += 3;
     s.visible = true; s.note = null;
     if (s.clock.run) setClock(clockMs(s.clock), false);
@@ -3308,8 +3313,8 @@
     if (fHeld) fFired = fHeld; // the stat keeper's safety: its 2 points come with this one
     const prev = { away: s.away.score, home: s.home.score };
     const name = $('sfName').value.trim(), num = $('sfNum').value.trim();
-    takeInserts();
-    s.td = { kind: 'saf', side: sfSide, at: Date.now() + 150 + Math.max(brkDownIn(), xpLag()), num, name, desc: $('sfDesc').value.trim() || 'Safety', photo: name ? sfPhoto || findPhoto(s[sfSide].name, num, name) : '', prev };
+    const wipe = anyIns() ? 500 : 0; takeInserts(); // whatever is in the bug's spot wipes out before the score starts from the bug
+    s.td = { kind: 'saf', side: sfSide, at: Date.now() + 150 + Math.max(brkDownIn(), xpLag(), wipe), num, name, desc: $('sfDesc').value.trim() || 'Safety', photo: name ? sfPhoto || findPhoto(s[sfSide].name, num, name) : '', prev };
     if ($('sfAdd2').checked) s[sfSide].score += 2;
     s.visible = true; s.note = null;
     if (s.clock.run) setClock(clockMs(s.clock), false);
@@ -3737,8 +3742,8 @@
   // One graphic at a time, as on basketball: the inserts in the bug's place (title card, lineup, spotlight, the
   // announcers' lower third) and the graphics above the bug (a player's lower third, the pop-up). Showing any of them
   // takes the others down first, and it comes in once they (or the bug) are out.
-  const anyIns = () => s.tc.on || s.lu.on || s.spot.on || (s.l3.on && s.l3.ann);
-  const anyAbove = () => (s.l3.on && !s.l3.ann) || s.pop.on || xpUp(); // and the stat panel
+  const anyIns = () => s.tc.on || s.lu.on || s.spot.on || s.l3.on; // (a player's lower third is in the bug's spot too)
+  const anyAbove = () => s.pop.on || xpUp(); // and the stat panel
   // How long the new insert waits: another insert's wipe out, the bug going out, or a lower third or pop-up going
   const insDelay = () => Math.max(brkDownIn(), anyIns() ? 650 : bugShown() ? 850 : anyAbove() ? 600 : 0); // and the break score going down
   const allOff = () => { xpDown(); s.tc = { ...s.tc, on: false }; s.lu = { ...s.lu, on: false }; s.spot = { ...s.spot, on: false }; s.l3 = { ...s.l3, on: false }; s.pop = { ...s.pop, on: false }; if (brkS().on) s.brk = { ...brkS(), on: false, off: Date.now() }; };
@@ -3865,11 +3870,13 @@
   const showL3 = it => {
     const secs = secsOf('lSecs'), photo = $('lPhoto').checked ? photoForLine(it.team, it.name) : '';
     if (l3Live(it)) { const from = Math.max(Date.now(), s.l3.at); s.l3 = { ...s.l3, role: it.role || '', stat: it.stat, photo, until: secs ? from + secs * 1000 : 0 }; save(); return; }
-    const at = aboveAt();
+    // In the bug's spot: the bug (or another graphic there) goes out first, then it comes in
+    const at = Date.now() + insDelay(); allOff();
     s.l3 = { on: true, at, until: secs ? at + secs * 1000 : 0, name: it.name, role: it.role || '', stat: it.stat, team: it.team, photo, ann: false };
     save();
   };
-  const hideL3 = () => { s.l3 = { ...s.l3, on: false }; save(); };
+  // Down: the bug comes back once it has wiped out (if the score bug button is still amber)
+  const hideL3 = () => { s.l3 = { ...s.l3, on: false }; s.bugBackAt = Date.now() + 650; save(); };
   // A player picked from the stats: the line takes the newest numbers on Show, as long as the name is still theirs
   let lsRole = '';
   const lsFill = () => { const pk = pickOf($('lsPlayer')); if (!pk) return; $('lName').value = plName(pk.p); $('lTeam').value = pk.side;
@@ -4650,8 +4657,7 @@
 
   // ---------- Draw the controls ----------
   const ui = () => {
-    $('btnShow').textContent = s.visible ? 'Hide score bug' : 'Show score bug';
-    $('btnShow').className = s.visible ? 'onair' : 'primary';
+    bugBtn();
     drawTeams(); drawTdSide(); fillSetup(); insUi(); xpUi(); outUi(); brkUi();
     document.querySelectorAll('[data-q]').forEach(b => b.classList.toggle('cur', b.dataset.q === s.qtr));
     document.querySelectorAll('[data-d]').forEach(b => b.classList.toggle('cur', +b.dataset.d === s.down));
@@ -4660,11 +4666,22 @@
     $('ddShow').textContent = dd;
     ctlTick();
   };
+  // The score bug button. Amber: a graphic has the bug's place and the bug comes back when it goes down (clicking keeps
+  // the bug hidden). Not during a scoring animation or the break score, which are the bug itself.
+  const bugBtn = () => {
+    const q = s.visible && !bugShown() && !tdActive() && !brkS().on;
+    const text = !s.visible ? 'Show score bug' : q ? 'Score bug returns after' : 'Hide score bug', cls = !s.visible ? 'primary' : q ? 'queued' : 'onair';
+    const b = $('btnShow');
+    if (b.textContent !== text) b.textContent = text;
+    if (b.className !== cls) b.className = cls;
+    b.title = q ? 'The score bug comes back when the graphic in its place goes down. Click to keep it hidden.' : '';
+  };
   const ctlTick = () => {
+    bugBtn();
     if (s.toCall && Date.now() > s.toCall.at + 3600) { s.toCall = null; save(); return; } // the timeout panel is over
     // A lower third or pop-up whose time is up comes down (the outputs take it down on time by themselves too). After
-    // the announcers' lower third, the bug comes back once it has wiped out of its spot.
-    if (s.l3.on && timeUp(s.l3)) { const ann = s.l3.ann; s.l3 = { ...s.l3, on: false }; if (ann) s.bugBackAt = Math.max(s.bugBackAt || 0, s.l3.until + 650); save(); return; }
+    // a lower third, the bug comes back once it has wiped out of its spot.
+    if (s.l3.on && timeUp(s.l3)) { s.l3 = { ...s.l3, on: false }; s.bugBackAt = Math.max(s.bugBackAt || 0, s.l3.until + 650); save(); return; }
     if (s.pop.on && timeUp(s.pop)) { s.pop = { ...s.pop, on: false }; save(); return; }
     if (xpTick()) return;
     gfxNow();
