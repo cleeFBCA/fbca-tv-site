@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The version: the date of the change, and a letter for each change that day. It goes up with every change (see version.js). -->
-<meta name="eota-version" content="2026.12.20l">
+<meta name="eota-version" content="2026.12.20m">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EOTA Football Scorebug</title>
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAEH0lEQVR42u2WS2xVVRSG/3/tc24vbS99UUoFLgq0xYpIkRSkEA3MfATFCDhgYBz4SoxxqImOjBGZiK+ZJkaQmBBifESDTkRTJTyKwYC1xdsCLdzb1r7u49xz9l4OemlT7MDEMOufNVnJ2uvLztrrz2Zi9RLcSgluseYB84D/L+9mIOEUS6p0a7NL1rmKMpC0VscL+GNQfuo2uWKp5j/KlNVWTvUlIQKn6GhyD6+3VQvUNxDCulJpY7W2Jd3wpAxP0ggIkAABgDc6TKVzAHQqFB1NdluzCyKQ6Enz527vbD8H/pa4j/IyBBHuWe4GRjmS5dSRad2UTotTVnH4mQIFAJbVaCwm352Td7/3MhNsaVRrNTPBsTw3rXRv7S4ao9ZhYJTOsaoCRzrNoU6vMo4De4KldXjtqN/VJyIz9y7NYPtakPAMsgVW1+Lgt8xM8MDeYjFCT9osqrSnU+b8FbQsBUBr9c6lUNXyWnalFMCO1ujJDqXhU+noxb7YHEMey6pn8MInsVRGysq0L8NXHyk+ttG+d9zzPY152Lwq6ur3t78ZE+CdfcG6JF4+5HX1m5GsAth1rw2KyBbcjjW6OOGnJzj9EEoACjyDP69Lb7o0qaFJCUMLxWQe1XEsSiAR1wsDAiAIGY/hUkZ+v0qAd9S7+1td3xDT4+y4Sx5abz8+4U0DSntARWRx+Nngx1fyv71RaFvhLg6yPI7qSkQOJChoWAgReAIhoCjzVAQAdrbZ2gb56qzZ/40vBrs2RiKwOtceVFeoc6iuRNzH0CQLRWxYYeOe5ENGlvUL1Tl4nvqm9GCcQzyGRzdEhTGe6JbTKdOdCjc3YUPSnUrJLIASnsHu98u6r4lvdCzHe1bYyHFNox75RQohayu0GIFEw0Isq9EgpGdI4oEW27qc4xP69t5QEVbEVMjd7dGpVGw2QGEVOhWA78ETNtagL4Mn2m1tpV4dwevHYqpoX+kiC3ej+PGNlsRkASJKIFdkNq/bW11dpQ5PcgZQHgOJz54PcgEaqvHSp7HPT5p9H/r79xYB/NojB4/7l0e4arG7vd6NB0hWIB+iPqEPrrdhxKc/il0cNCIw1CPPBVvu5p5N0Qc/+DND7r2O3uvIjMM3yAa4b7VdlNDOXjnXz/NX5Otz5vII1y53O9uss8gV+dcgR3PY0mRHI/PlGZ5OmWyAiTxGczzc6fVfQ/tKN2uTfQOhOuXWZrut2eWKAHBhQBqqdNNqe/Sktziht9VoEGJBDEdPmb5hRo6eqCpDC2LGhVThC4zRQsgZL3IK6+gUqSEpRkzWqRAVcc0VODQhA6Ncl3ShpVV8ccb0pMU66o0j/5ZTRI6zzI4EWTLFyyO8lJHEAiTi2tKozY1qhPkiLgzIsTNeepwiM8ZGzmVwnHFVzv+L5gHzAPwDMNXxTQ6uySIAAAAASUVORK5CYII=">
@@ -308,8 +308,8 @@
   .fb.off .tdTop > * { transform: translateY(36px); transition: transform .28s cubic-bezier(.45,0,.8,.5) 0s; } /* gone behind the main row before it leaves */
 
   /* ---------- Touchdown ---------- */
-  .td { position: absolute; inset: 0; z-index: 2; pointer-events: none; visibility: hidden; /* above the clock (z-index 1), so its chevrons can glow over the bug */ --c: #555; --f: #fff; --lt: color-mix(in srgb, var(--c) 38%, #fff); }
-  .td.on { visibility: visible; }
+  .td { position: absolute; inset: 0; z-index: 2; pointer-events: none; opacity: 0; /* above the clock (z-index 1), so its chevrons can glow over the bug */ --c: #555; --f: #fff; --lt: color-mix(in srgb, var(--c) 38%, #fff); }
+  .td.on { opacity: 1; }
   .td .glow { filter: drop-shadow(0 0 7px color-mix(in srgb, var(--lt) 80%, transparent)) drop-shadow(0 0 2px var(--lt)); }
   /* The shield */
   .td .shw { position: absolute; left: 852px; top: 790px; width: 216px; height: 262px; transform-origin: 50% 100%; }
@@ -424,8 +424,8 @@
      end and its score huge in the darker slanted box, the EOTA shield in the middle), and a bottom strip (the names
      and records, the status in a dark pill). The panels, scores and the clock box are copies of the bug's that start
      exactly over it; the build (bsBuild) stretches them out into this, and the out plays it backward. */
-  .bsc { position: absolute; inset: 0; z-index: 1; pointer-events: none; visibility: hidden; color: #fff; }
-  .bsc.bs-on { visibility: visible; }
+  .bsc { position: absolute; inset: 0; z-index: 1; pointer-events: none; opacity: 0; color: #fff; }
+  .bsc.bs-on { opacity: 1; }
   .bsc .bs-side { --c: #555; --f: #fff; --lt: color-mix(in srgb, var(--c) 42%, #fff); --hi: color-mix(in srgb, var(--c) 72%, #fff);
     --dk: color-mix(in srgb, var(--c) 58%, #000); --dd: color-mix(in srgb, var(--c) 30%, #08090B); }
   .bsc i { font-style: normal; }
@@ -874,7 +874,7 @@
     --c: #3A3D44; --f: #fff; --lt: color-mix(in srgb, var(--c) 42%, #fff); --hi: color-mix(in srgb, var(--c) 72%, #fff);
     --dk: color-mix(in srgb, var(--c) 58%, #000); --dd: color-mix(in srgb, var(--c) 30%, #08090B);
     transition: bottom .45s cubic-bezier(.6,0,.3,1); }
-  .l3.hidden { visibility: hidden; }
+  .l3.hidden { opacity: 0; }
   /* The bug's spot: the bottom of the bar on the bottom of the bug (1038) */
   .l3.nobug, .l3.low { bottom: 42px; }
   .l3 .lbar { position: absolute; left: 150px; right: 0; top: 0; bottom: 0; overflow: hidden;
@@ -924,7 +924,9 @@
   .l3 .lblk .lg b { font: 800 60px/1 var(--font-display); color: var(--f); text-shadow: 0 2px 6px rgba(0,0,0,.4); }
   .l3 .lblk .lg .logo { width: 120px; }
   /* With a headshot: the photo fills the badge from the top, the logo small and faint behind it */
-  .l3 .lblk.ph .lg { left: auto; right: 44px; top: 8px; bottom: auto; width: 70px; height: 56px; opacity: .25; }
+  /* With a headshot: the logo large and faint behind it (as on the stat panel), whole */
+  .l3 .lblk.ph .lg { left: -6px; right: 14px; top: 4px; bottom: -12px; opacity: .2; filter: grayscale(.3) brightness(1.6); }
+  .l3 .lblk.ph .lg img { filter: none; } .l3 .lblk.ph .lg b { font-size: 110px; }
   .l3 .lblk .lph { position: absolute; inset: 0; clip-path: polygon(0 0, 100% 0, calc(100% - 40px) 100%, 0 100%); }
   .l3 .lblk .lph img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; object-position: center top; }
   .l3 .lblk .lfl { position: absolute; inset: -20px; border-radius: 50%; opacity: 0; pointer-events: none; background: radial-gradient(closest-side, #fff, color-mix(in srgb, var(--lt) 60%, transparent) 45%, transparent 75%); }
@@ -973,11 +975,11 @@
      Only the team colors and logos (--c, --f) and these classes: it copies as is into the other scorebugs. The motion is
      Web Animations in the Upcoming schedule script. Also here: the graphics tabs in rows of three with the last row's
      buttons sharing it evenly, so an extra tab never leaves a ragged row. */
-  .sch { position: absolute; left: 0; bottom: 80px; width: 372px; z-index: 4; color: #fff; visibility: hidden;
+  .sch { position: absolute; left: 0; bottom: 80px; width: 372px; z-index: 4; color: #fff; opacity: 0;
     display: flex; flex-direction: column; padding-left: 14px; font-family: var(--font-display); text-transform: uppercase;
     --c: #3A3D44; --f: #fff; --lt: color-mix(in srgb, var(--c) 42%, #fff); --hi: color-mix(in srgb, var(--c) 72%, #fff);
     --dk: color-mix(in srgb, var(--c) 58%, #000); --dd: color-mix(in srgb, var(--c) 30%, #08090B); }
-  .sch.sch-up { visibility: visible; }
+  .sch.sch-up { opacity: 1; }
   .sch-spine { position: absolute; left: 0; top: 0; bottom: 0; width: 14px; background: linear-gradient(90deg, var(--hi), var(--c) 45%, var(--dk)); }
   .sch-spine::after { content: ''; position: absolute; right: 0; top: 0; bottom: 0; width: 2px; background: rgba(255,255,255,.55); }
   /* The light at the spine's leading edge as it wipes up */
@@ -1138,8 +1140,10 @@
      the infraction in black. Positions are in the bug's frame (980 wide); the left team's are the right team's
      mirrored (.L sets right where .R sets left). The page sets the width past the bug (--w) to fit the words, and --e,
      the outer end's width. Motion: xpPlay. */
-  .fb .xp { position: absolute; top: 0; height: 124px; width: calc(980px + var(--w, 300px)); z-index: 1; pointer-events: none; visibility: hidden; color: var(--f); }
-  .fb .xp.xp-on { visibility: visible; }
+  .fb .xp { position: absolute; top: 0; height: 124px; width: calc(980px + var(--w, 300px)); z-index: 1; pointer-events: none; opacity: 0; color: var(--f); }
+  /* Shown and hidden by opacity, not visibility: visibility is inherited, and Chrome can leave a part that holds an
+     animation with the hidden it inherited before (the panel's body stayed hidden when it was shown again quickly) */
+  .fb .xp.xp-on { opacity: 1; }
   .fb .xp.R { left: 0; } .fb .xp.L { right: 0; }
   .fb .xp-top { position: absolute; top: 2px; height: 32px; }
   .fb .xp.R .xp-top { left: 594px; right: 8px; } .fb .xp.L .xp-top { right: 594px; left: 8px; }
@@ -1207,9 +1211,10 @@
   .fb .xp-body.xp-hasex .xp-pn { font-size: 46px; }
   /* The outer end: a headshot (from the top of the photo) rising from behind the panel's bottom edge, the logo large and
      faint behind it; or the team's logo */
-  .fb .xp-end { position: absolute; top: -14px; bottom: 8px; width: var(--e, 0px); overflow: hidden; }
+  .fb .xp-end { position: absolute; top: -14px; bottom: 8px; width: var(--e, 0px); }
   .fb .xp-ghost { z-index: 3; pointer-events: none; }
-  .fb .xp.R .xp-end { right: 0; border-radius: 0 0 14px 0; } .fb .xp.L .xp-end { left: 0; border-radius: 0 0 0 14px; }
+  .fb .xp-ph { overflow: hidden; } .fb .xp.R .xp-ph { border-radius: 0 0 14px 0; } .fb .xp.L .xp-ph { border-radius: 0 0 0 14px; }
+  .fb .xp.R .xp-end { right: 0; } .fb .xp.L .xp-end { left: 0; }
   .fb .xp-wm { position: absolute; inset: 16px -26px -16px; background: center / contain no-repeat; opacity: .2; filter: grayscale(.3) brightness(1.6); }
   .fb .xp-ph { position: absolute; inset: 0; }
   .fb .xp-ph img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; object-position: center top; filter: drop-shadow(0 0 6px rgba(0,0,0,.35)); }
@@ -2639,7 +2644,7 @@
       L1.querySelector('.rl').textContent = l.role || '';
       $('l3L2').textContent = l.stat || '';
       box.classList.toggle('one', !l.stat);
-      // The badge: the headshot (the logo small and faint behind it), or the logo, the team's letters, or for the
+      // The badge: the headshot (the logo large and faint behind it), or the logo, the team's letters, or for the
       // neutral colors the EOTA logo
       const blk = box.querySelector('.lblk'), lg = blk.querySelector('.lg'), ph = blk.querySelector('.lph');
       lg.replaceChildren(t ? (t.logo ? Object.assign(elm('img'), { src: t.logo, alt: '' }) : elm('b', null, abbrOf(t))) : elm('i', 'logo'));
