@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The version: the date of the change, and a letter for each change that day. It goes up with every change (see version.js). -->
-<meta name="eota-version" content="2026.12.20a">
+<meta name="eota-version" content="2026.12.20b">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EOTA Football Scorebug</title>
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAEH0lEQVR42u2WS2xVVRSG/3/tc24vbS99UUoFLgq0xYpIkRSkEA3MfATFCDhgYBz4SoxxqImOjBGZiK+ZJkaQmBBifESDTkRTJTyKwYC1xdsCLdzb1r7u49xz9l4OemlT7MDEMOufNVnJ2uvLztrrz2Zi9RLcSgluseYB84D/L+9mIOEUS6p0a7NL1rmKMpC0VscL+GNQfuo2uWKp5j/KlNVWTvUlIQKn6GhyD6+3VQvUNxDCulJpY7W2Jd3wpAxP0ggIkAABgDc6TKVzAHQqFB1NdluzCyKQ6Enz527vbD8H/pa4j/IyBBHuWe4GRjmS5dSRad2UTotTVnH4mQIFAJbVaCwm352Td7/3MhNsaVRrNTPBsTw3rXRv7S4ao9ZhYJTOsaoCRzrNoU6vMo4De4KldXjtqN/VJyIz9y7NYPtakPAMsgVW1+Lgt8xM8MDeYjFCT9osqrSnU+b8FbQsBUBr9c6lUNXyWnalFMCO1ujJDqXhU+noxb7YHEMey6pn8MInsVRGysq0L8NXHyk+ttG+d9zzPY152Lwq6ur3t78ZE+CdfcG6JF4+5HX1m5GsAth1rw2KyBbcjjW6OOGnJzj9EEoACjyDP69Lb7o0qaFJCUMLxWQe1XEsSiAR1wsDAiAIGY/hUkZ+v0qAd9S7+1td3xDT4+y4Sx5abz8+4U0DSntARWRx+Nngx1fyv71RaFvhLg6yPI7qSkQOJChoWAgReAIhoCjzVAQAdrbZ2gb56qzZ/40vBrs2RiKwOtceVFeoc6iuRNzH0CQLRWxYYeOe5ENGlvUL1Tl4nvqm9GCcQzyGRzdEhTGe6JbTKdOdCjc3YUPSnUrJLIASnsHu98u6r4lvdCzHe1bYyHFNox75RQohayu0GIFEw0Isq9EgpGdI4oEW27qc4xP69t5QEVbEVMjd7dGpVGw2QGEVOhWA78ETNtagL4Mn2m1tpV4dwevHYqpoX+kiC3ej+PGNlsRkASJKIFdkNq/bW11dpQ5PcgZQHgOJz54PcgEaqvHSp7HPT5p9H/r79xYB/NojB4/7l0e4arG7vd6NB0hWIB+iPqEPrrdhxKc/il0cNCIw1CPPBVvu5p5N0Qc/+DND7r2O3uvIjMM3yAa4b7VdlNDOXjnXz/NX5Otz5vII1y53O9uss8gV+dcgR3PY0mRHI/PlGZ5OmWyAiTxGczzc6fVfQ/tKN2uTfQOhOuXWZrut2eWKAHBhQBqqdNNqe/Sktziht9VoEGJBDEdPmb5hRo6eqCpDC2LGhVThC4zRQsgZL3IK6+gUqSEpRkzWqRAVcc0VODQhA6Ncl3ShpVV8ccb0pMU66o0j/5ZTRI6zzI4EWTLFyyO8lJHEAiTi2tKozY1qhPkiLgzIsTNeepwiM8ZGzmVwnHFVzv+L5gHzAPwDMNXxTQ6uySIAAAAASUVORK5CYII=">
@@ -496,13 +496,15 @@
   .bsc .bs-ctr svg.bs-L { left: 3px; } .bsc .bs-ctr svg.bs-R { right: 3px; }
   .bsc .bs-ctr path { fill: #fff; }
   /* The shield: the EOTA logo on dark glass, a thin light rim with a soft glow */
-  .bsc .bs-shw { position: absolute; left: 848px; top: 736px; width: 224px; height: 220px; z-index: 2; filter: drop-shadow(0 4px 8px rgba(0,0,0,.5)); }
+  .bsc .bs-shw { position: absolute; left: 848px; top: 736px; width: 224px; height: 220px; z-index: 2; filter: drop-shadow(0 4px 8px rgba(0,0,0,.5)); clip-path: inset(0 -80px); }
   .bsc .bs-shield { position: absolute; inset: 0; }
   .bsc .bs-shield i.bs-in, .bsc .bs-shield .bs-chv, .bsc .bs-shield .bs-shine { display: none; }
   .bsc .bs-shield .logo { position: absolute; left: 26px; right: 26px; top: 26px; filter: drop-shadow(0 0 8px rgba(234,175,15,.4)); }
   .bsc .bs-shield .bs-chv { position: absolute; left: 82px; top: 152px; width: 40px; height: 14px; background: var(--gold); opacity: .85; clip-path: polygon(0 0, 50% 100%, 100% 0, 82% 0, 50% 64%, 18% 0); }
   .bsc .bs-shield .bs-shine { position: absolute; left: -20%; right: -20%; top: 0; height: 40%; background: linear-gradient(transparent, rgba(255,255,255,.4), transparent); transform: translateY(-140%) skewY(-20deg); }
-  .bsc .bs-flash { position: absolute; left: 960px; top: 840px; width: 520px; height: 520px; margin: -260px 0 0 -260px; border-radius: 50%; z-index: 3; opacity: 0;
+  /* The flash is kept inside the main row (bs-fw), so it doesn't spill a haze onto the video above and below it */
+  .bsc .bs-fw { position: absolute; left: 260px; top: 736px; width: 1400px; height: 220px; overflow: hidden; z-index: 3; border-radius: 6px 6px 16px 16px; }
+  .bsc .bs-flash { position: absolute; left: 700px; top: 104px; width: 520px; height: 520px; margin: -260px 0 0 -260px; border-radius: 50%; z-index: 3; opacity: 0;
     background: radial-gradient(closest-side, #fff, rgba(255,255,255,.45) 30%, transparent 70%); }
   /* The logos, large at the outer ends, over the panels' edges */
   .bsc .bs-lg { position: absolute; top: 722px; width: 250px; height: 248px; z-index: 2; display: grid; place-items: center; }
@@ -1308,7 +1310,7 @@
     <div class="bs-shw" id="bsShw"><div class="bs-shield"><i class="bs-in"></i><i class="logo"></i><i class="bs-chv"></i><i class="bs-shine"></i></div></div>
     <div class="bs-lg bs-L bs-side" id="bsLgL"></div>
     <div class="bs-lg bs-R bs-side" id="bsLgR"></div>
-    <i class="bs-flash" id="bsFlash"></i>
+    <i class="bs-fw"><i class="bs-flash" id="bsFlash"></i></i>
   </div>
   <div class="td" id="td">
     <div class="fx"><i class="rays" id="tdRays"></i><i class="flash wide" id="tdFlash2"></i></div>
@@ -1822,7 +1824,9 @@
   // it builds from "at" while on; taken down at "off", the build plays backward from wherever it had got to, a little
   // faster. title '' = the title card's title (EOTA Football for the default); mode 'auto' | 'text' (status, typed).
   // seen: the end of a quarter it was last shown at (so the reminder stops).
-  const BRK_IN = 1400, BRK_OUT_RATE = 1.25;
+  // BRK_OUT_FROM: the take-down starts from here, not BRK_IN. By 1.2 s every step looks finished (the last ones are only
+  // easing in their final 1%), so starting the out from BRK_IN sat still for ~250 ms while those tails played backward.
+  const BRK_IN = 1400, BRK_OUT_RATE = 1.25, BRK_OUT_FROM = 1200;
   const brkS = () => s.brk || { on: false, at: 0, off: 0, title: '', mode: 'auto', status: '', seen: '' };
   const brkDefTitle = () => { const m = String(s.match.title || '').trim(); return m && !/^football$/i.test(m) ? m : 'EOTA Football'; };
   const brkTitle = () => String(brkS().title || '').trim() || brkDefTitle();
@@ -1849,10 +1853,10 @@
     const b = brkS(), now = Date.now();
     if (b.on) return Math.max(0, Math.min(BRK_IN, now - b.at));
     if (!b.off) return 0;
-    return Math.max(0, Math.min(BRK_IN, b.off - b.at) - (now - b.off) * BRK_OUT_RATE);
+    return Math.max(0, Math.min(BRK_OUT_FROM, b.off - b.at) - (now - b.off) * BRK_OUT_RATE);
   };
   // How long until it's all the way down if it's taken down now (0 when it's down)
-  const brkDownIn = () => { const b = brkS(); return (b.on ? Math.max(0, Math.min(BRK_IN, Date.now() - b.at)) : brkPos()) / BRK_OUT_RATE; };
+  const brkDownIn = () => { const b = brkS(); return (b.on ? Math.max(0, Math.min(BRK_OUT_FROM, Date.now() - b.at)) : brkPos()) / BRK_OUT_RATE; };
 
   // ======================= OUTPUT =======================
   const render = (() => {
@@ -2456,7 +2460,9 @@
       const fb = $('fb'), pans = [['L', $('bsPanL')], ['R', $('bsPanR')]], ctr = $('bsCtr'), SW = 300;
       if (fromBug) {
         // ---- The bug's top row sinks behind its main row; its logos, records, timeouts and clock fade ----
-        ['nmL', 'nmR', 'midTop', 'flagCard'].forEach(id => A($(id), [{ translate: '0 0' }, { translate: '0 40px' }], 0, 260, IN));
+        // An even ease, so it moves from the first frame (a steep ease-in sat still ~200 ms, then dropped) and settles
+        // back gently when the out plays it backward
+        ['nmL', 'nmR', 'midTop', 'flagCard'].forEach(id => A($(id), [{ translate: '0 0' }, { translate: '0 40px' }], 0, 260, 'cubic-bezier(.45,0,.55,1)'));
         fb.querySelectorAll('.pan .lg, .pan .rec, .pan .tos, .pan .poss, .ctr .brk, .ctr .clk, .ctr .qtr, .ctr .pc, .ctr .sep').forEach(n => A(n, [{ opacity: 1 }, { opacity: 0 }], 40, 220, 'linear'));
         // ---- The copies take its place (they look the same at this moment) ----
         A(fb, [{ opacity: 1 }, { opacity: 0 }], SW, 1, 'linear');
@@ -2495,18 +2501,22 @@
       A(ctr, [{ transform: 'none', filter: 'brightness(1)', opacity: 1, easing: 'ease-out' }, { transform: 'translateY(-24px) scale(1.04)', filter: 'brightness(2.2)', opacity: 1, offset: .25, easing: 'cubic-bezier(.5,0,.75,.3)' },
         { transform: 'translateY(-150px) scale(.22)', filter: 'brightness(3)', opacity: 0 }], ST + 40, 420, 'linear');
       const shw = $('bsShw');
-      A(shw, [{ opacity: 0, transform: 'scale(.2)' }, { opacity: 1, transform: 'scale(1.08)', offset: .6 }, { opacity: 1, transform: 'none' }], ST + 380, 440);
+      // The wrapper fades; the shield inside it pops (the wrapper clips it to the row, so its overshoot and shadow
+      // never show below or above the bar)
+      A(shw, [{ opacity: 0 }, { opacity: 1, offset: .6 }, { opacity: 1 }], ST + 380, 440);
+      A(shw.querySelector('.bs-shield'), [{ transform: 'scale(.2)' }, { transform: 'scale(1.08)', offset: .6 }, { transform: 'none' }], ST + 380, 440);
       A(shw.querySelector('.bs-shield'), [{ filter: 'brightness(2.6)' }, { filter: 'brightness(1)' }], ST + 380, 620, 'ease-out');
       A($('bsFlash'), [{ opacity: 0, transform: 'scale(.2)' }, { opacity: .9, transform: 'scale(.7)', offset: .3 }, { opacity: 0, transform: 'scale(1.15)' }], ST + 380, 520, 'ease-out');
-      A(shw.querySelector('.bs-shine'), [{ transform: 'translateY(-140%) skewY(-20deg)' }, { transform: 'translateY(400%) skewY(-20deg)' }], ST + 700, 450, 'cubic-bezier(.4,0,.2,1)');
+      A(shw.querySelector('.bs-shine'), [{ transform: 'translateY(-140%) skewY(-20deg)' }, { transform: 'translateY(400%) skewY(-20deg)' }], ST + 700, 400, 'cubic-bezier(.4,0,.2,1)');
       // ---- The title rises out from behind the main row; the bottom strip drops out from under it ----
       A($('bsTitle'), [{ translate: '0 60px' }, { translate: '0 0' }], ST + 540, 420);
       A($('bsBot'), [{ translate: '0 -62px' }, { translate: '0 0' }], ST + 580, 420);
       // ---- Last: the logos, the names and records, the status ----
       pans.forEach(([k], i) => {
         const d = k === 'L' ? -1 : 1;
-        A($('bsLg' + k), [{ opacity: 0, transform: `translateX(${d * 50}px) scale(.6)` }, { opacity: 1, transform: 'scale(1.06)', offset: .65 }, { opacity: 1, transform: 'none' }], ST + 620 + i * 60, 460);
-        A($('bsNm' + k).querySelector('span'), [{ opacity: 0, translate: `${d * 30}px 0` }, { opacity: 1, translate: '0 0' }], ST + 760 + i * 40, 340);
+        // (everything ends by BRK_IN, so the held graphic is still; the out starts from BRK_OUT_FROM, where it all looks done)
+        A($('bsLg' + k), [{ opacity: 0, transform: `translateX(${d * 50}px) scale(.6)` }, { opacity: 1, transform: 'scale(1.06)', offset: .65 }, { opacity: 1, transform: 'none' }], ST + 620 + i * 60, 420);
+        A($('bsNm' + k).querySelector('span'), [{ opacity: 0, translate: `${d * 30}px 0` }, { opacity: 1, translate: '0 0' }], ST + 760 + i * 40, 300);
       });
       A($('bsSt').querySelector('span'), [{ opacity: 0, scale: '.6' }, { opacity: 1, scale: '1.08', offset: .6 }, { opacity: 1, scale: '1' }], ST + 720, 380);
     };
@@ -2522,7 +2532,7 @@
       const key = b.on ? 'in' + b.at : 'out' + b.at + ':' + b.off;
       if (key !== bsKey) { bsKey = key; bsBuild(bugShown()); box.classList.add('bs-on'); }
       bsAnims.forEach(a => { a.playbackRate = b.on ? 1 : -BRK_OUT_RATE; a.currentTime = b.on ? now - b.at : pos; });
-      box.classList.toggle('bs-held', b.on && now - b.at >= BRK_IN);
+      if (b.on) box.classList.toggle('bs-held', now - b.at >= BRK_IN); // (kept going down, so a sweep isn't cut off mid-pass)
       // Back once it's all the way up (the sweeps start) or all the way down (the copies go, the bug is itself again)
       const wait = b.on ? b.at + BRK_IN - now : pos / BRK_OUT_RATE;
       if (wait > 0) bsTimer = setTimeout(bsDraw, wait + 30);
