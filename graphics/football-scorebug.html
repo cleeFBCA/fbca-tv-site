@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The version: the date of the change, and a letter for each change that day. It goes up with every change (see version.js). -->
-<meta name="eota-version" content="2026.12.20e">
+<meta name="eota-version" content="2026.12.20f">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EOTA Football Scorebug</title>
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAEH0lEQVR42u2WS2xVVRSG/3/tc24vbS99UUoFLgq0xYpIkRSkEA3MfATFCDhgYBz4SoxxqImOjBGZiK+ZJkaQmBBifESDTkRTJTyKwYC1xdsCLdzb1r7u49xz9l4OemlT7MDEMOufNVnJ2uvLztrrz2Zi9RLcSgluseYB84D/L+9mIOEUS6p0a7NL1rmKMpC0VscL+GNQfuo2uWKp5j/KlNVWTvUlIQKn6GhyD6+3VQvUNxDCulJpY7W2Jd3wpAxP0ggIkAABgDc6TKVzAHQqFB1NdluzCyKQ6Enz527vbD8H/pa4j/IyBBHuWe4GRjmS5dSRad2UTotTVnH4mQIFAJbVaCwm352Td7/3MhNsaVRrNTPBsTw3rXRv7S4ao9ZhYJTOsaoCRzrNoU6vMo4De4KldXjtqN/VJyIz9y7NYPtakPAMsgVW1+Lgt8xM8MDeYjFCT9osqrSnU+b8FbQsBUBr9c6lUNXyWnalFMCO1ujJDqXhU+noxb7YHEMey6pn8MInsVRGysq0L8NXHyk+ttG+d9zzPY152Lwq6ur3t78ZE+CdfcG6JF4+5HX1m5GsAth1rw2KyBbcjjW6OOGnJzj9EEoACjyDP69Lb7o0qaFJCUMLxWQe1XEsSiAR1wsDAiAIGY/hUkZ+v0qAd9S7+1td3xDT4+y4Sx5abz8+4U0DSntARWRx+Nngx1fyv71RaFvhLg6yPI7qSkQOJChoWAgReAIhoCjzVAQAdrbZ2gb56qzZ/40vBrs2RiKwOtceVFeoc6iuRNzH0CQLRWxYYeOe5ENGlvUL1Tl4nvqm9GCcQzyGRzdEhTGe6JbTKdOdCjc3YUPSnUrJLIASnsHu98u6r4lvdCzHe1bYyHFNox75RQohayu0GIFEw0Isq9EgpGdI4oEW27qc4xP69t5QEVbEVMjd7dGpVGw2QGEVOhWA78ETNtagL4Mn2m1tpV4dwevHYqpoX+kiC3ej+PGNlsRkASJKIFdkNq/bW11dpQ5PcgZQHgOJz54PcgEaqvHSp7HPT5p9H/r79xYB/NojB4/7l0e4arG7vd6NB0hWIB+iPqEPrrdhxKc/il0cNCIw1CPPBVvu5p5N0Qc/+DND7r2O3uvIjMM3yAa4b7VdlNDOXjnXz/NX5Otz5vII1y53O9uss8gV+dcgR3PY0mRHI/PlGZ5OmWyAiTxGczzc6fVfQ/tKN2uTfQOhOuXWZrut2eWKAHBhQBqqdNNqe/Sktziht9VoEGJBDEdPmb5hRo6eqCpDC2LGhVThC4zRQsgZL3IK6+gUqSEpRkzWqRAVcc0VODQhA6Ncl3ShpVV8ccb0pMU66o0j/5ZTRI6zzI4EWTLFyyO8lJHEAiTi2tKozY1qhPkiLgzIsTNeepwiM8ZGzmVwnHFVzv+L5gHzAPwDMNXxTQ6uySIAAAAASUVORK5CYII=">
@@ -3429,7 +3429,7 @@
       fPong = Date.now();
       if (ev.data === 'pong') return;
       let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
-      if (m.t === 'state') { fGame = { rev: m.rev, meta: m.meta, events: m.events }; fApply(false); return; }
+      if (m.t === 'state') { fGame = { rev: m.rev, meta: m.meta, events: m.events }; fApply(false); fRosterUi(); return; }
       if (!fGame || m.rev == null) return;
       if (m.rev !== fGame.rev + 1) { if (m.rev > fGame.rev) me.send('sync'); return; }
       fGame.rev = m.rev;
@@ -3437,6 +3437,7 @@
       if (m.t === 'del') fGame.events = fGame.events.filter(x => !m.ids.includes(x.id));
       if (m.t === 'meta') fGame.meta = m.meta;
       fApply(m.t === 'add');
+      if (m.t === 'meta') fRosterUi();
     };
   };
   setInterval(() => { if (!follow || !fws || fws.readyState !== 1) return; if (Date.now() - fPong > 15000) { fConnect(); return; } fws.send('ping'); }, 5000);
@@ -3474,6 +3475,9 @@
     const tab = document.querySelector('#gtabs [data-g="td"]'); if (tab) tab.click();
     $('tdLine').textContent = 'Touchdown from the stat keeper: filled in above. Press Touchdown! and the 6 points come with it.';
   };
+  // The stat keeper's roster is listed in Player photos and the name lists: redraw them when it changes
+  let fRosterSig = '';
+  const fRosterUi = () => { const sig = JSON.stringify(fGame && fGame.meta && fGame.meta.rosters || {}); if (sig !== fRosterSig) { fRosterSig = sig; ui(); } };
   const fApply = fresh => {
     if (!follow || !fGame) return;
     // Nothing logged yet (or a new game): the bug is left as it is
@@ -3572,7 +3576,7 @@
       ${side === 'home' ? '<div class="fbca-logos"><span>FBCA logo:</span><button data-fbl="eagle"><img src="fbca-eagle.png" alt="">Eagle</button><button data-fbl="fb"><img src="fbca-fb.png" alt="">FB</button></div>' : ''}
       <div class="row" style="margin-top:12px"><button class="pph-btn">Player photos</button></div>
       <div class="pph" hidden>
-        <p class="note">Headshots for <b class="pph-for"></b>: the touchdown's scorer, the starting lineups and the other graphics. Kept for this team (by its short name) on this computer. A PNG cutout with a transparent background looks best; it's sized from the player's outline.</p>
+        <p class="note">Headshots for <b class="pph-for"></b>: the touchdown's scorer, the starting lineups and the other graphics. Kept for this team (by its short name) on this computer. A PNG cutout with a transparent background looks best; it's sized from the player's outline. While following the stat keeper, its roster is listed here too: just add the photos.</p>
         <div class="pph-grid"></div>
         <div class="pph-add"><input class="pa-num" maxlength="3" inputmode="numeric" placeholder="#" aria-label="Number"><input class="pa-name" maxlength="30" placeholder="Player name" aria-label="Name"><input class="pa-pos" maxlength="6" placeholder="Pos" aria-label="Position"><button class="pa-btn">Add player</button></div>
         <label class="f">Add a whole roster (one player a line: 7 Jordan Ellis WR; the position is optional)<textarea class="pa-bulk" rows="4" placeholder="7 Jordan Ellis WR&#10;12 Sam Ortiz QB"></textarea></label>
@@ -3695,20 +3699,44 @@
   const putPhoto = rec => {
     const k = phKey(rec.team, rec.num, rec.name), was = photoLib.get(k);
     const next = { pos: '', photo: '', ...(was || {}), ...rec, team: phTeam(rec.team) };
+    delete next.sk; // (a player from the stat keeper's roster joins Player photos once given a photo)
     if (rec.photo === undefined && was) next.photo = was.photo;
     photoLib.set(k, next);
     return phIdb('readwrite', st => st.put(next, k)).catch(() => {});
   };
   const dropPhoto = rec => { const k = phKey(rec.team, rec.num, rec.name); photoLib.delete(k); return phIdb('readwrite', st => st.delete(k)).catch(() => {}); };
-  const findPlayer = (team, num, name) => {
-    const t = phTeam(team), n = String(num || '').trim(), nm = String(name || '').trim().toLowerCase();
+  // The stat keeper's roster (while following it) counts as listed too, so names and numbers aren't typed twice:
+  // a player found there brings the name, number and position, and the photo still comes from Player photos.
+  const skList = side => { try { return (fRosters()[side] || []).filter(p => String(p.num || '').trim() || String(p.name || '').trim()); } catch (e) { return []; } };
+  const sideOfTeam = team => { const t = phTeam(team); return t === phTeam(s.home.name) ? 'home' : t === phTeam(s.away.name) ? 'away' : ''; };
+  const skRec = (t, p) => ({ team: t, num: String(p.num || '').trim(), name: String(p.name || '').trim(), pos: String(p.pos || '').trim().toUpperCase(), photo: '', sk: true });
+  const fillIn = (r, p) => r ? { ...r, name: r.name || String(p.name || '').trim(), pos: r.pos || String(p.pos || '').trim().toUpperCase() } : r;
+  const libFind = (t, n, nm) => {
     if (n) { const r = photoLib.get(t + '|#' + n); if (r) return r; }
     if (nm) for (const r of photoLib.values()) if (r.team === t && String(r.name || '').trim().toLowerCase() === nm) return r;
     return null;
   };
+  const findPlayer = (team, num, name) => {
+    const t = phTeam(team), n = String(num || '').trim(), nm = String(name || '').trim().toLowerCase(), sd = sideOfTeam(team);
+    const list = sd ? skList(sd) : [];
+    const p = (n && list.find(x => String(x.num || '').trim() === n)) || (nm && list.find(x => String(x.name || '').trim().toLowerCase() === nm)) || null;
+    const r = libFind(t, n, nm);
+    if (r) return p ? fillIn(r, p) : r;
+    if (!p) return null;
+    // On the stat keeper's roster: its photo is under its number (or name) in Player photos
+    const pn = String(p.num || '').trim(), lib = libFind(t, pn, String(p.name || '').trim().toLowerCase());
+    return lib ? fillIn(lib, p) : skRec(t, p);
+  };
   const findPhoto = (team, num, name) => { const r = findPlayer(team, num, name); return r && r.photo || ''; };
-  const rosterOf = side => [...photoLib.values()].filter(r => r.team === phTeam(s[side].name))
-    .sort((a, b) => (parseInt(a.num, 10) || 999) - (parseInt(b.num, 10) || 999) || String(a.name).localeCompare(String(b.name)));
+  const rosterOf = side => {
+    const t = phTeam(s[side].name), key = r => String(r.num || '').trim() ? '#' + String(r.num).trim() : 'n:' + String(r.name || '').trim().toLowerCase();
+    const out = [...photoLib.values()].filter(r => r.team === t), at = new Map(out.map((r, i) => [key(r), i]));
+    for (const p of skList(side)) {
+      const i = at.has(key(p)) ? at.get(key(p)) : out.findIndex(r => String(p.name || '').trim() && String(r.name || '').trim().toLowerCase() === String(p.name).trim().toLowerCase());
+      if (i >= 0) out[i] = fillIn(out[i], p); else { at.set(key(p), out.length); out.push(skRec(t, p)); }
+    }
+    return out.sort((a, b) => (parseInt(a.num, 10) || 999) - (parseInt(b.num, 10) || 999) || String(a.name).localeCompare(String(b.name)));
+  };
   const PHOTO_W = 440, PHOTO_H = 528, HEADROOM = 40;
   // A cutout (transparent background) is sized from the player's outline; a plain photo fills the frame from the top.
   const subjectBox = img => {
@@ -3780,13 +3808,16 @@
       const acts = document.createElement('div'); acts.className = 'acts';
       const up = document.createElement('button'); up.className = 'sm'; up.textContent = r.photo ? 'Change' : 'Add photo'; up.onclick = () => file.click(); acts.append(up);
       if (r.photo) { const rm = document.createElement('button'); rm.className = 'sm'; rm.textContent = 'Remove'; rm.title = 'Remove the photo (the player stays)'; rm.onclick = () => putPhoto({ ...r, photo: '' }).then(phChanged); acts.append(rm); }
-      const x = document.createElement('button'); x.className = 'sm'; x.textContent = '✕'; x.title = 'Take this player off the list';
-      x.onclick = () => { if (confirm('Take ' + nm.textContent + ' off the list' + (r.photo ? ', with the photo' : '') + '?')) dropPhoto(r).then(phChanged); };
-      acts.append(x);
+      if (r.sk) tile.title = "From the stat keeper's roster";
+      else {
+        const x = document.createElement('button'); x.className = 'sm'; x.textContent = '✕'; x.title = 'Take this player off the list';
+        x.onclick = () => { if (confirm('Take ' + nm.textContent + ' off the list' + (r.photo ? ', with the photo' : '') + '?')) dropPhoto(r).then(phChanged); };
+        acts.append(x);
+      }
       tile.append(ph, nm, acts, file);
       return tile;
     }));
-    if (!list.length) { const p = document.createElement('p'); p.className = 'note'; p.textContent = 'No players yet. Add them below, one at a time or a whole roster at once.'; grid.append(p); }
+    if (!list.length) { const p = document.createElement('p'); p.className = 'note'; p.textContent = 'No players yet. Follow the stat keeper to list its roster here, or add them below, one at a time or a whole roster at once.'; grid.append(p); }
   };
   const wirePhotos = side => {
     const d = setupBox[side], q = c => d.querySelector(c), msg = t => { q('.pa-msg').textContent = t; };
@@ -3879,6 +3910,16 @@
     const ph = document.createElement('span');
     const cur = () => s.lu[s.lu.edit === 'away' ? 'away' : 'home'][s.lu.egroup || 'ol'][i];
     player.oninput = () => { cur().line = player.value; save(); };
+    // Just a number (7 or #7) or just a name that's on the roster: it becomes "#7 Jordan Ellis", and an empty position
+    // takes the player's
+    player.onchange = () => {
+      const v = player.value.trim(), m = v.match(/^#?(\d{1,3})$/); if (!v || (!m && /^#?\d{1,3}\s/.test(v))) return;
+      const side = s.lu.edit === 'away' ? 'away' : 'home', r = findPlayer(s[side].name, m ? m[1] : '', m ? '' : v);
+      if (!r || !r.name || !r.num) return;
+      player.value = cur().line = '#' + r.num + ' ' + r.name;
+      if (!cur().pos && r.pos) cur().pos = r.pos;
+      save();
+    };
     pos.oninput = () => { cur().pos = pos.value.toUpperCase(); save(); };
     row.append(n, player, pos, ph); $('luRows').append(row);
     luRowEls.push({ player, pos, ph });
