@@ -1605,7 +1605,7 @@
         <div class="tdf2"><select id="tdType">
           <option value="REC">Pass reception</option><option value="RUSH">Rush</option><option value="PASS">Pass (credit the passer)</option>
           <option value="INT">Interception return</option><option value="FUM">Fumble return</option><option value="PR">Punt return</option>
-          <option value="KR">Kickoff return</option><option value="BLK">Blocked kick return</option><option value="">Just TD</option>
+          <option value="KR">Kickoff return</option><option value="BLK">Blocked kick return</option><option value="MFG">Missed field goal return</option><option value="">Just TD</option>
         </select><input id="tdYds" placeholder="Yards" inputmode="numeric"></div>
         <div class="phrow"><img id="tdPhPrev" alt="" hidden><label class="f" style="flex:1">Photo (optional, beside the name)<input type="file" id="tdPhFile" accept="image/*"></label><button class="sm" id="tdPhClear" hidden>Remove</button></div>
         <div class="tdroster" id="tdPhFromRoster" hidden><img alt="">Photo from Player photos</div>
@@ -2029,7 +2029,7 @@
   const tdActive = () => s.td && tdElapsed() < tdPlan(s.td).end;
   const fgDesc = yds => { const y = parseInt(yds, 10); return y > 0 ? y + '-yd field goal' : 'Field goal'; };
   const tdDesc = (type, yds) => {
-    const words = { REC: 'Rec TD', RUSH: 'Rush TD', PASS: 'Pass TD', INT: 'Interception return TD', FUM: 'Fumble return TD', PR: 'Punt return TD', KR: 'Kickoff return TD', BLK: 'Blocked kick return TD' }[type];
+    const words = { REC: 'Rec TD', RUSH: 'Rush TD', PASS: 'Pass TD', INT: 'Interception return TD', FUM: 'Fumble return TD', PR: 'Punt return TD', KR: 'Kickoff return TD', BLK: 'Blocked kick return TD', MFG: 'Missed FG return TD' }[type];
     if (!words) return 'Touchdown';
     const y = parseInt(yds, 10);
     return (y >= 0 ? y + '-yd ' : '') + words;
@@ -3833,11 +3833,14 @@
     const d0 = FB.dataOf(last.e), k = d0.k, blk = d0.res === 'blk' && (k === 'punt' || k === 'fg');
     const side = FB.SIDES.find(s => last.after.sc[s] - last.before.sc[s] === 6) || last.after.poss;
     // The kicking team scoring on its own kick: a muff or a return fumble it recovered (a fumble return, by who recovered it)
-    const kf = (k === 'punt' || k === 'ko') && side === last.e.side ? (d0.res === 'muff' ? { rec: 'def', rby: d0.rby, ret: 0 } : d0.rfum ? { ...d0.rfum, rec: 'def' } : null) : null;
-    const d = kf ? { ...d0, fum: kf } : d0, fum = d.fum && d.fum.rec === 'def';
-    const id = fum ? d.fum.rby : k === 'pass' ? d.to : (k === 'punt' || k === 'ko' || blk) ? d.ret : d.by;
-    const type = fum ? 'FUM' : blk ? 'BLK' : { pass: 'REC', run: 'RUSH', int: 'INT', punt: 'PR', ko: 'KR' }[k] || '';
-    const yds = fum ? d.fum.ret : k === 'int' ? d.ret : (k === 'punt' || k === 'ko' || blk) ? d.ryds : d.yds;
+    // (or an interception fumbled back to the passing team)
+    const kf = (k === 'punt' || k === 'ko') && side === last.e.side ? (d0.res === 'muff' ? { rec: 'def', rby: d0.rby, ret: 0 } : d0.rfum ? { ...d0.rfum, rec: 'def' } : null)
+      : k === 'int' && side === last.e.side && d0.ifum ? { ...d0.ifum, rec: 'def' } : null;
+    const d = kf ? { ...d0, fum: kf } : d0, fum = d.fum && d.fum.rec === 'def', mfg = k === 'fg' && d0.res === 'ret';
+    // (a lateral: the TD is the man who took it, his yards)
+    const id = fum ? d.fum.rby : d.lat ? d.lat : k === 'pass' ? d.to : (k === 'punt' || k === 'ko' || blk || mfg) ? d.ret : d.by;
+    const type = fum ? 'FUM' : blk ? 'BLK' : mfg ? 'MFG' : { pass: 'REC', run: 'RUSH', int: 'INT', punt: 'PR', ko: 'KR' }[k] || '';
+    const yds = fum ? d.fum.ret : d.lat ? d.latyds : k === 'int' ? d.ret : (k === 'punt' || k === 'ko' || blk || mfg) ? d.ryds : d.yds;
     const p = (fGame.meta.rosters[side] || []).find(x => x.id === id);
     tdSide = side; tdPhoto = ''; $('tdPhFile').value = ''; $('tdPhPrev').hidden = $('tdPhClear').hidden = true;
     $('tdNum').value = p ? p.num : ''; $('tdName').value = p ? p.name : ''; tdAuto = '';
