@@ -3830,10 +3830,11 @@
       $('fgLine').textContent = 'Field goal from the stat keeper: filled in above. Press Field goal! and the 3 points come with it.';
       return;
     }
-    const d = FB.dataOf(last.e), k = d.k, side = last.after.poss, fum = d.fum && d.fum.rec === 'def';
-    const id = fum ? d.fum.rby : k === 'pass' ? d.to : (k === 'punt' || k === 'ko') ? d.ret : d.by;
-    const type = fum ? 'FUM' : { pass: 'REC', run: 'RUSH', int: 'INT', punt: 'PR', ko: 'KR' }[k] || '';
-    const yds = fum ? d.fum.ret : k === 'int' ? d.ret : (k === 'punt' || k === 'ko') ? d.ryds : d.yds;
+    const d = FB.dataOf(last.e), k = d.k, fum = d.fum && d.fum.rec === 'def', blk = d.res === 'blk' && (k === 'punt' || k === 'fg');
+    const side = FB.SIDES.find(s => last.after.sc[s] - last.before.sc[s] === 6) || last.after.poss;
+    const id = fum ? d.fum.rby : k === 'pass' ? d.to : (k === 'punt' || k === 'ko' || blk) ? d.ret : d.by;
+    const type = fum ? 'FUM' : blk ? 'BLK' : { pass: 'REC', run: 'RUSH', int: 'INT', punt: 'PR', ko: 'KR' }[k] || '';
+    const yds = fum ? d.fum.ret : k === 'int' ? d.ret : (k === 'punt' || k === 'ko' || blk) ? d.ryds : d.yds;
     const p = (fGame.meta.rosters[side] || []).find(x => x.id === id);
     tdSide = side; tdPhoto = ''; $('tdPhFile').value = ''; $('tdPhPrev').hidden = $('tdPhClear').hidden = true;
     $('tdNum').value = p ? p.num : ''; $('tdName').value = p ? p.name : ''; tdAuto = '';
@@ -3853,8 +3854,10 @@
     if (popStatFresh(r.tal)) save(); // a team stat on the pop-up keeps up with the plays while it's up
     if (xpFollow(r, fresh)) save(); // the stat panel too, and the drives' times
     const lastFg = !!last && last.e.type === 'play' && FB.dataOf(last.e).k === 'fg' && FB.dataOf(last.e).res === 'good';
-    const lastSf = !!last && last.e.type === 'play' && last.after.phase === 'ko' && last.after.poss && last.after.sc[FB.other(last.after.poss)] - last.before.sc[FB.other(last.after.poss)] === 2;
-    const lastTd = (!!last && last.e.type === 'play' && last.after.phase === 'try' && last.before.phase !== 'try') || lastFg || lastSf;
+    // (not a try the defense returned for 2: that comes from a try, a safety doesn't)
+    const lastSf = !!last && last.e.type === 'play' && last.before.phase !== 'try' && last.after.phase === 'ko' && last.after.poss && last.after.sc[FB.other(last.after.poss)] - last.before.sc[FB.other(last.after.poss)] === 2;
+    // (six points with no try after: an overtime touchdown by the defense, which ends the game)
+    const lastTd = (!!last && last.e.type === 'play' && ((last.after.phase === 'try' && last.before.phase !== 'try') || FB.SIDES.some(s => last.after.sc[s] - last.before.sc[s] === 6))) || lastFg || lastSf;
     if (lastTd && fresh && fHeld !== last.e.id && fFired !== last.e.id) { fHeld = last.e.id; fPrefill(last); }
     const held = lastTd && fHeld === last.e.id && fFired !== last.e.id;
     const sc = held ? last.before.sc : sit.sc;
