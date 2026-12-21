@@ -265,11 +265,13 @@ export class Game extends DurableObject {
     this.send({ t: 'meta', rev: this.bump(), meta: next });
     this.saveRecords(next);
   }
-  // Keeps the current game in the archive (if it has any plays): its score worked out the way the pages do.
+  // Keeps the current game in the archive (if it has any plays): the final score the pages sent when it was marked
+  // final, else its score worked out the way the pages do. (Football's from the plays can be out of date after a play
+  // in the middle was undone: each play carries the score as it was when it was logged.)
   archiveCurrent() {
     const meta = this.meta(), events = this.events();
     if (!events.length) return;
-    const score = this.scoreOf(events);
+    const score = meta.status === 'final' && meta.finalScore ? meta.finalScore : this.scoreOf(events);
     const savedAt = Date.now(), lastAt = Math.max(...events.map(e => e.at || 0));
     const summary = { id: meta.gameId, startedAt: meta.startedAt, lastAt, savedAt, names: meta.names, score, plays: events.length };
     this.sql.exec(`INSERT INTO archive (id, savedAt, summary, data) VALUES (?, ?, ?, ?)
@@ -510,7 +512,8 @@ export class Game extends DurableObject {
       }
       this.put('meta', next);
       this.send({ t: 'meta', rev: this.bump(), meta: next });
-      if (next.status === 'final' && meta.status !== 'final') this.archiveCurrent(); // marked final: into Past games now
+      // Marked final: into Past games now (and again if the final score is sent again, corrected)
+      if (next.status === 'final' && (meta.status !== 'final' || m.score)) this.archiveCurrent();
       // Saved teams follow the records: when they're typed, and at (or after reopening) the final
       if (m.records || m.district != null || m.score || m.practice != null || m.status != null) this.saveRecords(next);
       await this.pushSoon();
