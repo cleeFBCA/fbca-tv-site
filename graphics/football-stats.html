@@ -722,7 +722,7 @@
   const fumble = [
     { f: 'fumLost', label: 'Fumble lost', check: 'Fumbled, and the defense recovered' },
     { f: 'rby', label: 'Recovered by', side: 'def', opt: true, show: d => d.fumLost },
-    { f: 'fret', label: 'Return yards', yds: 'fret', show: d => d.fumLost }
+    { f: 'fret', label: 'Return yards', yds: 'fret', td: true, show: d => d.fumLost }
   ];
   const FORMS = {
     run: { name: 'Run', fields: [{ f: 'by', label: 'Ball carrier', side: 'off', prefer: RUNNERS }, { f: 'yds', label: 'Yards gained', yds: 'gain', td: true },
@@ -779,7 +779,7 @@
     $('dock').scrollTop = 0;
   };
   // The play's data as it goes out, from the form
-  const formData = f => {
+  const formData = (f, sit) => {
     const d = { k: f.k }, x = f.d, n = v => Math.round(Number(v) || 0);
     const pl = v => v && v !== 'team' ? v : undefined;
     const put = (k, val) => { if (val !== undefined && val !== '') d[k] = val; };
@@ -793,7 +793,9 @@
       case 'fg': put('by', pl(x.by)); d.dist = n(x.dist); d.res = x.res || 'miss'; break;
       case 'xp': put('by', pl(x.by)); d.res = x.res || 'miss'; break;
       case 'two': d.how = x.how || 'run'; put('by', pl(x.by)); if (d.how === 'pass') put('to', pl(x.to)); d.res = x.res || 'fail'; break;
-      case 'pen': d.pen = x.pen; d.name = x.name || 'Penalty'; d.yds = Math.abs(n(x.yds)); if (x.first) d.first = true; if (x.lod) d.lod = true; break;
+      // (an automatic first down only for a foul on the defense, loss of down only on the offense: what the form shows)
+      case 'pen': { d.pen = x.pen; d.name = x.name || 'Penalty'; d.yds = Math.abs(n(x.yds)); const onOff = sit && sit.phase === 'scrim' && x.pen === sit.poss;
+        if (x.first && sit && sit.phase === 'scrim' && !onOff) d.first = true; if (x.lod && onOff) d.lod = true; break; }
     }
     if (['run', 'pass', 'sack'].includes(f.k) && x.fumLost) d.fum = { rec: 'def', ...(pl(x.rby) ? { rby: x.rby } : {}), ret: n(x.fret) };
     return d;
@@ -814,13 +816,14 @@
     if (fld.yds === 'gain') return 100 - sit.spot;
     if (fld.yds === 'ret') return sit.spot + n(x.air);
     if (fld.yds === 'ryds') return sit.spot + n(x.yds);
+    if (fld.yds === 'fret') return sit.spot + n(f.k === 'sack' ? -Math.abs(n(x.loss)) : x.yds); // from where it was fumbled
     return 0;
   };
   // Builds the open form. Called on every change in it (it's small), never by a socket message while it's open.
   const drawForm = (v, sit) => {
     const box = $('form'), f = form;
     const spec = FORMS[f.k], off = f.side, def = other(off), x = f.d;
-    const ev = makeEv(v, 'play', off, '', formData(f), sit), after = ev.data.sit;
+    const ev = makeEv(v, 'play', off, '', formData(f, sit), sit), after = ev.data.sit;
     const sig = JSON.stringify([f, sit, v.meta.rosters, v.meta.names, v.meta.colors]);
     if (box._sig === sig) return; box._sig = sig;
     const head = el('h4'), cancel = el('button', 'ghost', 'Cancel');
@@ -911,7 +914,7 @@
     save.onclick = () => {
       if (!once('save')) return;
       const v2 = view(); if (!v2) return;
-      const sit2 = game(v2).sit, data = formData(form);
+      const sit2 = game(v2).sit, data = formData(form, sit2);
       const main = data.by || data.qb || 'team';
       const e2 = makeEv(v2, 'play', form.side, main, data, sit2);
       form = null; logEv(v2, sit2, e2);
@@ -1150,7 +1153,7 @@
         <span>To go</span><div class="set-row"><input id="fxDist" type="number" min="1" max="99" value="${sit.dist}"><label class="check"><input type="checkbox" id="fxGoal"${F.goal(sit) ? ' checked' : ''}> Goal</label></div>
         <span>Ball on</span><div class="set-row">${sel('fxSide', SHOW.map(s => [s, N[s]]), onSide)}<input id="fxYard" type="number" min="1" max="50" value="${yard}" aria-label="Yard line"></div>
         <span>Score</span><div class="set-row">${SHOW.map(s => `<label class="check" style="flex:1;font-size:13px">${esc(N[s])}<input id="fxSc_${s}" type="number" min="0" value="${sit.sc[s]}" style="flex:1;min-width:0"></label>`).join('')}</div>
-        <span>Quarter</span>${sel('fxQ', F.QUARTERS.slice(0, 6).map(q => [q, /OT$/.test(q) ? q : F.qName(q)]), sit.q)}
+        <span>Quarter</span>${sel('fxQ', F.QUARTERS.map(q => [q, /OT$/.test(q) ? q : F.qName(q)]), sit.q)}
         <span>Timeouts</span><div class="set-row">${SHOW.map(s => `<label class="check" style="flex:1;font-size:13px">${esc(N[s])}<input id="fxTo_${s}" type="number" min="0" max="3" value="${sit.to[s]}" style="flex:1;min-width:0"></label>`).join('')}</div>
       </div>
       <p class="hint">Ball on: the side of the field and the yard line (FBCA 38 is FBCA's own 38).</p>
@@ -1488,7 +1491,7 @@
         } catch (e) { toast("Couldn't download that game: " + e.message); }
       };
       del.onclick = async () => {
-        if (!confirm('Delete this saved game for good? ' + (n.home || 'Home') + ' vs ' + (n.away || 'Away') + '. It leaves Past games here and here.')) return;
+        if (!confirm('Delete this saved game for good? ' + (n.home || 'Home') + ' vs ' + (n.away || 'Away') + '. It leaves Past games on every device.')) return;
         if (!key) { toast('Add the stat keeper key first.'); return; }
         try {
           const r = await fetch(API + '/archive?game=' + GAME, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key }, body: JSON.stringify({ action: 'delete', id: g.id }) });

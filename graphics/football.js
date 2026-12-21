@@ -61,8 +61,9 @@
   // A safety: the scoring team gets 2, and the team scored on free-kicks from its 20
   const safety = (sit, scorer) => { score(sit, scorer, 2); sit.poss = other(scorer); sit.phase = 'ko'; sit.down = 0; sit.spot = FREE_SPOT; sit.dist = 10; };
   const kickAfter = (sit, scorer) => { sit.poss = scorer; sit.phase = 'ko'; sit.down = 0; sit.spot = KO_SPOT; sit.dist = 10; };
-  // A change of possession: spot is the new team's (a touchdown at 100 or past, a touchback at 0 or behind)
-  const turnover = (sit, side, spot) => { if (spot >= 100) td(sit, side); else series(sit, side, spot <= 0 ? TB_SPOT : spot); };
+  // A change of possession: spot is the new team's (a touchdown at 100 or past, a touchback at 0 or behind: tb, the 20
+  // unless said, the 25 for a kickoff)
+  const turnover = (sit, side, spot, tb = TB_SPOT) => { if (spot >= 100) td(sit, side); else series(sit, side, spot <= 0 ? tb : spot); };
   // The offense gains yds (no change of possession). Returns 'td', 'saf', 'first', 'downs' (turned over on downs) or ''.
   const gain = (sit, yds) => {
     const off = sit.poss, ns = sit.spot + yds, line = sit.spot + sit.dist;
@@ -105,7 +106,9 @@
       // Overtime: no kickoffs. A possession ends with a score (and its try), a turnover or a stop; then the other team
       // starts from the 25, or the period is over once both have had the ball. From the 3rd: one two-point play each.
       const ended = n >= 3 ? was.phase === 'try' : (sit.phase === 'ko' || (sit.phase === 'scrim' && sit.poss !== was.poss));
-      if (ended) {
+      // A touchdown by the defense (an interception or fumble returned) ends the game: no try
+      if (n <= 2 && was.phase === 'scrim' && sit.phase === 'try' && sit.poss !== was.poss) { sit.otn = 2; sit.phase = 'end'; sit.poss = ''; sit.down = 0; }
+      else if (ended) {
         sit.otn = (sit.otn || 0) + 1;
         if (sit.otn >= 2) { sit.phase = 'end'; sit.poss = ''; sit.down = 0; }
         else if (n >= 3) { sit.poss = other(was.poss); sit.phase = 'try'; sit.spot = TRY_SPOT; sit.down = 0; sit.dist = 3; }
@@ -143,10 +146,11 @@
       sit.poss = off;
       const land = sit.spot + num(d.yds);
       if (d.res === 'onside') series(sit, off, land);
-      else if (d.res === 'tb' || land >= 100) series(sit, def, KO_TB_SPOT);
+      // (a kick into the end zone that's returned is played from where the return ends: out to the field, or a TD)
+      else if (d.res === 'tb' || (land >= 100 && d.res !== 'ret')) series(sit, def, KO_TB_SPOT);
       else if (d.res === 'oob') series(sit, def, 100 - (sit.spot + 30)); // NCAA: 30 yards past the kicking team's line (the receivers' 30 from a kick at the 40)
       else if (d.res === 'fc') series(sit, def, Math.max(KO_TB_SPOT, 100 - land)); // a fair catch behind the 25: at the 25
-      else { turnover(sit, def, 100 - land + (d.res === 'ret' ? num(d.ryds) : 0)); if (sit.phase === 'try') o.res = 'td'; }
+      else { turnover(sit, def, 100 - land + (d.res === 'ret' ? num(d.ryds) : 0), KO_TB_SPOT); if (sit.phase === 'try') o.res = 'td'; }
       return sit;
     }
     if (sit.phase === 'try' || k === 'xp' || k === 'two') {
@@ -161,7 +165,7 @@
     const before = { down: sit.down, spot: sit.spot };
     if (k === 'punt') {
       const land = sit.spot + num(d.yds);
-      if (d.res === 'tb' || land >= 100) series(sit, def, TB_SPOT);
+      if (d.res === 'tb' || (land >= 100 && d.res !== 'ret')) series(sit, def, TB_SPOT);
       else { turnover(sit, def, 100 - land + (d.res === 'ret' ? num(d.ryds) : 0)); if (sit.phase === 'try') o.res = 'td'; }
       return sit;
     }
@@ -223,12 +227,14 @@
     }
     const yds = num(d.yds);
     const scoredTd = out.res === 'td' || (after.phase === 'try' && before.phase !== 'try');
+    // Who it's for: the team with the ball for the try, or the one that scored six (an overtime TD by the defense ends it)
+    const tdFor = s => after.poss === s || after.sc[s] - before.sc[s] === 6;
     if (k === 'run' || k === 'sack') {
       const r = k === 'run' ? d.by : d.qb, L = P(off, r);
       add(L, 'car', 1); add(L, 'ryds', yds); long(L, 'rlng', yds); T.car++; T.ryds += yds;
       if (k === 'sack') { add(P(def, d.by), 'sk', 1); add(P(def, d.by), 'tk', 1); tal.team[def].sk++; }
       else if (d.tk) add(P(def, d.tk), 'tk', 1);
-      if (scoredTd && after.poss === off) add(L, 'rtd', 1);
+      if (scoredTd && tdFor(off)) add(L, 'rtd', 1);
     }
     if (k === 'pass') {
       const Q = P(off, d.qb), R = P(off, d.to);
@@ -236,25 +242,25 @@
       add(R, 'rec', 1); add(R, 'tgt', 1); add(R, 'cyds', yds); long(R, 'clng', yds);
       T.cmp++; T.att++; T.pyds += yds;
       if (d.tk) add(P(def, d.tk), 'tk', 1);
-      if (scoredTd && after.poss === off) { add(Q, 'ptd', 1); add(R, 'ctd', 1); }
+      if (scoredTd && tdFor(off)) { add(Q, 'ptd', 1); add(R, 'ctd', 1); }
     }
     if (k === 'inc') { add(P(off, d.qb), 'att', 1); add(P(off, d.to), 'tgt', 1); T.att++; if (d.pbu) add(P(def, d.pbu), 'pbu', 1); }
     if (k === 'int') {
       add(P(off, d.qb), 'att', 1); add(P(off, d.qb), 'pint', 1); T.att++; T.pint++;
       const D = P(def, d.by); add(D, 'int', 1); add(D, 'iyds', num(d.ret));
-      if (scoredTd && after.poss === def) add(D, 'dtd', 1);
+      if (scoredTd && tdFor(def)) add(D, 'dtd', 1);
     }
     if (d.fum && (k === 'run' || k === 'pass' || k === 'sack')) {
       const who = d.fum.by || (k === 'pass' ? d.to : k === 'sack' ? d.qb : d.by), lost = d.fum.rec === 'def';
       add(P(off, who), 'fum', 1); T.fum++;
-      if (lost) { add(P(off, who), 'fuml', 1); T.fuml++; add(P(def, d.fum.rby), 'fr', 1); if (scoredTd && after.poss === def) add(P(def, d.fum.rby), 'dtd', 1); }
+      if (lost) { add(P(off, who), 'fuml', 1); T.fuml++; add(P(def, d.fum.rby), 'fr', 1); if (scoredTd && tdFor(def)) add(P(def, d.fum.rby), 'dtd', 1); }
       else if (d.fum.rby) add(P(off, d.fum.rby), 'fr', 1);
     }
     if (k === 'punt') {
       const L = P(off, d.by); add(L, 'pn', 1); add(L, 'pnyds', yds); long(L, 'pnlng', yds); T.pn++; T.pnyds += yds;
-      if (d.res === 'ret') { const R = P(def, d.ret); add(R, 'pr', 1); add(R, 'pryds', num(d.ryds)); if (scoredTd && after.poss === def) add(R, 'rettd', 1); }
+      if (d.res === 'ret') { const R = P(def, d.ret); add(R, 'pr', 1); add(R, 'pryds', num(d.ryds)); if (scoredTd && tdFor(def)) add(R, 'rettd', 1); }
     }
-    if (k === 'ko' && d.res === 'ret') { const R = P(def, d.ret); add(R, 'kr', 1); add(R, 'kryds', num(d.ryds)); if (scoredTd && after.poss === def) add(R, 'rettd', 1); }
+    if (k === 'ko' && d.res === 'ret') { const R = P(def, d.ret); add(R, 'kr', 1); add(R, 'kryds', num(d.ryds)); if (scoredTd && tdFor(def)) add(R, 'rettd', 1); }
     if (k === 'fg') { const L = P(off, d.by); add(L, 'fga', 1); if (d.res === 'good') { add(L, 'fgm', 1); long(L, 'fglng', num(d.dist)); } }
     if (k === 'xp') { const L = P(off, d.by); add(L, 'xpa', 1); if (d.res === 'good') add(L, 'xpm', 1); }
     if (k === 'two' && d.res === 'good') { add(P(off, d.by), 'two', 1); if (d.how === 'pass') add(P(off, d.to), 'two', 1); }
@@ -306,7 +312,9 @@
   const describe = (e, before, after, who, names) => {
     const d = dataOf(e), off = e.side, def = other(off), y = n => { n = num(n); return n === 1 || n === -1 ? n + ' yard' : n + ' yards'; };
     const W = (side, id) => id && id !== 'team' ? who(side, id) : '';
-    const tdNote = after.phase === 'try' && before.phase !== 'try' ? ', TOUCHDOWN ' + names[after.poss] : '';
+    // (six points: an overtime touchdown by the defense ends the game, so no try follows it)
+    const tdSide = SIDES.find(s => after.sc[s] - before.sc[s] === 6);
+    const tdNote = after.phase === 'try' && before.phase !== 'try' ? ', TOUCHDOWN ' + names[after.poss] : tdSide ? ', TOUCHDOWN ' + names[tdSide] : '';
     const safNote = after.sc[def] - before.sc[def] === 2 && after.phase === 'ko' ? ', SAFETY' : '';
     const fum = () => { if (!d.fum) return ''; const f = d.fum; return ', fumbled' + (f.rec === 'def' ? ', recovered by ' + (W(def, f.rby) || names[def]) + (num(f.ret) ? ' and returned ' + y(f.ret) : '') : ', recovered by ' + names[off]); };
     const tk = () => d.tk ? ' (tackle by ' + W(def, d.tk) + ')' : '';
@@ -329,7 +337,8 @@
       case 'xp': return (W(off, d.by) || names[off]) + ' extra point kick ' + (d.res === 'good' ? 'is GOOD' : d.res === 'blk' ? 'BLOCKED' : 'no good');
       case 'two': return 'Two-point try: ' + (d.how === 'pass' ? (W(off, d.by) || names[off]) + ' pass to ' + (W(off, d.to) || 'a receiver') : (W(off, d.by) || names[off]) + ' rush') + (d.res === 'good' ? ', GOOD' : ', no good');
       case 'pen': { const on = d.pen === 'home' || d.pen === 'away' ? d.pen : off;
-        return 'Penalty ' + names[on] + ': ' + (d.name || 'penalty') + ', ' + y(Math.abs(num(d.yds))) + (d.first ? ', automatic first down' : '') + (d.lod ? ', loss of down' : ''); }
+        const onOff = on === (before.poss || off), scrimPen = before.phase === 'scrim';
+        return 'Penalty ' + names[on] + ': ' + (d.name || 'penalty') + ', ' + y(Math.abs(num(d.yds))) + (d.first && scrimPen && !onOff ? ', automatic first down' : '') + (d.lod && scrimPen && onOff ? ', loss of down' : ''); }
       case 'saf': return 'Safety, 2 points ' + names[def];
     }
     return 'Play';
