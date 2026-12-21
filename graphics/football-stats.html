@@ -718,19 +718,27 @@
   //   spot                 where the ball was: a yard line on either side, or the end zone (kept as the receiving
   //                        team's yard line, 0 the end zone)
   // show(d, sit): only when it returns true. label can be a function of the form's data.
-  const RES_PUNT = [['ret', 'Returned'], ['fc', 'Fair catch'], ['down', 'Downed'], ['oob', 'Out of bounds'], ['tb', 'Touchback'], ['blk', 'Blocked']];
-  const RES_KO = [['ret', 'Returned'], ['fc', 'Fair catch'], ['down', 'Downed'], ['tb', 'Touchback'], ['oob', 'Out of bounds'], ['onside', 'Onside: kickers recover']];
-  const AT_WORDS = { ret: 'Caught at', fc: 'Caught at', down: 'Downed at', oob: 'Went out of bounds at', onside: 'Recovered at', blk: 'Recovered at' };
+  const RES_PUNT = [['ret', 'Returned'], ['fc', 'Fair catch'], ['down', 'Downed'], ['oob', 'Out of bounds'], ['tb', 'Touchback'], ['muff', 'Muffed'], ['blk', 'Blocked']];
+  const RES_KO = [['ret', 'Returned'], ['fc', 'Fair catch'], ['down', 'Downed'], ['tb', 'Touchback'], ['oob', 'Out of bounds'], ['muff', 'Muffed'], ['onside', 'Onside: kickers recover']];
+  const AT_WORDS = { ret: 'Caught at', fc: 'Caught at', down: 'Downed at', oob: 'Went out of bounds at', onside: 'Recovered at', blk: 'Recovered at', muff: 'Muffed at' };
   // A kick's fields after the result: where it came down, and the return (and who tackled the returner)
+  // (a muff: who muffed it, and who recovered it; a return fumbled: who forced it, who recovered it and their return)
+  const rfum = d => d.res === 'ret' && (d.rfum === 'off' || d.rfum === 'def');
   const returnFields = (prefer) => [
-    { f: 'ret', label: 'Returned by', side: 'def', opt: true, prefer, show: d => d.res === 'ret' || (d.res === 'blk' && d.rec === 'def') },
-    { f: 'ryds', label: 'Return yards, from where it was caught (the goal line if in the end zone)', yds: 'ryds', td: true, show: d => d.res === 'ret' || (d.res === 'blk' && d.rec === 'def') },
-    { f: 'rtk', label: 'Tackled by', side: 'off', opt: true, show: d => d.res === 'ret' },
-    { f: 'rast', label: 'Assisted by', side: 'off', opt: true, show: d => d.res === 'ret' && d.rtk }
+    { f: 'ret', label: d => d.res === 'muff' ? 'Muffed by' : 'Returned by', side: 'def', opt: true, prefer, show: d => d.res === 'ret' || d.res === 'muff' || (d.res === 'blk' && d.rec === 'def') },
+    { f: 'mrby', label: 'Recovered by', side: 'off', opt: true, show: d => d.res === 'muff' && d.rec === 'off' },
+    { f: 'ryds', label: d => rfum(d) ? 'Return yards, to where it was fumbled' + (d.rfum === 'def' ? ' and recovered' : '') : 'Return yards, from where it was caught (the goal line if in the end zone)',
+      yds: 'ryds', td: true, show: d => d.res === 'ret' || (d.res === 'muff' && d.rec === 'def') || (d.res === 'blk' && d.rec === 'def') },
+    { f: 'rfum', label: 'Fumble', opts: [['no', 'No fumble'], ['def', 'Fumbled, returners recovered'], ['off', 'Fumbled, kicking team recovered']], show: d => d.res === 'ret' },
+    { f: 'rff', label: 'Forced by', side: 'off', opt: true, show: rfum },
+    { f: 'rfby', label: 'Recovered by', side: 'off', opt: true, show: d => d.res === 'ret' && d.rfum === 'off' },
+    { f: 'rfret', label: 'Their return yards', yds: 'rfret', td: true, show: d => d.res === 'ret' && d.rfum === 'off' },
+    { f: 'rtk', label: 'Tackled by', side: 'off', opt: true, show: d => d.res === 'ret' && !rfum(d) },
+    { f: 'rast', label: 'Assisted by', side: 'off', opt: true, show: d => d.res === 'ret' && !rfum(d) && d.rtk }
   ];
   const blockFields = [
     { f: 'blkBy', label: 'Blocked by', side: 'def', opt: true, show: d => d.res === 'blk' },
-    { f: 'rec', label: 'Recovered by', opts: 'kickTeams', show: d => d.res === 'blk' }
+    { f: 'rec', label: 'Recovered by', opts: 'kickTeams', show: d => d.res === 'blk' || d.res === 'muff' }
   ];
   const spotField = (ez, show) => ({ f: 'at', label: d => AT_WORDS[d.res] || 'Where', spot: true, ez, show });
   // (ez: which end zone can be picked, 'def' the receiving team's, 'off' the kicking team's, or a function of the data)
@@ -762,11 +770,11 @@
       { f: 'res', label: 'Result', opts: RES_PUNT }, ...blockFields, spotField(d => d.res === 'blk' ? 'off' : 'def', d => d.res !== 'tb'),
       ...returnFields(['PR', 'KR', 'WR', 'CB', 'RB', 'DB'])] },
     ko: { name: 'Kickoff', fields: [{ f: 'by', label: 'Kicker', side: 'off', prefer: KICK },
-      { f: 'res', label: 'Result', opts: RES_KO }, spotField('def', d => d.res !== 'tb' && d.res !== 'oob'),
+      { f: 'res', label: 'Result', opts: RES_KO }, blockFields[1], spotField('def', d => d.res !== 'tb' && d.res !== 'oob'),
       ...returnFields(['KR', 'PR', 'WR', 'RB', 'CB', 'DB'])] },
     fg: { name: 'Field goal', fields: [{ f: 'by', label: 'Kicker', side: 'off', prefer: KICK }, { f: 'dist', label: 'Distance', yds: 'dist' },
       { f: 'res', label: 'Result', opts: [['good', 'Good'], ['miss', 'No good'], ['blk', 'Blocked']] }, ...blockFields, spotField('off', d => d.res === 'blk'),
-      ...returnFields(['CB', 'S', 'DB', 'LB']).slice(0, 2)] },
+      ...returnFields(['CB', 'S', 'DB', 'LB']).filter(x => x.f === 'ret' || x.f === 'ryds')] },
     xp: { name: 'Extra point kick', fields: [{ f: 'by', label: 'Kicker', side: 'off', prefer: KICK }, { f: 'res', label: 'Result', opts: [['good', 'Good'], ['miss', 'No good'], ['blk', 'Blocked']] },
       { f: 'blkBy', label: 'Blocked by', side: 'def', opt: true, show: d => d.res === 'blk' },
       { f: 'dret', label: 'Defense returned it', check: 'The defense returned it all the way: 2 points', show: d => d.res === 'blk' },
@@ -796,7 +804,8 @@
     if (k === 'punt' && !d.by) d.by = only('P') || only('K', 'P');
     if (k === 'ko') { d.at = 10; d.res = 'ret'; }                                    // caught at the 10
     if (k === 'punt') { d.at = Math.max(0, Math.min(99, 100 - sit.spot - 35)); d.res = 'ret'; } // 35 yards
-    if (k === 'punt' || k === 'fg') d.rec = 'def';
+    if (k === 'punt' || k === 'fg' || k === 'ko') d.rec = 'def';
+    if (k === 'punt' || k === 'ko') d.rfum = 'no';
     if (k === 'run' || k === 'pass' || k === 'sack') d.fum = 'no';
     if (k === 'fg') d.dist = 100 - sit.spot + 17;                   // the kick is 7 yards back, and the goalposts 10 past the goal line
     if (k === 'xp' || k === 'fg') d.res = 'good';
@@ -830,9 +839,12 @@
         if (d.res !== 'tb' && !(f.k === 'ko' && d.res === 'oob')) { d.at = Math.max(0, Math.min(100, n(x.at))); d.yds = 100 - d.at - spot; }
         else if (d.res === 'tb') d.yds = 100 - spot;
         else d.yds = 0;
-        if (d.res === 'blk') { put('blkBy', pl(x.blkBy)); d.rec = x.rec === 'off' ? 'off' : 'def'; }
+        if (d.res === 'blk' || d.res === 'muff') { if (d.res === 'blk') put('blkBy', pl(x.blkBy)); d.rec = x.rec === 'off' ? 'off' : 'def'; }
+        if (d.res === 'muff') { put('ret', pl(x.ret)); if (d.rec === 'off') put('rby', pl(x.mrby)); else d.ryds = n(x.ryds); }
         if (d.res === 'ret' || (d.res === 'blk' && d.rec === 'def')) { put('ret', pl(x.ret)); d.ryds = n(x.ryds); }
-        if (d.res === 'ret') { put('rtk', pl(x.rtk)); if (pl(x.rtk)) put('rast', pl(x.rast)); }
+        if (d.res === 'ret' && (x.rfum === 'off' || x.rfum === 'def'))
+          d.rfum = { rec: x.rfum, ...(pl(x.rff) ? { ff: x.rff } : {}), ...(x.rfum === 'off' ? { ...(pl(x.rfby) ? { rby: x.rfby } : {}), ret: n(x.rfret) } : {}) };
+        else if (d.res === 'ret') { put('rtk', pl(x.rtk)); if (pl(x.rtk)) put('rast', pl(x.rast)); }
         break;
       }
       case 'xp': put('by', pl(x.by)); d.res = x.res || 'miss'; if (d.res === 'blk') { put('blkBy', pl(x.blkBy)); if (x.dret) { d.dret = true; put('dby', pl(x.dby)); } } break;
@@ -862,6 +874,7 @@
     if (fld.yds === 'gain') return 100 - sit.spot;
     if (fld.yds === 'ret') return sit.spot + n(x.air);
     if (fld.yds === 'ryds') return x.at != null && x.at !== '' ? 100 - Math.max(0, n(x.at)) : sit.spot + n(x.yds);
+    if (fld.yds === 'rfret') return Math.max(0, n(x.at)) + n(x.ryds);
     if (fld.yds === 'fret') return sit.spot + n(f.k === 'sack' ? -Math.abs(n(x.loss)) : x.yds); // from where it was fumbled
     return 0;
   };
@@ -933,7 +946,8 @@
           b.onclick = () => {
             x[fld.f] = val;
             // A foul's usual yards and first down
-            if (fld.f === 'name' && F.PEN_DEFAULT[val]) { x.yds = F.PEN_DEFAULT[val][0]; x.first = !!F.PEN_DEFAULT[val][1]; }
+            if (fld.f === 'name' && F.PEN_DEFAULT[val]) { x.yds = F.PEN_DEFAULT[val][0]; x.first = !!F.PEN_DEFAULT[val][1]; x.lod = !!F.PEN_DEFAULT[val][2]; }
+            if (fld.f === 'name' && val === 'Offsetting fouls') x.pen = x.pen || sit.poss || f.side;
             if (fld.f === 'name' && val === 'False start') x.pen = x.pen || sit.poss;
             // Where a kick came down, started near where it would be: a blocked kick behind the line, an onside kick
             // 11 yards out (and back to the usual place from either)

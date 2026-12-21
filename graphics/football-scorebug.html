@@ -3830,8 +3830,11 @@
       $('fgLine').textContent = 'Field goal from the stat keeper: filled in above. Press Field goal! and the 3 points come with it.';
       return;
     }
-    const d = FB.dataOf(last.e), k = d.k, fum = d.fum && d.fum.rec === 'def', blk = d.res === 'blk' && (k === 'punt' || k === 'fg');
+    const d0 = FB.dataOf(last.e), k = d0.k, blk = d0.res === 'blk' && (k === 'punt' || k === 'fg');
     const side = FB.SIDES.find(s => last.after.sc[s] - last.before.sc[s] === 6) || last.after.poss;
+    // The kicking team scoring on its own kick: a muff or a return fumble it recovered (a fumble return, by who recovered it)
+    const kf = (k === 'punt' || k === 'ko') && side === last.e.side ? (d0.res === 'muff' ? { rec: 'def', rby: d0.rby, ret: 0 } : d0.rfum ? { ...d0.rfum, rec: 'def' } : null) : null;
+    const d = kf ? { ...d0, fum: kf } : d0, fum = d.fum && d.fum.rec === 'def';
     const id = fum ? d.fum.rby : k === 'pass' ? d.to : (k === 'punt' || k === 'ko' || blk) ? d.ret : d.by;
     const type = fum ? 'FUM' : blk ? 'BLK' : { pass: 'REC', run: 'RUSH', int: 'INT', punt: 'PR', ko: 'KR' }[k] || '';
     const yds = fum ? d.fum.ret : k === 'int' ? d.ret : (k === 'punt' || k === 'ko' || blk) ? d.ryds : d.yds;

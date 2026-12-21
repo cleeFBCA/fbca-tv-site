@@ -32,7 +32,11 @@
                                                      the return (the kicking team). blk: blkBy blocked it, and rec 'off' (the
                                                      kicking team) or 'def' recovered it at at, ret returning it ryds yards.
             ko     { by, yds, at?, res, ret?, ryds?, rtk?, rast? }  a kickoff (or the free kick after a safety). res: ret,
-                                                     fc, tb, oob, down, onside (at: where the kicking team recovered it)
+                                                     fc, tb, oob, down, onside (at: where the kicking team recovered it), muff
+          A kick muffed (res muff, punt or kickoff): ret muffed it at at; rec 'off' (the kicking team: rby recovered it,
+            there, no advance) or 'def' (the receivers, returning it ryds).
+          A kick returned and fumbled (res ret): rfum { rec: 'off' | 'def', ff?, rby?, ret? }. ryds then runs to where it
+            was fumbled (rec 'def': where it was recovered); the kicking team recovering returns it ret yards.
             fg     { by, dist, res, blkBy?, rec?, yds?, ret?, ryds? }  res: good, miss, blk (blocked: as on a punt, yds
                                                      from the line of scrimmage to where it was recovered)
             xp     { by, res, blkBy?, dret?, dby? }  a kicked try. res: good, miss, blk. dret: the defense returned it for 2
@@ -77,6 +81,18 @@
   // Where a kick came down (or a blocked one was recovered), on the kicking team's yard line: from at (the receiving
   // team's yard line, 0 the end zone) when the play has it, else yds past the spot
   const landOf = (d, spot) => d.at != null && d.at !== '' && d.res !== 'tb' && !(d.k === 'ko' && d.res === 'oob') ? 100 - num(d.at) : spot + num(d.yds);
+  // A kick muffed, or returned and fumbled: who has it after (true when that's what happened)
+  const kickLoose = (sit, d, off, def, land, tb, o) => {
+    if (d.res === 'muff') {
+      if (d.rec === 'off') turnover(sit, off, land); // the kickers' ball where they recovered it (a TD in the end zone)
+      else turnover(sit, def, 100 - land + num(d.ryds), tb);
+    } else if (d.res === 'ret' && d.rfum) {
+      const at = 100 - land + num(d.ryds); // where it was fumbled, on the receivers' yard line
+      if (d.rfum.rec === 'off') turnover(sit, off, 100 - at + num(d.rfum.ret)); else turnover(sit, def, at, tb);
+    } else return false;
+    if (sit.phase === 'try') o.res = 'td';
+    return true;
+  };
   const gain = (sit, yds) => {
     const off = sit.poss, ns = sit.spot + yds, line = sit.spot + sit.dist;
     if (ns >= 100) { td(sit, off); return 'td'; }
@@ -157,6 +173,7 @@
     if (k === 'ko') {
       sit.poss = off;
       const land = landOf(d, sit.spot);
+      if (kickLoose(sit, d, off, def, land, KO_TB_SPOT, o)) return sit;
       if (d.res === 'onside') series(sit, off, land);
       // (a kick into the end zone that's returned is played from where the return ends: out to the field, or a TD)
       else if (d.res === 'tb' || (land >= 100 && d.res !== 'ret' && d.res !== 'down')) series(sit, def, KO_TB_SPOT);
@@ -182,6 +199,7 @@
       // Blocked: the kicking team recovering it plays on from there (a down used: short of the line on 4th, a turnover
       // on downs); the receiving team's ball where it recovered, plus any return
       if (d.res === 'blk' && d.rec === 'off') { o.res = gain(sit, land - sit.spot); return sit; }
+      if (kickLoose(sit, d, off, def, land, TB_SPOT, o)) return sit;
       if (d.res === 'tb' || (land >= 100 && d.res !== 'ret')) series(sit, def, TB_SPOT);
       else { turnover(sit, def, 100 - land + (d.res === 'ret' || d.res === 'blk' ? num(d.ryds) : 0)); if (sit.phase === 'try') o.res = 'td'; }
       return sit;
@@ -290,6 +308,13 @@
       const L = P(off, d.by), py = d.res === 'blk' ? 0 : d.res === 'tb' ? 100 - before.spot : landOf(d, before.spot) - before.spot; add(L, 'pn', 1); add(L, 'pnyds', py); long(L, 'pnlng', py); T.pn++; T.pnyds += py;
       if (d.res === 'ret') { const R = P(def, d.ret); add(R, 'pr', 1); add(R, 'pryds', num(d.ryds)); if (scoredTd && tdFor(def)) add(R, 'rettd', 1); tackle(off, d.rtk, d.rast, false); }
     }
+    // A kick muffed or a return fumbled: the receiver's fumble (lost when the kickers recover), forced by, recovered by
+    if ((k === 'punt' || k === 'ko') && (d.res === 'muff' || (d.res === 'ret' && d.rfum))) {
+      const f = d.res === 'muff' ? { rec: d.rec, rby: d.rby } : d.rfum, lost = f.rec === 'off', Rt = tal.team[def];
+      add(P(def, d.ret), 'fum', 1); Rt.fum++;
+      if (lost) { add(P(def, d.ret), 'fuml', 1); Rt.fuml++; add(P(off, f.rby), 'fr', 1); if (scoredTd && tdFor(off)) add(P(off, f.rby), 'dtd', 1); }
+      add(P(off, f.ff), 'ff', 1);
+    }
     if (k === 'ko' && d.res === 'ret') { const R = P(def, d.ret); add(R, 'kr', 1); add(R, 'kryds', num(d.ryds)); if (scoredTd && tdFor(def)) add(R, 'rettd', 1); tackle(off, d.rtk, d.rast, false); }
     // A blocked kick: the blocker, and a touchdown for whoever took it back
     if ((k === 'punt' || k === 'fg' || k === 'xp') && d.res === 'blk') {
@@ -302,7 +327,9 @@
     if (k === 'two' && d.res === 'good') { add(P(off, d.by), 'two', 1); if (d.how === 'pass') add(P(off, d.to), 'two', 1); }
     if (k === 'pen') {
       const on = d.pen === 'home' || d.pen === 'away' ? d.pen : off;
-      tal.team[on].pen++; tal.team[on].penyds += Math.abs(out.pen || 0);
+      // (offsetting fouls: one on each team, no yards)
+      if (d.name === 'Offsetting fouls') for (const s of SIDES) tal.team[s].pen++;
+      else { tal.team[on].pen++; tal.team[on].penyds += Math.abs(out.pen || 0); }
       if (out.res === 'first') tal.team[other(on)].fdpen++, tal.team[other(on)].fd++;
     }
   };
@@ -337,12 +364,18 @@
   const qName = q => ({ '1Q': '1st', '2Q': '2nd', '3Q': '3rd', '4Q': '4th', OT: 'OT' }[q] || q);
   const nextQ = q => QUARTERS[Math.min(QUARTERS.length - 1, QUARTERS.indexOf(q) + 1)] || '2Q';
   const PEN_NAMES = ['False start', 'Offside', 'Encroachment', 'Holding', 'Pass interference', 'Personal foul', 'Roughing the passer', 'Facemask',
-    'Delay of game', 'Illegal formation', 'Illegal motion', 'Illegal block', 'Clipping', 'Unsportsmanlike conduct', 'Illegal procedure', 'Kick-catch interference', 'Other'];
-  // Most-used yards and whether it's an automatic first down, for each penalty name
+    'Delay of game', 'Illegal formation', 'Illegal motion', 'Illegal block', 'Clipping', 'Unsportsmanlike conduct', 'Illegal procedure', 'Kick-catch interference',
+    'Intentional grounding', 'Illegal forward pass', 'Too many players', 'Illegal use of hands', 'Block in the back', 'Horse collar', 'Targeting',
+    'Roughing the kicker', 'Running into the kicker', 'Chop block', 'Tripping', 'Offsetting fouls', 'Other'];
+  // Most-used yards, whether it's an automatic first down (on the defense), and a loss of down (on the offense), for
+  // each penalty name. Offsetting fouls: no yards, the down is played again.
   const PEN_DEFAULT = { 'False start': [5], Offside: [5], Encroachment: [5], Holding: [10], 'Pass interference': [15, true], 'Personal foul': [15, true],
     'Roughing the passer': [15, true], Facemask: [15, true], 'Delay of game': [5], 'Illegal formation': [5], 'Illegal motion': [5], 'Illegal block': [10],
-    Clipping: [15], 'Unsportsmanlike conduct': [15], 'Illegal procedure': [5], 'Kick-catch interference': [15], Other: [5] };
-  const RES_WORDS = { ret: 'returned', fc: 'fair catch', tb: 'touchback', oob: 'out of bounds', down: 'downed', blk: 'blocked', onside: 'onside, recovered by the kicking team' };
+    Clipping: [15], 'Unsportsmanlike conduct': [15], 'Illegal procedure': [5], 'Kick-catch interference': [15],
+    'Intentional grounding': [5, false, true], 'Illegal forward pass': [5, false, true], 'Too many players': [5], 'Illegal use of hands': [10],
+    'Block in the back': [10], 'Horse collar': [15, true], Targeting: [15, true], 'Roughing the kicker': [15, true], 'Running into the kicker': [5],
+    'Chop block': [15, true], Tripping: [10], 'Offsetting fouls': [0], Other: [5] };
+  const RES_WORDS = { ret: 'returned', fc: 'fair catch', tb: 'touchback', oob: 'out of bounds', down: 'downed', blk: 'blocked', muff: 'muffed', onside: 'onside, recovered by the kicking team' };
 
   // A play in words. who(side, id): a player's name ("#7 J. Ellis"). names: the teams' names.
   const describe = (e, before, after, who, names) => {
@@ -364,7 +397,15 @@
     const kickAt = () => d.at == null ? '' : ' to ' + (num(d.at) <= 0 ? 'the end zone' : num(d.at) === 50 ? 'the 50' : num(d.at) < 50 ? 'the ' + names[def] + ' ' + num(d.at) : 'the ' + names[off] + ' ' + (100 - num(d.at)));
     const blocked = () => 'BLOCKED' + (d.blkBy ? ' by ' + W(def, d.blkBy) : '') + (d.rec === 'off' ? ', recovered by ' + names[off] : d.rec === 'def' ? ', recovered by ' + (W(def, d.ret) || names[def]) + (num(d.ryds) ? ' and returned ' + y(d.ryds) : '') : '');
     const dret = () => d.dret ? ', returned' + (d.dby ? ' by ' + W(def, d.dby) : '') + ' for 2 points ' + names[def] : '';
-    const kickRes = () => d.res === 'ret' ? 'returned ' + y(d.ryds) + (d.ret ? ' by ' + W(def, d.ret) : '') + rtk() : RES_WORDS[d.res] || '';
+    const kickFum = () => {
+      if (d.res === 'muff') return 'muffed' + (d.ret ? ' by ' + W(def, d.ret) : '') + ', recovered by ' + (d.rec === 'off' ? W(off, d.rby) || names[off]
+        : names[def] + (num(d.ryds) ? ' and returned ' + y(d.ryds) : ''));
+      if (!d.rfum) return '';
+      const f = d.rfum;
+      return ', fumbled' + (f.ff ? ' (forced by ' + W(off, f.ff) + ')' : '') + ', recovered by ' + (f.rec === 'off'
+        ? (W(off, f.rby) || names[off]) + (num(f.ret) ? ' and returned ' + y(f.ret) : '') : names[def]);
+    };
+    const kickRes = () => d.res === 'muff' ? kickFum() : d.res === 'ret' ? 'returned ' + y(d.ryds) + (d.ret ? ' by ' + W(def, d.ret) : '') + (d.rfum ? '' : rtk()) + kickFum() : RES_WORDS[d.res] || '';
     // Turned over on downs: the other team has the ball after a play with no turnover or score
     const downsNote = before.phase === 'scrim' && after.phase === 'scrim' && after.poss !== before.poss && !(d.fum && d.fum.rec === 'def') ? ', turnover on downs' : '';
     const gainY = n => num(n) < 0 ? 'a loss of ' + y(-num(n)) : y(n);
@@ -386,6 +427,7 @@
       case 'two': return 'Two-point try: ' + (d.how === 'pass' ? (W(off, d.by) || names[off]) + ' pass to ' + (W(off, d.to) || 'a receiver') : (W(off, d.by) || names[off]) + ' rush') + (d.res === 'good' ? ', GOOD' : ', no good') + dret();
       case 'pen': { const on = d.pen === 'home' || d.pen === 'away' ? d.pen : off;
         const onOff = on === (before.poss || off), scrimPen = before.phase === 'scrim';
+        if (d.name === 'Offsetting fouls') return 'Offsetting fouls, the down is played again';
         return 'Penalty ' + names[on] + ': ' + (d.name || 'penalty') + ', ' + y(Math.abs(num(d.yds))) + (d.first && scrimPen && !onOff ? ', automatic first down' : '') + (d.lod && scrimPen && onOff ? ', loss of down' : ''); }
       case 'saf': return 'Safety, 2 points ' + names[def];
     }
