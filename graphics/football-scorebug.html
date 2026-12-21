@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The version: the date of the change, and a letter for each change that day. It goes up with every change (see version.js). -->
-<meta name="eota-version" content="2026.12.20n">
+<meta name="eota-version" content="2026.12.20o">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EOTA Football Scorebug</title>
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAEH0lEQVR42u2WS2xVVRSG/3/tc24vbS99UUoFLgq0xYpIkRSkEA3MfATFCDhgYBz4SoxxqImOjBGZiK+ZJkaQmBBifESDTkRTJTyKwYC1xdsCLdzb1r7u49xz9l4OemlT7MDEMOufNVnJ2uvLztrrz2Zi9RLcSgluseYB84D/L+9mIOEUS6p0a7NL1rmKMpC0VscL+GNQfuo2uWKp5j/KlNVWTvUlIQKn6GhyD6+3VQvUNxDCulJpY7W2Jd3wpAxP0ggIkAABgDc6TKVzAHQqFB1NdluzCyKQ6Enz527vbD8H/pa4j/IyBBHuWe4GRjmS5dSRad2UTotTVnH4mQIFAJbVaCwm352Td7/3MhNsaVRrNTPBsTw3rXRv7S4ao9ZhYJTOsaoCRzrNoU6vMo4De4KldXjtqN/VJyIz9y7NYPtakPAMsgVW1+Lgt8xM8MDeYjFCT9osqrSnU+b8FbQsBUBr9c6lUNXyWnalFMCO1ujJDqXhU+noxb7YHEMey6pn8MInsVRGysq0L8NXHyk+ttG+d9zzPY152Lwq6ur3t78ZE+CdfcG6JF4+5HX1m5GsAth1rw2KyBbcjjW6OOGnJzj9EEoACjyDP69Lb7o0qaFJCUMLxWQe1XEsSiAR1wsDAiAIGY/hUkZ+v0qAd9S7+1td3xDT4+y4Sx5abz8+4U0DSntARWRx+Nngx1fyv71RaFvhLg6yPI7qSkQOJChoWAgReAIhoCjzVAQAdrbZ2gb56qzZ/40vBrs2RiKwOtceVFeoc6iuRNzH0CQLRWxYYeOe5ENGlvUL1Tl4nvqm9GCcQzyGRzdEhTGe6JbTKdOdCjc3YUPSnUrJLIASnsHu98u6r4lvdCzHe1bYyHFNox75RQohayu0GIFEw0Isq9EgpGdI4oEW27qc4xP69t5QEVbEVMjd7dGpVGw2QGEVOhWA78ETNtagL4Mn2m1tpV4dwevHYqpoX+kiC3ej+PGNlsRkASJKIFdkNq/bW11dpQ5PcgZQHgOJz54PcgEaqvHSp7HPT5p9H/r79xYB/NojB4/7l0e4arG7vd6NB0hWIB+iPqEPrrdhxKc/il0cNCIw1CPPBVvu5p5N0Qc/+DND7r2O3uvIjMM3yAa4b7VdlNDOXjnXz/NX5Otz5vII1y53O9uss8gV+dcgR3PY0mRHI/PlGZ5OmWyAiTxGczzc6fVfQ/tKN2uTfQOhOuXWZrut2eWKAHBhQBqqdNNqe/Sktziht9VoEGJBDEdPmb5hRo6eqCpDC2LGhVThC4zRQsgZL3IK6+gUqSEpRkzWqRAVcc0VODQhA6Ncl3ShpVV8ccb0pMU66o0j/5ZTRI6zzI4EWTLFyyO8lJHEAiTi2tKozY1qhPkiLgzIsTNeepwiM8ZGzmVwnHFVzv+L5gHzAPwDMNXxTQ6uySIAAAAASUVORK5CYII=">
@@ -2843,12 +2843,25 @@
         const an = node.animate(frames, { delay: start, duration: dur, fill, easing }); an.persist(); bsAnims.push(an);
       };
       const fb = $('fb'), pans = [['L', $('bsPanL')], ['R', $('bsPanR')]], ctr = $('bsCtr'), SW = 300;
+      // Each logo stays on screen: the break's copy starts exactly over the bug's logo (which goes as it appears),
+      // then grows and moves to its place as the panels open; going out (played backward) it shrinks back into the bug
+      const lgFrom = {};
+      // (a logo picture only: a team without one has different letters on the bug and here, and they cross-fade as before)
+      if (fromBug) pans.forEach(([k]) => { try {
+        const a = $('pan' + k).querySelector('.lg'), z = $('bsLg' + k);
+        if (!a.querySelector('img') || !z.querySelector('img')) return;
+        const f = flyFrom(a, z); if (f) lgFrom[k] = f;
+      } catch (e) {} });
       if (fromBug) {
         // ---- The bug's top row sinks behind its main row; its logos, records, timeouts and clock fade ----
         // An even ease, so it moves from the first frame (a steep ease-in sat still ~200 ms, then dropped) and settles
         // back gently when the out plays it backward
         ['nmL', 'nmR', 'midTop', 'flagCard'].forEach(id => A($(id), [{ translate: '0 0' }, { translate: '0 40px' }], 0, 260, 'cubic-bezier(.45,0,.55,1)'));
-        fb.querySelectorAll('.pan .lg, .pan .rec, .pan .tos, .pan .poss, .ctr .brk, .ctr .clk, .ctr .qtr, .ctr .pc, .ctr .sep').forEach(n => A(n, [{ opacity: 1 }, { opacity: 0 }], 40, 220, 'linear'));
+        fb.querySelectorAll('.pan .lg, .pan .rec, .pan .tos, .pan .poss, .ctr .brk, .ctr .clk, .ctr .qtr, .ctr .pc, .ctr .sep').forEach(n => {
+          const k = n.classList.contains('lg') && n.closest('.pan') && n.closest('.pan').id.slice(-1);
+          if (k && lgFrom[k]) A(n, [{ opacity: 1 }, { opacity: 0 }], 0, 1, 'linear'); // its copy takes its place
+          else A(n, [{ opacity: 1 }, { opacity: 0 }], 40, 220, 'linear');
+        });
         // ---- The copies take its place (they look the same at this moment) ----
         A(fb, [{ opacity: 1 }, { opacity: 0 }], SW, 1, 'linear');
         [ctr, ...pans.map(p => p[1])].forEach(n => A(n, [{ opacity: 0 }, { opacity: 1 }], SW, 1, 'linear'));
@@ -2900,7 +2913,8 @@
       pans.forEach(([k], i) => {
         const d = k === 'L' ? -1 : 1;
         // (everything ends by BRK_IN, so the held graphic is still; the out starts from BRK_OUT_FROM, where it all looks done)
-        A($('bsLg' + k), [{ opacity: 0, transform: `translateX(${d * 50}px) scale(.6)` }, { opacity: 1, transform: 'scale(1.06)', offset: .65 }, { opacity: 1, transform: 'none' }], ST + 620 + i * 60, 420);
+        if (lgFrom[k]) A($('bsLg' + k), [{ opacity: 1, transform: lgFrom[k] }, { opacity: 1, transform: 'none' }], ST, SD, STR);
+        else A($('bsLg' + k), [{ opacity: 0, transform: `translateX(${d * 50}px) scale(.6)` }, { opacity: 1, transform: 'scale(1.06)', offset: .65 }, { opacity: 1, transform: 'none' }], ST + 620 + i * 60, 420);
         A($('bsNm' + k).querySelector('span'), [{ opacity: 0, translate: `${d * 30}px 0` }, { opacity: 1, translate: '0 0' }], ST + 760 + i * 40, 300);
       });
       A($('bsSt').querySelector('span'), [{ opacity: 0, scale: '.6' }, { opacity: 1, scale: '1.08', offset: .6 }, { opacity: 1, scale: '1' }], ST + 720, 380);
