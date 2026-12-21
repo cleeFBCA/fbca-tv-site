@@ -255,6 +255,16 @@ export class Game extends DurableObject {
     }
     if (changed) this.put('library', lib);
   }
+  // A play added or undone at the final changes the score, so the one sent when Final was tapped no longer holds: Past
+  // games and the records go by the plays again. Not basketball's: its scorebug keeps sending the score it shows (with
+  // corrections made there), and that one wins.
+  dropFinalScore() {
+    const meta = this.meta();
+    if (this.sport === 'basketball' || !meta.finalScore) return;
+    const next = { ...meta }; delete next.finalScore;
+    this.put('meta', next);
+    this.send({ t: 'meta', rev: this.bump(), meta: next });
+  }
   // After a play is added or undone at the final (no final score from the scorebug): the records again, if they moved.
   refreshRecords() {
     const meta = this.meta(), after = this.recordsAfter(meta, this.events());
@@ -375,7 +385,7 @@ export class Game extends DurableObject {
         stored.push(e.id);
       }
       this.put('seq', seq);
-      if (added.length) { this.send({ t: 'add', rev: this.bump(), events: added }); if (meta.status === 'final') { this.archiveCurrent(); this.refreshRecords(); } await this.pushSoon(); }
+      if (added.length) { this.send({ t: 'add', rev: this.bump(), events: added }); if (meta.status === 'final') { this.dropFinalScore(); this.archiveCurrent(); this.refreshRecords(); } await this.pushSoon(); }
       return json({ ok: true, rev: this.rev(), stored: [...new Set(stored)], rejected, added: added.length });
     }
 
@@ -388,7 +398,7 @@ export class Game extends DurableObject {
           ON CONFLICT(id) DO UPDATE SET deleted = 1 WHERE deleted = 0`, id);
         if (r.rowsWritten > 0) gone.push(id);
       }
-      if (gone.length) { this.send({ t: 'del', rev: this.bump(), ids: gone }); if (meta.status === 'final') { this.archiveCurrent(); this.refreshRecords(); } await this.pushSoon(); }
+      if (gone.length) { this.send({ t: 'del', rev: this.bump(), ids: gone }); if (meta.status === 'final') { this.dropFinalScore(); this.archiveCurrent(); this.refreshRecords(); } await this.pushSoon(); }
       return json({ ok: true, rev: this.rev() });
     }
 
@@ -529,9 +539,13 @@ export class Game extends DurableObject {
       // Every version is kept too, so a past game's box score still shows the logos it had (one copy per logo).
       // Before the unchanged check, so a logo first shared before versions were kept gets its copy on a re-send.
       if (png && !this.get('logov:' + v)) this.put('logov:' + v, { name, png });
-      if ((was ? was.v : '') === v && (!was || was.name === name)) return json({ ok: true, v, unchanged: true });
+      // The game as it is now: the digest above lets other requests run, and the copy read before it would put back
+      // whatever they changed (a Final, the clock, names)
+      const cur = this.meta(), inMeta = (cur.logos || {})[side];
+      // Unchanged only when the game's info still has it too: a logo that dropped out of it is put back by a re-send
+      if ((was ? was.v : '') === v && (!was || was.name === name) && (png ? inMeta && inMeta.v === v : !inMeta)) return json({ ok: true, v, unchanged: true });
       if (png) this.put('logo:' + side, { v, name, png }); else this.sql.exec('DELETE FROM kv WHERE k = ?', 'logo:' + side);
-      const next = { ...meta, logos: { ...(meta.logos || {}) } };
+      const next = { ...cur, logos: { ...(cur.logos || {}) } };
       if (png) next.logos[side] = { v, name }; else delete next.logos[side];
       this.put('meta', next);
       this.send({ t: 'meta', rev: this.bump(), meta: next });
@@ -543,13 +557,15 @@ export class Game extends DurableObject {
       if (typeof body.id !== 'string') return json({ error: 'Unknown action' }, 400);
       // A logo for a past game that was saved without one: { action: 'logo', id, side, name, png }
       if (body.action === 'logo') {
-        const r = this.sql.exec('SELECT data FROM archive WHERE id = ?', body.id).toArray()[0];
-        if (!r) return json({ error: 'No saved game with that id' }, 404);
+        if (!this.sql.exec('SELECT id FROM archive WHERE id = ?', body.id).toArray().length) return json({ error: 'No saved game with that id' }, 404);
         const side = body.side, png = typeof body.png === 'string' ? body.png : '';
         if (!SIDES.includes(side) || !/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(png) || png.length > MAX_LOGO) return json({ error: 'Send a side and a PNG data URL under 150 KB' }, 400);
         const name = clean(body.name, 60);
         const v = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(png)))].slice(0, 6).map(b => b.toString(16).padStart(2, '0')).join('');
         if (!this.get('logov:' + v)) this.put('logov:' + v, { name, png });
+        // Read after the digest (other requests can run during it, and re-archive this game)
+        const r = this.sql.exec('SELECT data FROM archive WHERE id = ?', body.id).toArray()[0];
+        if (!r) return json({ error: 'No saved game with that id' }, 404);
         const data = JSON.parse(r.data);
         data.meta.logos = { ...(data.meta.logos || {}), [side]: { v, name } };
         this.sql.exec('UPDATE archive SET data = ? WHERE id = ?', JSON.stringify(data), body.id);

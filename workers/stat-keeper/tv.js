@@ -290,22 +290,24 @@ const winProb = (m, evs, clock, sides) => {
     const left = x ? Math.min(len, +x[1] * 60 + +x[2]) : len * (1 - (k + 1) / (list.length + 1));
     goneAt.set(e, startOf(+i) + len - left);
   });
-  const leftAfter = g => g < total ? total - g : ot - ((g - total) % ot);
+  // Seconds left after g gone, in period i: the rest of regulation, else the rest of that overtime (0 at its end, as
+  // boxscore/live.js has it: a basket at 0:00 of the 4th or an overtime leaves no time)
+  const leftAfter = (g, i) => g < total ? total - g : Math.max(0, startOf(Math.max(i, 3)) + perLen(Math.max(i, 3)) - g);
   const lead = { home: 0, away: 0 }, pts = [[0, .5]];
-  let last = 0;
+  let last = 0, lastPer = 0;
   for (const e of evs) {
     if (!B_PTS[e.type] || !goneAt.has(e)) continue;
     lead[e.side] += B_PTS[e.type];
-    const g = Math.max(last, goneAt.get(e)); last = g;
-    pts.push([g, homeWin(lead.home - lead.away, leftAfter(g), total, false)]);
+    const g = Math.max(last, goneAt.get(e)); last = g; lastPer = Math.max(lastPer, PERS.indexOf(e.period));
+    pts.push([g, homeWin(lead.home - lead.away, leftAfter(g, PERS.indexOf(e.period)), total, false)]);
   }
   // Now: from the scorebug's clock when it's shared, else just after the last basket
-  const i = Math.max(0, PERS.indexOf(m.period));
+  const i = Math.max(0, lastPer, PERS.indexOf(m.period));
   let gone = last;
   if (clock.kind === 'down') gone = Math.max(last, startOf(i) + perLen(i) - clock.ms / 1000);
   else if (m.status === 'half') gone = Math.max(last, 2 * q);
   const diff = sides.home.score - sides.away.score;
-  const p = homeWin(diff, leftAfter(gone), total, m.status === 'final');
+  const p = homeWin(diff, leftAfter(gone, i), total, m.status === 'final');
   pts.push([gone, p]);
   const home = Math.round(p * 1000) / 10;   // as the website shows it (toFixed(1))
   return { home, away: Math.round((100 - home) * 10) / 10, pts: pts.map(([g, x]) => [Math.round(g / 6) / 10, Math.round(x * 1000) / 10]),
