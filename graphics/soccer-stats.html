@@ -292,7 +292,7 @@
     </div>
     <div class="card">
       <h3>Stat keeper key</h3>
-      <div class="set-row"><input id="key" type="password" autocomplete="off" placeholder="Paste the key from Mr. Lee"><button id="btnKey">Save</button></div>
+      <div class="set-row"><input id="key" aria-label="Stat keeper key" type="password" autocomplete="off" placeholder="Paste the key from Mr. Lee"><button id="btnKey">Save</button></div>
       <p class="hint" id="keyNote">Needed once on each device to send plays.</p>
     </div>
     <div class="card">
@@ -679,8 +679,11 @@
   };
   $('btnClockFix').onclick = () => {
     const v = view(); if (!v) return;
-    const ans = prompt('What minute is it now? (' + (PER_LABEL[v.meta.period] || v.meta.period) + ')', String(parseInt(minuteNow(v.meta), 10)));
-    const n = parseInt(ans, 10); if (isNaN(n)) return;
+    // The minute as the page shows it (40+2 in added time); taking it as it is leaves the clock alone
+    const now = minuteNow(v.meta), ans = prompt('What minute is it now? (' + (PER_LABEL[v.meta.period] || v.meta.period) + ')', now);
+    if (ans == null || ans.replace(/\s|'/g, '') === now) return;
+    const m = /^\s*(\d+)\s*(?:\+\s*(\d+))?/.exec(ans); if (!m) return;
+    const n = +m[1] + (+m[2] || 0);
     const c = v.meta.clock || {};
     setClock({ run: !!c.run, startedAt: Date.now(), base: Math.max(0, (n - 1 - halfStart(v.meta)) * 60000) });
   };
@@ -810,7 +813,8 @@
   };
   const periodTap = p => {
     if (!once('per:' + p)) return;
-    const v = view(); if (!v || p === v.meta.period || synced(v.meta)) return;
+    // (while synced the scorebug sets the halves, but not the shootout: it has none, so the stat crew starts it here)
+    const v = view(); if (!v || p === v.meta.period || (synced(v.meta) && p !== 'SO')) return;
     const ask = p === 'SO' ? 'Start the penalty shootout? Its kicks never count in the score or in anyone\'s goals.' : 'Start the ' + PER_LABEL[p] + '? The match clock resets for it.';
     if (confirm(ask)) enqueue('meta', { meta: { period: p, clock: { run: false, startedAt: 0, base: 0 }, clockSrc: '' } });
   };
@@ -863,7 +867,7 @@
       const on = it.key === 'FIN' ? fin : it.p === v.meta.period;
       setCls(b, on ? 'on' : ''); b.setAttribute('aria-pressed', on);
       setText(b, it.key === 'FIN' ? (fin ? 'Final (reopen)' : 'Final') : PER_LABEL[it.p]);
-      if (b.disabled !== sync) b.disabled = sync;
+      const off = sync && it.p !== 'SO'; if (b.disabled !== off) b.disabled = off;
     });
 
     if (tab === 'plays') renderPlays(v, t, sides, two);

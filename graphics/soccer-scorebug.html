@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The version: the date of the change, and a letter for each change that day. It goes up with every change (see version.js). -->
-<meta name="eota-version" content="2026.12.21a">
+<meta name="eota-version" content="2026.12.21b">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EOTA Soccer Scorebug</title>
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAEH0lEQVR42u2WS2xVVRSG/3/tc24vbS99UUoFLgq0xYpIkRSkEA3MfATFCDhgYBz4SoxxqImOjBGZiK+ZJkaQmBBifESDTkRTJTyKwYC1xdsCLdzb1r7u49xz9l4OemlT7MDEMOufNVnJ2uvLztrrz2Zi9RLcSgluseYB84D/L+9mIOEUS6p0a7NL1rmKMpC0VscL+GNQfuo2uWKp5j/KlNVWTvUlIQKn6GhyD6+3VQvUNxDCulJpY7W2Jd3wpAxP0ggIkAABgDc6TKVzAHQqFB1NdluzCyKQ6Enz527vbD8H/pa4j/IyBBHuWe4GRjmS5dSRad2UTotTVnH4mQIFAJbVaCwm352Td7/3MhNsaVRrNTPBsTw3rXRv7S4ao9ZhYJTOsaoCRzrNoU6vMo4De4KldXjtqN/VJyIz9y7NYPtakPAMsgVW1+Lgt8xM8MDeYjFCT9osqrSnU+b8FbQsBUBr9c6lUNXyWnalFMCO1ujJDqXhU+noxb7YHEMey6pn8MInsVRGysq0L8NXHyk+ttG+d9zzPY152Lwq6ur3t78ZE+CdfcG6JF4+5HX1m5GsAth1rw2KyBbcjjW6OOGnJzj9EEoACjyDP69Lb7o0qaFJCUMLxWQe1XEsSiAR1wsDAiAIGY/hUkZ+v0qAd9S7+1td3xDT4+y4Sx5abz8+4U0DSntARWRx+Nngx1fyv71RaFvhLg6yPI7qSkQOJChoWAgReAIhoCjzVAQAdrbZ2gb56qzZ/40vBrs2RiKwOtceVFeoc6iuRNzH0CQLRWxYYeOe5ENGlvUL1Tl4nvqm9GCcQzyGRzdEhTGe6JbTKdOdCjc3YUPSnUrJLIASnsHu98u6r4lvdCzHe1bYyHFNox75RQohayu0GIFEw0Isq9EgpGdI4oEW27qc4xP69t5QEVbEVMjd7dGpVGw2QGEVOhWA78ETNtagL4Mn2m1tpV4dwevHYqpoX+kiC3ej+PGNlsRkASJKIFdkNq/bW11dpQ5PcgZQHgOJz54PcgEaqvHSp7HPT5p9H/r79xYB/NojB4/7l0e4arG7vd6NB0hWIB+iPqEPrrdhxKc/il0cNCIw1CPPBVvu5p5N0Qc/+DND7r2O3uvIjMM3yAa4b7VdlNDOXjnXz/NX5Otz5vII1y53O9uss8gV+dcgR3PY0mRHI/PlGZ5OmWyAiTxGczzc6fVfQ/tKN2uTfQOhOuXWZrut2eWKAHBhQBqqdNNqe/Sktziht9VoEGJBDEdPmb5hRo6eqCpDC2LGhVThC4zRQsgZL3IK6+gUqSEpRkzWqRAVcc0VODQhA6Ncl3ShpVV8ccb0pMU66o0j/5ZTRI6zzI4EWTLFyyO8lJHEAiTi2tKozY1qhPkiLgzIsTNeepwiM8ZGzmVwnHFVzv+L5gHzAPwDMNXxTQ6uySIAAAAASUVORK5CYII=">
@@ -1276,7 +1276,7 @@
         </div>
         <div class="row"><button class="primary" id="btnRun">Start clock</button><button id="btnClockShow">Hide clock on bug</button></div>
         <div class="row"><button class="sm" data-adj="-1000">&minus;1 sec</button><button class="sm" data-adj="1000">+1 sec</button></div>
-        <div class="set-row setclk"><input id="setClock" placeholder="Set clock, e.g. 23:41" inputmode="numeric"><button class="sm" id="btnSet">Set</button></div>
+        <div class="set-row setclk"><input id="setClock" aria-label="Set the game clock" placeholder="Set clock, e.g. 23:41" inputmode="numeric"><button class="sm" id="btnSet">Set</button></div>
         <div class="periods" id="periods" title="Picking a half or OT resets the clock and stops it">
           <button class="sm" data-p="1ST">1st</button><button class="sm" data-p="2ND">2nd</button><button class="sm" data-p="HALF">Half</button>
           <button class="sm" data-p="OT1">OT1</button><button class="sm" data-p="OT2">OT2</button><button class="sm" data-p="FINAL">Final</button>
@@ -1391,8 +1391,8 @@
             <p class="hint" style="margin-top:0">The announcers' names as a lower third, in the EOTA colors. Showing it takes down any other lower third. The names are remembered for next time.</p>
             <label for="ann1">Announcers</label>
             <input id="ann1" maxlength="30" placeholder="First announcer">
-            <input id="ann2" maxlength="30" placeholder="Second announcer (optional)" style="margin-top:6px">
-            <input id="ann3" maxlength="30" placeholder="Third announcer (optional)" style="margin-top:6px">
+            <input id="ann2" aria-label="Second announcer" maxlength="30" placeholder="Second announcer (optional)" style="margin-top:6px">
+            <input id="ann3" aria-label="Third announcer" maxlength="30" placeholder="Third announcer (optional)" style="margin-top:6px">
             <div class="two">
               <div><label for="annLabel">Line below the names</label><input id="annLabel" maxlength="40" placeholder="On the call"></div>
               <div><label for="annSecs">Auto-hide after (sec, 0 = stay)</label><input id="annSecs" type="number" min="0" max="120" value="8"></div>
@@ -1446,9 +1446,9 @@
             </div>
             <label>Stats (number, then what it is)</label>
             <div class="spot-stats">
-              <input id="spV1" maxlength="6" placeholder="14"><input id="spL1" maxlength="20" placeholder="Goals">
-              <input id="spV2" maxlength="6" placeholder="9"><input id="spL2" maxlength="20" placeholder="Assists">
-              <input id="spV3" maxlength="6" placeholder="3"><input id="spL3" maxlength="20" placeholder="Game winners">
+              <input id="spV1" aria-label="Spotlight stat 1 number" maxlength="6" placeholder="14"><input id="spL1" aria-label="Spotlight stat 1 name" maxlength="20" placeholder="Goals">
+              <input id="spV2" aria-label="Spotlight stat 2 number" maxlength="6" placeholder="9"><input id="spL2" aria-label="Spotlight stat 2 name" maxlength="20" placeholder="Assists">
+              <input id="spV3" aria-label="Spotlight stat 3 number" maxlength="6" placeholder="3"><input id="spL3" aria-label="Spotlight stat 3 name" maxlength="20" placeholder="Game winners">
             </div>
             <div class="row"><button id="spFill">Fill tonight's stats</button></div>
             <p class="hint" id="spFillNote">Goals, assists and shots so far tonight from the stat keeper (a keeper gets saves first), for the player above.</p>
@@ -1580,7 +1580,7 @@
     <div class="panel" id="setupAway">
       <div class="pane-h">Away</div>
       <label>Saved teams (names, mascot, colors and logo; shared by every scorebug and computer)</label>
-      <div class="set-row"><select class="saved-pick" data-sside="away"></select><button class="sm saved-now" data-sside="away">Save team</button><button class="sm saved-forget" data-sside="away" hidden>Forget</button></div>
+      <div class="set-row"><select class="saved-pick" data-sside="away" aria-label="Saved away teams"></select><button class="sm saved-now" data-sside="away">Save team</button><button class="sm saved-forget" data-sside="away" hidden>Forget</button></div>
       <p class="hint saved-st" data-sside="away" style="margin-top:4px"></p>
       <label for="awayFull">Full team name (the title cards and lineups)</label><input id="awayFull" data-match="awayFull" maxlength="40" placeholder="The Village School">
       <label for="awayMascot">Mascot (the big line on the title card lower third)</label><input id="awayMascot" maxlength="24">
@@ -1595,7 +1595,7 @@
       <div class="slogo" data-lside="away"><b class="sl-name" hidden></b><div class="sl-row"><img alt="" hidden><input type="file" accept="image/*"><button class="sm" hidden>Remove</button></div></div>
       <div class="row"><button class="pph-btn" data-pside="away">Player photos</button></div>
       <div class="pph" data-pside="away" hidden>
-        <div class="two" style="align-items:end"><div><label>Roster</label><select class="pph-squad"><option value="boys">Boys</option><option value="girls">Girls</option><option value="">Not set</option></select></div><p class="hint" style="margin:0">Picking a game from the schedule sets this.</p></div>
+        <div class="two" style="align-items:end"><div><label>Roster</label><select class="pph-squad" aria-label="Roster (boys or girls)"><option value="boys">Boys</option><option value="girls">Girls</option><option value="">Not set</option></select></div><p class="hint" style="margin:0">Picking a game from the schedule sets this.</p></div>
         <p class="hint">Headshots for the graphics: player spotlight, lower thirds and the fan vote. The list is this team's starters and subs, from its Lineup tile. Kept for this team (by name) and roster on this computer. A PNG cutout with a transparent background looks best.</p>
         <div class="pph-grid"></div>
       </div>
@@ -1603,7 +1603,7 @@
     <div class="panel" id="setupHome">
       <div class="pane-h">Home</div>
       <label>Saved teams (names, mascot, colors and logo; shared by every scorebug and computer)</label>
-      <div class="set-row"><select class="saved-pick" data-sside="home"></select><button class="sm saved-now" data-sside="home">Save team</button><button class="sm saved-forget" data-sside="home" hidden>Forget</button></div>
+      <div class="set-row"><select class="saved-pick" data-sside="home" aria-label="Saved home teams"></select><button class="sm saved-now" data-sside="home">Save team</button><button class="sm saved-forget" data-sside="home" hidden>Forget</button></div>
       <p class="hint saved-st" data-sside="home" style="margin-top:4px"></p>
       <label for="homeFull">Full team name (the title cards and lineups)</label><input id="homeFull" data-match="homeFull" maxlength="40" placeholder="Fort Bend Christian Academy">
       <label for="homeMascot">Mascot (the big line on the title card lower third)</label><input id="homeMascot" maxlength="24">
@@ -1620,7 +1620,7 @@
       <div class="fbca-logos"><span>FBCA logo:</span><button type="button" class="sm" data-fbl="eagle" title="Put the eagle on (FBCA's main logo)"><img src="fbca-eagle.png" alt="">Eagle</button><button type="button" class="sm" data-fbl="fb" title="Put the FB letters on (FBCA's alternate logo)"><img src="fbca-fb.png" alt="">FB</button></div>
       <div class="row"><button class="pph-btn" data-pside="home">Player photos</button></div>
       <div class="pph" data-pside="home" hidden>
-        <div class="two" style="align-items:end"><div><label>Roster</label><select class="pph-squad"><option value="boys">Boys</option><option value="girls">Girls</option><option value="">Not set</option></select></div><p class="hint" style="margin:0">Picking a game from the schedule sets this.</p></div>
+        <div class="two" style="align-items:end"><div><label>Roster</label><select class="pph-squad" aria-label="Roster (boys or girls)"><option value="boys">Boys</option><option value="girls">Girls</option><option value="">Not set</option></select></div><p class="hint" style="margin:0">Picking a game from the schedule sets this.</p></div>
         <p class="hint">Headshots for the graphics: player spotlight, lower thirds and the fan vote. The list is this team's starters and subs, from its Lineup tile. Kept for this team (by name) and roster on this computer. A PNG cutout with a transparent background looks best.</p>
         <div class="pph-grid"></div>
       </div>
@@ -1648,8 +1648,8 @@
         <label class="switch"><input type="checkbox" id="stnOn" role="switch"><span class="track"></span><span>Station bug</span></label>
         <select id="stnCorner" aria-label="Station bug corner"><option value="auto">Opposite the scorebug</option><option value="tr">Top right</option><option value="tl">Top left</option><option value="br">Bottom right</option><option value="bl">Bottom left</option></select>
         <select id="stnColor" aria-label="Station bug color"><option value="gold">Gold</option><option value="white">White</option><option value="black">Black</option></select>
-        <span class="op">Opacity <input type="range" id="stnOp" min="20" max="100" step="5"><b id="stnOpV"></b></span>
-        <span class="op">Size <input type="range" id="stnSz" min="50" max="200" step="5"><b id="stnSzV"></b></span>
+        <span class="op">Opacity <input type="range" id="stnOp" aria-label="Station bug opacity" min="20" max="100" step="5"><b id="stnOpV"></b></span>
+        <span class="op">Size <input type="range" id="stnSz" aria-label="Station bug size" min="50" max="200" step="5"><b id="stnSzV"></b></span>
       </div>
       <p class="hint" id="stnNote"></p>
     </div>
@@ -1677,7 +1677,7 @@
       <div id="keeperBox"><div class="row"><button id="btnKeeper">Connect to the stat keeper</button></div></div>
       <input type="checkbox" id="clockShare" checked hidden>
       <p class="hint">This clock is always shared with the soccer stat keeper: every play is stamped with its minute the moment it's tapped.</p>
-      <div class="set-row" id="skKeyRow" hidden><input id="skKey" type="password" autocomplete="off" placeholder="Stat keeper key (the same one the stat crew uses)"><button class="sm" id="skKeySave">Save key</button></div>
+      <div class="set-row" id="skKeyRow" hidden><input id="skKey" aria-label="Stat keeper key" type="password" autocomplete="off" placeholder="Stat keeper key (the same one the stat crew uses)"><button class="sm" id="skKeySave">Save key</button></div>
       <p class="hint" id="clockShareStatus"></p>
       <div id="sheetBox">
         <label for="sheetUrl">Stat sheet share link (Excel on OneDrive, shared as "Anyone with the link can view")</label>
@@ -3003,8 +3003,8 @@
     const onAir = [s.panel && PANEL_NAMES[s.panel](), s.drop.on && 'Drop-down', s.l3.on && 'Lower third',
                    s.fv.l3 && 'Fan vote QR', s.tcl && 'Title card lower third', s.shoot.on && 'Shootout'].filter(Boolean);
     document.querySelectorAll('[data-tcs]').forEach(b => b.classList.toggle('active', b.dataset.tcs === (s.tcStyle === 'lower' ? 'lower' : 'full')));
-    $('panelNote').replaceChildren(...(onAir.length ? [el('b', null, 'ON AIR: '), onAir.join(', ')] : ['No graphic inserts on air']));
-    $('btnPanelHide').disabled = !onAir.length;
+    $('panelNote').replaceChildren(...(onAir.length ? [el('b', null, 'ON AIR: '), onAir.join(', ')] : [seqTimer ? 'A graphic is on its way in' : 'No graphic inserts on air']));
+    $('btnPanelHide').disabled = !onAir.length && !seqTimer; // (a graphic on its way in: Take down stops it coming)
     $('btnPkShow').textContent = s.shoot.on ? 'Hide shootout' : 'Show shootout';
     $('btnPkShow').classList.toggle('active', s.shoot.on);
     const seq = side => s.shoot[side].map(k => k === 'g' ? '●' : '✕').join(' ') || '–';
@@ -3032,10 +3032,10 @@
     $('nextPreview').replaceChildren(...s.next.map(g => el('li', null,
       fmtGame(g.start, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' · ' + g.sport + (g.homeAway === 'away' ? ' at ' : g.homeAway === 'home' ? ' vs ' : ': ') + g.opponent)));
     renderSpotList();
-    $('btnSpShow').textContent = s.panel === 'spot' ? 'Take down spotlight' : 'Show spotlight';
+    $('btnSpShow').textContent = s.panel === 'spot' ? (spotOther() ? 'Show this player instead' : 'Take down spotlight') : 'Show spotlight';
     $('btnDropShow').textContent = s.drop.on ? 'Update drop-down' : 'Show drop-down';
     // One button: Show lower third, then Hide lower third while it's on air (also after it auto-hides).
-    $('btnL3Show').textContent = s.l3.on && !s.l3.ann ? 'Hide lower third' : 'Show lower third';
+    $('btnL3Show').textContent = s.l3.on && !s.l3.ann ? (l3Other() ? 'Update lower third' : 'Hide lower third') : 'Show lower third';
     $('btnL3Show').classList.toggle('active', s.l3.on && !s.l3.ann);
 
     for (const side of ['home', 'away']) {
@@ -3217,6 +3217,13 @@
   }, 100);
 
   const untilFrom = id => { const sec = Math.max(0, parseInt($(id).value, 10) || 0); return sec ? Date.now() + sec * 1000 : 0; };
+  // The drop-down's and lower third's times and the headshot choice are kept on this computer, like the announcers'
+  [['dSecs', 'eota-soccer-drop-secs'], ['lSecs', 'eota-soccer-l3-secs']].forEach(([id, k]) => {
+    try { const v = localStorage.getItem(k); if (v !== null) $(id).value = Math.max(0, Math.min(120, parseInt(v, 10) || 0)); } catch (e) {}
+    $(id).addEventListener('input', () => { try { localStorage.setItem(k, Math.max(0, Math.min(120, parseInt($(id).value, 10) || 0))); } catch (e) {} });
+  });
+  try { const ph = localStorage.getItem('eota-soccer-l3-photo'); if (ph !== null) $('lPhoto').checked = ph === '1'; } catch (e) {}
+  $('lPhoto').addEventListener('change', () => { try { localStorage.setItem('eota-soccer-l3-photo', $('lPhoto').checked ? '1' : '0'); } catch (e) {} });
 
   // --- Clock + score ---
   $('btnRun').onclick = startStop;
@@ -3300,6 +3307,7 @@
     clearTimeout(seqTimer); seqTimer = 0;
     if (!ms) { fn(); save(); return; }
     seqTimer = setTimeout(() => { seqTimer = 0; fn(); save(); }, ms);
+    quietly(renderCtl); // (Take down can stop it on its way in)
   };
   const lowersOn = () => s.l3.on || s.fv.l3 || !!s.tcl;
   const setPanel = next => {
@@ -3338,7 +3346,7 @@
   const unstick = () => { if (s.bugOut) { s.bugOut = false; try { localStorage.setItem(STORE, JSON.stringify(forStorage(s))); } catch (e) {} } };
   if (one.ok(unstick)) unstick();
   document.querySelectorAll('[data-panel]').forEach(b => b.onclick = () => setPanel(s.panel === b.dataset.panel ? '' : b.dataset.panel));
-  $('btnPanelHide').onclick = () => { s.drop.on = false; s.l3.on = false; s.fv.l3 = false; s.tcl = false; s.shoot.on = false; setPanel(''); };
+  $('btnPanelHide').onclick = () => { clearTimeout(seqTimer); seqTimer = 0; s.drop.on = false; s.l3.on = false; s.fv.l3 = false; s.tcl = false; s.shoot.on = false; setPanel(''); };
   document.querySelectorAll('[data-tcs]').forEach(b => b.onclick = () => { s.tcStyle = b.dataset.tcs; save(); });
 
   // --- Stats ---
@@ -3579,8 +3587,11 @@
   $('spTeam').addEventListener('change', refitPhoto);
   $('spFitReset').onclick = () => { resetFit(); refitPhoto(); };
   $('spPhotoClear').onclick = () => { clearPhoto(); $('spPickNote').hidden = true; };
+  // Another player in the form while one is up: Show puts the new one on the card instead of taking it down
+  const spotOther = () => { const p = s.spot || {}, name = $('spNameIn').value.trim(); return !!name && (name !== p.name || $('spNum').value.trim() !== (p.num || '') || $('spTeam').value !== p.team); };
+  ['spNameIn', 'spNum', 'spTeam'].forEach(id => $(id).addEventListener('input', () => { if (s.panel === 'spot') quietly(renderCtl); }));
   $('btnSpShow').onclick = () => {
-    if (s.panel === 'spot') { setPanel(''); return; } // on air: the same button takes it down
+    if (s.panel === 'spot' && !spotOther()) { setPanel(''); return; } // on air: the same button takes it down
     const p = spotFromForm();
     if (!p.name) { $('spNameIn').focus(); return; }
     s.spot = p; setPanel('spot');
@@ -4137,7 +4148,15 @@
       if (msg !== shareMsg) { shareMsg = msg; renderShare(); }
       return;
     }
-    const now = Date.now(), per = STAT_PER[s.period], base = elapsed(s, now);
+    const now = Date.now(), base = elapsed(s, now), gid = g.meta.gameId;
+    // The final belongs to the game that was live when Final was pressed (s.finalGame): with the bug still on FINAL
+    // when the stat keeper starts the next game, nothing goes to that one (it would be filed as final with this
+    // score). After a Reset from FINAL (s.skipGame), the finished game is left alone until the stat keeper's next one.
+    if (s.skipGame && s.skipGame === gid) { if (shareMsg !== 'reset') { shareMsg = 'reset'; renderShare(); } return; }
+    if (s.period === 'FINAL') { if (!s.finalGame) { s.finalGame = gid; save(); } if (s.finalGame !== gid) { if (shareMsg !== 'nextgame') { shareMsg = 'nextgame'; renderShare(); } return; } }
+    else if (s.finalGame) { s.finalGame = ''; save(); }
+    // The shootout is started on the stat page (the bug has none): from overtime, the bug leaves it there
+    const per = g.meta.period === 'SO' && /^OT/.test(s.period) ? 'SO' : STAT_PER[s.period];
     if (!s.running) {
       if (boardBase !== null && base !== boardBase) {
         // Moved as far as the time since its last move: ticking like a clock. Anything else is a set or a jump.
@@ -4148,7 +4167,7 @@
     } else { boardBase = null; boardChangedAt = 0; boardMovedAt = 0; }
     // A scoreboard reading steps once a second, so it has stopped once it hasn't moved for 1.5 s.
     const boardRunning = !s.running && boardMovedAt && now - boardMovedAt < 1500;
-    const run = !!(per && (s.running || boardRunning));
+    const run = !!(per && per !== 'SO' && (s.running || boardRunning));
     // Halftime and full time go to the stat keeper too, so fbca.tv's box score shows them and turns LIVE off at the final.
     const status = s.period === 'HALF' ? 'half' : s.period === 'FINAL' ? 'final' : '';
     // At full time, the score too: the stat keeper decides each team's new record by it
@@ -4183,6 +4202,8 @@
       : shareMsg === 'ok' ? 'Clock shared: the stat keeper pages show the same minute as the bug.'
       : shareMsg === 'key' ? 'Enter the stat keeper key once on this computer to share the clock.'
       : shareMsg === 'badkey' ? 'That stat keeper key was turned down. Check it with Mr. Lee.'
+      : shareMsg === 'reset' ? 'Reset after the final: the clock is shared again once the stat keeper starts its next game.'
+      : shareMsg === 'nextgame' ? 'The stat keeper has started its next game: press Reset here for it, and the clock is shared with it.'
       : shareMsg;
   };
   shareHook = renderShare;
@@ -4415,8 +4436,11 @@
     if (l3FormIsPick()) Object.assign(it, { auto: true, side: l3Pick.side, num: l3Pick.p.num || '', pname: l3Pick.p.name });
     return it;
   };
+  // Another player (or other words) in the form while one is up: Show puts it up instead of taking the lower third down
+  const l3Other = () => { const name = $('lName').value.trim(); return !!name && s.l3.on && !s.l3.ann && (name !== s.l3.name || $('lTeam').value !== s.l3.team || (!l3FormIsPick() && $('lStat').value.trim() !== s.l3.stat)); };
+  ['lName', 'lStat', 'lTeam'].forEach(id => $(id).addEventListener('input', () => { if (s.l3.on) quietly(renderCtl); }));
   $('btnL3Show').onclick = async () => {
-    if (s.l3.on && !s.l3.ann) return hideL3();
+    if (s.l3.on && !s.l3.ann && !l3Other()) return hideL3();
     if (l3FormIsPick()) await freshStats();
     const it = l3FromForm(); if (it.name) showL3(it); else $('lName').focus();
   };
@@ -4735,6 +4759,8 @@
     s.homeScore = 0; s.awayScore = 0; s.homeReds = 0; s.awayReds = 0; s.homeYellows = 0; s.awayYellows = 0;
     s.goals = []; s.stats = { home: blankStats(), away: blankStats() }; s.shoot = { on: false, home: [], away: [] };
     s.drop.on = false; s.l3.on = false; s.panel = ''; s.swap = true; // FBCA back on the right
+    // (reset from the final: that game stays final in the stat keeper; the clock goes to its next game)
+    s.skipGame = s.period === 'FINAL' ? s.finalGame || '' : ''; s.finalGame = '';
     s.running = false; setPeriod('1ST');
   };
   // --- School logos: kept per team name on this computer, so a school's logo comes back next time ---
@@ -5206,7 +5232,7 @@
   // what's on air. Text boxes still take Enter to finish what was typed.
   document.addEventListener('keydown', e => {
     if (e.key !== 'Escape' || e.repeat || e.target.closest('input, select, textarea')) return;
-    if (s.panel) { e.preventDefault(); setPanel(''); }
+    if (s.panel || seqTimer) { e.preventDefault(); setPanel(''); } // (setPanel stops one on its way in, too)
   });
   // A menu, tick box or slider lets go of the keyboard once it's been changed, so a stray key can't change it again
   // (a letter picking another menu item, Space ticking the box).
@@ -5283,9 +5309,9 @@
     { id: 'drop', pane: 'drop', kind: 'drop', name: () => 'Drop-down', on: () => !!s.drop.on,
       show: () => $('btnDropShow').click(), take: () => $('btnDropHide').click(), again: 'Update drop-down' },
     { id: 'l3', pane: 'l3', kind: 'low', name: () => 'Lower third', on: () => s.l3.on && !s.l3.ann,
-      show: () => $('btnL3Show').click(), take: () => { s.l3.on = false; save(); } },
+      show: () => $('btnL3Show').click(), take: () => { s.l3.on = false; save(); }, again: () => l3Other() ? 'Update lower third' : '' },
     lineup('home'), lineup('away'),
-    full('spot', 'Player spotlight', 'spot', 'spot', { showText: () => 'Show spotlight', show: () => $('btnSpShow').click() }),
+    full('spot', 'Player spotlight', 'spot', 'spot', { showText: () => 'Show spotlight', show: () => $('btnSpShow').click(), again: () => spotOther() ? 'Show this player instead' : '' }),
     full('stats', 'Match stats', 'stats'),
     full('score', 'Score panel', 'score'),
     { id: 'pk', pane: 'pk', kind: 'drop', name: () => 'Shootout', on: () => !!s.shoot.on, show: () => $('btnPkShow').click(), take: () => { s.shoot.on = false; save(); } },
