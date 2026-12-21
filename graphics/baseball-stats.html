@@ -284,7 +284,7 @@
       <h3>Season stats</h3>
       <p class="hint" style="margin-top:0">Each team's totals as of a date, from a GameChanger season export or typed in here, plus every game recorded on this page after that date (a game is added when it's marked final). The scorebug's averages, ERA and season lines come from these.</p>
       <div class="set-row" style="margin-top:10px">
-        <select id="seaTeam"></select>
+        <select id="seaTeam" aria-label="Season stats team"></select>
         <button id="seaNew" class="ghost">Another team…</button>
       </div>
     </div>
@@ -318,7 +318,7 @@
   <section data-pane="setup" hidden>
     <div class="card">
       <h3>Stat keeper key</h3>
-      <div class="set-row"><input id="key" type="password" autocomplete="off" placeholder="Paste the key from Mr. Lee"><button id="btnKey">Save</button></div>
+      <div class="set-row"><input id="key" aria-label="Stat keeper key" type="password" autocomplete="off" placeholder="Paste the key from Mr. Lee"><button id="btnKey">Save</button></div>
       <p class="hint" id="keyNote">Needed once on each device to send plays.</p>
     </div>
     <div class="card">
@@ -1344,18 +1344,34 @@
     const u = new URL(location.href); u.searchParams.delete('game'); location.href = u.href;
   };
   $('innings').addEventListener('change', e => enqueue('meta', { meta: { innings: Math.max(1, Math.min(12, parseInt(e.target.value, 10) || 7)) } }));
-  const parseRoster = (text, old) => text.split('\n').map(line => {
-    const m = line.trim().match(/^#?(\d{1,3})?\s*[-–.,:]?\s*(.*)$/);
-    return m ? { num: m[1] || '', name: m[2].trim() } : null;
-  }).filter(p => p && (p.num || p.name)).map(p => {
-    const same = old.find(o => p.num && o.num === p.num) || old.find(o => !p.num && o.name === p.name);
-    return { id: same ? same.id : rid(), ...p };
-  });
+  // "3 Jordan Lee", "#3 Jordan Lee", "3 - Jordan Lee", or just a name. Keeps each player's id so his plays and his
+  // place in the batting order stay with him when the list is edited: the same number and name, else the same name
+  // (a number fixed mid-game), else the same number (a name fixed). Each old player's id goes to one line at most.
+  const sameName = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
+  const parseRoster = (text, old) => {
+    const list = text.split('\n').map(line => {
+      const m = line.trim().match(/^#?(\d{1,3})?\s*[-–.,:]?\s*(.*)$/);
+      return m ? { num: m[1] || '', name: m[2].trim() } : null;
+    }).filter(p => p && (p.num || p.name));
+    const used = new Set(), ids = [];
+    const passes = [(p, o) => p.num === o.num && sameName(p.name, o.name), (p, o) => p.name && sameName(p.name, o.name), (p, o) => p.num && p.num === o.num];
+    for (const pass of passes) list.forEach((p, i) => {
+      if (ids[i]) return;
+      const o = old.find(x => !used.has(x.id) && pass(p, x));
+      if (o) { used.add(o.id); ids[i] = o.id; }
+    });
+    return list.map((p, i) => ({ id: ids[i] || rid(), ...p }));
+  };
+  // Numbers on more than one line of a roster (two players would share one line of stats)
+  const dupNums = list => { const seen = new Set(), out = new Set(); for (const p of list) if (p.num) { if (seen.has(p.num)) out.add(p.num); seen.add(p.num); } return [...out]; };
   $('btnRoster').onclick = () => {
     const v = view(); if (!v) return;
-    const base = side => [...(rosterBase[side] || []), ...(v.meta.rosters[side] || [])];
+    // (the game's own players first: a saved team loaded mid-game keeps the ids its plays and batting order use)
+    const base = side => [...(v.meta.rosters[side] || []), ...(rosterBase[side] || [])];
     const rosters = { home: parseRoster($('rosterHome').value, base('home')), away: parseRoster($('rosterAway').value, base('away')) };
     const names = { home: $('nameHome').value.trim() || 'FBCA', away: $('nameAway').value.trim() || 'Visitors' };
+    const dups = SIDES.flatMap(side => dupNums(rosters[side]).map(n => names[side] + ' #' + n));
+    if (dups.length) { toast('Two players have the same number: ' + dups.join(', ') + '. Fix the roster and save again.'); return; }
     const colors = { home: $('colorHome').value.toUpperCase(), away: $('colorAway').value.toUpperCase() };
     const saved = Object.fromEntries(SIDES.map(side => { const t = $('save' + Cap(side)).value.trim(); return [side, t && t !== names[side] ? t : '']; }));
     const mascots = Object.fromEntries(SIDES.map(side => [side, $('mascot' + Cap(side)).value.trim()]));

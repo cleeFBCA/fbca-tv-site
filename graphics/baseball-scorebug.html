@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The version: the date of the change, and a letter for each change that day. It goes up with every change (see version.js). -->
-<meta name="eota-version" content="2026.12.13b">
+<meta name="eota-version" content="2026.12.21a">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EOTA Baseball Scorebug</title>
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAEH0lEQVR42u2WS2xVVRSG/3/tc24vbS99UUoFLgq0xYpIkRSkEA3MfATFCDhgYBz4SoxxqImOjBGZiK+ZJkaQmBBifESDTkRTJTyKwYC1xdsCLdzb1r7u49xz9l4OemlT7MDEMOufNVnJ2uvLztrrz2Zi9RLcSgluseYB84D/L+9mIOEUS6p0a7NL1rmKMpC0VscL+GNQfuo2uWKp5j/KlNVWTvUlIQKn6GhyD6+3VQvUNxDCulJpY7W2Jd3wpAxP0ggIkAABgDc6TKVzAHQqFB1NdluzCyKQ6Enz527vbD8H/pa4j/IyBBHuWe4GRjmS5dSRad2UTotTVnH4mQIFAJbVaCwm352Td7/3MhNsaVRrNTPBsTw3rXRv7S4ao9ZhYJTOsaoCRzrNoU6vMo4De4KldXjtqN/VJyIz9y7NYPtakPAMsgVW1+Lgt8xM8MDeYjFCT9osqrSnU+b8FbQsBUBr9c6lUNXyWnalFMCO1ujJDqXhU+noxb7YHEMey6pn8MInsVRGysq0L8NXHyk+ttG+d9zzPY152Lwq6ur3t78ZE+CdfcG6JF4+5HX1m5GsAth1rw2KyBbcjjW6OOGnJzj9EEoACjyDP69Lb7o0qaFJCUMLxWQe1XEsSiAR1wsDAiAIGY/hUkZ+v0qAd9S7+1td3xDT4+y4Sx5abz8+4U0DSntARWRx+Nngx1fyv71RaFvhLg6yPI7qSkQOJChoWAgReAIhoCjzVAQAdrbZ2gb56qzZ/40vBrs2RiKwOtceVFeoc6iuRNzH0CQLRWxYYeOe5ENGlvUL1Tl4nvqm9GCcQzyGRzdEhTGe6JbTKdOdCjc3YUPSnUrJLIASnsHu98u6r4lvdCzHe1bYyHFNox75RQohayu0GIFEw0Isq9EgpGdI4oEW27qc4xP69t5QEVbEVMjd7dGpVGw2QGEVOhWA78ETNtagL4Mn2m1tpV4dwevHYqpoX+kiC3ej+PGNlsRkASJKIFdkNq/bW11dpQ5PcgZQHgOJz54PcgEaqvHSp7HPT5p9H/r79xYB/NojB4/7l0e4arG7vd6NB0hWIB+iPqEPrrdhxKc/il0cNCIw1CPPBVvu5p5N0Qc/+DND7r2O3uvIjMM3yAa4b7VdlNDOXjnXz/NX5Otz5vII1y53O9uss8gV+dcgR3PY0mRHI/PlGZ5OmWyAiTxGczzc6fVfQ/tKN2uTfQOhOuXWZrut2eWKAHBhQBqqdNNqe/Sktziht9VoEGJBDEdPmb5hRo6eqCpDC2LGhVThC4zRQsgZL3IK6+gUqSEpRkzWqRAVcc0VODQhA6Ncl3ShpVV8ccb0pMU66o0j/5ZTRI6zzI4EWTLFyyO8lJHEAiTi2tKozY1qhPkiLgzIsTNeepwiM8ZGzmVwnHFVzv+L5gHzAPwDMNXxTQ6uySIAAAAASUVORK5CYII=">
@@ -1080,25 +1080,25 @@
             <label for="bsWho">Batter</label><select id="bsWho"></select>
             <label>Stats</label><div class="chips" id="bsSets"></div>
             <div id="bsVals"></div>
-            <input id="bsLine" maxlength="60" placeholder="Type the text line (in place of the stats)" style="margin-top:6px" hidden>
+            <input id="bsLine" aria-label="Batter stats text line" maxlength="60" placeholder="Type the text line (in place of the stats)" style="margin-top:6px" hidden>
             <label>Line above it</label><div class="chips" id="bsCaps"></div>
-            <input id="bsCap" placeholder="Type the line above it" style="margin-top:6px">
+            <input id="bsCap" aria-label="Batter stats line above" placeholder="Type the line above it" style="margin-top:6px">
             <div class="sum" id="bsSum"></div>
           </div>
           <div data-pane="pstat">
             <label for="psWho">Pitcher</label><select id="psWho"></select>
             <label>Stats</label><div class="chips" id="psSets"></div>
             <div id="psVals"></div>
-            <input id="psLine" maxlength="60" placeholder="Type the text line (in place of the stats)" style="margin-top:6px" hidden>
+            <input id="psLine" aria-label="Pitcher stats text line" maxlength="60" placeholder="Type the text line (in place of the stats)" style="margin-top:6px" hidden>
             <label>Line above it</label><div class="chips" id="psCaps"></div>
-            <input id="psCap" placeholder="Type the line above it" style="margin-top:6px">
+            <input id="psCap" aria-label="Pitcher stats line above" placeholder="Type the line above it" style="margin-top:6px">
             <div class="sum" id="psSum"></div>
           </div>
           <div data-pane="hr">
             <label for="hrWho">Batter</label><select id="hrWho"></select>
             <label>Runs</label><div class="chips" id="hrRuns"></div>
             <label>After the name</label><div class="chips" id="hrSets"></div>
-            <input id="hrLine" maxlength="60" placeholder="Type the text line (in place of the stats)" style="margin-top:6px" hidden>
+            <input id="hrLine" aria-label="Home run text line" maxlength="60" placeholder="Type the text line (in place of the stats)" style="margin-top:6px" hidden>
             <div class="sum" id="hrSum"></div>
             <p class="hint">Batter: leave it on Last home run to use the stat keeper's, or pick who hit it if the stat keeper didn't record it. Pick the runs, or leave it on From the stat keeper, then Show. A grand slam says GRAND SLAM in place of HOME RUN. Runs by itself: HOME RUN (with Solo, 2-Run or 3-Run), then the batter's name with what's picked under After the name (season or tonight's HR and RBI, nothing, or a typed line), about 11 seconds. With no home run recorded on the stat keeper, it plays just the big words in the batting team's colors, about 5 seconds. The batter and runs picks go back to Last home run and From the stat keeper after it's shown. The score bug comes back after.</p>
           </div>
@@ -1158,8 +1158,8 @@
             <p class="hint" style="margin-top:0">The announcers' names as a lower third, in the EOTA colors. The names are remembered for next time.</p>
             <label for="ann1">Announcers</label>
             <input id="ann1" maxlength="30" placeholder="First announcer">
-            <input id="ann2" maxlength="30" placeholder="Second announcer (optional)" style="margin-top:6px">
-            <input id="ann3" maxlength="30" placeholder="Third announcer (optional)" style="margin-top:6px">
+            <input id="ann2" aria-label="Second announcer" maxlength="30" placeholder="Second announcer (optional)" style="margin-top:6px">
+            <input id="ann3" aria-label="Third announcer" maxlength="30" placeholder="Third announcer (optional)" style="margin-top:6px">
             <div class="two">
               <div><label for="annLabel">Line below the names</label><input id="annLabel" maxlength="40" placeholder="On the call"></div>
               <div><label for="annSecs">Auto-hide after (sec, 0 = stay)</label><input id="annSecs" type="number" min="0" max="120" value="8"></div>
@@ -1243,7 +1243,7 @@
         <div class="row" style="margin-top:0"><button data-src="keeper">Stat keeper page</button><button data-src="hand">By hand</button></div>
         <p class="hint" id="skNote"></p>
         <p class="hint" id="logoNote"></p>
-        <div class="set-row" id="skKeyRow" hidden style="display:flex;gap:6px;margin-top:6px"><input id="skKey" type="password" autocomplete="off" placeholder="Stat keeper key (the same one the stat crew uses)"><button id="skKeySave">Save key</button></div>
+        <div class="set-row" id="skKeyRow" hidden style="display:flex;gap:6px;margin-top:6px"><input id="skKey" aria-label="Stat keeper key" type="password" autocomplete="off" placeholder="Stat keeper key (the same one the stat crew uses)"><button id="skKeySave">Save key</button></div>
         <p class="hint">The stat crew uses <a id="skLink" href="baseball-stats.html" target="_blank" rel="noopener">fbca.tv/graphics/baseball-stats.html</a>. Every pitch they record updates the bug, the count, the runners and the stats here.</p>
       </div>
       <div class="panel">
@@ -2084,8 +2084,16 @@
   // ---- Graphics ----
   // ms: a graphic that goes down by itself (the home run, the announcers). Its time down (gUntil) is in the saved state, so
   // the outputs take it down right then even if this page is late (a tab in the background), and the fill and key together.
-  const show = (name, gp, ms) => { s.gfx = name; s.gp = gp; s.gAt = Date.now(); s.gUntil = ms ? s.gAt + ms : 0; save(); };
-  const take = () => { if (s.gfx) { s.gfx = ''; s.gp = null; s.gUntil = 0; save(); } };
+  // gfxTick: counts every show and take down, so Up next (which waits for the schedule first) knows whether the operator
+  // did something else meanwhile; nextWait: Up next is waiting (Take down can stop it)
+  let gfxTick = 0, nextWait = false;
+  const show = (name, gp, ms) => { gfxTick++; s.gfx = name; s.gp = gp; s.gAt = Date.now(); s.gUntil = ms ? s.gAt + ms : 0; save(); };
+  // Take down: the graphic, Up next on its way, and the pitch speed and exit velo tabs (they're up for their time otherwise)
+  const take = () => {
+    gfxTick++; if (nextWait) { nextWait = false; renderCtl(); }
+    const now = Date.now(), tab = x => x && x.until > now;
+    if (s.gfx || tab(s.pitch) || tab(s.exit)) { s.gfx = ''; s.gp = null; s.gUntil = 0; if (tab(s.pitch)) s.pitch = { ...s.pitch, until: now }; if (tab(s.exit)) s.exit = { ...s.exit, until: now }; save(); }
+  };
   let hrTimer = null, hrRuns = 0; // the runs picked on the Home run tile (0 = from the stat keeper)
   let hrWho = '';               // the batter picked on the Home run tile ('side|id'; '' = the last home run recorded)
   // The Batter and Pitcher dropdowns: every player on both rosters, visitors then home, each in roster order. The list
@@ -2528,7 +2536,8 @@
     { id: 'brk', name: 'Box score', kind: () => s.bxStyle === 'full' ? 'Full box score' : 'Due up', on: () => s.gfx === 'brk' || s.gfx === 'full', show: () => { if (s.bxStyle === 'full') { const g = fullGp(); if (g) show('full', g); else note('No game yet.'); } else { const g = breakGp(); if (g) show('brk', g); } } },
     { id: 'ann', name: 'Announcers', kind: 'Lower third', on: () => s.gfx === 'ann', show: showAnn },
     { id: 'l3', name: 'Lower third', kind: 'Name and title', on: () => s.gfx === 'l3', show: () => { const n = $('l3Name').value.trim(); if (!n) { $('l3Name').focus(); return; } show('l3', { side: s.l3.logo === 'eota' ? '' : s.l3.logo, last: n.toUpperCase(), sub: $('l3Title').value.trim() }); } },
-    { id: 'next', name: 'Up next', kind: 'Full screen', on: () => s.gfx === 'next', show: async () => { await Promise.race([loadSched(), new Promise(ok => setTimeout(ok, 1500))]); // never an old list on air, never a long wait
+    { id: 'next', name: 'Up next', kind: 'Full screen', on: () => s.gfx === 'next' || nextWait, show: async () => { const t0 = gfxTick; nextWait = true; renderCtl(); await Promise.race([loadSched(), new Promise(ok => setTimeout(ok, 1500))]); // never an old list on air, never a long wait
+      nextWait = false; if (gfxTick !== t0) { renderCtl(); return; } // (a Take down, Esc or another graphic pressed while it waited: that wins)
       const games = nextGames(); if (games.length) show('next', { games }); else note(schedGames ? 'No upcoming games on the schedule.' : 'The schedule is still loading.'); } }
   ];
   const PANE = { match: 'match', title: 'title', bstat: 'bstat', pstat: 'pstat', hr: 'hr', pitch: 'pitch', flash: 'flash', brk: 'break', full: 'full', l3: 'l3', lu: 'lineup', fd: 'field', ann: 'ann', next: 'next' };
@@ -2548,7 +2557,7 @@
   const FULL = ['match', 'lu', 'fd', 'full', 'next'];
   document.addEventListener('keydown', e => {
     if (e.key !== 'Escape' || e.repeat || e.target.closest('input, select, textarea')) return;
-    if (FULL.includes(s.gfx)) { e.preventDefault(); take(); }
+    if (FULL.includes(s.gfx) || nextWait) { e.preventDefault(); take(); } // (and Up next on its way in)
   });
   $('detTake').onclick = () => { const g = GFX.find(x => x.id === pick); (g.take || take)(); };
   $('btnTakeAll').onclick = take;
@@ -2740,7 +2749,7 @@
     rank.maxLength = 3; rank.inputMode = 'numeric'; rank.placeholder = 'None';
     bg.type = fg.type = 'color'; abbr.maxLength = 5; school.maxLength = 40; name.maxLength = 24;
     school.placeholder = side === 'home' ? 'Fort Bend Christian Academy' : 'The Kinkaid School'; name.placeholder = side === 'home' ? 'Eagles' : 'Falcons'; abbr.placeholder = 'FBCA'; rec.placeholder = '12-4';
-    const lab = (t, i) => { const l = el('label', null, t); return [l, i]; };
+    const lab = (t, i) => { const l = el('label', null, t); i.setAttribute('aria-label', (side === 'home' ? 'Home ' : 'Away ') + t.replace(/\s*\(.*\)\s*$/, '')); return [l, i]; };
     const file = el('input'); file.type = 'file'; file.accept = 'image/*';
     const known = el('select'), thumb = el('div', 'thumb'), clear = el('button', 'sm', 'No logo');
     const saved = el('select'), forget = el('button', 'sm', 'Forget'); forget.type = 'button'; forget.hidden = true;
@@ -2793,6 +2802,16 @@
     pbtn.onclick = () => { pph.hidden = !pph.hidden; pphSig[side] = ''; renderPhotos(side); };
     const prow = el('div', 'row'); prow.append(pbtn); box.append(prow, pph);
     teamForms[side] = { school, name, abbr, rec, rank, bg, fg, known, thumb, pbtn, pph, fbcaBtns, forget, saveNowBtn, savedSt };
+    // Screen readers: the menus with their words beside them but not tied to them
+    const who = side === 'home' ? 'Home ' : 'Away ';
+    saved.setAttribute('aria-label', who + 'saved teams'); known.setAttribute('aria-label', who + 'logo');
+    box.querySelectorAll('select:not([aria-label]), input:not([aria-label]):not([type=file])').forEach(e => {
+      if (e.closest('label') || (e.id && document.querySelector('label[for="' + e.id + '"]'))) return;
+      let t = '', n = e.previousElementSibling;
+      while (n && !t) { if (/^(LABEL|SPAN|B)$/.test(n.tagName)) t = n.textContent.trim(); n = n.previousElementSibling; }
+      if (!t) t = e.placeholder || e.title || '';
+      if (t) e.setAttribute('aria-label', who + t.replace(/\s+/g, ' ').slice(0, 60));
+    });
   }
   const setField = (node, v) => { if (document.activeElement !== node) node.value = v; };
   // The title cards' big line when a team's Mascot box is empty: the stat keeper's mascot, else its team name
@@ -2970,14 +2989,15 @@
     $('detShow').textContent = on && !['pitch', 'flash'].includes(g.id) ? 'Update' : g.id === 'flash' ? 'Show K' : g.id === 'pitch' ? 'Show pitch speed' : 'Show';
     $('detShow').className = on && g.id !== 'pitch' ? 'onair' : 'primary';
     $('detTake').disabled = !on;
-    $('btnTakeAll').disabled = !s.gfx;
+    const tabUp = x => !!x && x.until > Date.now() && boxUp(); // the pitch speed or exit velo tab on the box
+    $('btnTakeAll').disabled = !s.gfx && !nextWait && !tabUp(s.pitch) && !tabUp(s.exit);
     const L = s.live;
     $('btnBug').textContent = !s.visible ? 'Show score bug' : s.gfx ? 'Score bug returns after' : 'Hide score bug';
     $('btnBug').className = s.visible ? (s.gfx ? 'queued' : 'onair') : '';
     $('btnBox').textContent = 'Batter & pitcher: ' + (s.boxOn ? 'on' : 'off'); $('btnBox').className = s.boxOn ? 'active' : '';
     $('btnSwap').textContent = s.swapSides ? 'Score bug right · Swap' : 'Score bug left · Swap'; $('btnSwap').className = s.swapSides ? 'active' : '';
     $('btnFlashAuto').textContent = 'Auto BB / K / HBP / BK: ' + (s.autoFlash ? 'on' : 'off'); $('btnFlashAuto').className = s.autoFlash ? 'active' : '';
-    $('panelNote').replaceChildren(...(Date.now() - noteAt < 6000 && noteText ? [noteText] : s.gfx ? ['On air: ', el('b', null, (GFX.find(x => x.id === s.gfx) || {}).name || s.gfx)] : []));
+    $('panelNote').replaceChildren(...(Date.now() - noteAt < 6000 && noteText ? [noteText] : s.gfx ? ['On air: ', el('b', null, (GFX.find(x => x.id === ({ match: 'title', full: 'brk' }[s.gfx] || s.gfx)) || {}).name || s.gfx)] : nextWait ? ['Up next is on its way in'] : []));
     // Details
     if (pick === 'hr') { renderHrSets(); fillHrWho(); }
     if (kg && stats) {
