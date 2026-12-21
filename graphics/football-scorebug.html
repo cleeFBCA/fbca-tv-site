@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The version: the date of the change, and a letter for each change that day. It goes up with every change (see version.js). -->
-<meta name="eota-version" content="2026.12.20o">
+<meta name="eota-version" content="2026.12.21a">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EOTA Football Scorebug</title>
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAEH0lEQVR42u2WS2xVVRSG/3/tc24vbS99UUoFLgq0xYpIkRSkEA3MfATFCDhgYBz4SoxxqImOjBGZiK+ZJkaQmBBifESDTkRTJTyKwYC1xdsCLdzb1r7u49xz9l4OemlT7MDEMOufNVnJ2uvLztrrz2Zi9RLcSgluseYB84D/L+9mIOEUS6p0a7NL1rmKMpC0VscL+GNQfuo2uWKp5j/KlNVWTvUlIQKn6GhyD6+3VQvUNxDCulJpY7W2Jd3wpAxP0ggIkAABgDc6TKVzAHQqFB1NdluzCyKQ6Enz527vbD8H/pa4j/IyBBHuWe4GRjmS5dSRad2UTotTVnH4mQIFAJbVaCwm352Td7/3MhNsaVRrNTPBsTw3rXRv7S4ao9ZhYJTOsaoCRzrNoU6vMo4De4KldXjtqN/VJyIz9y7NYPtakPAMsgVW1+Lgt8xM8MDeYjFCT9osqrSnU+b8FbQsBUBr9c6lUNXyWnalFMCO1ujJDqXhU+noxb7YHEMey6pn8MInsVRGysq0L8NXHyk+ttG+d9zzPY152Lwq6ur3t78ZE+CdfcG6JF4+5HX1m5GsAth1rw2KyBbcjjW6OOGnJzj9EEoACjyDP69Lb7o0qaFJCUMLxWQe1XEsSiAR1wsDAiAIGY/hUkZ+v0qAd9S7+1td3xDT4+y4Sx5abz8+4U0DSntARWRx+Nngx1fyv71RaFvhLg6yPI7qSkQOJChoWAgReAIhoCjzVAQAdrbZ2gb56qzZ/40vBrs2RiKwOtceVFeoc6iuRNzH0CQLRWxYYeOe5ENGlvUL1Tl4nvqm9GCcQzyGRzdEhTGe6JbTKdOdCjc3YUPSnUrJLIASnsHu98u6r4lvdCzHe1bYyHFNox75RQohayu0GIFEw0Isq9EgpGdI4oEW27qc4xP69t5QEVbEVMjd7dGpVGw2QGEVOhWA78ETNtagL4Mn2m1tpV4dwevHYqpoX+kiC3ej+PGNlsRkASJKIFdkNq/bW11dpQ5PcgZQHgOJz54PcgEaqvHSp7HPT5p9H/r79xYB/NojB4/7l0e4arG7vd6NB0hWIB+iPqEPrrdhxKc/il0cNCIw1CPPBVvu5p5N0Qc/+DND7r2O3uvIjMM3yAa4b7VdlNDOXjnXz/NX5Otz5vII1y53O9uss8gV+dcgR3PY0mRHI/PlGZ5OmWyAiTxGczzc6fVfQ/tKN2uTfQOhOuXWZrut2eWKAHBhQBqqdNNqe/Sktziht9VoEGJBDEdPmb5hRo6eqCpDC2LGhVThC4zRQsgZL3IK6+gUqSEpRkzWqRAVcc0VODQhA6Ncl3ShpVV8ccb0pMU66o0j/5ZTRI6zzI4EWTLFyyO8lJHEAiTi2tKozY1qhPkiLgzIsTNeepwiM8ZGzmVwnHFVzv+L5gHzAPwDMNXxTQ6uySIAAAAASUVORK5CYII=">
@@ -1563,7 +1563,7 @@
         <div class="clkbox"><div class="t" id="cClk">12:00</div><div class="q"><small>QTR</small><b id="cQtr">1ST</b></div><div class="p"><small>PLAY</small><b id="cPc">-</b></div></div>
         <div class="row"><button class="primary" id="btnRun">Start clock</button></div>
         <div class="row"><button class="sm" data-adj="-1000">&minus;1 sec</button><button class="sm" data-adj="1000">+1 sec</button></div>
-        <div class="row"><input id="setClk" placeholder="Set clock, e.g. 5:41" style="flex:2"><button class="sm" id="btnSet">Set</button></div>
+        <div class="row"><input id="setClk" aria-label="Set the game clock" placeholder="Set clock, e.g. 5:41" style="flex:2"><button class="sm" id="btnSet">Set</button></div>
         <div class="qtrs" id="qtrs"><button class="sm" data-q="1">1st</button><button class="sm" data-q="2">2nd</button><button class="sm" data-q="HALF">Half</button><button class="sm" data-q="3">3rd</button><button class="sm" data-q="4">4th</button><button class="sm" data-q="OT">OT</button><button class="sm" data-q="FINAL">Final</button></div>
         <div class="row"><button class="sm" id="pc40">Play clock 40</button><button class="sm" id="pc25">25</button><button class="sm" id="pcOff">Hide</button></div>
       </div>
@@ -1572,7 +1572,7 @@
         <div class="ddshow" id="ddShow">-</div>
         <div class="dd" id="downs"><button data-d="1">1st</button><button data-d="2">2nd</button><button data-d="3">3rd</button><button data-d="4">4th</button><button data-d="0">None</button></div>
         <div class="row"><button class="sm" id="btn1010">1st &amp; 10</button><button class="sm" id="btnNext">Next down</button><button class="sm" data-dist="GOAL">&amp; Goal</button><button class="sm" data-dist="INCHES">&amp; Inches</button></div>
-        <div class="row"><input id="distIn" placeholder="YTG" inputmode="numeric" style="flex:1.6"><button class="sm" data-step="-1">&minus;1</button><button class="sm" data-step="1">+1</button><button class="sm" data-step="-5">&minus;5</button><button class="sm" data-step="5">+5</button></div>
+        <div class="row"><input id="distIn" aria-label="Yards to go" placeholder="YTG" inputmode="numeric" style="flex:1.6"><button class="sm" data-step="-1">&minus;1</button><button class="sm" data-step="1">+1</button><button class="sm" data-step="-5">&minus;5</button><button class="sm" data-step="5">+5</button></div>
         <p class="note" id="followMini" hidden></p>
       </div>
       <div class="panel">
@@ -1590,7 +1590,7 @@
         <div class="panel">
           <h2>Middle strip</h2>
           <div class="row" style="margin-top:0"><button id="btnFlag">Flag</button><button id="btnPen" title="The flag with a gold panel naming the penalty (Stat panel tab)">Penalty</button><button id="btnNoteClear">Clear</button></div>
-          <div class="row"><input id="noteIn" placeholder="Your own words, e.g. KICKOFF" style="flex:2.4"><button class="sm" id="btnNote">Show</button></div>
+          <div class="row"><input id="noteIn" aria-label="Words for the middle strip" placeholder="Your own words, e.g. KICKOFF" style="flex:2.4"><button class="sm" id="btnNote">Show</button></div>
           <p class="note">Shown over the down and distance. A timeout taken (the &minus; under a team's timeouts) shows TIMEOUT until the next down is set.</p>
         </div>
       </div>
@@ -1601,12 +1601,12 @@
       <div class="panel" data-gp="td">
         <h2>Touchdown</h2>
         <div class="side-pick" id="tdSide"></div>
-        <div class="tdf"><input id="tdNum" placeholder="#" inputmode="numeric"><input id="tdName" placeholder="Scorer's name (optional)"></div>
-        <div class="tdf2"><select id="tdType">
+        <div class="tdf"><input id="tdNum" aria-label="Scorer's number" placeholder="#" inputmode="numeric"><input id="tdName" aria-label="Scorer's name" placeholder="Scorer's name (optional)"></div>
+        <div class="tdf2"><select id="tdType" aria-label="How the touchdown was scored">
           <option value="REC">Pass reception</option><option value="RUSH">Rush</option><option value="PASS">Pass (credit the passer)</option>
           <option value="INT">Interception return</option><option value="FUM">Fumble return</option><option value="PR">Punt return</option>
           <option value="KR">Kickoff return</option><option value="BLK">Blocked kick return</option><option value="MFG">Missed field goal return</option><option value="">Just TD</option>
-        </select><input id="tdYds" placeholder="Yards" inputmode="numeric"></div>
+        </select><input id="tdYds" aria-label="Touchdown yards" placeholder="Yards" inputmode="numeric"></div>
         <div class="phrow"><img id="tdPhPrev" alt="" hidden><label class="f" style="flex:1">Photo (optional, beside the name)<input type="file" id="tdPhFile" accept="image/*"></label><button class="sm" id="tdPhClear" hidden>Remove</button></div>
         <div class="tdroster" id="tdPhFromRoster" hidden><img alt="">Photo from Player photos</div>
         <label class="tdcheck"><input type="checkbox" id="tdAdd6" checked> Add 6 points (they show when the bug comes back)</label>
@@ -1618,7 +1618,7 @@
       <div class="panel" data-gp="fg" hidden>
         <h2>Field goal</h2>
         <div class="side-pick" id="fgSide"></div>
-        <div class="tdf"><input id="fgNum" placeholder="#" inputmode="numeric"><input id="fgName" placeholder="Kicker's name (optional)" list="tdNames"></div>
+        <div class="tdf"><input id="fgNum" aria-label="Kicker's number" placeholder="#" inputmode="numeric"><input id="fgName" aria-label="Kicker's name" placeholder="Kicker's name (optional)" list="tdNames"></div>
         <label class="f">Distance (yards)<input id="fgYds" placeholder="e.g. 38" inputmode="numeric"></label>
         <div class="phrow"><img id="fgPhPrev" alt="" hidden><label class="f" style="flex:1">Photo (optional, beside the name)<input type="file" id="fgPhFile" accept="image/*"></label><button class="sm" id="fgPhClear" hidden>Remove</button></div>
         <div class="tdroster" id="fgPhFromRoster" hidden><img alt="">Photo from Player photos</div>
@@ -1632,7 +1632,7 @@
         <h2>Safety</h2>
         <p class="note" style="margin-top:0">The team that scores the 2 points (the defense):</p>
         <div class="side-pick" id="sfSide"></div>
-        <div class="tdf"><input id="sfNum" placeholder="#" inputmode="numeric"><input id="sfName" placeholder="Player credited (optional)" list="tdNames"></div>
+        <div class="tdf"><input id="sfNum" aria-label="Number of the player credited with the safety" placeholder="#" inputmode="numeric"><input id="sfName" aria-label="Name of the player credited with the safety" placeholder="Player credited (optional)" list="tdNames"></div>
         <label class="f">Line under the name<input id="sfDesc" maxlength="40" placeholder="Safety"></label>
         <div class="phrow"><img id="sfPhPrev" alt="" hidden><label class="f" style="flex:1">Photo (optional, beside the name)<input type="file" id="sfPhFile" accept="image/*"></label><button class="sm" id="sfPhClear" hidden>Remove</button></div>
         <div class="tdroster" id="sfPhFromRoster" hidden><img alt="">Photo from Player photos</div>
@@ -1702,8 +1702,8 @@
         <div class="side-pick" id="annStyle"><button data-ans="pop">Pop-up</button><button data-ans="l3">Lower third</button></div>
         <label class="f">Label<input id="annLabel" maxlength="24" placeholder="On the call"></label>
         <label class="f">Announcers<input id="ann1" maxlength="30" placeholder="First announcer"></label>
-        <input id="ann2" maxlength="30" placeholder="Second announcer (optional)" style="width:100%;margin-top:6px">
-        <input id="ann3" maxlength="30" placeholder="Third announcer (optional)" style="width:100%;margin-top:6px">
+        <input id="ann2" aria-label="Second announcer" maxlength="30" placeholder="Second announcer (optional)" style="width:100%;margin-top:6px">
+        <input id="ann3" aria-label="Third announcer" maxlength="30" placeholder="Third announcer (optional)" style="width:100%;margin-top:6px">
         <div class="row"><button class="primary tdbtn" id="btnAnn">Show announcers</button></div>
         <p class="note" id="annNow"></p>
         <p class="note">As a pop-up, the names rise above the bug; as a lower third, they take the bug's spot (the bug steps aside and comes back after). Showing them takes down any other graphic. They come down by themselves after the pop-up's time (<span id="annSecs">8</span> s; 0 = stays up). The names are remembered for next time.</p>
@@ -1755,7 +1755,7 @@
         <label class="f">Title<input id="brkTitle" maxlength="40" placeholder="EOTA Football"></label>
         <label class="f" style="margin-top:8px">Status</label>
         <div class="side-pick" id="brkMode" style="margin:3px 0 6px"><button data-bsm="auto">Automatic</button><button data-bsm="text">Typed</button></div>
-        <input id="brkStatus" maxlength="24" placeholder="e.g. Weather delay" style="width:100%">
+        <input id="brkStatus" aria-label="Break status words" maxlength="24" placeholder="e.g. Weather delay" style="width:100%">
         <p class="note" id="brkAutoNow"></p>
         <div class="row"><button class="primary tdbtn" id="btnBrk">Show going to break</button></div>
         <p class="note">The bug grows into the big score: logos, scores, names and records from Game setup, the EOTA shield in the middle. Take it down and it shrinks back into the bug. Automatic status follows the quarter and the clock (END OF 1st QTR, HALFTIME, END OF 3rd QTR, FINAL). When the clock reaches 0:00 at the end of a quarter this tab pulses as a reminder; it never comes up by itself. Any other graphic or a score takes it down first.</p>
@@ -1774,7 +1774,7 @@
         <div class="row"><button class="primary tdbtn" id="btnQr">Show QR lower third</button></div>
         <div class="row"><button class="primary tdbtn" id="btnPv">Show results</button></div>
         <details class="fv-key"><summary>Admin key</summary>
-          <div class="row"><input id="fvKey" type="password" autocomplete="off" spellcheck="false" placeholder="Admin key" style="flex:1;min-width:0"><button id="fvKeySave">Save key</button></div>
+          <div class="row"><input id="fvKey" aria-label="Fan vote admin key" type="password" autocomplete="off" spellcheck="false" placeholder="Admin key" style="flex:1;min-width:0"><button id="fvKeySave">Save key</button></div>
           <p class="note">Saved on this computer only. It's the same key as on the other scorebugs, so if it was saved there on this computer it's already here.</p>
         </details>
       </div>
@@ -1854,8 +1854,8 @@
         <select id="stnColor" aria-label="Station bug color"><option value="gold">Gold</option><option value="white">White</option><option value="black">Black</option></select>
       </div>
       <div class="stn-row">
-        <span class="op">Opacity <input type="range" id="stnOp" min="20" max="100" step="5"><b id="stnOpV"></b></span>
-        <span class="op">Size <input type="range" id="stnSz" min="50" max="200" step="5"><b id="stnSzV"></b></span>
+        <span class="op">Opacity <input type="range" id="stnOp" aria-label="Station bug opacity" min="20" max="100" step="5"><b id="stnOpV"></b></span>
+        <span class="op">Size <input type="range" id="stnSz" aria-label="Station bug size" min="50" max="200" step="5"><b id="stnSzV"></b></span>
       </div>
       <p class="note" id="stnNote">The EOTA logo in a top corner. It goes out under a full-screen title card and comes back after.</p>
       <div class="row" style="margin-top:14px"><button class="danger" id="btnNewGame">Reset game (scores, clock, timeouts, downs)</button></div>
@@ -3250,10 +3250,11 @@
     // ----- This scorebug -----
     const SPORT = 'football'; // the schedule's sport, and part of the saved lists' names
     // What it never shares the screen with: the inserts that reach the left side (title cards, lineups, spotlight; the
-    // announcers' lower third sits clear of it) and a scoring animation. Showing it takes those inserts down first;
-    // showing one of them, or a score, takes it down.
+    // announcers' lower third sits clear of it), going to break (across the bottom, under its left end) and a scoring
+    // animation. Showing it takes those down first; showing one of them, or a score, takes it down.
     const insUp = () => { const k = insNow().kind; return !!k && k !== 'anl'; };
-    const blocked = () => insUp() || !!tdActive();
+    const brkUp = () => !!(s.brk && s.brk.on);
+    const blocked = () => insUp() || brkUp() || !!tdActive();
     const takeIns = () => { takeInserts(); return 650; }; // how long they take to go out
     // ----- end of This scorebug -----
 
@@ -3443,7 +3444,8 @@
         if (!rows.length) { note('No games to show: add games dated after today.'); return; }
         // Up for the other team: it goes out first, then comes back in for this one
         let wait = onAir() && Date.now() >= s.sch.at ? OUT_MS : 0;
-        if (insUp()) wait = Math.max(wait, takeIns());
+        if (brkUp()) wait = Math.max(wait, Math.round(brkDownIn()) + 150); // going to break goes out first
+        if (insUp() || brkUp()) wait = Math.max(wait, takeIns());
         const at = Date.now() + wait;
         s.sch = { on: true, at, until: secs ? at + secs * 1000 : 0, side, rows };
         note(''); save();
@@ -3615,7 +3617,7 @@
   $('pcOff').onclick = () => { s.play.on = false; save(); };
   document.addEventListener('keydown', e => {
     if (e.code !== 'Space' || /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName) || document.querySelector('[data-view="live"]').hidden) return;
-    e.preventDefault(); toggleClock();
+    e.preventDefault(); if (!e.repeat) toggleClock(); // (Space held down: one start or stop, not one for each repeat)
   });
 
   // ---------- Score and teams ----------
@@ -3642,6 +3644,7 @@
         const max = s.qtr === 'OT' ? s.toOT : s.toHalf;
         t.to = Math.max(0, Math.min(max, t.to + d));
         if (d < 0) { s.note = { kind: 'to', side }; s.toCall = { side, at: Date.now() }; if (s.clock.run) setClock(clockMs(s.clock), false); s.play.on = false; }
+        else if (s.note && s.note.kind === 'to' && s.note.side === side) s.note = null; // a timeout given back: TIMEOUT comes off the middle strip
         save();
       });
       card.querySelector('[data-poss]').onclick = () => { s.poss = s.poss === side ? '' : side; save(); };
@@ -3705,7 +3708,7 @@
   });
   $('btnTD').onclick = () => {
     if (tdActive()) return;
-    if (fHeld) fFired = fHeld; // the stat keeper's touchdown: its 6 points come with this one
+    if (fHeld) { fFired = fHeld; fHoldSave(); } // the stat keeper's touchdown: its 6 points come with this one
     const prev = { away: s.away.score, home: s.home.score };
     const name = $('tdName').value.trim();
     const wipe = anyIns() ? 500 : 0; takeInserts(); // whatever is in the bug's spot wipes out before the score starts from the bug
@@ -3733,7 +3736,7 @@
   });
   $('btnFG').onclick = () => {
     if (tdActive()) return;
-    if (fHeld) fFired = fHeld; // the stat keeper's field goal: its 3 points come with this one
+    if (fHeld) { fFired = fHeld; fHoldSave(); } // the stat keeper's field goal: its 3 points come with this one
     const prev = { away: s.away.score, home: s.home.score };
     const name = $('fgName').value.trim(), num = $('fgNum').value.trim();
     const wipe = anyIns() ? 500 : 0; takeInserts(); // whatever is in the bug's spot wipes out before the score starts from the bug
@@ -3760,7 +3763,7 @@
   });
   $('btnSF').onclick = () => {
     if (tdActive()) return;
-    if (fHeld) fFired = fHeld; // the stat keeper's safety: its 2 points come with this one
+    if (fHeld) { fFired = fHeld; fHoldSave(); } // the stat keeper's safety: its 2 points come with this one
     const prev = { away: s.away.score, home: s.home.score };
     const name = $('sfName').value.trim(), num = $('sfNum').value.trim();
     const wipe = anyIns() ? 500 : 0; takeInserts(); // whatever is in the bug's spot wipes out before the score starts from the bug
@@ -3781,6 +3784,12 @@
   const STAT_API = (new URLSearchParams(location.search).get('api') || 'https://eota-stat-keeper.clee-625.workers.dev').replace(/\/$/, '');
   const FB = window.EotaFootball, FOLLOW_KEY = 'eota-football-follow';
   let follow = localStorage.getItem(FOLLOW_KEY) === '1', fws = null, fGame = null, fLast = '', fHeld = '', fFired = '', fPong = 0, fTimer = 0, fUp = false;
+  // The scoring play held for its animation, and the last one fired, kept through a reload of this page
+  // (fFilled: the play the panel was filled in from on this page; fHeldNow: whether a hold is on)
+  const HOLD_KEY = 'eota-football-follow-hold';
+  let fFilled = '', fHeldNow = false, fKind = '';
+  try { const h = JSON.parse(localStorage.getItem(HOLD_KEY) || '{}'); fHeld = h.held || ''; fFired = h.fired || ''; } catch (e) {}
+  const fHoldSave = () => { try { localStorage.setItem(HOLD_KEY, JSON.stringify({ held: fHeld, fired: fFired })); } catch (e) {} };
   const fLine = t => { $('followLine').textContent = t; $('followMini').textContent = t; $('followMini').hidden = !follow; };
   const fConnect = () => {
     clearTimeout(fTimer);
@@ -3796,7 +3805,13 @@
       fPong = Date.now();
       if (ev.data === 'pong') return;
       let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
-      if (m.t === 'state') { fGame = { rev: m.rev, meta: m.meta, events: m.events }; fApply(false); fRosterUi(); return; }
+      if (m.t === 'state') {
+        // (a play this page hadn't seen, made while the connection was down or in a missed message, is new: a
+        // touchdown then waits for its animation as it does when it comes by itself; not on the first connection)
+        const seen = fGame && fGame.meta && m.meta && fGame.meta.gameId === m.meta.gameId ? new Set(fGame.events.map(x => x.id)) : null;
+        const lastE = m.events && m.events[m.events.length - 1];
+        fGame = { rev: m.rev, meta: m.meta, events: m.events }; fApply(!!(seen && lastE && !seen.has(lastE.id))); fRosterUi(); return;
+      }
       if (!fGame || m.rev == null) return;
       if (m.rev !== fGame.rev + 1) { if (m.rev > fGame.rev) me.send('sync'); return; }
       fGame.rev = m.rev;
@@ -3813,20 +3828,22 @@
     const lp = last.after;
     if (lp.phase === 'ko' && lp.poss && lp.sc[FB.other(lp.poss)] - last.before.sc[FB.other(lp.poss)] === 2) {
       // A safety: the Safety panel, for the team that scored (the sack's tackler, when there is one)
-      const d = FB.dataOf(last.e), side = FB.other(lp.poss), id = d.k === 'sack' ? d.by : d.tk || '';
+      const d = FB.dataOf(last.e), side = FB.other(lp.poss), id = d.k === 'sack' ? d.by : d.tk || d.rtk || ''; // (a return downed in the end zone: its tackler)
       const p = id ? (fGame.meta.rosters[side] || []).find(x => x.id === id) : null;
       clearKindPhoto('sf'); sfSide = side; $('sfNum').value = p ? p.num : ''; $('sfName').value = p ? p.name : ''; sfAuto = ''; $('sfDesc').value = ''; $('sfAdd2').checked = true;
       const tab = document.querySelector('#gtabs [data-g="saf"]'); if (tab) tab.click();
+      fKind = 'sf';
       $('sfLine').textContent = 'Safety from the stat keeper: filled in above. Press Safety! and the 2 points come with it.';
       return;
     }
-    if (FB.dataOf(last.e).k === 'fg') {
-      // A good field goal: the Field goal panel, with the kicker and the distance
+    if (FB.dataOf(last.e).k === 'fg' && FB.dataOf(last.e).res === 'good') {
+      // A good field goal (a missed or blocked one returned for a touchdown is the Touchdown panel's): the Field goal panel, with the kicker and the distance
       const d = FB.dataOf(last.e), side = last.e.side, p = (fGame.meta.rosters[side] || []).find(x => x.id === d.by);
       clearKindPhoto('fg'); fgSide = side; $('fgNum').value = p ? p.num : ''; $('fgName').value = p ? p.name : ''; fgAuto = '';
       if (p && p.num && !p.name) { const r = findPlayer(s[side].name, p.num, ''); if (r && r.name) $('fgName').value = fgAuto = r.name; }
       $('fgYds').value = d.dist > 0 ? d.dist : ''; $('fgAdd3').checked = true;
       const tab = document.querySelector('#gtabs [data-g="fg"]'); if (tab) tab.click();
+      fKind = 'fg';
       $('fgLine').textContent = 'Field goal from the stat keeper: filled in above. Press Field goal! and the 3 points come with it.';
       return;
     }
@@ -3847,11 +3864,18 @@
     if (p && p.num && !p.name) { const r = findPlayer(s[side].name, p.num, ''); if (r && r.name) $('tdName').value = tdAuto = r.name; }
     $('tdType').value = type; $('tdYds').value = yds > 0 ? yds : ''; $('tdAdd6').checked = true;
     const tab = document.querySelector('#gtabs [data-g="td"]'); if (tab) tab.click();
+    fKind = 'td';
     $('tdLine').textContent = 'Touchdown from the stat keeper: filled in above. Press Touchdown! and the 6 points come with it.';
   };
   // The stat keeper's roster is listed in Player photos and the name lists: redraw them when it changes
   let fRosterSig = '';
   const fRosterUi = () => { const sig = JSON.stringify(fGame && fGame.meta && fGame.meta.rosters || {}); if (sig !== fRosterSig) { fRosterSig = sig; ui(); } };
+  const fHoldEnded = () => {
+    const box = { td: 'tdAdd6', fg: 'fgAdd3', sf: 'sfAdd2' }[fKind];
+    if (!box) return;
+    $(box).checked = false;
+    $(fKind + 'Line').textContent = 'The stat keeper has moved on, and its score is on the bug: this panel now plays the animation without adding points.';
+  };
   const fApply = fresh => {
     if (!follow || !fGame) return;
     // Nothing logged yet (or a new game): the bug is left as it is
@@ -3864,8 +3888,14 @@
     const lastSf = !!last && last.e.type === 'play' && last.before.phase !== 'try' && last.after.phase === 'ko' && last.after.poss && last.after.sc[FB.other(last.after.poss)] - last.before.sc[FB.other(last.after.poss)] === 2;
     // (six points with no try after: an overtime touchdown by the defense, which ends the game)
     const lastTd = (!!last && last.e.type === 'play' && ((last.after.phase === 'try' && last.before.phase !== 'try') || FB.SIDES.some(s => last.after.sc[s] - last.before.sc[s] === 6))) || lastFg || lastSf;
-    if (lastTd && fresh && fHeld !== last.e.id && fFired !== last.e.id) { fHeld = last.e.id; fPrefill(last); }
+    if (lastTd && fresh && fHeld !== last.e.id && fFired !== last.e.id) { fHeld = last.e.id; fHoldSave(); }
     const held = lastTd && fHeld === last.e.id && fFired !== last.e.id;
+    // (filled in when it comes, and again after this page is reloaded while it waits)
+    if (held && fFilled !== last.e.id) { fFilled = last.e.id; fPrefill(last); }
+    // The hold over without the button pressed (the next play logged, or the scoring play undone): the stat
+    // keeper's score is on the bug now, so the panel's button no longer adds the points
+    if (fHeldNow && !held && fFired !== fHeld) fHoldEnded();
+    fHeldNow = held;
     const sc = held ? last.before.sc : sit.sc;
     const down = sit.phase === 'scrim' && sit.poss ? sit.down : 0;
     const dist = sit.phase === 'scrim' ? (FB.goal(sit) ? 'GOAL' : sit.dist < 1 ? 'INCHES' : sit.dist) : 10;
@@ -3884,7 +3914,7 @@
   $('follow').checked = follow;
   $('follow').onchange = e => {
     follow = e.target.checked; localStorage.setItem(FOLLOW_KEY, follow ? '1' : '0');
-    fLast = ''; fHeld = ''; fFired = '';
+    fLast = ''; fHeld = ''; fFired = ''; fFilled = ''; fHeldNow = false; fHoldSave();
     if (follow) fLine('Connecting to the stat keeper…');
     else fLine('The score, down and distance, possession and timeouts come from the football stat keeper\'s plays. A button here still changes them until the next play.');
     fConnect();
@@ -3937,7 +3967,7 @@
   const setupBox = {};
   const teamPanel = side => `<h2>${side === 'home' ? 'Home' : 'Away'}</h2>
       <label class="f">Saved teams (names, mascot, colors and logo; shared by every scorebug and computer)</label>
-      <div class="pick"><select class="saved"></select><button class="saved-now">Save team</button><button class="saved-forget" hidden>Forget</button></div>
+      <div class="pick"><select class="saved" aria-label="Saved ${side === 'home' ? 'home' : 'away'} teams"></select><button class="saved-now">Save team</button><button class="saved-forget" hidden>Forget</button></div>
       <p class="note saved-st" style="margin-top:6px"></p>
       <label class="f">Full team name (kept with the saved team)<input data-k="full" maxlength="40" placeholder="${side === 'home' ? 'Fort Bend Christian Academy' : 'The Village School'}"></label>
       <label class="f">Mascot (kept with the saved team)<input data-k="mascot" maxlength="24" placeholder="${side === 'home' ? 'Eagles' : 'Vikings'}"></label>
@@ -4354,10 +4384,10 @@
   const mkEl = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   $('fvNoms').replaceChildren(...[0, 1, 2, 3].map(i => {
     const row = mkEl('div', 'fv-nom');
-    const side = mkEl('select'); side.id = 'fvSide' + i; side.append(new Option('', 'home'), new Option('', 'away'));
-    const num = mkEl('input'); num.id = 'fvNum' + i; num.maxLength = 3; num.inputMode = 'numeric'; num.placeholder = '#';
-    const name = mkEl('input'); name.id = 'fvName' + i; name.maxLength = 30; name.placeholder = 'Nominee ' + (i + 1);
-    const pos = mkEl('input'); pos.id = 'fvPos' + i; pos.maxLength = 12; pos.placeholder = 'Pos';
+    const side = mkEl('select'); side.id = 'fvSide' + i; side.setAttribute('aria-label', 'Nominee ' + (i + 1) + ' team'); side.append(new Option('', 'home'), new Option('', 'away'));
+    const num = mkEl('input'); num.id = 'fvNum' + i; num.maxLength = 3; num.inputMode = 'numeric'; num.placeholder = '#'; num.setAttribute('aria-label', 'Nominee ' + (i + 1) + ' number');
+    const name = mkEl('input'); name.id = 'fvName' + i; name.maxLength = 30; name.placeholder = 'Nominee ' + (i + 1); name.setAttribute('aria-label', 'Nominee ' + (i + 1) + ' name');
+    const pos = mkEl('input'); pos.id = 'fvPos' + i; pos.maxLength = 12; pos.placeholder = 'Pos'; pos.setAttribute('aria-label', 'Nominee ' + (i + 1) + ' position');
     const sync = e => {
       const m = name.value.match(/^#(\d{1,3})\s+(.+)$/); // "#7 Jordan Ellis" fills the number too
       if (m) { num.value = m[1]; name.value = m[2]; }
@@ -4489,8 +4519,8 @@
   for (let i = 0; i < 6; i++) {
     const row = document.createElement('div'); row.className = 'lu-row';
     const n = document.createElement('b'); n.textContent = i + 1;
-    const player = document.createElement('input'); player.setAttribute('list', 'rosterList'); player.placeholder = 'Starter ' + (i + 1); player.maxLength = 40;
-    const pos = document.createElement('input'); pos.placeholder = 'Pos'; pos.maxLength = 8;
+    const player = document.createElement('input'); player.setAttribute('list', 'rosterList'); player.placeholder = 'Starter ' + (i + 1); player.maxLength = 40; player.setAttribute('aria-label', 'Starter ' + (i + 1));
+    const pos = document.createElement('input'); pos.placeholder = 'Pos'; pos.maxLength = 8; pos.setAttribute('aria-label', 'Starter ' + (i + 1) + ' position');
     const ph = document.createElement('span');
     const cur = () => s.lu[s.lu.edit === 'away' ? 'away' : 'home'][s.lu.egroup || 'ol'][i];
     player.oninput = () => { cur().line = player.value; save(); };
@@ -4588,6 +4618,10 @@
   // ---------- Lower third ----------
   const photoForLine = (side, line) => { if (side !== 'home' && side !== 'away') return ''; const p = lineParse(line); return findPhoto(s[side].name, p.num, p.name); };
   const secsOf = id => Math.max(0, Math.min(120, parseInt($(id).value, 10) || 0));
+  // The lower third's time up is kept on this computer, like the pop-up's
+  const L3_SECS_KEY = 'eota-football-l3-secs';
+  try { const v = localStorage.getItem(L3_SECS_KEY); if (v !== null) $('lSecs').value = Math.max(0, Math.min(120, parseInt(v, 10) || 0)); } catch (e) {}
+  $('lSecs').addEventListener('input', () => { try { localStorage.setItem(L3_SECS_KEY, secsOf('lSecs')); } catch (e) {} });
   const l3Item = () => ({ name: $('lName').value.trim(), role: $('lRole').value.trim(), stat: $('lStat').value.trim(), team: $('lTeam').value });
   const l3Live = it => s.l3.on && !s.l3.ann && !timeUp(s.l3) && s.l3.name === it.name && s.l3.team === it.team;
   // The same player again (a fresh stat line, a fixed typo) changes in place; another player goes out first.
@@ -4782,6 +4816,7 @@
   $('spFile').addEventListener('change', () => { const f = $('spFile').files[0]; if (f) { $('spRosterNote').hidden = true; loadPhoto(URL.createObjectURL(f)); } });
   $('spZoom').addEventListener('input', refitPhoto); $('spShift').addEventListener('input', refitPhoto);
   $('spTeam').addEventListener('change', refitPhoto);
+  ['spNameIn', 'spNum', 'spTeam'].forEach(id => $(id).addEventListener('input', () => { if (spotLive()) ui(); })); // (the button: take down, or show this player instead)
   $('spFitReset').onclick = () => { resetFit(); refitPhoto(); };
   $('spPhotoClear').onclick = () => { clearPhoto(); $('spRosterNote').hidden = true; };
   const spotToForm = p => {
@@ -4800,12 +4835,14 @@
     return fp ? { ...p, stats: spotStats(pLine(tal, p.team, fp.id), p.live) } : p;
   };
   const spotLive = () => s.spot.on;
+  // Another player in the form while one is up: the button puts the new one on the card instead of taking it down
+  const spotOther = () => { const p = s.spot.p || {}, name = $('spNameIn').value.trim(); return !!name && (name !== p.name || $('spNum').value.trim() !== (p.num || '') || $('spTeam').value !== p.team); };
   const showSpot = p => {
     if (s.spot.on && Date.now() >= s.spot.at) { s.spot = { ...s.spot, p }; save(); return; } // another player on the card that's up: in place
     const d = insDelay(); allOff(); s.spot = { on: true, at: Date.now() + d, p }; save();
   };
   $('btnSp').onclick = () => {
-    if (spotLive()) { takeInserts(); save(); return; }
+    if (spotLive() && !spotOther()) { takeInserts(); save(); return; }
     let p = spotFromForm();
     if (!p.name) { $('spNameIn').focus(); return; }
     p = freshSpot(p);
@@ -4878,8 +4915,9 @@
     document.querySelectorAll('[data-spw]').forEach(b => b.classList.toggle('cur', b.dataset.spw === spWhen));
     $('spWhenHint').textContent = spWhen === 'season' ? 'Type the season numbers below (1,024 rec yards, for one). Save to list keeps them for the next game.'
       : on ? 'Show takes the newest numbers when they came from the stats.' : 'Type tonight\'s numbers below, or follow the stat keeper (Connections) to fill them in.';
-    $('btnSp').textContent = spotLive() ? 'Take down spotlight' : 'Show spotlight';
-    $('btnSp').className = (spotLive() ? 'onair' : 'primary') + ' tdbtn';
+    const spDown = spotLive() && !spotOther();
+    $('btnSp').textContent = spDown ? 'Take down spotlight' : spotLive() ? 'Show this player instead' : 'Show spotlight';
+    $('btnSp').className = (spDown ? 'onair' : 'primary') + ' tdbtn';
     const ls = JSON.stringify([s.spot.on, s.spot.p && s.spot.p.name, s.spot.p && s.spot.p.num, s.home.name, s.away.name, s.spotList.map(x => [x.team, x.num, x.name, x.pos, x.year])]);
     if ($('spList').dataset.sig !== ls) {
       $('spList').dataset.sig = ls;
@@ -4906,7 +4944,8 @@
     // Header: what's on air
     const sh = insNow(), names = { pg: 'Title card', tcl: 'Title card lower third', lul: 'Lineup: ' + nameOf(s.lu.side) + ' ' + ((GROUPS.find(g => g.k === s.lu.group) || {}).name || '').toLowerCase(),
       sp: 'Spotlight: ' + ((s.spot.p && s.spot.p.name) || ''), anl: 'Announcers lower third', nx: 'Up next', pv: 'Fan vote results', qr: 'Fan vote QR' + (s.fv.open ? '' : ' (no vote open)') };
-    const air = [sh.kind && names[sh.kind], s.l3.on && !s.l3.ann && !timeUp(s.l3) && 'Lower third: ' + s.l3.name,
+    const schUp = !!(s.sch && s.sch.on) && !(s.sch.until && Date.now() >= s.sch.until);
+    const air = [sh.kind && names[sh.kind], schUp && 'Schedule: ' + nameOf(s.sch.side), s.l3.on && !s.l3.ann && !timeUp(s.l3) && 'Lower third: ' + s.l3.name,
       popUp() && (s.pop.kind === 'ann' ? 'Announcers' : 'Pop-up') + (s.visible ? '' : ' (waits for the bug)')].filter(Boolean);
     $('onAir').innerHTML = air.length ? '<b>ON AIR:</b> ' + esc(air.join(', ')) : 'No graphic inserts on air';
     $('onAir').title = $('onAir').textContent;

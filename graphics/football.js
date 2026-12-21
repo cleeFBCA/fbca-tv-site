@@ -79,7 +79,9 @@
   const kickAfter = (sit, scorer) => { sit.poss = scorer; sit.phase = 'ko'; sit.down = 0; sit.spot = KO_SPOT; sit.dist = 10; };
   // A change of possession: spot is the new team's (a touchdown at 100 or past, a touchback at 0 or behind: tb, the 20
   // unless said, the 25 for a kickoff). from: where the new team got the ball, on its yard line, when it's known: got in
-  // the field of play and downed in its own end zone is a safety, not a touchback (the momentum exception aside: Fix)
+  // the field of play and downed in its own end zone is a safety, not a touchback (the momentum exception aside: Fix).
+  // Given only when the team took the ball in itself (its own return, its own fumble): the other team's fumble or muff
+  // rolling into the end zone is a touchback.
   const turnover = (sit, side, spot, tb = TB_SPOT, from = 0) => {
     if (spot >= 100) td(sit, side); else if (spot <= 0 && from > 0) safety(sit, other(side)); else series(sit, side, spot <= 0 ? tb : spot);
   };
@@ -91,7 +93,7 @@
   const kickLoose = (sit, d, off, def, land, tb, o) => {
     if (d.res === 'muff') {
       if (d.rec === 'off') turnover(sit, off, land); // the kickers' ball where they recovered it (a TD in the end zone)
-      else turnover(sit, def, 100 - land + num(d.ryds), tb, 100 - land);
+      else turnover(sit, def, 100 - land + num(d.ryds), tb); // (a muff rolling into the end zone: a touchback, not a safety)
     } else if (d.res === 'ret' && d.rfum) {
       const at = 100 - land + num(d.ryds); // where it was fumbled, on the receivers' yard line
       if (d.rfum.rec === 'off') turnover(sit, off, 100 - at + num(d.rfum.ret), TB_SPOT, 100 - at); else turnover(sit, def, at, tb, 100 - land);
@@ -139,7 +141,8 @@
     if (n && d.k !== 'pen') {
       // Overtime: no kickoffs. A possession ends with a score (and its try), a turnover or a stop; then the other team
       // starts from the 25, or the period is over once both have had the ball. From the 3rd: one two-point play each.
-      const ended = n >= 3 ? was.phase === 'try' : (sit.phase === 'ko' || (sit.phase === 'scrim' && sit.poss !== was.poss));
+      // (an interception ends it even when the passing team gets the ball back on the return)
+      const ended = n >= 3 ? was.phase === 'try' : (sit.phase === 'ko' || (sit.phase === 'scrim' && (sit.poss !== was.poss || (d.k === 'int' && was.phase === 'scrim'))));
       // A touchdown by the defense (an interception or fumble returned) ends the game: no try
       if (n <= 2 && was.phase === 'scrim' && sit.phase === 'try' && sit.poss !== was.poss) { sit.otn = 2; sit.phase = 'end'; sit.poss = ''; sit.down = 0; }
       else if (ended) {
@@ -222,7 +225,7 @@
     if (k === 'int') {
       const caught = 100 - (sit.spot + num(d.air)), at = caught + num(d.ret); // on the defense's yard line
       // Fumbled on the return, and the passing team got it back: its ball (a new series) where it recovered it, plus any return
-      if (d.ifum && d.ifum.rec === 'off') turnover(sit, off, 100 - at + num(d.ifum.ret), TB_SPOT, 100 - at);
+      if (d.ifum && d.ifum.rec === 'off') turnover(sit, off, 100 - at + num(d.ifum.ret));
       else turnover(sit, def, at, TB_SPOT, caught);
       o.res = sit.phase === 'try' ? 'td' : 'to'; o.third = before.down;
       return sit;
@@ -230,7 +233,7 @@
     if (k === 'run' || k === 'pass' || k === 'sack' || k === 'inc') {
       const yds = k === 'inc' ? 0 : num(d.yds), f = d.fum;
       if (f && f.rec === 'def') {
-        turnover(sit, def, 100 - (sit.spot + yds) + num(f.ret), TB_SPOT, 100 - (sit.spot + yds));
+        turnover(sit, def, 100 - (sit.spot + yds) + num(f.ret)); // (recovered in its end zone after the offense's fumble: a touchback)
         o.res = sit.phase === 'try' ? 'td' : 'to';
       } else o.res = gain(sit, yds);
       o.third = before.down;
@@ -320,7 +323,7 @@
       }
     }
     if (d.fum && (k === 'run' || k === 'pass' || k === 'sack')) {
-      const who = d.fum.by || (k === 'pass' ? d.to : k === 'sack' ? d.qb : d.by), lost = d.fum.rec === 'def';
+      const who = d.fum.by || d.lat || (k === 'pass' ? d.to : k === 'sack' ? d.qb : d.by), lost = d.fum.rec === 'def';
       add(P(off, who), 'fum', 1); T.fum++; add(P(def, d.fum.ff), 'ff', 1);
       if (lost) { add(P(off, who), 'fuml', 1); T.fuml++; add(P(def, d.fum.rby), 'fr', 1); if (scoredTd && tdFor(def)) add(P(def, d.fum.rby), 'dtd', 1); }
       else if (d.fum.rby) add(P(off, d.fum.rby), 'fr', 1);
