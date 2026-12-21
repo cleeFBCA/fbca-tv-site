@@ -260,7 +260,7 @@
     </div>
     <div class="card">
       <h3>Stat keeper key</h3>
-      <div class="set-row"><input id="key" type="password" autocomplete="off" placeholder="Paste the key from Mr. Lee"><button id="btnKey">Save</button></div>
+      <div class="set-row"><input id="key" aria-label="Stat keeper key" type="password" autocomplete="off" placeholder="Paste the key from Mr. Lee"><button id="btnKey">Save</button></div>
       <p class="hint" id="keyNote">Needed once on each device to send plays.</p>
     </div>
     <div class="card">
@@ -1111,7 +1111,8 @@
     // At the final the records have been worked out from the names and records going in: they stay as they are until
     // the final is reopened on the scorebug (a saved team picked now carries the record after this game).
     const final = v.meta.status === 'final';
-    const base = side => [...(rosterBase[side] || []), ...(v.meta.rosters[side] || [])];
+    // (the game's own players first: a saved team loaded mid-game keeps the ids its plays are logged under)
+    const base = side => [...(v.meta.rosters[side] || []), ...(rosterBase[side] || [])];
     const rosters = Object.fromEntries(sides.map(side => [side, parseRoster($('roster' + Cap(side)).value, base(side))]));
     const typedName = side => $('name' + Cap(side)).value.trim() || (side === 'home' ? 'FBCA' : 'Opponent');
     const names = Object.fromEntries(SIDES.map(side => [side, final || !sides.includes(side) ? v.meta.names[side] : typedName(side)]));

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The version: the date of the change, and a letter for each change that day. It goes up with every change (see version.js). -->
-<meta name="eota-version" content="2026.12.13a">
+<meta name="eota-version" content="2026.12.21a">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EOTA Basketball Scorebug</title>
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAEH0lEQVR42u2WS2xVVRSG/3/tc24vbS99UUoFLgq0xYpIkRSkEA3MfATFCDhgYBz4SoxxqImOjBGZiK+ZJkaQmBBifESDTkRTJTyKwYC1xdsCLdzb1r7u49xz9l4OemlT7MDEMOufNVnJ2uvLztrrz2Zi9RLcSgluseYB84D/L+9mIOEUS6p0a7NL1rmKMpC0VscL+GNQfuo2uWKp5j/KlNVWTvUlIQKn6GhyD6+3VQvUNxDCulJpY7W2Jd3wpAxP0ggIkAABgDc6TKVzAHQqFB1NdluzCyKQ6Enz527vbD8H/pa4j/IyBBHuWe4GRjmS5dSRad2UTotTVnH4mQIFAJbVaCwm352Td7/3MhNsaVRrNTPBsTw3rXRv7S4ao9ZhYJTOsaoCRzrNoU6vMo4De4KldXjtqN/VJyIz9y7NYPtakPAMsgVW1+Lgt8xM8MDeYjFCT9osqrSnU+b8FbQsBUBr9c6lUNXyWnalFMCO1ujJDqXhU+noxb7YHEMey6pn8MInsVRGysq0L8NXHyk+ttG+d9zzPY152Lwq6ur3t78ZE+CdfcG6JF4+5HX1m5GsAth1rw2KyBbcjjW6OOGnJzj9EEoACjyDP69Lb7o0qaFJCUMLxWQe1XEsSiAR1wsDAiAIGY/hUkZ+v0qAd9S7+1td3xDT4+y4Sx5abz8+4U0DSntARWRx+Nngx1fyv71RaFvhLg6yPI7qSkQOJChoWAgReAIhoCjzVAQAdrbZ2gb56qzZ/40vBrs2RiKwOtceVFeoc6iuRNzH0CQLRWxYYeOe5ENGlvUL1Tl4nvqm9GCcQzyGRzdEhTGe6JbTKdOdCjc3YUPSnUrJLIASnsHu98u6r4lvdCzHe1bYyHFNox75RQohayu0GIFEw0Isq9EgpGdI4oEW27qc4xP69t5QEVbEVMjd7dGpVGw2QGEVOhWA78ETNtagL4Mn2m1tpV4dwevHYqpoX+kiC3ej+PGNlsRkASJKIFdkNq/bW11dpQ5PcgZQHgOJz54PcgEaqvHSp7HPT5p9H/r79xYB/NojB4/7l0e4arG7vd6NB0hWIB+iPqEPrrdhxKc/il0cNCIw1CPPBVvu5p5N0Qc/+DND7r2O3uvIjMM3yAa4b7VdlNDOXjnXz/NX5Otz5vII1y53O9uss8gV+dcgR3PY0mRHI/PlGZ5OmWyAiTxGczzc6fVfQ/tKN2uTfQOhOuXWZrut2eWKAHBhQBqqdNNqe/Sktziht9VoEGJBDEdPmb5hRo6eqCpDC2LGhVThC4zRQsgZL3IK6+gUqSEpRkzWqRAVcc0VODQhA6Ncl3ShpVV8ccb0pMU66o0j/5ZTRI6zzI4EWTLFyyO8lJHEAiTi2tKozY1qhPkiLgzIsTNeepwiM8ZGzmVwnHFVzv+L5gHzAPwDMNXxTQ6uySIAAAAASUVORK5CYII=">
@@ -1343,7 +1343,7 @@
   <section class="view" id="vLive" data-vpane="live">
     <div class="col">
       <div class="panel">
-        <h2>Clock <small class="near">Space starts / stops</small></h2>
+        <h2>Clock <small class="near">Esc takes down a full-screen graphic</small></h2>
         <div class="clk">
           <div class="time" id="cClock">8:00</div>
           <div class="shot" id="cShotBox" hidden><span id="cShot"></span><small>SHOT</small></div>
@@ -1351,7 +1351,7 @@
         </div>
         <div class="row"><button class="primary" id="btnRun">Start clock</button></div>
         <div class="row"><button class="sm" data-adj="-1000">&minus;1 sec</button><button class="sm" data-adj="-100">&minus;0.1</button><button class="sm" data-adj="100">+0.1</button><button class="sm" data-adj="1000">+1 sec</button></div>
-        <div class="set-row setclk"><input id="setClock" placeholder="Set clock, e.g. 5:41 or 12.4" inputmode="decimal"><button class="sm" id="btnSet">Set</button></div>
+        <div class="set-row setclk"><input id="setClock" aria-label="Set the game clock" placeholder="Set clock, e.g. 5:41 or 12.4" inputmode="decimal"><button class="sm" id="btnSet">Set</button></div>
         <p class="warn" id="clkBoard" hidden>The scoreboard runs the clock, so Start, the nudges and Set clock are off here. To run it from this page, untick Game clock in Connections → Data sources.</p>
         <div id="shotCtl">
           <div class="row"><button class="sm" id="btnShotFull">Reset <span id="shotFullLbl">35</span></button><button class="sm" id="btnShotShort">Reset <span id="shotShortLbl">25</span></button><button class="sm" id="btnShotOff">Hide</button></div>
@@ -1462,8 +1462,8 @@
             <input id="annLabel" maxlength="24" placeholder="On the call">
             <label for="ann1">Announcers</label>
             <input id="ann1" maxlength="30" placeholder="First announcer">
-            <input id="ann2" maxlength="30" placeholder="Second announcer (optional)" style="margin-top:6px">
-            <input id="ann3" maxlength="30" placeholder="Third announcer (optional)" style="margin-top:6px">
+            <input id="ann2" aria-label="Second announcer" maxlength="30" placeholder="Second announcer (optional)" style="margin-top:6px">
+            <input id="ann3" aria-label="Third announcer" maxlength="30" placeholder="Third announcer (optional)" style="margin-top:6px">
             <p class="hint">It comes down on its own after the pop-up time (Graphics setup, now <span id="annSecs">8</span> seconds; 0 = stays up). As a lower third, the score bug comes back when it goes down, unless Hide score bug was pressed.</p>
             <p class="hint" id="annNow"></p>
           </div>
@@ -1519,12 +1519,12 @@
             </div>
             <label>Stats (number, then what it is)</label>
             <div class="spot-stats">
-              <input id="spV1" maxlength="6" placeholder="18.4"><input id="spL1" maxlength="20" placeholder="PPG">
-              <input id="spV2" maxlength="6" placeholder="7.2"><input id="spL2" maxlength="20" placeholder="RPG">
-              <input id="spV3" maxlength="6" placeholder="3.1"><input id="spL3" maxlength="20" placeholder="APG">
+              <input id="spV1" aria-label="Spotlight stat 1 number" maxlength="6" placeholder="18.4"><input id="spL1" aria-label="Spotlight stat 1 name" maxlength="20" placeholder="PPG">
+              <input id="spV2" aria-label="Spotlight stat 2 number" maxlength="6" placeholder="7.2"><input id="spL2" aria-label="Spotlight stat 2 name" maxlength="20" placeholder="RPG">
+              <input id="spV3" aria-label="Spotlight stat 3 number" maxlength="6" placeholder="3.1"><input id="spL3" aria-label="Spotlight stat 3 name" maxlength="20" placeholder="APG">
             </div>
             <label for="spFile">Photo (optional; without one, the jersey number shows)</label>
-            <div class="set-row"><input type="file" id="spFile" accept="image/*"><button class="sm" id="spPhotoClear">Remove</button></div>
+            <div class="set-row"><input type="file" id="spFile" accept="image/*"><button class="sm" id="spPhotoClear" hidden>Remove</button></div>
             <p class="hint">Best: a PNG cutout with a transparent background, waist up. It's sized from the player's outline so the top of the head lands on the dashed line, with the team color behind. Use Size and Up / down to adjust.</p>
             <div class="sp-fit" id="spFit" hidden>
               <canvas id="spPrev" width="440" height="528"></canvas>
@@ -1633,8 +1633,8 @@
         <label class="switch"><input type="checkbox" id="stnOn" role="switch"><span class="track"></span><span>Station bug</span></label>
         <select id="stnCorner" aria-label="Station bug corner"><option value="tr">Top right</option><option value="tl">Top left</option></select>
         <select id="stnColor" aria-label="Station bug color"><option value="gold">Gold</option><option value="white">White</option><option value="black">Black</option></select>
-        <span class="op">Opacity <input type="range" id="stnOp" min="20" max="100" step="5"><b id="stnOpV"></b></span>
-        <span class="op">Size <input type="range" id="stnSz" min="50" max="200" step="5"><b id="stnSzV"></b></span>
+        <span class="op">Opacity <input type="range" id="stnOp" aria-label="Station bug opacity" min="20" max="100" step="5"><b id="stnOpV"></b></span>
+        <span class="op">Size <input type="range" id="stnSz" aria-label="Station bug size" min="50" max="200" step="5"><b id="stnSzV"></b></span>
       </div>
       <p class="hint" id="stnNote"></p>
       <h2 style="margin-top:16px">Team names on the bug</h2>
@@ -1663,7 +1663,7 @@
       <div id="keeperBox"><div class="row"><button id="btnKeeper">Connect to the stat keeper</button></div></div>
       <input type="checkbox" id="clockShare" checked hidden>
       <p class="hint">This clock is always shared with the stat keeper: every play is stamped with the game time the moment it's tapped, and the fbca.tv box score shows it.</p>
-      <div class="set-row" id="skKeyRow" hidden><input id="skKey" type="password" autocomplete="off" placeholder="Stat keeper key (the same one the stat crew uses)"><button class="sm" id="skKeySave">Save key</button></div>
+      <div class="set-row" id="skKeyRow" hidden><input id="skKey" aria-label="Stat keeper key" type="password" autocomplete="off" placeholder="Stat keeper key (the same one the stat crew uses)"><button class="sm" id="skKeySave">Save key</button></div>
       <p class="hint" id="clockShareStatus"></p>
       <div id="sheetBox">
         <label for="sheetUrl">Stat sheet share link (Excel on OneDrive, shared as "Anyone with the link can view")</label>
@@ -3033,7 +3033,7 @@
     if (resetAt.includes(p) && p !== was) SIDES.forEach(side => {
       s[side].fouls = 0;
       // From here on, sheet fouls count from what the sheet has now.
-      if (sheetLive()) s.foulBase[side] = s.sheet[side].tot.pf;
+      if (sheetLive()) s.foulBase[side] = keeperFouls() ? 0 : s.sheet[side].tot.pf;
     });
     // NFHS gives each team one more timeout per overtime, added to whatever is left.
     if (/OT/.test(p) && p !== was) SIDES.forEach(side => s[side].to += 1);
@@ -3057,25 +3057,37 @@
   // One the stat crew already logged for that team in the last 90 seconds (the stat page's backup Timeout button) is
   // the same timeout too, so it isn't sent again; the graphic and the count here still go as usual.
   const toSent = { home: null, away: null }; // { id, at, gameId, left } of the last timeout sent per team (left: the count after it)
+  const toMine = new Set(); // the ids of the timeouts sent from here (the 90-second check is for the stat crew's own)
   const sendTimeoutPlay = async (side, left) => {
     if (isBug) return;
     const now = Date.now(), last = toSent[side];
     if (last && now - last.at < 60000) return;
     const key = skKey(); if (!key) return;
-    const g = await shareTarget(); if (!g || !g.meta) return;
-    const per = STAT_PER[s.period]; if (!per) return; // not at halftime or after the final
+    // Taken now, before the waits below: a second call while this one is still reading the game is the same timeout
+    toSent[side] = { id: '', at: now, gameId: '', left: Math.max(0, left) };
+    const drop = () => { if (toSent[side] && toSent[side].at === now) toSent[side] = last; };
+    const g = await shareTarget(); if (!g || !g.meta) { drop(); return; }
+    const per = STAT_PER[s.period]; if (!per) { drop(); return; } // not at halftime or after the final
     // The game as it is now (the live connection, or a fresh read): the copy kept for the clock can be a minute old
     let cur = skGame;
     if (!cur) try { const r = await fetch(SK_API + '/state?game=basketball', { cache: 'no-store', signal: giveUp(4000) }); if (r.ok) cur = await r.json(); } catch (e) { /* offline */ }
-    if (cur && (cur.events || []).some(e => e.side === side && e.type === 'timeout' && now - (e.at || 0) < 90000)) return;
+    if (cur && (cur.events || []).some(e => e.side === side && e.type === 'timeout' && !toMine.has(e.id) && now - (e.at || 0) < 90000)) return;
     const sec = Math.ceil(remaining(now) / 1000), id = 'to' + now.toString(36) + Math.random().toString(36).slice(2, 8);
     const ev = { id, side, player: 'team', type: 'timeout', period: per, at: now, min: Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'),
                  note: Math.max(0, left) + ' left' };
-    toSent[side] = { id, at: now, gameId: g.meta.gameId, left: Math.max(0, left) };
-    try {
-      await fetch(SK_API + '/events?game=basketball', { method: 'POST', signal: giveUp(8000), headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
-        body: JSON.stringify({ gameId: g.meta.gameId, events: [ev] }) });
-    } catch (e) { /* offline: the timeout still shows on the bug */ }
+    toSent[side] = { id, at: now, gameId: g.meta.gameId, left: Math.max(0, left) }; toMine.add(id);
+    // Sent again when it doesn't get through (offline, or the stat keeper busy), for about two minutes: the stat keeper
+    // keeps one play per id, so a send that did get through but whose answer was lost isn't doubled. Not when the
+    // stat keeper's game has changed (409), and not once the timeout is given back.
+    for (const wait of [0, 3000, 8000, 20000, 40000, 60000]) {
+      if (wait) await new Promise(r => setTimeout(r, wait));
+      if (!toSent[side] || toSent[side].id !== id) return;
+      try {
+        const r = await fetch(SK_API + '/events?game=basketball', { method: 'POST', signal: giveUp(8000), headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
+          body: JSON.stringify({ gameId: g.meta.gameId, events: [ev] }) });
+        if (r.ok || (r.status >= 400 && r.status < 500)) return;
+      } catch (e) { /* offline: tried again below; the timeout still shows on the bug */ }
+    }
   };
   // Only when the count goes back above what was sent with the play: a second press by mistake (two off) put right with
   // + leaves the real timeout in the stat keeper; a + past that gives the timeout back.
@@ -3137,6 +3149,7 @@
     clearTimeout(seqTimer); seqTimer = 0;
     if (!ms) { fn(); save(); return; }
     seqTimer = setTimeout(() => { seqTimer = 0; fn(); save(); }, ms);
+    renderOnAir(); // (Take down can stop it on its way in)
   };
   const LOWERS = { l3: () => s.l3.on, qr: () => s.fv.l3, lul: () => s.lu.l3, tcl: () => !!s.tcl, pop: () => s.pop.on };
   const lowerOff = kind => { if (kind === 'l3') s.l3.on = false; if (kind === 'qr') s.fv.l3 = false; if (kind === 'lul') s.lu.l3 = false; if (kind === 'tcl') s.tcl = false; if (kind === 'pop') s.pop = { ...s.pop, on: false }; };
@@ -3473,6 +3486,17 @@
     };
   }
   $('teamSetup').append(setupFor.away, setupFor.home);
+  // Screen readers: a team setup field with its words beside it, but not tied to it, gets them as its label
+  SIDES.forEach(side => setupFor[side].querySelectorAll('input:not([type=hidden]):not([type=file]), select').forEach(e => {
+    if (e.getAttribute('aria-label') || e.closest('label') || (e.id && document.querySelector('label[for="' + e.id + '"]'))) return;
+    let t = '', n = e.previousElementSibling;
+    while (n && !t) { if (/^(LABEL|SPAN|B|SMALL)$/.test(n.tagName)) t = n.textContent.trim(); n = n.previousElementSibling; }
+    for (let up = e.parentElement; !t && up && up !== setupFor[side]; up = up.parentElement) {
+      const l = up.previousElementSibling; if (l && l.tagName === 'LABEL' && !l.control) t = l.textContent.trim();
+    }
+    if (!t) t = e.placeholder || e.title || '';
+    if (t) e.setAttribute('aria-label', (side === 'home' ? 'Home ' : 'Away ') + t.replace(/\s+/g, ' ').slice(0, 60));
+  }));
 
   // Would a chroma key on the key color eat into this color?
   const hsl = color => {
@@ -3617,7 +3641,7 @@
   };
 
   // --- Wiring ---
-  // While the scoreboard runs the clock, its readings set the clock and nothing else does: Start (and Space), the
+  // While the scoreboard runs the clock, its readings set the clock and nothing else does: Start, the
   // nudges and Set clock are off. A clock started here would run on air while the gym clock is stopped, until the
   // file next changed. The note under the clock says so (see renderFeed).
   // Not while the feed is lost (sbLost): the clock runs here then, from the last reading (see the scoreboard's takeover).
@@ -3633,7 +3657,7 @@
   };
   const doSet = () => { if (!clockHere()) return false; const ms = parseClock($('setClock').value); if (ms !== null) { setRemaining(ms); $('setClock').value = ''; save(); return true; } return false; };
   $('btnSet').onclick = doSet;
-  // Enter sets it and leaves the box, so the next Space starts the clock instead of typing a space
+  // Enter sets it and leaves the box
   $('setClock').addEventListener('keydown', e => { if (e.key === 'Enter' && doSet()) $('setClock').blur(); });
   $('btnShotFull').onclick = () => resetShot(s.shotFull);
   $('btnShotShort').onclick = () => resetShot(s.shotShort);
@@ -3713,6 +3737,8 @@
   $('btnReset').onclick = () => {
     if (!confirm('Reset scores, fouls, timeouts, possession and the clock?')) return;
     for (const side of SIDES) Object.assign(s[side], { score: 0, fouls: 0, to: s.toMax });
+    // (reset from the final: that game stays final in the stat keeper; the clock goes to its next game)
+    s.skipGame = s.period === 'FINAL' ? s.finalGame || '' : ''; s.finalGame = '';
     s.poss = ''; s.l3.on = false; s.fv.l3 = false; s.panel = ''; s.foulBase = { home: 0, away: 0 }; s.pop.on = false; s.scoreLog = []; setPeriod('1Q');
   };
   // Tabs (Live / Game setup / Graphics setup / Connections) and the graphics tiles are wired at the end (shellHook).
@@ -3721,7 +3747,7 @@
   // what's on air. Text boxes still take Enter to finish what was typed.
   document.addEventListener('keydown', e => {
     if (e.key !== 'Escape' || e.repeat || e.target.closest('input, select, textarea')) return;
-    if (s.panel) { e.preventDefault(); setPanel(''); }
+    if (s.panel || seqTimer) { e.preventDefault(); setPanel(''); } // (setPanel stops one on its way in, too)
   });
   // A button keeps no focus once clicked, so Space or Enter can't "click" it again by accident.
   document.addEventListener('click', e => { const b = e.target.closest('button'); if (b) b.blur(); });
@@ -3971,7 +3997,7 @@
     $('spTeam').value = p.team; $('spNum').value = p.num; $('spNameIn').value = p.name;
     setChoice($('spPos'), p.pos); setChoice($('spYear'), p.year);
     [1, 2, 3].forEach(i => { $('spV' + i).value = p.stats[i - 1].v; $('spL' + i).value = p.stats[i - 1].l; });
-    clearPhoto(); spotPhoto = p.photo || '';
+    clearPhoto(); spotPhoto = p.photo || ''; spPhotoBtn();
     spLive = p.live || '';
     if (spLive) $('spFmt').value = spLive;
     // Tonight or Season: as saved; saved before the choice, typed numbers were the season's
@@ -4007,14 +4033,15 @@
     const p = fitPlacement(photoImg, photoBox, $('spZoom').value / 100, +$('spShift').value);
     const out = document.createElement('canvas'); out.width = PHOTO_W; out.height = PHOTO_H;
     out.getContext('2d').drawImage(photoImg, p.x, p.y, p.w, p.h);
-    spotPhoto = out.toDataURL('image/webp', .85);
+    spotPhoto = out.toDataURL('image/webp', .85); spPhotoBtn();
     const ctx = $('spPrev').getContext('2d');
     ctx.fillStyle = hex(s[$('spTeam').value].bg, '#063E0C'); ctx.fillRect(0, 0, PHOTO_W, PHOTO_H);
     ctx.drawImage(photoImg, p.x, p.y, p.w, p.h);
     ctx.setLineDash([14, 10]); ctx.lineWidth = 3; ctx.strokeStyle = '#F3EFE2';
     ctx.beginPath(); ctx.moveTo(0, HEADROOM); ctx.lineTo(PHOTO_W, HEADROOM); ctx.stroke();
   };
-  const clearPhoto = () => { spotPhoto = ''; photoImg = photoBox = null; $('spFile').value = ''; $('spFit').hidden = true; };
+  const clearPhoto = () => { spotPhoto = ''; photoImg = photoBox = null; $('spFile').value = ''; $('spFit').hidden = true; spPhotoBtn(); };
+  function spPhotoBtn() { $('spPhotoClear').hidden = !spotPhoto && !photoImg; } // Remove: only with a photo to remove
   const resetFit = () => { $('spZoom').value = 100; $('spShift').value = 0; };
   $('spFile').addEventListener('change', () => {
     const file = $('spFile').files[0];
@@ -4029,8 +4056,11 @@
   $('spFitReset').onclick = () => { resetFit(); refitPhoto(); };
   $('spPhotoClear').onclick = () => { clearPhoto(); $('spRosterNote').hidden = true; };
   const showSpot = p => setPanel('spot', () => { s.spot = p; });
+  // Another player in the form while one is up: Show puts the new one on the card (in place) instead of taking it down
+  const spotOther = () => { const p = s.spot || {}, name = $('spNameIn').value.trim(); return !!name && (name !== p.name || $('spNum').value.trim() !== (p.num || '') || $('spTeam').value !== p.team); };
+  ['spNameIn', 'spNum', 'spTeam'].forEach(id => $(id).addEventListener('input', () => { if (s.panel === 'spot' && shellHook) shellHook(); }));
   $('btnSpShow').onclick = () => {
-    if (s.panel === 'spot') { setPanel(''); return; }
+    if (s.panel === 'spot' && !spotOther()) { setPanel(''); return; }
     let p = spotFromForm();
     if (!p.name) { $('spNameIn').focus(); return; }
     p = freshSpot(p);
@@ -4184,8 +4214,8 @@
   const luRowEls = [];
   for (let i = 0; i < 5; i++) {
     const row = el('div', 'lu-row'), player = el('input'), pos = el('input'), ph = el('span');
-    player.setAttribute('list', 'luRoster'); player.placeholder = 'Starter ' + (i + 1); player.maxLength = 40;
-    pos.placeholder = 'Position'; pos.maxLength = 24;
+    player.setAttribute('list', 'luRoster'); player.placeholder = 'Starter ' + (i + 1); player.maxLength = 40; player.setAttribute('aria-label', 'Starter ' + (i + 1));
+    pos.placeholder = 'Position'; pos.maxLength = 24; pos.setAttribute('aria-label', 'Starter ' + (i + 1) + ' position');
     player.addEventListener('input', () => { s.lu[s.lu.edit].p[i].line = player.value; save(); });
     pos.addEventListener('input', () => { s.lu[s.lu.edit].p[i].pos = pos.value; save(); });
     row.append(el('b', null, i + 1), player, pos, ph); $('luRows').append(row);
@@ -4244,9 +4274,11 @@
     const notes = [...(onAir.length ? [el('b', null, 'ON AIR: '), onAir.join(', ')] : ['No graphic inserts on air']), ...(popWaits ? ['. Pop-up waiting for the score bug'] : [])];
     $('panelNote').replaceChildren(...notes);
     $('panelNote').title = $('panelNote').textContent;
-    $('btnPanelHide').disabled = !onAir.length && !s.pop.on;
+    // (a graphic on its way in, the one before it going out: Take down stops it coming)
+    if (!onAir.length && seqTimer) $('panelNote').replaceChildren('A graphic is on its way in');
+    $('btnPanelHide').disabled = !onAir.length && !s.pop.on && !seqTimer;
   }
-  $('btnPanelHide').onclick = () => { s.panel = ''; s.l3.on = false; s.pop.on = false; s.fv.l3 = false; s.lu.l3 = false; s.tcl = false; save(); };
+  $('btnPanelHide').onclick = () => { clearTimeout(seqTimer); seqTimer = 0; s.panel = ''; s.l3.on = false; s.pop.on = false; s.fv.l3 = false; s.lu.l3 = false; s.tcl = false; save(); };
 
   // --- Pop-up ---
   let popSecs = 8;
@@ -4349,7 +4381,7 @@
   $('annLabel').value = s.ann.label || '';
   $('annLabel').addEventListener('input', () => { s.ann.label = $('annLabel').value; save(); });
   $('annStyle').value = s.ann.style === 'l3' ? 'l3' : 'pop';
-  $('annStyle').addEventListener('change', () => { s.ann.style = $('annStyle').value; save(); });
+  $('annStyle').addEventListener('change', () => { s.ann.style = $('annStyle').value; save(); if (shellHook) shellHook(); });
   // As a lower third: everything else goes out first (full-screen graphic, lower thirds, pop-up, and the bug), then
   // the names come in where the bug was. The bug comes back after it goes down if Hide bug wasn't pressed (s.visible).
   const showAnnL3 = () => {
@@ -4384,6 +4416,13 @@
 
   // --- Lower third ---
   const untilFrom = id => { const sec = Math.max(0, parseInt($(id).value, 10) || 0); return sec ? Date.now() + sec * 1000 : 0; };
+  // The lower third's time up and headshot choice are kept on this computer, like the pop-up's time
+  try {
+    const v = localStorage.getItem('eota-bb-l3-secs'); if (v !== null) $('lSecs').value = Math.max(0, Math.min(120, parseInt(v, 10) || 0));
+    const ph = localStorage.getItem('eota-bb-l3-photo'); if (ph !== null) $('lPhoto').checked = ph === '1';
+  } catch (e) {}
+  $('lSecs').addEventListener('input', () => { try { localStorage.setItem('eota-bb-l3-secs', Math.max(0, Math.min(120, parseInt($('lSecs').value, 10) || 0))); } catch (e) {} });
+  $('lPhoto').addEventListener('change', () => { try { localStorage.setItem('eota-bb-l3-photo', $('lPhoto').checked ? '1' : '0'); } catch (e) {} });
   // The same player again (Update lower third: a fresh stat line, a fixed typo in it) changes in place. The announcers
   // or a different player go out first.
   const showL3 = item => showLower('l3', () => {
@@ -4720,6 +4759,21 @@
     return out;
   };
   // Score and fouls from the sheet, when those are ticked.
+  // Team fouls from the stats. The stat keeper stamps each foul with its quarter, so the bug counts this quarter's (or
+  // half's) the way the stat page does: a foul logged late or undone after the quarter changed lands in the right one.
+  // The Excel sheet has only the game's total, so the bug counts it from a starting point set at each new quarter.
+  // foulBase: that starting point for the sheet; with the stat keeper, only the + and − nudges.
+  const keeperFouls = () => s.statFrom === 'keeper' && !!(s.sheet.home && s.sheet.home.per);
+  const foulsNow = side => {
+    if (!keeperFouls()) return s.sheet[side].tot.pf;
+    const p = s.period === 'HALF' ? '2Q' : s.period, OTS = ['OT', 'OT2', 'OT3', 'OT4'];
+    const kp = ({ '2OT': 'OT2', '3OT': 'OT3', '4OT': 'OT4' })[p] || p;
+    let counted;
+    if (s.foulReset === 'half') counted = ['1Q', '2Q'].includes(kp) ? ['1Q', '2Q'] : ['3Q', '4Q', ...OTS];
+    else counted = OTS.includes(kp) ? ['4Q', ...OTS] : [kp];
+    if (!['1Q', '2Q', '3Q', '4Q', ...OTS].includes(kp)) return null; // after the final: left as it is
+    return counted.reduce((a, q) => a + (s.sheet[side].per[q] || 0), 0);
+  };
   const sheetToBug = () => {
     if (!sheetLive()) return;
     for (const side of SIDES) {
@@ -4728,7 +4782,7 @@
         if (v > s[side].score) s.flash = { ...s.flash, [side]: s.flash[side] + 1 };
         s[side].score = v;
       }
-      if (s.src.fouls === 'sheet') s[side].fouls = Math.max(0, s.sheet[side].tot.pf - s.foulBase[side]);
+      if (s.src.fouls === 'sheet') { const n = foulsNow(side); if (n != null) s[side].fouls = Math.max(0, n - s.foulBase[side]); }
     }
   };
   // Reading the sheet: one read at a time. A new read starts every s.sheetEvery seconds, or as soon as
@@ -4806,13 +4860,14 @@
     for (const side of SIDES) {
       const zero = () => Object.fromEntries(STAT_KEYS.map(k => [k, 0]));
       const players = (skGame.meta.rosters[side] || []).map(p => ({ num: p.num, name: p.name, id: p.id, ...zero() }));
-      const byId = new Map(players.map(p => [p.id, p])), tot = zero();
+      const byId = new Map(players.map(p => [p.id, p])), tot = zero(), per = {};
       for (const ev of skGame.events) {
         if (ev.side !== side || !STAT_KEYS.includes(ev.type)) continue;
         tot[ev.type]++;
+        if (ev.type === 'pf') per[ev.period] = (per[ev.period] || 0) + 1; // team fouls go by each foul's own quarter
         const p = byId.get(ev.player); if (p) p[ev.type]++;
       }
-      data[side] = { players, tot };
+      data[side] = { players, tot, per };
     }
     data.lead = leadTrack(skGame.events, leadClock(s.qMin, s.otMin));
     // The stat keeper's mascots: the title card's big line when Game setup's Mascot is empty
@@ -4847,7 +4902,7 @@
     const first = !sheetLive(), { at, err, ...prev } = s.sheet;
     if (first || err || JSON.stringify(data) !== JSON.stringify(prev)) {
       s.sheet = { at: Date.now(), err: '', ...data };
-      if (first && s.src.fouls === 'sheet') SIDES.forEach(side => s.foulBase[side] = s.sheet[side].tot.pf - s[side].fouls);
+      if (first && s.src.fouls === 'sheet') SIDES.forEach(side => s.foulBase[side] = 0); // (the stat keeper's count, by quarter)
       sheetToBug(); save();
     } else if (luChanged || kmChanged) save();
     else renderSheetStatus();
@@ -4859,7 +4914,7 @@
   const SK_KEY_LS = 'eota-stats-key'; // same key storage as the stat keeper page on this site
   const skKey = () => { try { return JSON.parse(localStorage.getItem(SK_KEY_LS) || '""'); } catch (e) { return ''; } };
   const STAT_PER = { '1Q': '1Q', '2Q': '2Q', '3Q': '3Q', '4Q': '4Q', OT: 'OT', '2OT': 'OT2', '3OT': 'OT3', '4OT': 'OT4' };
-  let shareSig = '', shareAt = 0, shareBusy = false, shareMsg = '', shareAnchor = null, shareGame = null, shareGameAt = 0;
+  let shareSig = '', shareAt = 0, shareBusy = false, shareMsg = '', shareAnchor = null, shareGame = null, shareGameAt = 0, shareSentAt = 0;
   // When the gym scoreboard runs the clock, the page sets the time from each reading (whole seconds) and never marks
   // it as running. It counts as running while the reading keeps falling at clock speed.
   let boardLeft = null, boardChangedAt = 0, boardMovedAt = 0;
@@ -4879,7 +4934,13 @@
     try {
       const key = skKey(), g = key ? await shareTarget() : null;
       if (!key || !g) { const msg = !key ? 'key' : 'Waiting for the stat keeper…'; if (msg !== shareMsg) { shareMsg = msg; } return; }
-      const now = Date.now(), per = STAT_PER[s.period], left = remaining(now);
+      const now = Date.now(), per = STAT_PER[s.period], left = remaining(now), gid = g.meta.gameId;
+      // The final belongs to the game that was live when Final was pressed (s.finalGame): with the bug still on FINAL
+      // when the stat keeper starts the next game, nothing goes to that one (it would be filed as final with this
+      // score). After a Reset from FINAL (s.skipGame), the finished game is left alone until the stat keeper's next one.
+      if (s.skipGame && s.skipGame === gid) { if (shareMsg !== 'reset') { shareMsg = 'reset'; } return; }
+      if (s.period === 'FINAL') { if (!s.finalGame) { s.finalGame = gid; save(); } if (s.finalGame !== gid) { shareMsg = 'nextgame'; return; } }
+      else if (s.finalGame) { s.finalGame = ''; save(); }
       if (!s.running) {
         if (boardLeft !== null && left !== boardLeft) {
           // Fell as far as the time since its last change: ticking like a clock. Anything else is a set or a jump.
@@ -4901,14 +4962,17 @@
       const anchor = run ? now + left : left;
       const sig = JSON.stringify([meta.period, s.qMin, s.otMin, s.len, status, run, g.meta.gameId, timeouts, meta.score]);
       const drifted = shareAnchor !== null && Math.abs(anchor - shareAnchor) > 1500 && (!boardRunning || now - boardMovedAt < 300);
-      if (sig === shareSig && shareAnchor !== null && !drifted && now - shareAt < 60000) return;
+      // Another computer's scorebug shared the clock since this one did: only a change made here goes out, not the
+      // once-a-minute check-in or a drift, so two bugs don't take turns overwriting it
+      const other = !!(g.meta.clock && shareSentAt && g.meta.clock.startedAt > shareSentAt);
+      if (sig === shareSig && shareAnchor !== null && (other || (!drifted && now - shareAt < 60000))) return;
       const r = await fetch(SK_API + '/meta?game=basketball', { method: 'POST', signal: giveUp(8000), headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
         body: JSON.stringify({ gameId: g.meta.gameId, meta }) });
       const d = await r.json().catch(() => ({}));
       if (r.status === 401) shareMsg = 'badkey';
       else if (r.status === 409) { if (d.state) { if (skGame) skGame = { rev: d.state.rev, meta: d.state.meta, events: d.state.events }; else shareGame = d.state; } shareSig = ''; shareMsg = 'The stat keeper started a new game; sharing with it now.'; }
       else if (!r.ok) shareMsg = "Couldn't reach the stat keeper. Trying again.";
-      else { shareSig = sig; shareAnchor = anchor; shareAt = now; shareMsg = 'ok'; }
+      else { shareSig = sig; shareAnchor = anchor; shareAt = now; shareSentAt = now; shareMsg = 'ok'; }
     } catch (e) { shareMsg = "Couldn't reach the stat keeper. Trying again."; }
     finally { shareBusy = false; renderShare(); }
   };
@@ -4919,6 +4983,8 @@
       : shareMsg === 'ok' ? 'Clock shared: the stat page and fbca.tv box score show the game clock.'
       : shareMsg === 'key' ? 'Enter the stat keeper key once on this computer to share the clock.'
       : shareMsg === 'badkey' ? 'That stat keeper key was turned down. Check it with Mr. Lee.'
+      : shareMsg === 'reset' ? 'Reset after the final: the clock is shared again once the stat keeper starts its next game.'
+      : shareMsg === 'nextgame' ? 'The stat keeper has started its next game: press Reset here for it, and the clock is shared with it.'
       : shareMsg;
     const sig = s.clockShare + text;
     if (sig === shareShown) return;
@@ -5344,7 +5410,7 @@
         for (const k of Object.keys(sbSeen)) delete sbSeen[k]; // re-apply what the board says now
         sbLastText = '';
         if (key === 'fouls' && box.checked && where === 'sheet' && sheetLive()) // count from now, keeping what the bug shows
-          SIDES.forEach(side => s.foulBase[side] = s.sheet[side].tot.pf - s[side].fouls);
+          SIDES.forEach(side => s.foulBase[side] = keeperFouls() ? 0 : s.sheet[side].tot.pf - s[side].fouls);
         save();
         if (sbRaw) sbProcess(sbRaw);
         if (sheetLive()) { sheetToBug(); save(); }
@@ -5365,7 +5431,7 @@
     const sheet = hasSheet ? {
       score: teamTot(L).pts + '–' + teamTot(R).pts,
       fouls: s.src.fouls === 'sheet'
-        ? Math.max(0, s.sheet[L].tot.pf - s.foulBase[L]) + '–' + Math.max(0, s.sheet[R].tot.pf - s.foulBase[R]) + ' this quarter'
+        ? Math.max(0, (foulsNow(L) ?? s.sheet[L].tot.pf) - s.foulBase[L]) + '–' + Math.max(0, (foulsNow(R) ?? s.sheet[R].tot.pf) - s.foulBase[R]) + ' this ' + (s.foulReset === 'half' ? 'half' : 'quarter')
         : s.sheet[L].tot.pf + '–' + s.sheet[R].tot.pf + ' in the game',
       players: s.sheet.home.players.length + s.sheet.away.players.length + ' players',
       team: 'ready' } : {};
@@ -5497,13 +5563,15 @@
       show: () => { if (s.tcStyle === 'lower') showLower('tcl', () => { s.tcl = true; s.tclAt = Date.now(); }); else setPanel('match'); },
       take: () => { if (s.panel === 'match') setPanel(''); if (s.tcl) { s.tcl = false; save(); } } },
     { id: 'ann', pane: 'ann', kind: 'low', name: () => 'Announcers', on: () => (s.pop.on && s.pop.kind === 'ann') || (s.l3.on && !!s.l3.ann),
+      // (up as the other style than the one picked: Show switches it)
+      again: () => ((s.l3.on && !!s.l3.ann) ? 'l3' : 'pop') !== (s.ann.style === 'l3' ? 'l3' : 'pop') ? (s.ann.style === 'l3' ? 'Show as a lower third instead' : 'Show as a pop-up instead') : '',
       show: () => $('btnAnnShow').click(), take: () => $('btnAnnHide').click() },
     { id: 'l3', pane: 'l3', kind: 'low', name: () => 'Lower third', on: () => s.l3.on && !s.l3.ann,
       show: () => $('btnL3Show').click(), take: () => $('btnL3Hide').click(), again: 'Update lower third' },
     { id: 'pop', pane: 'pop', kind: 'pop', name: () => 'Pop-up', showText: () => 'Show pop-up text', on: () => s.pop.on && s.pop.kind !== 'ann',
       show: () => $('btnPopText').click(), take: () => $('btnPopHide').click(), again: 'Show this text instead' },
     lineup,
-    { id: 'spot', pane: 'spot', kind: 'full', name: () => 'Player spotlight', showText: () => 'Show spotlight', on: () => s.panel === 'spot', show: () => $('btnSpShow').click(), take: takeFull },
+    { id: 'spot', pane: 'spot', kind: 'full', name: () => 'Player spotlight', showText: () => 'Show spotlight', on: () => s.panel === 'spot', again: () => spotOther() ? 'Show this player instead' : '', show: () => $('btnSpShow').click(), take: takeFull },
     { id: 'stats', pane: 'stats', kind: 'full', name: () => 'Team stats', on: () => s.panel === 'stats', show: () => $('btnStats').click(), take: takeFull, off: () => $('btnStats').disabled },
     { id: 'next', pane: 'next', kind: 'full', name: () => 'Up next', on: () => s.panel === 'next', take: takeFull,
       show: () => { if (allGames.length && nextStale()) loadNext(); setPanel('next'); } }, // never an old list on air
