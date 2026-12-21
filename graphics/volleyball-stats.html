@@ -313,7 +313,7 @@
   <section data-pane="setup" hidden>
     <div class="card">
       <h3>Stat keeper key</h3>
-      <div class="set-row"><input id="key" type="password" autocomplete="off" placeholder="Paste the key from Mr. Lee"><button id="btnKey">Save</button></div>
+      <div class="set-row"><input id="key" aria-label="Stat keeper key" type="password" autocomplete="off" placeholder="Paste the key from Mr. Lee"><button id="btnKey">Save</button></div>
       <p class="hint" id="keyNote">Needed once on each device to send plays.</p>
     </div>
     <div class="card">
@@ -710,6 +710,7 @@
     if (ask && ask.id === ev.id) ask = null;
     if (server && ev && server.meta.gameId) enqueue('events', { events: [ev] });
   };
+  let heldStart = 0; // when the play now held was tapped (its questions share its time)
   const holdFor = ms => { clearTimeout(heldTimer); heldTimer = setTimeout(() => { commitHeld(); render(); }, ms); };
   // A new play from a tap: the held one (if any) goes first, so the plays stay in the order they happened.
   const begin = () => { commitHeld(); const v = view(); return v ? { v, sit: situation(v) } : null; };
@@ -739,7 +740,7 @@
     // Kill, ace and block ask one more thing: the rally waits here for it (HOLD_MS at most)
     const q = act === 'K' && credited !== 'team' ? 'ast' : act === 'A' ? 'rec' : act === 'B' && credited !== 'team' ? 'blk' : '';
     if (q) {
-      held = { gameId: server.meta.gameId, ev }; saveHeld(); holdFor(HOLD_MS);
+      held = { gameId: server.meta.gameId, ev }; saveHeld(); heldStart = performance.now(); holdFor(HOLD_MS);
       ask = { kind: q, side: q === 'rec' ? other(win) : win, id: ev.id, by: credited, at };
     } else enqueue('events', { events: [ev] });
     if (navigator.vibrate) navigator.vibrate(15);
@@ -1161,7 +1162,9 @@
     const setHeld = (f, next) => () => {
       if (!held || held.ev.id !== a.id) return;
       f(held.ev.data); saveHeld();
-      if (next) { ask = { ...next, at: performance.now() }; holdFor(HOLD_MS); } else commitHeld();
+      // A second question gets only what's left of the first one's time (3 s at least): the point reaches the bug in about
+      // 6 s however the questions are answered, not 6 s more for each one
+      if (next) { ask = { ...next, at: performance.now() }; holdFor(Math.max(3000, HOLD_MS - (performance.now() - heldStart))); } else commitHeld();
     };
     switch (a.kind) {
       case 'ast': {
@@ -1272,7 +1275,7 @@
     let serve = sit.serve || 'home';
     const rows = [], inputs = {}, serverLbl = {};
     const showServer = side => { const s2 = V.clone(sit); s2.at = { ...at }; s2.lib = { home: { id: '', for: '' }, away: { id: '', for: '' } }; setText(serverLbl[side], 'Right back: ' + short(v, side, V.court(s2, side)[0])); };
-    f.replaceChildren(el('h3', null, 'Fix ' + setLabel(sit.set).toLowerCase()), el('p', 'hint', 'For a missed or extra rally. Undo is better when the play is still in the list. This changes the score, the serve and the rotation only: no stats.'));
+    f.replaceChildren(el('h3', null, 'Fix ' + setLabel(sit.set).toLowerCase()), el('p', 'hint', 'For a missed or extra rally. Undo is better when the play is still in the list. This changes the score, the serve and the rotation only: no stats. A score that wins the set ends it; a finished set fixed to a score that doesn\'t win it opens again.'));
     for (const side of SHOW) {
       const r = el('div', 'fixrow'), i = el('input'); i.type = 'number'; i.min = 0; i.max = 99; i.inputMode = 'numeric'; i.value = sc[side]; inputs[side] = i;
       r.append(el('span', null, N[side] + ' points'), i); rows.push(r);
@@ -1583,26 +1586,30 @@
 
   // "3 Jordan Lee", "#3 Jordan Lee", "3 - Jordan Lee", or just a name. Keeps each player's id so their plays stay
   // with them when the list is edited: matched by number and name, then by name (a number fixed), then by number
-  // (a name fixed). Each old player is matched once.
+  // (a name fixed). Each old player is matched once. Each kind of match is tried on every line before the next kind,
+  // so a new player given a number someone else just gave up can't take that player's id (and plays).
   const parseRoster = (text, old) => {
-    const used = new Set(), free = o => !used.has(o.id), same = (a, b) => a.toLowerCase() === b.toLowerCase();
-    return text.split('\n').map(line => {
+    const same = (a, b) => String(a || '').toLowerCase() === String(b || '').toLowerCase();
+    const list = text.split('\n').map(line => {
       const m = line.trim().match(/^#?(\d{1,3})?\s*[-\u2013.,:]?\s*(.*)$/);
       return m ? { num: m[1] || '', name: m[2].trim() } : null;
-    }).filter(p => p && (p.num || p.name)).map(p => {
-      const o = old.find(o => free(o) && p.num && o.num === p.num && same(o.name, p.name))
-        || old.find(o => free(o) && p.name && same(o.name, p.name))
-        || old.find(o => free(o) && p.num && o.num === p.num);
-      if (o) used.add(o.id);
-      return { id: o ? o.id : rid(), ...p };
+    }).filter(p => p && (p.num || p.name));
+    const used = new Set(), ids = [];
+    const passes = [(p, o) => p.num && o.num === p.num && same(o.name, p.name), (p, o) => p.name && same(o.name, p.name), (p, o) => p.num && o.num === p.num];
+    for (const pass of passes) list.forEach((p, i) => {
+      if (ids[i]) return;
+      const o = old.find(x => !used.has(x.id) && pass(p, x));
+      if (o) { used.add(o.id); ids[i] = o.id; }
     });
+    return list.map((p, i) => ({ id: ids[i] || rid(), ...p }));
   };
   $('btnRoster').onclick = () => {
     const v = view(); if (!v) return;
     // Only the side or sides edited here are sent, so this device can't put back an older copy of the other team.
     const edited = SIDES.filter(side => FIELDS.some(f => $(f + Cap(side)).dataset.dirty === '1'));
     if (!edited.length) { toast('Nothing changed to save.'); return; }
-    const base = side => [...(rosterBase[side] || []), ...(v.meta.rosters[side] || [])];
+    // (the game's own players first: a saved team loaded mid-game keeps the ids its plays and lineups use)
+    const base = side => [...(v.meta.rosters[side] || []), ...(rosterBase[side] || [])];
     const rosters = Object.fromEntries(edited.map(side => [side, parseRoster($('roster' + Cap(side)).value, base(side))]));
     const names = Object.fromEntries(edited.map(side => [side, $('name' + Cap(side)).value.trim() || (side === 'home' ? 'FBCA' : 'Opponent')]));
     // Two players with the same number can't be told apart: fix it first.

@@ -181,6 +181,7 @@
       }
       case 'to': if (SIDES.includes(side)) sit.to[side]++; break;
       case 'fix': {
+        const wasLive = sit.live;
         const n = v => Math.max(0, Math.min(99, Math.round(Number(v)) || 0));
         if (d.sc) sit.sc = { home: n(d.sc.home), away: n(d.sc.away) };
         if (d.sets) sit.sets = { home: n(d.sets.home), away: n(d.sets.away) };
@@ -188,6 +189,18 @@
         if (d.at) for (const s of SIDES) if (d.at[s] != null) sit.at[s] = n(d.at[s]) % 6;
         if (d.set) sit.set = Math.max(1, n(d.set));
         if (d.live != null) sit.live = !!d.live;
+        // A fixed score that wins the set, or no longer does (a rally missed or counted twice at its end): the set ends
+        // with it, or opens again; a finished set fixed to another winning score keeps that score (and its winner)
+        if (d.sc && d.sets == null && d.live == null && sit.set) {
+          const t = target(meta, sit.set), won = x => sit.sc[x] >= t && sit.sc[x] - sit.sc[other(x)] >= 2;
+          const w = won('home') ? 'home' : won('away') ? 'away' : null;
+          if (wasLive && w) { sit.sets[w]++; sit.hist.push({ ...sit.sc }); sit.live = false; }
+          else if (!wasLive && sit.hist.length >= sit.set) { // this set was finished: its score is the last in hist
+            const last = sit.hist[sit.hist.length - 1], lw = last.home > last.away ? 'home' : 'away';
+            if (!w) { sit.hist.pop(); sit.sets[lw] = Math.max(0, sit.sets[lw] - 1); sit.live = true; }
+            else { sit.hist[sit.hist.length - 1] = { ...sit.sc }; if (w !== lw) { sit.sets[lw] = Math.max(0, sit.sets[lw] - 1); sit.sets[w]++; } }
+          }
+        }
         sit.over = sit.sets.home >= toWin(meta) || sit.sets.away >= toWin(meta);
         sit.winner = sit.over ? (sit.sets.home > sit.sets.away ? 'home' : 'away') : null;
         if (sit.over) sit.live = false;
