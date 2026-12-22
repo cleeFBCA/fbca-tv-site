@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The version: the date of the change, and a letter for each change that day. It goes up with every change (see version.js). -->
-<meta name="eota-version" content="2026.12.22b">
+<meta name="eota-version" content="2026.12.22c">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EOTA Football Scorebug</title>
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAEH0lEQVR42u2WS2xVVRSG/3/tc24vbS99UUoFLgq0xYpIkRSkEA3MfATFCDhgYBz4SoxxqImOjBGZiK+ZJkaQmBBifESDTkRTJTyKwYC1xdsCLdzb1r7u49xz9l4OemlT7MDEMOufNVnJ2uvLztrrz2Zi9RLcSgluseYB84D/L+9mIOEUS6p0a7NL1rmKMpC0VscL+GNQfuo2uWKp5j/KlNVWTvUlIQKn6GhyD6+3VQvUNxDCulJpY7W2Jd3wpAxP0ggIkAABgDc6TKVzAHQqFB1NdluzCyKQ6Enz527vbD8H/pa4j/IyBBHuWe4GRjmS5dSRad2UTotTVnH4mQIFAJbVaCwm352Td7/3MhNsaVRrNTPBsTw3rXRv7S4ao9ZhYJTOsaoCRzrNoU6vMo4De4KldXjtqN/VJyIz9y7NYPtakPAMsgVW1+Lgt8xM8MDeYjFCT9osqrSnU+b8FbQsBUBr9c6lUNXyWnalFMCO1ujJDqXhU+noxb7YHEMey6pn8MInsVRGysq0L8NXHyk+ttG+d9zzPY152Lwq6ur3t78ZE+CdfcG6JF4+5HX1m5GsAth1rw2KyBbcjjW6OOGnJzj9EEoACjyDP69Lb7o0qaFJCUMLxWQe1XEsSiAR1wsDAiAIGY/hUkZ+v0qAd9S7+1td3xDT4+y4Sx5abz8+4U0DSntARWRx+Nngx1fyv71RaFvhLg6yPI7qSkQOJChoWAgReAIhoCjzVAQAdrbZ2gb56qzZ/40vBrs2RiKwOtceVFeoc6iuRNzH0CQLRWxYYeOe5ENGlvUL1Tl4nvqm9GCcQzyGRzdEhTGe6JbTKdOdCjc3YUPSnUrJLIASnsHu98u6r4lvdCzHe1bYyHFNox75RQohayu0GIFEw0Isq9EgpGdI4oEW27qc4xP69t5QEVbEVMjd7dGpVGw2QGEVOhWA78ETNtagL4Mn2m1tpV4dwevHYqpoX+kiC3ej+PGNlsRkASJKIFdkNq/bW11dpQ5PcgZQHgOJz54PcgEaqvHSp7HPT5p9H/r79xYB/NojB4/7l0e4arG7vd6NB0hWIB+iPqEPrrdhxKc/il0cNCIw1CPPBVvu5p5N0Qc/+DND7r2O3uvIjMM3yAa4b7VdlNDOXjnXz/NX5Otz5vII1y53O9uss8gV+dcgR3PY0mRHI/PlGZ5OmWyAiTxGczzc6fVfQ/tKN2uTfQOhOuXWZrut2eWKAHBhQBqqdNNqe/Sktziht9VoEGJBDEdPmb5hRo6eqCpDC2LGhVThC4zRQsgZL3IK6+gUqSEpRkzWqRAVcc0VODQhA6Ncl3ShpVV8ccb0pMU66o0j/5ZTRI6zzI4EWTLFyyO8lJHEAiTi2tKozY1qhPkiLgzIsTNeepwiM8ZGzmVwnHFVzv+L5gHzAPwDMNXxTQ6uySIAAAAASUVORK5CYII=">
@@ -1269,6 +1269,9 @@
   header.bar .lights { display: flex; gap: 6px; margin-left: auto; align-items: center; }
   .view { flex: 1; min-height: 0; padding: 12px; }
   .view[hidden] { display: none !important; }
+  /* Another tab open: Live stays laid out, unseen, so its preview can still measure text. Hidden outright, a name that
+     changed meanwhile measured 0 and came back unsqueezed, cut off, unlike the output. */
+  .view[data-view="live"][hidden] { display: grid !important; visibility: hidden; position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
   .view[data-view="live"] { display: grid; grid-template-columns: minmax(300px, 25%) minmax(0, 1fr) minmax(320px, 26%); gap: 12px; }
   .view[data-view="setup"] { overflow-y: auto; }
   .col { display: flex; flex-direction: column; gap: 12px; min-height: 0; min-width: 0; overflow-y: auto; }
@@ -1995,6 +1998,16 @@
 
   const read = () => { try { const v = JSON.parse(localStorage.getItem(STORE)); return v && v.v === 1 ? Object.assign(defaults(), v) : defaults(); } catch (e) { return defaults(); } };
   let s = read();
+  // The stat keeper's records as they are now: after the final, with this game in them. was: the overall record going in,
+  // so one typed here that's the same goes up at the final too (any other typed record stays as typed)
+  const keeperRecs = m => { const fin = m.status === 'final' && m.recordsAfter, r = fin || m.records || {};
+    return Object.fromEntries(['home', 'away'].map(k => [k, { ...(r[k] || {}), ...(fin ? { was: ((m.records || {})[k] || {}).overall || '' } : {}) }])); };
+  const typedRec = (typed, r) => { const t = String(typed || '').trim(); return t && t === (r || {}).was ? r.overall || t : t; };
+  // Each team's record: the one typed in Game setup, else the stat keeper's (s.skRecords). Long, for the title cards:
+  // "8-2 \u00b7 4-1 District". Short, for the bug: the overall record.
+  const recOf = side => (s.skRecords || {})[side] || {};
+  const recLong = side => typedRec(s[side].rec, recOf(side)) || [recOf(side).overall, recOf(side).district && recOf(side).district + ' District'].filter(Boolean).join(' \u00b7 ');
+  const recShort = side => typedRec(s[side].rec, recOf(side)) || recOf(side).overall || '';
   let bc = null; try { bc = new BroadcastChannel(STORE); } catch (e) {}
 
   // ---------- Clock math ----------
@@ -2371,7 +2384,7 @@
     let pgSig = '';
     const renderPregame = on => {
       const box = $('pPre'), L = s.swap ? 'home' : 'away', R = s.swap ? 'away' : 'home';
-      const sig = JSON.stringify([s.match, L, ...['away', 'home'].map(k => { const t = s[k]; return [t.name, t.full, t.mascot, t.rec, t.rank, t.bg, t.fg, logoSig(t)]; })]);
+      const sig = JSON.stringify([s.match, L, ...['away', 'home'].map(k => { const t = s[k]; return [t.name, t.full, t.mascot, recLong(k), t.rank, t.bg, t.fg, logoSig(t)]; })]);
       if (sig !== pgSig) {
         pgSig = sig;
         $('pgTitle').textContent = s.match.title || 'Football'; $('pgSub').textContent = s.match.sub || '';
@@ -2383,7 +2396,7 @@
           node.style.setProperty('--c', c); node.style.setProperty('--f', t.fg || '#FFFFFF');
           node.style.setProperty('--wm', t.logo ? `url("${t.logo}")` : 'none');
           $('pgBar' + pos).style.background = $('pgBar' + pos + '2').style.background = c;
-          const ln = pgLines(t), nm = elm('div', 'nm'), nmText = elm('span'), rc = elm('div', 'rc', t.rec || '');
+          const ln = pgLines(t), nm = elm('div', 'nm'), nmText = elm('span'), rc = elm('div', 'rc', recLong(side));
           nmText.replaceChildren(...(t.rank ? [elm('b', 'rk', t.rank)] : []), ln.big);
           nm.append(nmText);
           const sc = elm('div', 'sc'), scText = elm('span', null, ln.sc || ' '); sc.append(scText);
@@ -2523,7 +2536,7 @@
       if (!window.EOTA_TITLEBAR) return;
       if (!tclNode) { tclNode = EOTA_TITLEBAR.create(); stage.append(tclNode); }
       const team = side => { const t = s[side], ln = pgLines(t);
-        return { bg: t.bg || '#333333', fg: t.fg || '#FFFFFF', logo: t.logo || '', abbr: abbrOf(t), small: ln.sc && ln.sc.toUpperCase() !== ln.big.toUpperCase() ? ln.sc : '', big: ln.big, rec: t.rec || '', rank: t.rank || '' }; };
+        return { bg: t.bg || '#333333', fg: t.fg || '#FFFFFF', logo: t.logo || '', abbr: abbrOf(t), small: ln.sc && ln.sc.toUpperCase() !== ln.big.toUpperCase() ? ln.sc : '', big: ln.big, rec: recLong(side), rank: t.rank || '' }; };
       const d = { L: team(s.swap ? 'home' : 'away'), R: team(s.swap ? 'away' : 'home'), when: s.match.when || '', venue: s.match.venue || '', sub: s.match.sub || '' };
       const sig = JSON.stringify(d, (k, v) => k === 'logo' && v ? v.length + v.slice(-40) : v);
       if (sig !== tclSig) { tclSig = sig; EOTA_TITLEBAR.fill(tclNode, d); }
@@ -2813,7 +2826,7 @@
       // A score that's waiting for its animation (one fired while this goes down): the score from before it, as the bug shows
       const held = s.td && s.td.prev && tdElapsed() < tdPlan(s.td).ret + 120 ? s.td : null;
       const pts = side => held && held.side === side ? held.prev[side] : s[side].score;
-      const sig = JSON.stringify([brkTitle(), brkStatus(), L, ...['away', 'home'].map(k => { const t = s[k]; return [t.name, t.full, t.rec, t.rank, t.bg, t.fg, pts(k), logoSig(t)]; })]);
+      const sig = JSON.stringify([brkTitle(), brkStatus(), L, ...['away', 'home'].map(k => { const t = s[k]; return [t.name, t.full, recShort(k), t.rank, t.bg, t.fg, pts(k), logoSig(t)]; })]);
       if (sig === bsSig) return;
       bsSig = sig;
       const title = $('bsTitle').querySelector('span'), st = $('bsSt').querySelector('span');
@@ -2826,7 +2839,7 @@
         $('bsLg' + k).replaceChildren(t.logo ? Object.assign(elm('img'), { src: t.logo, alt: '' }) : elm('b', null, abbrOf(t)));
         // The long name (the short one when there's none), the ranking small before it, the record small after it
         const nm = $('bsNm' + k).querySelector('span');
-        nm.replaceChildren(...(t.rank ? [elm('b', 'bs-rk', t.rank)] : []), String(t.full || '').trim() || t.name || '', ...(t.rec ? [elm('small', null, t.rec)] : []));
+        nm.replaceChildren(...(t.rank ? [elm('b', 'bs-rk', t.rank)] : []), String(t.full || '').trim() || t.name || '', ...(recShort(side) ? [elm('small', null, recShort(side))] : []));
         fits.push(() => fitWidth(nm, 500));
       });
       const fit = () => fits.forEach(f => f());
@@ -3189,7 +3202,7 @@
         fitName(nm.querySelector('span'));
         const lgKey = t.logo + '|' + t.name;
         if (pan.dataset.lg !== lgKey) { pan.querySelector('.lg').innerHTML = logoHtml(t); pan.dataset.lg = lgKey; }
-        pan.querySelector('.rec').textContent = t.rec || '';
+        pan.querySelector('.rec').textContent = recShort(side);
         pan.querySelectorAll('.tos i').forEach((i, n) => i.classList.toggle('used', n >= t.to));
         paintTimeout(k, side);
         const shown = beforeRet && s.td.side === side && s.td.prev ? s.td.prev[side] : t.score;
@@ -3817,14 +3830,14 @@
         // touchdown then waits for its animation as it does when it comes by itself; not on the first connection)
         const seen = fGame && fGame.meta && m.meta && fGame.meta.gameId === m.meta.gameId ? new Set(fGame.events.map(x => x.id)) : null;
         const lastE = m.events && m.events[m.events.length - 1];
-        fGame = { rev: m.rev, meta: m.meta, events: m.events }; fApply(!!(seen && lastE && !seen.has(lastE.id))); fRosterUi(); return;
+        fGame = { rev: m.rev, meta: m.meta, events: m.events }; fRecs(); fApply(!!(seen && lastE && !seen.has(lastE.id))); fRosterUi(); return;
       }
       if (!fGame || m.rev == null) return;
       if (m.rev !== fGame.rev + 1) { if (m.rev > fGame.rev) me.send('sync'); return; }
       fGame.rev = m.rev;
       if (m.t === 'add') { const have = new Set(fGame.events.map(x => x.id)); fGame.events.push(...m.events.filter(x => !have.has(x.id))); }
       if (m.t === 'del') fGame.events = fGame.events.filter(x => !m.ids.includes(x.id));
-      if (m.t === 'meta') fGame.meta = m.meta;
+      if (m.t === 'meta') { fGame.meta = m.meta; fRecs(); }
       fApply(m.t === 'add');
       if (m.t === 'meta') fRosterUi();
     };
@@ -3883,6 +3896,8 @@
     $(box).checked = false;
     $(fKind + 'Line').textContent = 'The stat keeper has moved on, and its score is on the bug: this panel now plays the animation without adding points.';
   };
+  // Each team's record, for the bug and the title cards (one typed in Game setup goes first)
+  const fRecs = () => { const r = keeperRecs(fGame.meta || {}); if (JSON.stringify(r) !== JSON.stringify(s.skRecords || {})) { s.skRecords = r; save(); } };
   const fApply = fresh => {
     if (!follow || !fGame) return;
     // Nothing logged yet (or a new game): the bug is left as it is
@@ -4134,7 +4149,7 @@
   $('btnNewGame').onclick = () => {
     if (!confirm(`Reset the game? Both scores go to 0, the clock to the start of the 1st, and timeouts to ${s.toHalf}. The teams stay.`)) return;
     ['away', 'home'].forEach(k => { s[k].score = 0; s[k].to = s.toHalf; });
-    s.qtr = '1'; setClock(qtrLen('1'), false, true); s.down = 1; s.dist = 10; s.poss = ''; s.note = null; s.td = null; s.play.on = false;
+    if (!follow) s.skRecords = {}; s.qtr = '1'; setClock(qtrLen('1'), false, true); s.down = 1; s.dist = 10; s.poss = ''; s.note = null; s.td = null; s.play.on = false;
     save();
   };
   // Load from schedule: the football games; picking one fills in the opponent and puts the home team on the right.

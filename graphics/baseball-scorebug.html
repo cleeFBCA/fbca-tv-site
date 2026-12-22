@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The version: the date of the change, and a letter for each change that day. It goes up with every change (see version.js). -->
-<meta name="eota-version" content="2026.12.22b">
+<meta name="eota-version" content="2026.12.22c">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EOTA Baseball Scorebug</title>
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAEH0lEQVR42u2WS2xVVRSG/3/tc24vbS99UUoFLgq0xYpIkRSkEA3MfATFCDhgYBz4SoxxqImOjBGZiK+ZJkaQmBBifESDTkRTJTyKwYC1xdsCLdzb1r7u49xz9l4OemlT7MDEMOufNVnJ2uvLztrrz2Zi9RLcSgluseYB84D/L+9mIOEUS6p0a7NL1rmKMpC0VscL+GNQfuo2uWKp5j/KlNVWTvUlIQKn6GhyD6+3VQvUNxDCulJpY7W2Jd3wpAxP0ggIkAABgDc6TKVzAHQqFB1NdluzCyKQ6Enz527vbD8H/pa4j/IyBBHuWe4GRjmS5dSRad2UTotTVnH4mQIFAJbVaCwm352Td7/3MhNsaVRrNTPBsTw3rXRv7S4ao9ZhYJTOsaoCRzrNoU6vMo4De4KldXjtqN/VJyIz9y7NYPtakPAMsgVW1+Lgt8xM8MDeYjFCT9osqrSnU+b8FbQsBUBr9c6lUNXyWnalFMCO1ujJDqXhU+noxb7YHEMey6pn8MInsVRGysq0L8NXHyk+ttG+d9zzPY152Lwq6ur3t78ZE+CdfcG6JF4+5HX1m5GsAth1rw2KyBbcjjW6OOGnJzj9EEoACjyDP69Lb7o0qaFJCUMLxWQe1XEsSiAR1wsDAiAIGY/hUkZ+v0qAd9S7+1td3xDT4+y4Sx5abz8+4U0DSntARWRx+Nngx1fyv71RaFvhLg6yPI7qSkQOJChoWAgReAIhoCjzVAQAdrbZ2gb56qzZ/40vBrs2RiKwOtceVFeoc6iuRNzH0CQLRWxYYeOe5ENGlvUL1Tl4nvqm9GCcQzyGRzdEhTGe6JbTKdOdCjc3YUPSnUrJLIASnsHu98u6r4lvdCzHe1bYyHFNox75RQohayu0GIFEw0Isq9EgpGdI4oEW27qc4xP69t5QEVbEVMjd7dGpVGw2QGEVOhWA78ETNtagL4Mn2m1tpV4dwevHYqpoX+kiC3ej+PGNlsRkASJKIFdkNq/bW11dpQ5PcgZQHgOJz54PcgEaqvHSp7HPT5p9H/r79xYB/NojB4/7l0e4arG7vd6NB0hWIB+iPqEPrrdhxKc/il0cNCIw1CPPBVvu5p5N0Qc/+DND7r2O3uvIjMM3yAa4b7VdlNDOXjnXz/NX5Otz5vII1y53O9uss8gV+dcgR3PY0mRHI/PlGZ5OmWyAiTxGczzc6fVfQ/tKN2uTfQOhOuXWZrut2eWKAHBhQBqqdNNqe/Sktziht9VoEGJBDEdPmb5hRo6eqCpDC2LGhVThC4zRQsgZL3IK6+gUqSEpRkzWqRAVcc0VODQhA6Ncl3ShpVV8ccb0pMU66o0j/5ZTRI6zzI4EWTLFyyO8lJHEAiTi2tKozY1qhPkiLgzIsTNeepwiM8ZGzmVwnHFVzv+L5gHzAPwDMNXxTQ6uySIAAAAASUVORK5CYII=">
@@ -348,6 +348,7 @@
   /* ---- Home run: HOME RUN in big chrome letters with SOLO / 2-RUN / 3-RUN / GRAND SLAM, then the name with season HR and RBI ---- */
   .hr { position: absolute; left: 75px; bottom: 52px; width: 1770px; height: 128px;
         --hr-depth: drop-shadow(0 2px 0 #C08A0A) drop-shadow(0 2px 0 #8F6A05) drop-shadow(0 2px 0 #5E4503) drop-shadow(0 10px 12px rgba(0,0,0,.6)); }
+  [data-key="chroma"] .hr { --hr-depth: drop-shadow(0 2px 0 #C08A0A) drop-shadow(0 2px 0 #8F6A05) drop-shadow(0 2px 0 #5E4503); } /* no soft shadow: it would key as a fringe */
   .hr .bg { position: absolute; inset: 0; border-radius: 12px; box-shadow: var(--hl), inset 0 -5px 0 var(--gold); clip-path: inset(0 100% 0 0); transition: clip-path .42s cubic-bezier(.22,1,.36,1); }
   /* The logo overhangs the bar top and bottom, centered in the box it opens with */
   .hr .lg { position: absolute; left: 15px; top: -46px; width: 220px; height: 220px; opacity: 0; transform: scale(.6); transition: opacity .25s, transform .4s cubic-bezier(.3,1.5,.5,1); }
@@ -781,6 +782,9 @@
   body.ctl .panel { background: linear-gradient(#1D1E22, #17181B); border: 1px solid var(--edge-soft); border-radius: 10px; padding: 12px; min-height: 0; box-shadow: 0 1px 0 rgba(255,255,255,.04) inset, 0 6px 18px rgba(0,0,0,.35); }
   body.ctl .panel h2 { margin: 0 0 8px; font: 800 15px var(--font-display); letter-spacing: .09em; text-transform: uppercase; color: var(--head); display: flex; align-items: center; gap: 8px; }
   body.ctl .panel h2 small { margin-left: auto; font: 600 12px var(--font-body); letter-spacing: 0; text-transform: none; color: var(--chalk-dim); }
+  /* Another tab open: Live stays laid out, unseen, so its preview can still measure text. Hidden outright, a name that
+     changed meanwhile measured 0 and came back unsqueezed, cut off, unlike the output. */
+  body.ctl #vLive.view[hidden] { display: grid !important; visibility: hidden; position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
   body.ctl #vLive { display: grid; grid-template-columns: minmax(300px, 25%) minmax(0, 1fr) minmax(320px, 26%); gap: 12px; }
   body.ctl .col { display: flex; flex-direction: column; gap: 12px; min-height: 0; min-width: 0; }
   body.ctl #vLive > .col:first-child { overflow-y: auto; }
@@ -1215,7 +1219,10 @@
         <div class="row"><button id="btnOpen">Open fill output</button><button id="btnOpenKey">Open key output</button></div>
         <label class="check" style="margin-top:12px"><input type="checkbox" id="alpha"> Fill + key (alpha channel)</label>
         <p class="hint">On: the fill is the graphics on black and the key is the same graphics as a white matte, for an ATEM upstream key (Luma, Pre Multiplied Key on). Off: one output on a chroma key color.</p>
-        <div id="chromaBox"><label for="keyColor">Chroma key color</label><input type="color" id="keyColor"></div>
+        <div id="chromaBox"><label for="keyColor">Key color (the background the ATEM keys out)</label><input type="color" id="keyColor">
+          <div class="row"><button data-keypreset="#FF00FF">Magenta</button><button data-keypreset="#00FF00">Green</button><button data-keypreset="#0000FF">Blue</button></div>
+          <p class="hint" id="keyWarn" style="color:#F2B233"></p></div>
+        <p class="hint" id="atemNote"></p>
       </div>
       <div class="panel">
         <h2>Batter and pitcher box</h2>
@@ -1380,13 +1387,11 @@
     };
     // A team's ranking ("5"), small and raised before its name on the title cards; none, nothing
     const rankTag = t => { const rk = String(t.rank || '').replace(/\D/g, '').replace(/^0+/, '').slice(0, 3); return rk ? [el('b', 'rk', rk)] : []; };
-    // Each team's record: the one typed for the team here, else the stat keeper's (after the final, with this game in
-    // it): "12-3 · 4-1 District". (kg may not be set up yet while the page starts.)
+    // Each team's record: the one typed for the team here, else the stat keeper's (s.skRecords; after the final, with
+    // this game in it): "12-3 \u00b7 4-1 District". A typed one that's the record going in goes up at the final too.
     function recLong(side) {
-      const typed = String(s.teams[side].rec || '').trim();
-      if (typed) return typed;
-      let m = null; try { m = kg && kg.meta; } catch (e) { m = null; }
-      const r = ((m && ((m.status === 'final' && m.recordsAfter) || m.records)) || {})[side] || {};
+      const r = (s.skRecords || {})[side] || {}, typed = String(s.teams[side].rec || '').trim();
+      if (typed) return typed === r.was && r.overall ? r.overall : typed;
       return [r.overall, r.district && r.district + ' District'].filter(Boolean).join(' \u00b7 ');
     }
     const fillTc = g => {
@@ -1630,6 +1635,11 @@
     const HR_STEPS = [[0, 1], [190, 2], [3900, 3], [4500, 4], [4900, 5], [10600, 6], [10920, 7], [11150, 0]];
     const run = (node, steps, done) => { for (const [ms, st] of steps) later(ms, () => { if (st != null) $(node).dataset.st = st; else if (done) done(); }); };
 
+    // A title card that's up takes a record that changed (the final), in place
+    const recsLive = () => {
+      if (shownGfx !== 'match' && shownGfx !== 'title') return;
+      for (const [side, P] of [['away', 'L'], ['home', 'R']]) { const n = $((shownGfx === 'match' ? 'mt' : 'tcTx') + P).querySelector(shownGfx === 'match' ? '.rc' : '.s3'), t = recLong(side); if (n && t && n.textContent !== t) n.textContent = t; }
+    };
     let shownNode = '';
     const enter = name => {
       const gp = s.gp || {};
@@ -1815,6 +1825,7 @@
     };
     // The bug, then the graphics: one failing to draw mustn't stop the other
     const render = () => {
+      try { recsLive(); } catch (e) { console.error(e); }
       try { drawAll(); } catch (e) { console.error(e); }
       try { sync(); } catch (e) { console.error(e); }
     };
@@ -2002,7 +2013,11 @@
     try { onKeeperIn(added); kErr = ''; }
     catch (e) { console.error(e); kErr = e.message || 'error'; renderCtl(); }
   };
+  // The stat keeper's records as they are now (was: the overall record going in, once the game is final)
+  const keeperRecs = m => { const fin = m.status === 'final' && m.recordsAfter, r = fin || m.records || {};
+    return Object.fromEntries(['home', 'away'].map(k => [k, { ...(r[k] || {}), ...(fin ? { was: ((m.records || {})[k] || {}).overall || '' } : {}) }])); };
   const onKeeperIn = added => {
+    const recs = keeperRecs(kg.meta); if (JSON.stringify(recs) !== JSON.stringify(s.skRecords || {})) { s.skRecords = recs; save(); }
     stats = BB.compute(kg.meta, kg.events);
     const now = Date.now();
     // Only a play that just happened flashes (or brings the pitch speed up again). That used to be judged by the time on
@@ -2883,7 +2898,32 @@
     s.live = buildLive(); save();
   });
   $('btnSeaReload').onclick = loadSeasons;
-  $('alpha').onchange = e => { s.keyMode = e.target.checked ? 'alpha' : 'chroma'; save(); };
+  // The key color, as on the other scorebugs: asked before the output changes, and warned about when a team's color is
+  // close enough to key out with it
+  const keyHsl = c => {
+    const n = parseInt(String(c).slice(1), 16), r = (n >> 16) / 255, g = (n >> 8 & 255) / 255, b = (n & 255) / 255, max = Math.max(r, g, b), min = Math.min(r, g, b), l = (max + min) / 2, d = max - min;
+    if (d < .12) return { h: 0, sat: 0, l };
+    const h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    return { h: (h * 60 + 360) % 360, sat: d / (1 - Math.abs(2 * l - 1)), l };
+  };
+  const nearKey = c => {
+    if (!/^#[0-9a-f]{6}$/i.test(c || '')) return false;
+    const a = keyHsl(c), k = keyHsl(hex(s.keyColor, '#FF00FF')), diff = Math.min(Math.abs(a.h - k.h), 360 - Math.abs(a.h - k.h));
+    return k.sat < .3 ? k.l < .2 && a.l < .2 : diff <= 40 && a.sat > .3 && a.l > .06 && a.l < .9;
+  };
+  const keyUi = () => {
+    const alpha = s.keyMode === 'alpha', col = hex(s.keyColor, '#FF00FF').toUpperCase(), T = s.teams || {};
+    const clash = [[(T.away || {}).bg, 'The visitors\' color'], [(T.home || {}).bg, 'The home color'], ['#EAAF0F', 'EOTA gold']].filter(([c]) => nearKey(c)).map(([, n]) => n);
+    $('atemNote').textContent = alpha ? 'On the ATEM: Upstream Key, type Luma, with the fill and key outputs as its sources and Pre Multiplied Key on.' : 'On the ATEM: Upstream Key, type Chroma, keying out ' + col + '. Soft shadows are left off on a chroma key.';
+    $('keyWarn').textContent = !alpha && clash.length ? clash.join(' and ') + (clash.length > 1 ? ' are' : ' is') + ' close to this key color and would key out in places. Pick another key color.' : '';
+  };
+  document.querySelectorAll('[data-keypreset]').forEach(b => b.onclick = () => { s.keyColor = b.dataset.keypreset; save(); });
+  $('alpha').onchange = e => {
+    const on = e.target.checked;
+    if (!confirm(on ? 'Switch to fill + key? The output goes to black with a separate key output, so the ATEM must be set up for a Luma key with fill and key.'
+                    : 'Switch to one chroma key output? The output goes to the key color, so the ATEM must be keying out that color.')) { e.target.checked = !on; return; }
+    s.keyMode = on ? 'alpha' : 'chroma'; save();
+  };
   $('keyColor').oninput = e => { s.keyColor = e.target.value.toUpperCase(); save(); };
   $('stnOn').onchange = e => { s.stn.on = e.target.checked; save(); };
   document.querySelectorAll('[data-stnp]').forEach(b => b.onclick = () => { s.stn.pos = b.dataset.stnp; save(); renderCtl(); });
@@ -3123,7 +3163,7 @@
     document.querySelectorAll('[data-sport]').forEach(b => b.className = b.dataset.sport === s.game ? 'active' : '');
     $('batShow').value = s.batShow;
     $('gameNote').textContent = kg ? 'Stat keeper teams: ' + kg.meta.names.away + ' at ' + kg.meta.names.home + '. Blank team names here use those.' : '';
-    $('alpha').checked = s.keyMode === 'alpha'; $('chromaBox').hidden = s.keyMode === 'alpha'; setField($('keyColor'), hex(s.keyColor, '#FF00FF').toLowerCase());
+    $('alpha').checked = s.keyMode === 'alpha'; $('chromaBox').hidden = s.keyMode === 'alpha'; keyUi(); setField($('keyColor'), hex(s.keyColor, '#FF00FF').toLowerCase());
     $('stnOn').checked = s.stn.on; setField($('stnOp'), s.stn.op); $('stnOpPct').textContent = s.stn.op + '%';
     setField($('stnSz'), s.stn.size || 100); $('stnSzPct').textContent = (s.stn.size || 100) + '%';
     document.querySelectorAll('[data-stnp]').forEach(b => b.className = b.dataset.stnp === (s.stn.pos || 'right') ? 'active' : '');

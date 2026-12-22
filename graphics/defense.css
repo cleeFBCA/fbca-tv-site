@@ -304,3 +304,7 @@
 .dz-sb[data-dir="out"] .r { transition: opacity .2s, transform .25s ease-in; transition-delay: calc(var(--i) * 15ms); }
 .dz-sb[data-dir="out"] .mk { transition-delay: 0s; }
 .dz-sb[data-dir="out"] .bg { transition: clip-path .45s cubic-bezier(.6,0,.4,1) .2s; }
+
+/* On a chroma key: no soft shadow past the graphic's edge, which would key as a fringe of the key color */
+[data-key="chroma"] .dz-sd .hd { box-shadow: var(--hl); }
+[data-key="chroma"] .dz-sd .ft { box-shadow: none; }

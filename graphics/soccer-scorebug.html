@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The version: the date of the change, and a letter for each change that day. It goes up with every change (see version.js). -->
-<meta name="eota-version" content="2026.12.21f">
+<meta name="eota-version" content="2026.12.22a">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EOTA Soccer Scorebug</title>
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAEH0lEQVR42u2WS2xVVRSG/3/tc24vbS99UUoFLgq0xYpIkRSkEA3MfATFCDhgYBz4SoxxqImOjBGZiK+ZJkaQmBBifESDTkRTJTyKwYC1xdsCLdzb1r7u49xz9l4OemlT7MDEMOufNVnJ2uvLztrrz2Zi9RLcSgluseYB84D/L+9mIOEUS6p0a7NL1rmKMpC0VscL+GNQfuo2uWKp5j/KlNVWTvUlIQKn6GhyD6+3VQvUNxDCulJpY7W2Jd3wpAxP0ggIkAABgDc6TKVzAHQqFB1NdluzCyKQ6Enz527vbD8H/pa4j/IyBBHuWe4GRjmS5dSRad2UTotTVnH4mQIFAJbVaCwm352Td7/3MhNsaVRrNTPBsTw3rXRv7S4ao9ZhYJTOsaoCRzrNoU6vMo4De4KldXjtqN/VJyIz9y7NYPtakPAMsgVW1+Lgt8xM8MDeYjFCT9osqrSnU+b8FbQsBUBr9c6lUNXyWnalFMCO1ujJDqXhU+noxb7YHEMey6pn8MInsVRGysq0L8NXHyk+ttG+d9zzPY152Lwq6ur3t78ZE+CdfcG6JF4+5HX1m5GsAth1rw2KyBbcjjW6OOGnJzj9EEoACjyDP69Lb7o0qaFJCUMLxWQe1XEsSiAR1wsDAiAIGY/hUkZ+v0qAd9S7+1td3xDT4+y4Sx5abz8+4U0DSntARWRx+Nngx1fyv71RaFvhLg6yPI7qSkQOJChoWAgReAIhoCjzVAQAdrbZ2gb56qzZ/40vBrs2RiKwOtceVFeoc6iuRNzH0CQLRWxYYeOe5ENGlvUL1Tl4nvqm9GCcQzyGRzdEhTGe6JbTKdOdCjc3YUPSnUrJLIASnsHu98u6r4lvdCzHe1bYyHFNox75RQohayu0GIFEw0Isq9EgpGdI4oEW27qc4xP69t5QEVbEVMjd7dGpVGw2QGEVOhWA78ETNtagL4Mn2m1tpV4dwevHYqpoX+kiC3ej+PGNlsRkASJKIFdkNq/bW11dpQ5PcgZQHgOJz54PcgEaqvHSp7HPT5p9H/r79xYB/NojB4/7l0e4arG7vd6NB0hWIB+iPqEPrrdhxKc/il0cNCIw1CPPBVvu5p5N0Qc/+DND7r2O3uvIjMM3yAa4b7VdlNDOXjnXz/NX5Otz5vII1y53O9uss8gV+dcgR3PY0mRHI/PlGZ5OmWyAiTxGczzc6fVfQ/tKN2uTfQOhOuXWZrut2eWKAHBhQBqqdNNqe/Sktziht9VoEGJBDEdPmb5hRo6eqCpDC2LGhVThC4zRQsgZL3IK6+gUqSEpRkzWqRAVcc0VODQhA6Ncl3ShpVV8ccb0pMU66o0j/5ZTRI6zzI4EWTLFyyO8lJHEAiTi2tKozY1qhPkiLgzIsTNeepwiM8ZGzmVwnHFVzv+L5gHzAPwDMNXxTQ6uySIAAAAASUVORK5CYII=">
@@ -974,6 +974,9 @@
   /* Views and panels */
   body.ctl .view { flex: 1; min-height: 0; padding: 12px; }
   body.ctl .view[hidden] { display: none !important; }
+  /* Another tab open: Live stays laid out, unseen, so its preview can still measure text. Hidden outright, a name that
+     changed meanwhile measured 0 and came back unsqueezed, cut off, unlike the output. */
+  body.ctl #vLive.view[hidden] { display: grid !important; visibility: hidden; position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
   body.ctl .panel { background: linear-gradient(#1D1E22, #17181B); border: 1px solid var(--edge-soft); border-radius: 10px; padding: 12px; min-height: 0;
                     box-shadow: 0 1px 0 rgba(255,255,255,.04) inset, 0 6px 18px rgba(0,0,0,.35); }
   body.ctl .panel h2 { margin: 0 0 8px; font: 800 15px var(--font-display); letter-spacing: .09em; text-transform: uppercase; color: var(--head); display: flex; align-items: center; gap: 8px; }
@@ -1868,7 +1871,12 @@
   let s = load();
   // Each team's record: the one typed in Game setup (homeRec / awayRec), else the stat keeper's (s.skRecords; after
   // the final, with this game in it): "8-2-1 · 3-1 District".
-  const recLong = side => { const typed = String(s.match[side + 'Rec'] || '').trim(), r = (s.skRecords || {})[side] || {};
+  // The stat keeper's records as they are now: after the final, with this game in them. was: the overall record going in,
+  // so one typed here that's the same goes up at the final too (any other typed record stays as typed)
+  const keeperRecs = m => { const fin = m.status === 'final' && m.recordsAfter, r = fin || m.records || {};
+    return Object.fromEntries(['home', 'away'].map(k => [k, { ...(r[k] || {}), ...(fin ? { was: ((m.records || {})[k] || {}).overall || '' } : {}) }])); };
+  const typedRec = (typed, r) => { const t = String(typed || '').trim(); return t && t === (r || {}).was ? r.overall || t : t; };
+  const recLong = side => { const r = (s.skRecords || {})[side] || {}, typed = typedRec(s.match[side + 'Rec'], r);
     return typed || [r.overall, r.district && r.district + ' District'].filter(Boolean).join(' \u00b7 '); };
   let picsHook = null; // redraws once the saved photos are read back (set for each mode)
   let picsRead = null; // [[reference, photo], ...] once read, for the control page's cleanup
@@ -4220,7 +4228,7 @@
     const km = skGame.meta.mascots || {};
     if (JSON.stringify(km) !== JSON.stringify(s.skMascots || {})) { s.skMascots = km; save(); skMascotSave(); }
     // The stat keeper's records (Game setup's Record, when typed, still goes first)
-    const kr = (skGame.meta.status === 'final' && skGame.meta.recordsAfter) || skGame.meta.records || {};
+    const kr = keeperRecs(skGame.meta);
     if (JSON.stringify(kr) !== JSON.stringify(s.skRecords || {})) { s.skRecords = kr; save(); }
     const data = keeperData(skGame), { at, err, ...prev } = s.sheet;
     if (!at || err || JSON.stringify(data) !== JSON.stringify(prev)) {
