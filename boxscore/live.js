@@ -515,21 +515,29 @@
     // This game's stats: a new game started on the stat keeper, "Start the game" pressed on the stat page (meta.liveAt),
     // or plays recorded, from 2 hours before the scheduled start (the scorebug's clock checking in doesn't count). Plays
     // from before that are an earlier game's, left behind if the stat crew didn't start a new game, and are left out.
-    const since = () => sched.start - STATS_LEAD_MS;
+    const since = () => Date.parse((owner(st) || sched.game).start) - STATS_LEAD_MS;
     const recorded = s => Math.max((s.meta && s.meta.startedAt) || 0, (s.meta && s.meta.liveAt) || 0, ...(s.events || []).map(e => e.at || 0));
-    // On a doubleheader day (girls at 5, boys at 7), the game must also belong to this start and not the earlier one: when
-    // it was started (New Game, or "Start the game" if later; else its first play) is closest to this start. Otherwise
-    // the girls' finished game, still on the stat keeper, would show as the boys' game until the crew starts a new one.
-    const startOf = s => Math.max((s.meta && s.meta.startedAt) || 0, (s.meta && s.meta.liveAt) || 0) ||
-      Math.min(...(s.events || []).map(e => e.at || Infinity));
-    const ownStart = s => {
+    // Which scheduled game the stat keeper's game is. On a doubleheader day (girls at 5, boys at 7), the one whose start is
+    // closest to when it was started (New Game, or "Start the game" if later; else its first play), not counting anything
+    // from before that day's games (a game set up the day before to enter the rosters).
+    const LULL_MS = 30 * 60000;
+    const owner = s => {
+      if (!sched || !s) return null;
       const day = d => new Date(d).toDateString(), want = day(sched.start);
-      const twin = (schedule || []).some(g => sportOfScheduled(g) === sched.sport && !isOff(g) && g !== sched.game && day(Date.parse(g.start)) === want);
-      if (!twin) return true;
-      const at = startOf(s);
-      return !isFinite(at) || scheduleFor(schedule, sched.sport, at) === sched.game;
+      const today = (schedule || []).filter(g => sportOfScheduled(g) === sched.sport && !isOff(g) && day(Date.parse(g.start)) === want);
+      if (today.length < 2) return sched.game;
+      const first = Math.min(...today.map(g => Date.parse(g.start))) - STATS_LEAD_MS, m = s.meta || {};
+      const started = Math.max(...[m.startedAt, m.liveAt].filter(t => t >= first), 0);
+      const at = started || Math.min(...(s.events || []).map(e => e.at || 0).filter(t => t >= first));
+      return isFinite(at) ? scheduleFor(schedule, sched.sport, at) || sched.game : sched.game;
     };
-    const isScheduled = () => !!(sched && st && sched.sport === sport && recorded(st) >= since() && ownStart(st));
+    // The other game of the doubleheader shows only while it's being played: the girls' game running long stays up past the
+    // boys' start until it's final (or nothing has happened in it for half an hour: the crew forgot Final), and the boys'
+    // game shows as soon as the crew starts it. The girls' finished game never shows as the boys'.
+    const isScheduled = () => {
+      if (!(sched && st && sched.sport === sport && recorded(st) >= since())) return false;
+      return owner(st) === sched.game || ((st.meta || {}).status !== 'final' && Date.now() - recorded(st) < LULL_MS);
+    };
     const thisGame = () => isScheduled() ? { ...st, events: (st.events || []).filter(e => (e.at || 0) >= since()) } : st;
     // A scheduled game that's on but has no stats yet: { waiting: <schedule entry> } for fbca.tv/boxscore to say so.
     const waiting = () => sched && (!st || sport !== sched.sport || !isScheduled()) ? { waiting: sched.game } : null;
@@ -544,7 +552,7 @@
       if (!scheduledOnly && sched && !scheduled) return onUpdate(waiting());
       if (!scheduledOnly && Date.now() - latestAt(st) > SHOW_MS && !only && !scheduled) return onUpdate(null);
       const view = asOf(thisGame()), at = latestAt(view);
-      const info = scheduled ? sched.game : scheduleFor(schedule, sport, (st.meta && st.meta.startedAt) || at);
+      const info = scheduled ? owner(st) : scheduleFor(schedule, sport, (st.meta && st.meta.startedAt) || at);
       shownSig = sigOf(view);
       onUpdate({ ...compute(sport, view), at, scheduled, status: (view.meta && view.meta.status) || '', pregame: isPregame(view), info, behind });
     };

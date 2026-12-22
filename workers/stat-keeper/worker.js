@@ -73,6 +73,8 @@
 
 import { DurableObject } from 'cloudflare:workers';
 import { tvView, latestAt as tvLatestAt } from './tv.js';
+import FB from '../../graphics/football.js';
+import VB from '../../graphics/volleyball.js';
 import { PUSH_GAMES, ENVS, FINAL_STAYS_MIN, pushReady, signApns, createChannel, deleteChannel, broadcast, toDevice, scheduledNow,
          attributes, bannerState, payload } from './push.js';
 
@@ -217,9 +219,12 @@ export class Game extends DurableObject {
   // The score from the plays, worked out the way the pages do.
   scoreOf(events) {
     const score = { home: 0, away: 0 }, PTS = { m2: 2, m3: 3, mft: 1 };
+    let again = null;
     if (this.sport === 'baseball') { const last = [...events].reverse().find(e => e.data && e.data.sit); if (last) Object.assign(score, last.data.sit.score); }
-    // Volleyball: the match is decided by sets won, so that's the score kept (3-1)
-    // Football: the situation after the last play has the score (graphics/football.js)
+    // Football, and volleyball (decided by sets won, so that's the score kept: 3-1): the plays run through again, as the
+    // stat page does. The score stamped on the last play is only the fallback: it's from when that play was logged, and
+    // is out of date once a play before it was undone.
+    else if ((this.sport === 'football' || this.sport === 'volleyball') && (again = this.replayScore(events))) return again;
     else if (this.sport === 'football') { const last = [...events].reverse().find(e => e.data && e.data.sit && e.data.sit.sc); if (last) for (const s of SIDES) score[s] = Math.max(0, Math.round(Number(last.data.sit.sc[s])) || 0); }
     else if (this.sport === 'volleyball') { const last = [...events].reverse().find(e => e.data && e.data.sit && e.data.sit.sets); if (last) for (const s of SIDES) score[s] = Math.max(0, Math.round(Number(last.data.sit.sets[s])) || 0); }
     else for (const e of events) {
@@ -227,6 +232,12 @@ export class Game extends DurableObject {
       else score[e.side] += PTS[e.type] || 0;
     }
     return score;
+  }
+  replayScore(events) {
+    try {
+      const meta = this.meta(), t = this.sport === 'football' ? FB.replay(meta, events).sit.sc : VB.replay(meta, events).sets;
+      return Object.fromEntries(SIDES.map(s => [s, Math.max(0, Math.round(Number(t[s])) || 0)]));
+    } catch (e) { return null; }
   }
   // Each team's record after the final (see meta.recordsAfter above), from the scorebug's final score when it sent
   // one, else the plays. null before the final, for a practice, or with no records kept.
@@ -276,8 +287,7 @@ export class Game extends DurableObject {
     this.saveRecords(next);
   }
   // Keeps the current game in the archive (if it has any plays): the final score the pages sent when it was marked
-  // final, else its score worked out the way the pages do. (Football's from the plays can be out of date after a play
-  // in the middle was undone: each play carries the score as it was when it was logged.)
+  // final, else its score worked out the way the pages do.
   archiveCurrent() {
     const meta = this.meta(), events = this.events();
     if (!events.length) return;

@@ -597,11 +597,15 @@ const LIVE_LEAD_MIN = 5;        // tally/lower-third switches to LIVE 5 min befo
 const LIVE_DURATION_HRS = 3;    // ...and stays LIVE for 3 hours after kickoff
 const SOON_WINDOW_MIN = 60;     // "Starting Soon" state kicks in within 1 hour of kickoff
 
-function fmtTime(d){
-  let h = d.getHours(), m = String(d.getMinutes()).padStart(2,"0");
-  const ap = h >= 12 ? "PM" : "AM"; h = h % 12 || 12;
-  return `${h}:${m} ${ap}`;
-}
+/* Every date and time on the page is Central, wherever the viewer is (the schedule says "All times Central"). */
+const ZONE = "America/Chicago";
+const inZone = opts => { const f = new Intl.DateTimeFormat("en-US", { timeZone: ZONE, ...opts }); return d => f.format(d); };
+const fmtTime = (f => d => f(d).replace(/\s/g, " "))(inZone({ hour:"numeric", minute:"2-digit" }));   // "6:00 PM"
+const fmtMonth = inZone({ month:"numeric" }), fmtDay = inZone({ day:"numeric" }), fmtWeekday = inZone({ weekday:"short" });
+const fmtDate = inZone({ weekday:"short", month:"short", day:"numeric" });
+const fmtLongDate = inZone({ weekday:"long", month:"long", day:"numeric" });
+/* Under the video nothing else says so: " CT" for viewers whose own clock reads differently */
+const zoneNote = d => new Intl.DateTimeFormat("en-US", { hour:"numeric", minute:"2-digit", day:"numeric" }).format(d) === inZone({ hour:"numeric", minute:"2-digit", day:"numeric" })(d) ? "" : " CT";
 function vsAt(g){ return g.homeAway === "away" ? "at" : "vs."; }
 function isSpecialEvent(g){ return (g.sport || "").toLowerCase() === "special event"; }
 function matchupText(g){
@@ -618,15 +622,16 @@ function isLiveWindow(d, now){
          now <= new Date(d.getTime() + LIVE_DURATION_HRS*3600e3);
 }
 
-/* ---- Load schedule.json (with graceful fallback) ---- */
+/* ---- Load schedule.json (with graceful fallback: the last copy that loaded, if any) ---- */
+let goodData = null;
 async function loadSchedule(){
   try{
     const res = await fetch(SCHEDULE_URL, { cache: "no-cache" });
     if (!res.ok) throw new Error("HTTP " + res.status);
-    return await res.json();
+    return goodData = await res.json();
   }catch(err){
     console.warn("Could not load schedule.json — using fallback.", err);
-    return FALLBACK_DATA;
+    return goodData || FALLBACK_DATA;
   }
 }
 
@@ -651,6 +656,7 @@ function buildPast(data){
     .sort((a,b) => b.d - a.d);   // most recent first
 }
 
+let rundownHtml = "";
 function renderRundown(){
   const now = new Date();
   const filtered = currentSportFilter === "all"
@@ -658,16 +664,24 @@ function renderRundown(){
     : allUpcoming.filter(g => (g.sport || "").toLowerCase() === currentSportFilter);
 
   const el = document.getElementById("rundown");
+  // Drawn again only when something changed (the page checks every 30 seconds), and the keyboard's place is kept
+  const draw = html => {
+    if (el.dataset.drawn === "1" && html === rundownHtml) return;
+    const at = el.contains(document.activeElement) && document.activeElement.dataset.gameId;
+    el.innerHTML = rundownHtml = html; el.dataset.drawn = "1";
+    const back = at && [...el.querySelectorAll("[data-game-id]")].find(x => x.dataset.gameId === at);
+    if (back) back.focus({ preventScroll:true });
+  };
   if (!filtered.length){
     const msg = allUpcoming.length
       ? `No upcoming ${currentSportFilter} broadcasts scheduled right now.`
       : "No broadcasts currently scheduled — check back soon!";
-    el.innerHTML = `<div class="game"><div class="date"><b>—</b></div>
+    draw(`<div class="game"><div class="date"><b>—</b></div>
       <div class="info"><div class="sport">${allUpcoming.length ? "No Matches" : "Off Season"}</div>
-      <div class="teams">${msg}</div></div></div>`;
+      <div class="teams">${msg}</div></div></div>`);
     return;
   }
-  el.innerHTML = filtered.map(g => {
+  draw(filtered.map(g => {
     const off = isOff(g);
     const live = !off && isLiveWindow(g.d, now);
     const badge = g.notes ? `<span class="note-badge">${g.notes}</span>` : "";
@@ -678,12 +692,12 @@ function renderRundown(){
     const open = off ? `class="game off" aria-label="${g.sport}: ${matchupText(g)}, ${g.status.toLowerCase()}"`
                      : `class="game" data-game-id="${g.id}" tabindex="0" role="button" aria-haspopup="dialog" aria-label="${label}"`;
     return `<div ${open}>
-      <div class="date"><small>${MONTHS[g.d.getMonth()]}</small><b>${g.d.getDate()}</b><small>${g.d.toLocaleDateString('en-US',{weekday:'short'}).toUpperCase()}</small></div>
+      <div class="date"><small>${MONTHS[fmtMonth(g.d) - 1]}</small><b>${fmtDay(g.d)}</b><small>${fmtWeekday(g.d).toUpperCase()}</small></div>
       <div class="info"><div class="sport">${g.sport}</div>
         <div class="teams">${matchupText(g)}${badge}</div>${loc}</div>
       <div class="time"><span class="clock">${fmtTime(g.d)}</span>${live ? '<span class="live-tag">LIVE</span>' : ''}${status}</div>
     </div>`;
-  }).join("");
+  }).join(""));
 }
 
 /* ---- Canonical sport order for the filter pills.
@@ -700,6 +714,7 @@ function prettySportLabel(sport){
   return sport;
 }
 
+let pillsHtml = "";
 function renderFilterPills(){
   const container = document.getElementById("sportFilter");
 
@@ -728,7 +743,7 @@ function renderFilterPills(){
   for (const s of ordered){
     html += `<button type="button" data-sport="${s.toLowerCase()}">${prettySportLabel(s)}</button>`;
   }
-  container.innerHTML = html;
+  if (html !== pillsHtml) container.innerHTML = pillsHtml = html;
 
   // If the previously selected filter no longer has games, fall back to "All"
   if (currentSportFilter !== "all" && !ordered.some(s => s.toLowerCase() === currentSportFilter)){
@@ -805,7 +820,7 @@ function openGameModal(game){
   document.getElementById("modalSport").textContent = game.sport;
   document.getElementById("modalTitle").textContent = matchupText(game);
   document.getElementById("modalWhen").textContent =
-    fields.start.toLocaleDateString('en-US', { weekday:'long', month:'long', day:'numeric' }) +
+    fmtLongDate(fields.start) +
     " · " + fmtTime(fields.start) + " Central";
   document.getElementById("modalWhere").textContent = fields.location || "Location TBD";
 
@@ -865,12 +880,15 @@ const ltSport = document.getElementById("ltSport");
 const ltMatchup = document.getElementById("ltMatchup");
 const ltWhen = document.getElementById("ltWhen");
 
+let boxGameId = null;   // the scheduled game the live box score is showing, if any
 function getBroadcastState(){
   const now = new Date();
 
   // 1) Is any game currently in its live window (15 min before → 3 hrs after)?
   const on = allUpcoming.filter(g => !isOff(g));
-  const live = on.find(g => isLiveWindow(g.d, now));
+  //    On a doubleheader night both can be: the one the box score below is showing, else the one that started last
+  const lives = on.filter(g => isLiveWindow(g.d, now));
+  const live = on.find(g => g.id === boxGameId) || lives[lives.length - 1];
   if (live) return { type: "live", game: live };
 
   // 2) Is the next game starting within the hour (but not live yet)?
@@ -913,7 +931,7 @@ function renderBroadcastStatus(){
     tallyText.textContent = "STARTING SOON";
     ltSport.textContent = "Starting Soon · " + g.sport;
     ltMatchup.textContent = matchupText(g);
-    ltWhen.textContent = "Starts at " + fmtTime(g.d);
+    ltWhen.textContent = "Starts at " + fmtTime(g.d) + zoneNote(g.d);
     countdownTarget = g.d;
 
   } else if (state.type === "replay"){
@@ -922,7 +940,7 @@ function renderBroadcastStatus(){
     tallyText.textContent = "REPLAY";
     ltSport.textContent = "Replay · " + g.sport;
     ltMatchup.textContent = matchupText(g);
-    ltWhen.textContent = g.d.toLocaleDateString('en-US',{weekday:'short', month:'short', day:'numeric'}) + " · " + fmtTime(g.d);
+    ltWhen.textContent = fmtDate(g.d) + " · " + fmtTime(g.d) + zoneNote(g.d);
     // If a future game exists, still count down to it during a replay-less window
     const upNext = allUpcoming.find(g => !isOff(g));
     if (upNext && upNext.d > new Date()) countdownTarget = upNext.d;
@@ -932,7 +950,7 @@ function renderBroadcastStatus(){
     tallyText.textContent = "OFF AIR";
     ltSport.textContent = "Up Next · " + g.sport;
     ltMatchup.textContent = matchupText(g);
-    ltWhen.textContent = g.d.toLocaleDateString('en-US',{weekday:'short', month:'short', day:'numeric'}) + " · " + fmtTime(g.d);
+    ltWhen.textContent = fmtDate(g.d) + " · " + fmtTime(g.d) + zoneNote(g.d);
     countdownTarget = g.d;
 
   } else {
@@ -1022,7 +1040,8 @@ let lastPlayheadTime = -1;
 let stallStrikes = 0;
 let networkRecoveryTried = false;
 let mediaRecoveryTried = false;
-let hasUnmuted = false;              // viewer has clicked Watch, so keep sound on across a rebuild
+let hasUnmuted = false;              // viewer has the sound on (Watch, or the player's own control): kept across a rebuild
+let viewerPaused = false;            // viewer paused it: a rebuild stays paused
 let lastStaleReloadAt = 0;           // rate-limits the stale-playlist rebuild path
 let masterFingerprint = null;        // which stream the master playlist named when we last built
 let masterPollTimer = null;
@@ -1224,7 +1243,7 @@ function onPlaybackReady(){
   mediaRecoveryTried = false;
   if (nativeProbeTimer){ clearTimeout(nativeProbeTimer); nativeProbeTimer = null; }
   video.muted = !hasUnmuted;         // allow autoplay on first load; viewer unmutes
-  video.play().catch(()=>{});
+  if (!viewerPaused) video.play().catch(()=>{});
   startWatchdog();
 }
 
@@ -1327,6 +1346,13 @@ function attachPlayer(streamUrl, isReload){
   }
 }
 
+/* The viewer's own pause and mute, from the player's controls or the keyboard, so a rebuild keeps them. A pause while the
+   tab is hidden is usually the browser's doing, and one at the end of a recording isn't the viewer's. (Tearing the player
+   down doesn't fire "pause", and the page itself only ever sets muted to match hasUnmuted.) */
+video.addEventListener("pause", () => { if (!document.hidden && !video.ended && !reloading) viewerPaused = true; });
+video.addEventListener("play", () => { viewerPaused = false; });
+video.addEventListener("volumechange", () => { hasUnmuted = !video.muted; });
+
 /* When a VOD recording plays out to its end, go and see whether the master
    has gone live again rather than sitting on a finished file. */
 video.addEventListener("ended", () => { checkMaster(); });
@@ -1356,7 +1382,14 @@ document.getElementById("btnWatch").addEventListener("click", () => {
 
   // Keep LIVE / STARTING SOON / REPLAY accurate for anyone who leaves the
   // tab open across a state change (e.g. a game starting).
-  setInterval(renderBroadcastStatus, 30000);
+  // The lists are worked out again each time (a finished game leaves them), and the schedule is read again every 10
+  // minutes, or each time until it has loaded once.
+  let checks = 0;
+  setInterval(async () => {
+    const latest = ++checks % 20 === 0 || !goodData ? await loadSchedule() : goodData;
+    renderSchedule(latest);
+    renderBroadcastStatus();
+  }, 30000);
 })();
 </script>
 
@@ -1437,7 +1470,12 @@ document.getElementById("btnWatch").addEventListener("click", () => {
     if (game) L.renderBox(box, game, { head: true, collapseTeamStats: true });
   };
   // Only while a scheduled soccer, basketball, baseball, softball or volleyball game is in its live window (no connection otherwise).
-  L.watch(g => { game = g; render(); }, { scheduledOnly: true, behindMs });
+  L.watch(g => {
+    game = g; render();
+    // The lower third names the same game as the box score
+    const id = (g && g.info && g.info.id) || null;
+    if (id !== boxGameId) { boxGameId = id; renderBroadcastStatus(); }
+  }, { scheduledOnly: true, behindMs });
   setInterval(() => { if (game) L.tickBox(box, game); }, 500);
 })();
 </script>

@@ -12,7 +12,9 @@
 // games with the same id.
 //
 // It exits with an error if anything would break the app or site, or if the
-// schedule and the signup sheet disagree, so GitHub emails a failed run.
+// schedule and the signup sheet disagree, so GitHub emails a failed run. A game
+// that's only on the signup sheet is a warning: the sheet also holds games being
+// planned, which go in schedule.json once they're confirmed.
 
 import { readFileSync, existsSync } from 'node:fs';
 import { open } from './crew-crypto.mjs';
@@ -137,15 +139,28 @@ if (password && games.length && existsSync(signupsFile)) {
 
   // Cancelled and postponed games stay in both places until someone tidies up, so they're only matched, not compared.
   const upcoming = games.filter((g) => local(g.date).day >= today && g.sport !== 'Special Event');
-  const bySchedule = new Map(upcoming.map((g) => [key(local(g.date).day, g.sport), g]));
-  const bySheet = new Map(sheet.games.filter((g) => g.date >= today).map((g) => [key(g.date, g.sport), g]));
+  const onSheet = sheet.games.filter((g) => g.date >= today);
+  const minutesOf = (g) => { const t = local(g.date).time.split(':'); return +t[0] * 60 + +t[1]; };
+  const same = (a, b) => String(a || '').toLowerCase().trim() === String(b || '').toLowerCase().trim();
 
-  for (const [k, s] of bySheet) {
-    const g = bySchedule.get(k);
-    if (!g) { problems.push(`The signup sheet has ${s.sport} on ${s.date} vs ${s.opponent}, but schedule.json doesn't.`); continue; }
+  // Two games of one sport on a day (a doubleheader) are paired by the closest time, then by opponent.
+  const pairs = [], leftSheet = [], leftSchedule = [];
+  const keys = new Set([...upcoming.map((g) => key(local(g.date).day, g.sport)), ...onSheet.map((s) => key(s.date, s.sport))]);
+  for (const k of keys) {
+    const gs = upcoming.filter((g) => key(local(g.date).day, g.sport) === k), ss = onSheet.filter((s) => key(s.date, s.sport) === k);
+    const tries = gs.flatMap((g) => ss.map((s) => {
+      const m = toMinutes(s.game);
+      return { g, s, gap: m === null ? 24 * 60 : Math.abs(m - minutesOf(g)), name: same(g.opponent, s.opponent) ? 0 : 1 };
+    })).sort((a, b) => a.gap - b.gap || a.name - b.name);
+    const used = new Set();
+    for (const t of tries) if (!used.has(t.g) && !used.has(t.s)) { used.add(t.g).add(t.s); pairs.push([t.s, t.g]); }
+    leftSheet.push(...ss.filter((s) => !used.has(s))); leftSchedule.push(...gs.filter((g) => !used.has(g)));
+  }
+
+  for (const s of leftSheet) warnings.push(`The signup sheet has ${s.sport} on ${s.date} vs ${s.opponent}, but schedule.json doesn't. Add it once it's confirmed.`);
+  for (const [s, g] of pairs) {
     if (g.status) continue;
-    const t = local(g.date).time.split(':');
-    const scheduleMin = +t[0] * 60 + +t[1];
+    const scheduleMin = minutesOf(g);
     const sheetMin = toMinutes(s.game);
     if (sheetMin !== null && sheetMin !== scheduleMin) {
       problems.push(`${s.sport} on ${s.date}: the signup sheet says ${s.game}, schedule.json says ${fmt(scheduleMin)}.`);
@@ -159,10 +174,10 @@ if (password && games.length && existsSync(signupsFile)) {
       problems.push(`${s.sport} on ${s.date}: the signup sheet says the opponent is "${s.opponent}", schedule.json says "${g.opponent}".`);
     }
   }
-  for (const [k, g] of bySchedule) {
-    if (!bySheet.has(k) && !g.status) problems.push(`schedule.json has ${g.sport} on ${local(g.date).day} vs ${g.opponent}, but the signup sheet doesn't.`);
+  for (const g of leftSchedule) {
+    if (!g.status) problems.push(`schedule.json has ${g.sport} on ${local(g.date).day} vs ${g.opponent}, but the signup sheet doesn't.`);
   }
-  console.log(`Compared ${bySchedule.size} upcoming broadcasts with ${bySheet.size} signup sheet games.`);
+  console.log(`Compared ${upcoming.length} upcoming broadcasts with ${onSheet.length} signup sheet games.`);
 }
 
 // --- Report -------------------------------------------------------------------
