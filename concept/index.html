@@ -281,9 +281,11 @@ dialog .x svg{width:20px;height:20px}
   .top nav{gap:16px;font-size:14.5px}
   .top nav .opt,.lights .lbl{display:none}
   .tally{font-size:0;gap:0}.tally i{display:none}
-  .word{text-align:left;padding:.14em var(--pad) 0;height:1.72em;line-height:.86}
-  .word span{display:block}
-  .hero::before{height:calc(var(--word)*1.72 + 35vw)}
+  /* Each line runs the full width (--word is that width / 7.63) */
+  .word{text-align:left;padding:.16em var(--pad) 0;height:2.16em;line-height:.8}
+  .word span{display:block;white-space:nowrap;font-size:1.49em;margin-left:-.06em}
+  .word .air{display:block;font-size:1.049em;line-height:.86;width:max-content;margin-left:-.035em}
+  .hero::before{height:calc(var(--word)*2.16 + 35vw)}
   .hero .slot,.hero .now{width:100%}
   .stage:not(.docked){border-radius:0}
   .now{flex-direction:column;align-items:stretch;padding-inline:var(--pad)}
