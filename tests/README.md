@@ -17,6 +17,12 @@ site publishes either way, so before a change to the graphics, run them here fir
 - `vote`: fbca.tv/vote on a phone, and the vote run from each control page
 - `vote-worker`, `stats-worker`: the servers, on this computer (wrangler dev)
 - `crew`: the signup sheet sync and the schedule check, with made-up sheets
+- `crew-reminders`: when the stat keeper pages remind the crew to press Final and New Game
 - `engines`: the rules in graphics/baseball.js, volleyball.js and football.js
 
 When a bug is fixed, add the game that showed it.
+
+## The test site
+
+To see a change on the output machine before it's on fbca.tv: `node tools/test-site.mjs` puts what's on this computer at
+https://eota-test-site.clee-625.workers.dev/graphics/index.html, with a stat keeper and fan vote of its own.
