@@ -48,6 +48,25 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .wrap{padding-inline:var(--pad);max-width:1560px;margin-inline:auto}
 [hidden],.hidden{display:none!important}
 
+/* ---------- The open: once a visit, in the look of the replay stinger (green slabs, a gold seam on the slant) ---------- */
+.open{position:fixed;inset:0;z-index:100;pointer-events:none;overflow:hidden;animation:gone 0s 1.75s forwards}
+.opened .open{display:none}
+.open i{position:absolute;inset:0;background:repeating-linear-gradient(108deg,rgba(255,255,255,.035) 0 2px,transparent 2px 12px),radial-gradient(circle at 50% 45%,#0c5a17,#063E0C 45%,#03260A)}
+.open .l{clip-path:polygon(0 0,57% 0,43% 100%,0 100%);animation:splitL .75s .95s cubic-bezier(.7,0,.2,1) forwards}
+.open .r{clip-path:polygon(57% 0,100% 0,100% 100%,43% 100%);animation:splitR .75s .95s cubic-bezier(.7,0,.2,1) forwards}
+.open .l::after,.open .r::after{content:"";position:absolute;inset:0;background:linear-gradient(#F2D54C,#fff6cf 50%,#EAAF0F)}
+.open .l::after{clip-path:polygon(56.7% 0,57% 0,43% 100%,42.7% 100%)}
+.open .r::after{clip-path:polygon(57% 0,57.3% 0,43.3% 100%,43% 100%)}
+.open .l::after,.open .r::after{animation:seam .5s .1s var(--ease) both}
+.open img{position:absolute;left:50%;top:50%;width:min(440px,58vw);translate:-50% -50%;filter:drop-shadow(0 0 34px #042a08) drop-shadow(0 0 14px #042a08);animation:logoIn .5s var(--ease) both,logoOut .22s .8s ease-in forwards}
+@keyframes splitL{to{transform:translateX(-62%)}}
+@keyframes splitR{to{transform:translateX(62%)}}
+@keyframes seam{from{transform:scaleY(0)}}
+@keyframes logoIn{from{transform:scale(1.35);opacity:0}}
+@keyframes logoOut{to{transform:scale(1.5);opacity:0}}
+@keyframes gone{to{visibility:hidden}}
+:root:not(.opened) .word{animation-delay:1.05s}
+
 /* ---------- Header ---------- */
 .top{position:sticky;top:0;z-index:40;background:var(--block);color:#fff}
 .top .in{display:flex;align-items:center;gap:26px;height:var(--head);padding-inline:var(--pad)}
@@ -82,6 +101,18 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .is-soon .word .air{color:var(--gold)}
 .is-live .word .air{color:#ff4336;text-shadow:0 0 .4em rgba(255,67,54,.55)}
 .dark .word{height:0;transform:translateY(.5em);opacity:0}
+
+/* The Eagles score: "ON THE AIR" flips to the play, gold light runs around the player and streaks out from behind it */
+.word .air{display:inline-block;transform-origin:50% 55%}
+.word .air.score{color:var(--gold-hi)!important;text-shadow:0 0 .45em rgba(242,213,76,.6)!important;text-align:left}
+@property --turn{syntax:'<angle>';inherits:false;initial-value:0deg}
+.slot::before,.slot::after{content:"";position:absolute;inset:-5px;border-radius:clamp(12px,1.3vw,18px);opacity:0;z-index:1;pointer-events:none;
+  background:conic-gradient(from var(--turn),transparent 0 12%,#EAAF0F 32%,#F2D54C 42%,#fff 49%,transparent 50% 62%,#EAAF0F 82%,#F2D54C 92%,#fff 99%,transparent)}
+.slot::after{inset:-14px;filter:blur(16px)}
+.scored::before,.scored::after{animation:run 2.6s linear}
+@keyframes run{0%{--turn:0deg;opacity:0}12%{opacity:1}75%{opacity:1}100%{--turn:900deg;opacity:0}}
+.streak{position:absolute;z-index:0;height:var(--h);width:26vw;top:var(--y);border-radius:9px;background:linear-gradient(90deg,transparent,#EAAF0F 40%,#F2D54C 80%,#fff);opacity:0}
+.streak.R{left:80%}.streak.L{right:80%;rotate:180deg}
 
 .slot{position:relative;width:var(--stage);min-width:min(100%,300px);aspect-ratio:16/9;margin-inline:auto;transition:width .9s var(--ease)}
 .dark .slot{margin-top:6px}
@@ -124,22 +155,47 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .line{box-shadow:inset 0 0 0 1.5px var(--rule)}.line:hover{box-shadow:inset 0 0 0 1.5px var(--ink)}
 .acts{display:flex;gap:10px;flex:none}
 .boxwrap{width:var(--stage);max-width:100%;margin:22px auto 0;position:relative;z-index:3}
+.boxwrap .ebx h2.h{color:var(--ink)}
 .boxsync{margin-top:8px;font-size:14px;color:var(--soft)}
 
-/* ---------- Next broadcast ---------- */
-.next{position:relative;margin-top:clamp(64px,10vh,120px);background:var(--band);color:#fff;overflow:clip;isolation:isolate}
-.next .wrap{padding-block:clamp(56px,9vw,120px)}
-.next .eagle{position:absolute;z-index:-1;right:-15vw;top:50%;max-width:none;width:min(72vw,1400px);translate:0 -50%}
+/* ---------- Next broadcast: the title card, life size. The two sides slide in as you scroll and meet at the seam. ---------- */
+.next{position:relative;margin-top:clamp(56px,9vh,110px);color:#fff;overflow:clip}
+.faceoff{position:relative;height:clamp(300px,min(48vw,68svh),760px)}
+.side{position:absolute;inset:0;background:repeating-linear-gradient(108deg,rgba(255,255,255,.045) 0 2px,transparent 2px 12px),var(--c)}
+.side.them{--c:#26282c;clip-path:polygon(0 0,57% 0,43% 100%,0 100%)}
+.side.us{--c:#063E0C;clip-path:polygon(57% 0,100% 0,100% 100%,43% 100%)}
+.side.light{color:#0b1a2b}
+.side .in{position:absolute;top:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(10px,2.2vw,30px);text-align:center}
+.them .in{left:0;width:46%;padding:0 1% 0 2%}
+.us .in{right:0;width:46%;padding:0 2% 0 1%}
+.side img{height:clamp(110px,min(23vw,36svh),400px);width:auto;max-width:86%;object-fit:contain;filter:drop-shadow(0 18px 24px rgba(0,0,0,.35))}
+.side .mono{font-size:clamp(5rem,17vw,17rem);line-height:.86;font-stretch:88%;font-weight:900;letter-spacing:-.05em}
+.side b{font-size:clamp(1.25rem,4.3vw,4.6rem);text-transform:uppercase;font-weight:900;line-height:.92;letter-spacing:-.03em}
+.side b.long{font-size:clamp(1.05rem,2.5vw,2.7rem)}
+.seam{position:absolute;inset:0;background:linear-gradient(#EAAF0F,#fff3bd 50%,#EAAF0F);clip-path:polygon(56.75% 0,57.25% 0,43.25% 100%,42.75% 100%)}
 @supports (animation-timeline:view()){
-  .next .eagle{animation:swoop linear both;animation-timeline:view();animation-range:entry 0% cover 55%}
-  @keyframes swoop{from{transform:translate(26vw,-12vw) scale(1.12)}}
+  .side,.seam{animation:linear both;animation-timeline:--next;animation-range:entry 5% cover 46%}
+  .next{view-timeline:--next}
+  .side.them{animation-name:inL}.side.us{animation-name:inR}.seam{animation-name:strike}
+  @keyframes inL{from{transform:translateX(-58%)}92%,to{transform:none}}
+  @keyframes inR{from{transform:translateX(58%)}92%,to{transform:none}}
+  .side.us img{animation:dive linear both;animation-timeline:--bird;animation-range:cover 0% cover 21%}
+  main{timeline-scope:--bird} /* one clock for both, so the second eagle appears as the first is gone */
+  @keyframes dive{25%{transform:translate(3%,-7%) rotate(5deg)}to{transform:translate(-14%,190%) rotate(-7deg) scale(1.2)}}
+  .sched .eagle{view-timeline:--bird;animation:swoop linear both;animation-timeline:--bird;animation-range:cover 19% cover 50%}
+  @keyframes swoop{from{transform:translate(9vw,-48vw) rotate(-9deg) scale(.72)}72%{transform:translate(-1.6vw,1.2vw) rotate(-2.5deg) scale(1.03)}to{transform:none}}
+  .night{animation:trail linear both;animation-timeline:view();animation-range:entry 0% entry 130%}
+  @keyframes trail{from{transform:translateX(9vw)}}
+  @keyframes strike{from,90%{transform:scaleY(0)}to{transform:none}}
 }
-.next .who{max-width:min(46%,680px)}
-.next .lead{font-weight:600;font-size:18px;color:var(--gold-hi)}
-.next h2{font-size:clamp(2rem,3.9vw,4rem);margin:12px 0 16px;text-wrap:balance;overflow-wrap:break-word}
-.next .where{font-size:18px;color:#d3e0d5}
-.clock{display:flex;gap:clamp(14px,2vw,32px);margin:clamp(28px,4vw,48px) 0}
-.clock div{line-height:1;min-width:1.35em;font-size:clamp(2.5rem,5vw,5rem)}
+.when{background:#021606;padding-block:clamp(28px,3.4vw,48px)}
+.when .wrap{display:flex;align-items:center;gap:28px clamp(28px,5vw,90px);flex-wrap:wrap}
+.when .who{flex:1 1 380px}
+.next .lead{font-weight:600;font-size:17px;color:var(--gold-hi)}
+.next h2{font-size:clamp(1.45rem,2.3vw,2.3rem);margin:6px 0 8px;text-wrap:balance}
+.next .where{color:#d3e0d5}
+.clock{display:flex;gap:clamp(14px,1.8vw,28px)}
+.clock div{line-height:1;min-width:1.3em;font-size:clamp(2.4rem,4.2vw,4.2rem)}
 .clock b{display:flex;font-stretch:100%;font-weight:800;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:var(--gold)}
 .clock b span{display:block}
 .clock b span.tick{animation:tick .32s var(--ease)}
@@ -149,10 +205,15 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 /* ---------- Schedule ---------- */
 .sec{padding-block:clamp(64px,9vw,128px)}
 .sec h2.big{font-size:clamp(2.1rem,5vw,4.6rem)}
-.schedhead{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:20px 40px;margin-bottom:clamp(28px,4vw,56px)}
-.schedhead p{color:var(--soft);max-width:44ch}
+.schedhead{display:grid;gap:clamp(16px,2vw,28px);margin-bottom:clamp(28px,4vw,56px)}
+.schedhead p{color:var(--soft);max-width:36ch}
+/* The eagle dives off the title card, behind the countdown, and lands by the heading, beak to the games */
+.sched{position:relative;overflow:clip;isolation:isolate}
+.sched h2.big{font-size:clamp(2.6rem,7.4vw,7.6rem);line-height:.94}
+.schedhead h2 span{display:block}
+.sched .eagle{position:absolute;z-index:-1;top:clamp(16px,2.6vw,44px);right:max(-7vw,calc(50vw - 860px));width:min(54vw,800px);max-width:none;pointer-events:none}
 .pills{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
-.pills button{min-height:44px;padding:0 18px;border-radius:99px;font-weight:600;font-size:15px;box-shadow:inset 0 0 0 1.5px var(--rule);transition:background .2s,color .2s}
+.pills button{background:var(--tint);min-height:44px;padding:0 18px;border-radius:99px;font-weight:600;font-size:15px;box-shadow:inset 0 0 0 1.5px var(--rule);transition:background .2s,color .2s}
 .pills button:hover{box-shadow:inset 0 0 0 1.5px var(--ink)}
 .pills button.active{background:var(--ink);color:var(--bg);box-shadow:none}
 .month{display:grid;grid-template-columns:minmax(150px,24%) 1fr;gap:0 32px;padding-top:36px}
@@ -210,11 +271,7 @@ dialog .x{position:absolute;top:18px;right:18px;width:44px;height:44px;border-ra
 dialog .x:hover{background:var(--tint)}
 dialog .x svg{width:20px;height:20px}
 
-@media (max-width:1000px){
-  .next .eagle{top:auto;bottom:-5vw;translate:none;right:-12vw;width:88vw}
-  .next .who{max-width:none}
-  .next .wrap{padding-bottom:60vw}
-}
+@media (max-width:1100px){.sched .eagle{width:49vw}}
 @media (max-width:760px){
   :root,:root.dark{--head:56px;--stage:100vw;--word:calc((100vw - 2*var(--pad)) * .131)}
   .top .in{gap:16px}
@@ -231,7 +288,18 @@ dialog .x svg{width:20px;height:20px}
   .boxwrap{padding-inline:12px}
   .acts .btn{flex:1}
   .stage.docked{width:48vw;inset:auto 12px 12px auto}
-  .clock{gap:18px}
+  .faceoff{height:84vw}
+  .side img{height:30vw}
+  .side .in{gap:5vw}
+  .side .mono{font-size:27vw}
+  .side b{font-size:7.4vw}
+  .side b.long{font-size:4.5vw}
+  .when .wrap{display:block}.clock{gap:18px;margin:24px 0}.when .btn{width:100%}
+  .sched{padding-top:67vw}
+  .sched h2.big{font-size:12.6vw}
+  @keyframes swoop{from{transform:translate(20vw,-74vw) rotate(-9deg) scale(.72)}72%{transform:translate(-1.6vw,1.2vw) rotate(-2.5deg) scale(1.03)}to{transform:none}}
+  @keyframes dive{25%{transform:translate(3%,-7%) rotate(5deg)}to{transform:translate(-14%,340%) rotate(-7deg) scale(1.2)}}
+  .sched .eagle{top:5vw;right:-9vw;width:88vw}
   .month{display:block}
   .month>h3{position:static;padding:0 0 14px}
   .night{grid-template-columns:64px 1fr}
@@ -250,8 +318,10 @@ dialog .x svg{width:20px;height:20px}
   *,*::before,*::after,:root{animation:none!important;transition:none!important}
 }
 </style>
+<script>try{ if(sessionStorage.eotaOpen && !/preview=open/.test(location.search)) document.documentElement.classList.add("opened"); sessionStorage.eotaOpen = 1; }catch(e){}</script>
 </head>
 <body>
+<div class="open" id="open" aria-hidden="true"><i class="l"></i><i class="r"></i><img src="assets/eota.png" alt=""></div>
 
 <header class="top">
   <div class="in">
@@ -307,11 +377,13 @@ dialog .x svg{width:20px;height:20px}
 </section>
 
 <section class="next" id="next" hidden aria-labelledby="nextTitle">
-  <img class="eagle" src="assets/eagle.png" alt="" width="1500" height="995">
-  <div class="wrap"><div class="who">
-    <p class="lead" id="nextLead"></p>
-    <h2 class="wide" id="nextTitle"></h2>
-    <p class="where" id="nextWhere"></p>
+  <div class="faceoff" aria-hidden="true">
+    <div class="side them" id="them"><div class="in"><span id="themMark"></span><b class="wide" id="themName"></b></div></div>
+    <div class="side us"><div class="in"><img src="assets/eagle.png" alt="" width="1500" height="995"><b class="wide">Eagles</b></div></div>
+    <div class="seam"></div>
+  </div>
+  <div class="when"><div class="wrap">
+    <div class="who"><p class="lead" id="nextLead"></p><h2 class="wide" id="nextTitle"></h2><p class="where" id="nextWhere"></p></div>
     <div class="clock" id="clock" aria-hidden="true">
       <div><b data-u="d"></b><small>days</small></div><div><b data-u="h"></b><small>hours</small></div><div><b data-u="m"></b><small>minutes</small></div><div><b data-u="s"></b><small>seconds</small></div>
     </div>
@@ -319,13 +391,16 @@ dialog .x svg{width:20px;height:20px}
   </div></div>
 </section>
 
-<section class="sec wrap" id="schedule">
+<section class="sec sched" id="schedule">
+  <img class="eagle" id="eagle" src="assets/eagle.png" alt="" width="1500" height="995">
+  <div class="wrap">
   <div class="schedhead">
-    <h2 class="wide big">Broadcast Schedule</h2>
+    <h2 class="wide big"><span>Broadcast </span><span>Schedule</span></h2>
     <p>All times Central. The stream opens about 15 minutes before the start. Schedule subject to change.</p>
   </div>
   <div class="pills" id="sportFilter" role="group" aria-label="Filter schedule by sport"></div>
   <div id="rundown"></div>
+  </div>
 </section>
 
 <section class="sec ways">
@@ -366,6 +441,8 @@ dialog .x svg{width:20px;height:20px}
   <div class="btns"><a class="btn gold" id="modalGoogle" target="_blank" rel="noopener">Google Calendar</a><a class="btn line" id="modalIcs">Apple or Outlook (.ics)</a></div>
 </dialog>
 
+<script src="assets/teams.js"></script>
+<script src="assets/demo-game.js"></script><!-- concept only: does nothing without ?preview=game, and never on fbca.tv -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.6.14/hls.min.js"></script>
 <script>
 const $ = id => document.getElementById(id), root = document.documentElement;
@@ -373,7 +450,7 @@ const SCHEDULE_URL = "https://fbca.tv/schedule.json";
 const FALLBACK_STREAM_URL = "https://cdn3.wowza.com/1/dWs2d1hVSlFlQlFH/c2RJVUtM/hls/live/playlist.m3u8";
 const FALLBACK_DATA = { streamUrl: FALLBACK_STREAM_URL, games: [] };
 const LIVE_LEAD_MIN = 5, LIVE_DURATION_HRS = 3, SOON_WINDOW_MIN = 60, GAME_DURATION_HRS = 2.5;   // as on fbca.tv
-/* ?preview=live or ?preview=soon: pretend the next game is on, or about to be, to see how the page looks */
+/* ?preview=game: a made-up live game with its box score (assets/demo-game.js). ?preview=score: a live game where the Eagles keep scoring. ?preview=open: play the open again. ?preview=live or ?preview=soon: pretend the next game is on, or about to be, to see how the page looks */
 const PREVIEW = new URLSearchParams(location.search).get("preview"), OPENED = Date.now();
 
 /* Every date and time on the page is Central, wherever the viewer is */
@@ -397,10 +474,11 @@ async function loadSchedule(){
     const res = await fetch(SCHEDULE_URL, { cache:"no-cache" });
     if (!res.ok) throw new Error("HTTP " + res.status);
     const data = await res.json();
-    if (PREVIEW === "live" || PREVIEW === "soon"){
+    if (/^(live|soon|score)$/.test(PREVIEW)){
       const g = data.games.filter(g => new Date(g.start) > OPENED && !isOff(g)).sort((a,b) => new Date(a.start) - new Date(b.start))[0];
-      if (g) g.start = new Date(OPENED + (PREVIEW === "live" ? -20 : 25)*60e3).toISOString();
+      if (g) g.start = new Date(OPENED + (PREVIEW === "soon" ? 25 : -20)*60e3).toISOString();
     }
+    if (window.DEMO_GAME) window.demoSchedule(data);
     return goodData = data;
   }catch(err){
     console.warn("Could not load schedule.json, using the last copy.", err);
@@ -510,7 +588,43 @@ function renderBroadcastStatus(){
     set("nextTitle", isSpecialEvent(n) ? n.opponent : /^tbd$/i.test(n.opponent || "") ? "Opponent to be announced" : `Eagles ${vsAt(n)} ${n.opponent}`);
     set("nextWhere", `${fmtLongDate(n.d)} at ${fmtTime(n.d)}${zoneNote(n.d)}${n.location ? ", " + n.location : ""}`);
   }
+  if (nextGame) renderFaceoff(nextGame);
   tickCountdown();
+}
+
+/* ---- The face-off: the opponent's own logo and colors when a scorebug has saved them, else a monogram ---- */
+let saved = window.SAVED_TEAMS || [], drawnFace = "";
+const normSchool = s => String(s || "").toLowerCase().replace(/^the /, "").replace(/[^a-z0-9]+/g, " ").trim();
+const isLight = hex => { const n = parseInt(String(hex).slice(1), 16); return (.299*(n>>16) + .587*(n>>8&255) + .114*(n&255)) > 150; };
+function renderFaceoff(g){
+  const tbd = /^tbd$/i.test(g.opponent || ""), event = isSpecialEvent(g), t = !event && saved.find(x => normSchool(x.school) === normSchool(g.opponent));
+  const key = g.id + (t ? t.logo : ""); if (key === drawnFace) return; drawnFace = key;
+  const c = t && /^#[0-9a-f]{6}$/i.test(t.bg) ? t.bg : "#26282c", mark = $("themMark"), name = event ? g.opponent : tbd ? "To be announced" : (t && t.mascot) || g.opponent;
+  $("them").style.setProperty("--c", c); $("them").classList.toggle("light", isLight(c));
+  mark.replaceChildren(); mark.className = "";
+  const mono = () => { mark.className = "mono"; mark.textContent = tbd ? "?" : g.opponent.replace(/\b(the|of|school|high|academy|preparatory)\b/gi, " ").split(/[^A-Za-z0-9]+/).filter(Boolean).slice(0, 2).map(w => w[0]).join("").toUpperCase(); };
+  if (event || (t && t.logo)){ const i = new Image(); i.alt = ""; i.onerror = () => event || mono(); i.src = event ? "assets/eota.png" : t.logo; mark.append(i); } else mono();
+  $("themName").textContent = name; $("themName").classList.toggle("long", name.length > 10);
+}
+/* The scorebugs' current list, at most once a day per viewer (the stat keeper answers only fbca.tv) */
+async function loadTeams(){
+  if (location.hostname !== "fbca.tv") return;
+  const API = "https://eota-stat-keeper.clee-625.workers.dev"; let c = null;
+  try{ c = JSON.parse(localStorage.eotaTeams); }catch(e){}
+  if (!c || !(Date.now() - c.at < 864e5)){
+    try{
+      const d = await (await fetch(API + "/teams")).json();
+      c = { at:Date.now(), teams:d.teams.map(({ key, school, mascot, bg, logoV }) => ({ key, school, mascot, bg, logoV })) };
+      localStorage.eotaTeams = JSON.stringify(c);
+    }catch(e){ if (!c) return; }
+  }
+  // (the logos have to be asked for by this page, so they come in as files of its own)
+  const g = nextGame, t = g && c.teams.find(x => x.school && normSchool(x.school) === normSchool(g.opponent));
+  if (!t) return;
+  let logo = "";
+  try{ if (t.logoV){ const r = await fetch(API + "/teams/logo?k=" + encodeURIComponent(t.key) + "&v=" + t.logoV); if (r.ok) logo = URL.createObjectURL(await r.blob()); } }catch(e){}
+  const old = saved.find(x => normSchool(x.school) === normSchool(t.school));
+  saved = [{ ...t, logo: logo || (old && old.logo) || "" }, ...saved]; renderFaceoff(g);
 }
 $("nextAdd").onclick = () => nextGame && openCalendar(nextGame);
 const units = Object.fromEntries([...document.querySelectorAll("#clock b")].map(b => [b.dataset.u, b]));
@@ -937,6 +1051,12 @@ setInterval(() => {
 }, 100);
 
 /* ---- Scroll on and the game comes with you ---- */
+if (!CSS.supports("animation-timeline: view()") && !matchMedia("(prefers-reduced-motion:reduce)").matches){
+  const bird = $("eagle"); bird.style.visibility = "hidden";
+  new IntersectionObserver(([e], io) => { if (!e.isIntersecting) return; io.disconnect(); bird.style.visibility = "";
+    bird.animate([{ transform:"translate(9vw,-40vw) rotate(-9deg) scale(.72)" }, { transform:"translate(-1.6vw,1.2vw) rotate(-2.5deg) scale(1.03)", offset:.72 }, { transform:"none" }], { duration:1100, easing:"cubic-bezier(.2,.75,.2,1)" });
+  }, { threshold:.3 }).observe(bird);
+}
 const slot = $("slot"), stage = $("stage"), still = matchMedia("(prefers-reduced-motion:reduce)");
 let dockClosed = false, slotGone = false;
 function setDock(on){
@@ -954,10 +1074,53 @@ video.addEventListener("play", updateDock);
 $("dockClose").onclick = () => { dockClosed = true; updateDock(); };
 $("dockUp").onclick = () => scrollTo({ top:0, behavior: still.matches ? "auto" : "smooth" });
 
+/* ---- When the Eagles score ----
+   scoreWatch gets the box score's game each time it changes. That game is already held back to the moment on screen
+   (EotaLive.watch's behindMs), so the page never celebrates before the viewer sees the play. */
+const air = document.querySelector(".word .air");
+let lastScore = null, partyUntil = 0, airTimer = 0;
+function flip(text, on){
+  const swap = () => {
+    air.textContent = text; air.classList.toggle("score", on); air.style.fontStretch = "";
+    if (on) for (let s = 125; s > 62 && air.scrollWidth > air.clientWidth + 1; s -= 3) air.style.fontStretch = s + "%";
+    else air.style.width = "";
+  };
+  if (still.matches) return swap();
+  air.animate([{ transform:"none" }, { transform:"scaleY(0)" }], { duration:150, easing:"ease-in" }).onfinish = () => { swap(); air.animate([{ transform:"scaleY(0)" }, { transform:"scaleY(1.12)", offset:.6 }, { transform:"none" }], { duration:330, easing:"ease-out" }); };
+}
+function celebrate(words, ms = 4200){
+  if (Date.now() < partyUntil) return;
+  partyUntil = Date.now() + ms + 600;
+  if (!air.style.width) air.style.width = air.offsetWidth + "px";
+  flip(words, true); clearTimeout(airTimer); airTimer = setTimeout(() => flip("on the air", false), ms);
+  if (root.classList.contains("dark")){ $("ltMatchup").textContent = "Eagles " + words; setTimeout(renderBroadcastStatus, ms); }
+  if (still.matches) return;
+  slot.classList.remove("scored"); void slot.offsetWidth; slot.classList.add("scored"); setTimeout(() => slot.classList.remove("scored"), 2700);
+  for (let i = 0; i < 26; i++){
+    const s = document.createElement("span"), R = i % 2;
+    s.className = "streak " + (R ? "R" : "L"); s.style.setProperty("--y", 3 + Math.random()*94 + "%"); s.style.setProperty("--h", 2 + Math.random()*6 + "px");
+    slot.append(s);
+    s.animate([{ transform:"translateX(-10%) scaleX(.3)", opacity:0 }, { opacity:1, offset:.25 }, { transform:"translateX(150%) scaleX(1)", opacity:0 }], { duration:600 + Math.random()*700, delay:Math.random()*900, easing:"cubic-bezier(.3,.1,.3,1)" }).onfinish = () => s.remove();
+  }
+}
+const CALLS = { basketball:{ 2:"two points", 3:"for three!" }, soccer:{ 1:"goaaaal!" }, football:{ 6:"touchdown", 7:"touchdown", 8:"touchdown", 3:"field goal", 2:"two points" } };
+function scoreWatch(g){
+  if (!g || !g.sides){ lastScore = null; return; }
+  const ours = ["home","away"].filter(s => /fbca|fort bend|eagles/i.test(g.sides[s].name || ""));
+  if (ours.length !== 1){ lastScore = null; return; }
+  const us = g.sides[ours[0]].score, them = g.sides[ours[0] === "home" ? "away" : "home"].score, id = g.meta && g.meta.gameId, was = lastScore;
+  lastScore = { id, us, status:g.status };
+  if (!was || was.id !== id) return;                      // just opened the page: nothing new happened
+  if (g.status === "final" && was.status !== "final"){ if (us > them){ partyUntil = 0; celebrate("take the win", 12000); } return; }
+  const up = us - was.us, call = (CALLS[g.sport] || {})[up] || (/^(baseball|softball)$/.test(g.sport) && up > 0 && up < 5 ? (up === 1 ? "run scores" : up + " runs score") : "");
+  if (call) celebrate(call);
+}
+if (PREVIEW === "score"){ const show = ["for three!","two points","goaaaal!","touchdown","take the win"]; let i = 0; setTimeout(function go(){ celebrate(show[i++ % show.length]); setTimeout(go, 7500); }, 5000); }
+
 /* ---- Start ---- */
 (async () => {
   const data = await loadSchedule();
-  renderSchedule(data); renderBroadcastStatus();
+  renderSchedule(data); renderBroadcastStatus(); loadTeams();
   attachPlayer(data.streamUrl || FALLBACK_STREAM_URL, false);
   let checks = 0;
   setInterval(async () => {
@@ -1047,7 +1210,7 @@ $("dockUp").onclick = () => scrollTo({ top:0, behavior: still.matches ? "auto" :
   };
   // Only while a scheduled soccer, basketball, baseball, softball, volleyball or football game is in its live window (no connection otherwise).
   L.watch(g => {
-    game = g; render();
+    game = g; render(); scoreWatch(g);
     // The lower third names the same game as the box score
     const id = (g && g.info && g.info.id) || null;
     if (id !== boxGameId) { boxGameId = id; renderBroadcastStatus(); }
