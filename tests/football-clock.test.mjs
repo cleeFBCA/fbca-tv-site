@@ -1,0 +1,59 @@
+// The football scorebug shares its game clock with the stat keeper's server (on this computer), and the announcer page
+// shows it. The scorebug, server and page are the real ones.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { serve, browser, open, worker, engine, text, sleep, META, ROOT } from './lib.mjs';
+
+let site, b, w, bug, id, n = 0;
+const F = engine('football'), evs = [], KEY = 'test-key';
+const get = async () => (await fetch(w.base + '/state?game=football')).json();
+const post = (path, body) => fetch(`${w.base}${path}?game=football`, { method: 'POST', headers: { Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+const play = async (type, data, side = 'home') => { const e = { id: 'fcplay' + String(++n).padStart(3, '0'), side, player: 'team', type, period: '', at: Date.now(), data }; evs.push(e); e.data = { ...data, sit: structuredClone(F.replay({}, evs).sit) }; await post('/events', { gameId: id, events: [e] }); };
+// How the pages work it out: the time left now, or null when no clock is shared
+const left = m => m.clockSrc === 'scorebug' && m.clock ? (m.clock.base - (m.clock.run ? Date.now() - m.clock.startedAt : 0)) / 1000 : null;
+const until = async (what, ok) => { for (let i = 0; i < 40; i++) { const m = (await get()).meta; if (ok(m)) return m; await sleep(150); } assert.fail(what + ': ' + JSON.stringify((await get()).meta.clock)); };
+const click = sel => bug.evaluate(sel => document.querySelector(sel).click(), sel);
+const status = () => bug.evaluate(() => document.getElementById('clockShareStatus').textContent);
+
+// The real connection, not the made-up one: the page's own WebSocket and fetch, to the worker on this computer
+const real = async url => { const c = await b.newContext({ serviceWorkers: 'block' }), p = await c.newPage(); p.errors = []; p.on('pageerror', e => p.errors.push(String(e)));
+  await p.route('**/*', r => /^http:\/\/(127\.0\.0\.1|localhost)|^(data|blob):/.test(r.request().url()) ? r.continue() : r.abort()); return { p, go: () => p.goto(site.base + url) }; };
+before(async () => {
+  site = await serve(); b = await browser(); w = await worker('stat-keeper', { STAT_KEY: KEY }); w.base = w.base.replace('127.0.0.1', 'localhost'); id = (await get()).meta.gameId;
+  await post('/meta', { gameId: id, meta: { names: META.names } });
+  const o = await real('/graphics/football-scorebug.html?api=' + encodeURIComponent(w.base)); bug = o.p; await bug.addInitScript(() => localStorage.setItem('eota-football-follow', '1')); await o.go(); await sleep(1200);
+});
+after(async () => { await b.close(); await w.stop(); site.close(); });
+
+test('it asks for the key once, and says when the key is wrong', async () => {
+  assert.match(await status(), /Enter the stat keeper key/); const enter = k => bug.evaluate(k => { document.getElementById('skKey').value = k; document.getElementById('skKeySave').click(); }, k);
+  await enter('nope'); await sleep(900); assert.match(await status(), /turned down/); assert.equal(left((await get()).meta), null);
+  await enter(KEY); const m = await until('shared', m => left(m) === 720); assert.equal(m.clock.run, false); await sleep(400); assert.match(await status(), /clock shared/);
+});
+test('starting, setting and stopping the clock', async () => {
+  await play('fix', { poss: 'home', phase: 'scrim', down: 1, dist: 10, spot: 25 }); await play('play', { k: 'run', yds: 4 });
+  await click('#btnRun'); await until('running', m => m.clock.run); await sleep(1500);
+  const shown = await bug.evaluate(() => document.getElementById('cClk').textContent), m = (await get()).meta, [mm, ss] = shown.split(':').map(Number); assert.ok(Math.abs(mm * 60 + ss - left(m)) < 1.6, `${shown} on the bug, ${left(m)} shared`);
+  const revs = (await get()).rev; await sleep(2000); assert.equal((await get()).rev, revs, 'a running clock isn\'t sent over and over');
+  await click('#btnRun'); await until('stopped', m => !m.clock.run); await bug.evaluate(() => { document.getElementById('setClk').value = '3:07'; document.getElementById('btnSet').click(); }); await until('set', m => left(m) === 187);
+});
+test('the announcer page shows it', async () => {
+  const o = await real('/graphics/football-announcers.html?api=' + encodeURIComponent(w.base)); await o.go(); await sleep(1200);
+  assert.match(await text(o.p, '#sb'), /1st.*3:07/i); await o.p.context().close();
+});
+test('between quarters no clock is shown until both are on the same quarter', async () => {
+  await click('[data-q="2"]'); await until('held back', m => left(m) === null); await sleep(700); assert.match(await status(), /same quarter/);
+  await play('per', { q: '2Q' }); await until('shared again', m => left(m) === 720);
+});
+test('halftime, and the 3rd quarter', async () => {
+  await click('[data-q="HALF"]'); await until('halftime', m => m.status === 'half' && left(m) === null);
+  await play('per', { q: '3Q' }); await until('halftime over', m => m.status !== 'half'); await click('[data-q="3"]'); await until('3rd', m => left(m) === 720);
+});
+test('Final is the stat keeper\'s, and the scorebug leaves it alone', async () => {
+  await click('#btnRun'); await until('running', m => m.clock.run); await post('/meta', { gameId: id, meta: { status: 'final', score: { home: 0, away: 0 } } }); await sleep(700); const rev = (await get()).rev;
+  await click('#btnRun'); await click('[data-q="FINAL"]'); await sleep(1200); const s = await get(); assert.equal(s.meta.status, 'final'); assert.equal(s.rev, rev); assert.deepEqual(bug.errors, []);
+});
+test('not following: nothing is shared', async () => {
+  await post('/meta', { gameId: id, meta: { status: '' } }); await sleep(400); await bug.evaluate(() => { const f = document.getElementById('follow'); f.checked = false; f.onchange({ target: f }); }); await sleep(400);
+  const rev = (await get()).rev; await click('[data-q="3"]'); await click('#btnRun'); await sleep(1500); assert.equal((await get()).rev, rev);
+});

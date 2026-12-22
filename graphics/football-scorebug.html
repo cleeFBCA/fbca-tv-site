@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The version: the date of the change, and a letter for each change that day. It goes up with every change (see version.js). -->
-<meta name="eota-version" content="2026.12.21d">
+<meta name="eota-version" content="2026.12.21e">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EOTA Football Scorebug</title>
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAEH0lEQVR42u2WS2xVVRSG/3/tc24vbS99UUoFLgq0xYpIkRSkEA3MfATFCDhgYBz4SoxxqImOjBGZiK+ZJkaQmBBifESDTkRTJTyKwYC1xdsCLdzb1r7u49xz9l4OemlT7MDEMOufNVnJ2uvLztrrz2Zi9RLcSgluseYB84D/L+9mIOEUS6p0a7NL1rmKMpC0VscL+GNQfuo2uWKp5j/KlNVWTvUlIQKn6GhyD6+3VQvUNxDCulJpY7W2Jd3wpAxP0ggIkAABgDc6TKVzAHQqFB1NdluzCyKQ6Enz527vbD8H/pa4j/IyBBHuWe4GRjmS5dSRad2UTotTVnH4mQIFAJbVaCwm352Td7/3MhNsaVRrNTPBsTw3rXRv7S4ao9ZhYJTOsaoCRzrNoU6vMo4De4KldXjtqN/VJyIz9y7NYPtakPAMsgVW1+Lgt8xM8MDeYjFCT9osqrSnU+b8FbQsBUBr9c6lUNXyWnalFMCO1ujJDqXhU+noxb7YHEMey6pn8MInsVRGysq0L8NXHyk+ttG+d9zzPY152Lwq6ur3t78ZE+CdfcG6JF4+5HX1m5GsAth1rw2KyBbcjjW6OOGnJzj9EEoACjyDP69Lb7o0qaFJCUMLxWQe1XEsSiAR1wsDAiAIGY/hUkZ+v0qAd9S7+1td3xDT4+y4Sx5abz8+4U0DSntARWRx+Nngx1fyv71RaFvhLg6yPI7qSkQOJChoWAgReAIhoCjzVAQAdrbZ2gb56qzZ/40vBrs2RiKwOtceVFeoc6iuRNzH0CQLRWxYYeOe5ENGlvUL1Tl4nvqm9GCcQzyGRzdEhTGe6JbTKdOdCjc3YUPSnUrJLIASnsHu98u6r4lvdCzHe1bYyHFNox75RQohayu0GIFEw0Isq9EgpGdI4oEW27qc4xP69t5QEVbEVMjd7dGpVGw2QGEVOhWA78ETNtagL4Mn2m1tpV4dwevHYqpoX+kiC3ej+PGNlsRkASJKIFdkNq/bW11dpQ5PcgZQHgOJz54PcgEaqvHSp7HPT5p9H/r79xYB/NojB4/7l0e4arG7vd6NB0hWIB+iPqEPrrdhxKc/il0cNCIw1CPPBVvu5p5N0Qc/+DND7r2O3uvIjMM3yAa4b7VdlNDOXjnXz/NX5Otz5vII1y53O9uss8gV+dcgR3PY0mRHI/PlGZ5OmWyAiTxGczzc6fVfQ/tKN2uTfQOhOuXWZrut2eWKAHBhQBqqdNNqe/Sktziht9VoEGJBDEdPmb5hRo6eqCpDC2LGhVThC4zRQsgZL3IK6+gUqSEpRkzWqRAVcc0VODQhA6Ncl3ShpVV8ccb0pMU66o0j/5ZTRI6zzI4EWTLFyyO8lJHEAiTi2tKozY1qhPkiLgzIsTNeepwiM8ZGzmVwnHFVzv+L5gHzAPwDMNXxTQ6uySIAAAAASUVORK5CYII=">
@@ -1884,7 +1884,9 @@
       <h2>Data sources</h2>
       <label class="tdcheck"><input type="checkbox" id="follow"> Follow the stat keeper</label>
       <p class="note" id="followLine">The score, down and distance, possession and timeouts come from the football stat keeper's plays (fbca.tv/graphics/football-stats.html). A button on the Live tab still changes them until the next play.</p>
-      <p class="note">The game clock and play clock always run from this page.</p>
+      <p class="note">The game clock and play clock always run from this page. While following, the game clock and halftime go to the stat keeper too, for the announcers' page, fbca.tv's box score and Roku.</p>
+      <div class="row" id="skKeyRow" hidden><input id="skKey" aria-label="Stat keeper key" type="password" autocomplete="off" spellcheck="false" placeholder="Stat keeper key (the same one the stat crew uses)"><button id="skKeySave">Save key</button></div>
+      <p class="note" id="clockShareStatus" role="status"></p>
     </div>
     <div class="panel">
       <h2>Keyboard</h2>
@@ -3921,6 +3923,53 @@
     fConnect();
   };
   if (follow) { fLine('Connecting to the stat keeper…'); fConnect(); }
+
+  // ---------- Share the game clock (as the basketball scorebug does) ----------
+  // While following, the time left goes to the stat keeper when the clock starts, stops or is set, and once a minute so
+  // the pages that show it know it's still here. Only while both are on the same quarter: the quarter those pages show
+  // comes from the plays, and between quarters one of the two is always first ("2nd quarter, 12:00" would be wrong).
+  // Halftime goes too. Final doesn't: for football it's the stat keeper's button.
+  const SK_KEY_LS = 'eota-stats-key'; // the same key the stat keeper pages save on this computer
+  const skKey = () => { try { return JSON.parse(localStorage.getItem(SK_KEY_LS) || '""'); } catch (e) { return ''; } };
+  let shareSig = '', shareAnchor = null, shareAt = 0, shareSentAt = 0, shareBusy = false, shareMsg = '', shareWait = 0;
+  const shareClock = async () => {
+    if (shareBusy || !one.ok()) return;
+    const g = follow && fUp ? fGame : null;
+    if (!g || !g.meta || g.meta.status === 'final') { shareMsg = ''; shareSig = ''; return; }
+    const key = skKey(); if (!key) { shareMsg = 'key'; return; }
+    if (Date.now() < shareWait) return;
+    const now = Date.now(), q = FB.replay(g.meta, g.events).sit.q, bugQ = /^[1-4]$/.test(s.qtr) ? s.qtr + 'Q' : s.qtr;
+    const sameQ = bugQ === 'OT' ? /OT/.test(q) && s.otLen > 0 : bugQ === q;
+    const left = clockMs(s.clock), run = s.clock.run && left > 0, meta = {};
+    if (sameQ) Object.assign(meta, { clockSrc: 'scorebug', qMin: s.qLen, ...(s.otLen ? { otMin: s.otLen } : {}), clock: { run, startedAt: now, base: left, len: qtrLen(s.qtr) } });
+    else if (g.meta.clockSrc) meta.clockSrc = '';
+    // Halftime: this page's HALF, once the 2nd quarter's plays are in and until the 3rd starts
+    const half = s.qtr === 'HALF' && q === '2Q' && g.events.some(e => e.type === 'play');
+    if (half !== (g.meta.status === 'half')) meta.status = half ? 'half' : '';
+    if (!Object.keys(meta).length) { shareMsg = s.qtr === 'HALF' || s.qtr === 'FINAL' || bugQ === 'OT' && !s.otLen ? '' : 'quarter'; shareSig = ''; return; }
+    // A running clock is pinned by when it would reach 0:00: sent again only if that moved by more than a second
+    const anchor = run ? now + left : left, sig = JSON.stringify([g.meta.gameId, sameQ, run, s.qLen, s.otLen, half]);
+    // Another computer's scorebug shared since this one did: only a change made here goes out, so two don't take turns
+    const other = !!(g.meta.clock && shareSentAt && g.meta.clock.startedAt > shareSentAt);
+    const moved = shareAnchor === null || Math.abs(anchor - shareAnchor) > 1000;
+    if (sig === shareSig && meta.status == null && (other || (!moved && now - shareAt < 60000))) return;
+    shareBusy = true;
+    try {
+      const r = await fetch(STAT_API + '/meta?game=football', { method: 'POST', signal: AbortSignal.timeout(8000), headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key }, body: JSON.stringify({ gameId: g.meta.gameId, meta }) });
+      if (r.ok) { shareSig = sig; shareAnchor = anchor; shareAt = shareSentAt = now; shareMsg = sameQ ? 'ok' : ''; shareWait = now + 250; }
+      else { shareMsg = r.status === 401 ? 'badkey' : 'down'; shareWait = now + (r.status === 401 ? 15000 : 3000); } // (a new game: the connection brings it)
+    } catch (e) { shareMsg = 'down'; shareWait = Date.now() + 3000; }
+    finally { shareBusy = false; }
+  };
+  const SHARE_TEXT = { ok: 'Game clock shared with the stat keeper.', key: 'Enter the stat keeper key once on this computer to share the game clock.', badkey: "That stat keeper key was turned down. Check it with Mr. Lee.",
+    down: "Couldn't share the game clock. Trying again.", quarter: 'The game clock is shared once this page and the stat keeper are on the same quarter.' };
+  const shareTick = () => {
+    shareClock().catch(e => console.error(e));
+    const t = SHARE_TEXT[shareMsg] || ''; if ($('clockShareStatus').textContent !== t) $('clockShareStatus').textContent = t;
+    $('skKeyRow').hidden = !(shareMsg === 'key' || shareMsg === 'badkey');
+  };
+  setInterval(shareTick, 250);
+  $('skKeySave').onclick = () => { const k = $('skKey').value.trim(); if (!k) return; try { localStorage.setItem(SK_KEY_LS, JSON.stringify(k)); } catch (e) {} $('skKey').value = ''; shareWait = 0; shareMsg = ''; shareTick(); };
 
   // ---------- Game setup (laid out like basketball's: Game | Away | Home) ----------
   // Saved teams come from teams.js, shared by every scorebug and computer.
