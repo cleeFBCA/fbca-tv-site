@@ -18,6 +18,7 @@ site publishes either way, so before a change to the graphics, run them here fir
 - `announcers`: Mid and End, shootouts, own goals, Final and Halftime
 - `vote`: fbca.tv/vote on a phone, and the vote run from each control page
 - `vote-worker`, `stats-worker`: the servers, on this computer (wrangler dev)
+- `push`, `push-worker`: what the iPhone Lock Screen banner is sent, and when (with a stand-in for Apple)
 - `crew`: the signup sheet sync and the schedule check, with made-up sheets
 - `crew-reminders`: when the stat keeper pages remind the crew to press Final and New Game
 - `football-tv`: football on the Roku app, field by field, against the engine and the stat page's tables

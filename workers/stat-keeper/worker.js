@@ -102,8 +102,7 @@ const sportOf = game => /^soccer/.test(game || '') ? 'soccer' : /^(baseball|soft
   : /^volleyball/.test(game || '') ? 'volleyball' : /^football/.test(game || '') ? 'football' : 'basketball';
 // The games the pages read (GET and /ws need no key, so a made-up name would make a new game object): the ones on
 // phones (push.js), which are every sport the stat keeper keeps.
-// Football is on fbca.tv's box score and Roku (through /tv, tv.js), but not yet in the iPhone app (so not in PUSH_GAMES).
-const READ_GAMES = [...PUSH_GAMES, 'football'];
+const READ_GAMES = PUSH_GAMES;
 const MAX_DATA = 3000; // a baseball play's details and situation, as JSON
 const MAX_SEASON = 400000; // one team's season record (typed or imported totals plus each game's lines)
 const SIDES = ['home', 'away'];
@@ -815,7 +814,7 @@ export class Game extends DurableObject {
       // released (then only testers have it). A plain deploy turns it off.
       const testing = env.PUSH_TEST === '1' || ENVS.includes(env.PUSH_TEST);
       let start = 0;
-      try { start = testing ? now : await scheduledNow(game, now); }
+      try { start = testing ? now : await scheduledNow(game, now, env); }
       catch (e) { console.error('schedule', e.message); ps.waitUntil = now + 60000; save(); return done(); }
       if (!start) { ps.waitUntil = now + 10 * 60000; save(); return done(); }
       const channels = {};

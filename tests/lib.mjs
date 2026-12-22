@@ -83,5 +83,5 @@ const startWorker = async (dir, vars) => {
   for (let i = 0; i < 40 && !up; i++) { try { up = (await fetch(base + '/', { signal: AbortSignal.timeout(5000) })).status > 0; } catch { await sleep(1000); } }
   const stop = async () => { try { process.kill(-p.pid, 'SIGTERM'); } catch { /* gone */ } await sleep(1000); try { process.kill(-p.pid, 'SIGKILL'); } catch { /* gone */ } await rm(db, { recursive: true, force: true }).catch(() => {}); };
   if (!up) { await stop(); throw new Error('The worker did not start:\n' + log.slice(-2000)); }
-  return { base, stop };
+  return { base, stop, log: () => log };
 };

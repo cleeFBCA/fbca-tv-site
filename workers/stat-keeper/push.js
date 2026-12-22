@@ -21,12 +21,16 @@
 // Volleyball (the volleyball box score spec): the score is sets won, the period "Set 3" ("End of set 2" between sets),
 // and the clock line the set's points, away-home ("18-15"), never running.
 //
+// Football: the score and quarter from the plays (graphics/football.js), the clock as basketball's, and none in overtime.
+// The banner only draws what it's sent, so app versions from before football show it too.
+//
 // Settings: APNS_KEY (secret: the .p8 key's text), APNS_KEY_ID, APNS_TEAM_ID, APNS_BUNDLE (wrangler.toml [vars]).
 
 import VB from '../../graphics/volleyball.js';
+import FB from '../../graphics/football.js';
 import { vbPlays, vbPeriod } from './tv.js';
 
-export const PUSH_GAMES = ['basketball', 'soccer', 'baseball', 'softball', 'volleyball']; // the games the app follows
+export const PUSH_GAMES = ['basketball', 'soccer', 'baseball', 'softball', 'volleyball', 'football']; // the games the app follows
 export const ENVS = ['production', 'sandbox'];
 const HOST = { production: 'https://api.push.apple.com', sandbox: 'https://api.sandbox.push.apple.com' };
 const MANAGE = { production: 'https://api-manage-broadcast.push.apple.com:2196', sandbox: 'https://api-manage-broadcast.sandbox.push.apple.com:2195' };
@@ -199,6 +203,30 @@ export function bannerState(game, meta, events, now = Date.now()) {
     return { homeScore: t.sets.home || 0, awayScore: t.sets.away || 0, period: vbPeriod(m, t), ...base, clockRunning: false,
              clockText: pts ? pts.away + '-' + pts.home : '', lastPlay: lp ? lp.who + ' · ' + lp.what : m.liveAt ? 'Game start' : '',
              lastPlaySide: lp ? lp.side : '' };
+  }
+
+  if (game === 'football') {
+    const names = { home: teamName(m, 'home'), away: teamName(m, 'away') }, g = FB.replay(m, events), q = g.sit.q, ot = /OT/.test(q);
+    // Halftime is the scorebug's; it's over once the 3rd quarter starts, whatever the scorebug still says
+    const st = status === 'half' && q !== '2Q' ? '' : status, c = m.clock;
+    const fresh = !ot && !!c && m.clockSrc === 'scorebug' && now - (m.clockAt || 0) < 150000;
+    const running = fresh && !!c.run && !st, left = fresh ? Math.max(0, (c.base || 0) - (c.run ? Math.max(0, now - (c.startedAt || now)) : 0)) : 0, sec = Math.ceil(left / 1000);
+    // The latest play or timeout. A score says so first: the banner has one line for it.
+    const p = [...g.plays].reverse().find(x => x.e.type === 'play' || x.e.type === 'to');
+    let lastPlay = m.liveAt ? 'Game start' : '', side = '';
+    if (p) {
+      const kind = p.e.type === 'play' ? FB.scoreKind(p.before, p.after, p.e) : '', scorer = kind && FB.SIDES.find(s => p.after.sc[s] > p.before.sc[s]);
+      side = scorer || p.e.side;
+      if (p.e.type === 'to') lastPlay = `Timeout (${p.after.to[p.e.side]} left)`;
+      else {
+        lastPlay = FB.describe(p.e, p.before, p.after, playerName, names);
+        if (kind) lastPlay = ({ TD: 'Touchdown', FG: 'Field goal', XP: 'Extra point', SAF: 'Safety' }[kind] || (FB.dataOf(p.e).dret ? 'Try returned for 2' : 'Two-point try')) + ': '
+          + lastPlay.replace(', TOUCHDOWN ' + names[scorer], '').replace(', SAFETY', '');
+      }
+    }
+    return { homeScore: g.sit.sc.home, awayScore: g.sit.sc.away, period: { '1Q': '1st', '2Q': '2nd', '3Q': '3rd', '4Q': '4th' }[q] || q, ...base, status: st, clockRunning: running,
+             ...(running ? { clockRef: swiftDate((c.startedAt || 0) + (c.base || 0)) } : {}),
+             clockText: running ? '' : st === 'final' ? 'Final' : st === 'half' ? 'Half' : fresh ? Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0') : '', lastPlay, lastPlaySide: side };
   }
 
   const score = { home: 0, away: 0 };
