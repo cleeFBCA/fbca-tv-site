@@ -34,6 +34,10 @@ export const PUSH_GAMES = ['basketball', 'soccer', 'baseball', 'softball', 'voll
 export const ENVS = ['production', 'sandbox'];
 const HOST = { production: 'https://api.push.apple.com', sandbox: 'https://api.sandbox.push.apple.com' };
 const MANAGE = { production: 'https://api-manage-broadcast.push.apple.com:2196', sandbox: 'https://api-manage-broadcast.sandbox.push.apple.com:2195' };
+// What the crew sets up before a game, which doesn't mean it has started: football's coin toss, volleyball's lineups, the
+// batter or a starting pitcher picked. (A set starting, a pitch or a play does.)
+const SETUP = { football: ['fix'], volleyball: ['lineup', 'lib', 'fix'], baseball: ['fix', 'pc'], softball: ['fix', 'pc'] };
+export const underWay = (game, events) => events.filter(e => !(SETUP[game] || []).includes(e.type));
 export const STALE_MIN = 20, FINAL_STAYS_MIN = 30;
 // APNS_TEST_URL (local testing only, .dev.vars: a stand-in for Apple on this computer, e.g. http://127.0.0.1:18800)
 // takes the place of both of Apple's addresses. Never set it on a deployed worker.
@@ -220,8 +224,12 @@ export function bannerState(game, meta, events, now = Date.now()) {
       if (p.e.type === 'to') lastPlay = `Timeout (${p.after.to[p.e.side]} left)`;
       else {
         lastPlay = FB.describe(p.e, p.before, p.after, playerName, names);
-        if (kind) lastPlay = ({ TD: 'Touchdown', FG: 'Field goal', XP: 'Extra point', SAF: 'Safety' }[kind] || (FB.dataOf(p.e).dret ? 'Try returned for 2' : 'Two-point try')) + ': '
-          + lastPlay.replace(', TOUCHDOWN ' + names[scorer], '').replace(', SAFETY', '');
+        if (kind) {
+          // (the words of a two-point try or a safety with nothing more to tell already start with it)
+          const title = { TD: 'Touchdown', FG: 'Field goal', XP: 'Extra point', SAF: 'Safety' }[kind] || (FB.dataOf(p.e).dret ? 'Try returned for 2' : 'Two-point try');
+          const words = lastPlay.replace(', TOUCHDOWN ' + names[scorer], '').replace(', SAFETY', '');
+          lastPlay = words.startsWith(title) ? words : title + ': ' + words.replace(/^Two-point try: /, '');
+        }
       }
     }
     return { homeScore: g.sit.sc.home, awayScore: g.sit.sc.away, period: { '1Q': '1st', '2Q': '2nd', '3Q': '3rd', '4Q': '4th' }[q] || q, ...base, status: st, clockRunning: running,

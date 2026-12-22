@@ -42,6 +42,19 @@ test('football: the score, the clock and the ball', () => {
   // The same for both teams, everywhere
   for (const left of [2400, 900, 100, 4]) for (const d of [-10, -3, 0, 6]) for (const phase of ['scrim', 'ko', 'try']) near(fb(d, left, { phase, spot: 70 }) + fb(-d, left, { phase, spot: 70, poss: 'away' }), 1, 1e-9, phase + ' ' + d + ' ' + left);
 });
+test('a game the visitors win is over on the last out, not tied in an inning that won\'t be played', () => {
+  const T = acts => W.track('baseball', engine('baseball'), META, ballGame(acts)), out = n => Array(n).fill({ k: 'pa', code: 'K' }), hr = { k: 'pa', code: 'HR' };
+  let t = T([hr, ...out(42)]); assert.equal(t.pNow, 0); assert.equal(t.pts.at(-2).p, 0); assert.ok(t.pts.at(-3).p > 0);
+  t = T([...Array(10).fill(hr), ...out(30)]); assert.equal(t.pNow, 0, 'the 10-run rule after 5'); t = T([...Array(10).fill(hr), ...out(24)]); assert.ok(t.pNow > 0, 'not after 4');
+  t = T(out(42)); near(t.pNow, .5, .005, 'tied: extra innings'); t = T([hr, ...out(42), { k: 'pa', code: '1B' }]); assert.ok(t.pNow > 0, 'the crew went on after all');
+});
+test('football: going for two', () => {
+  const t = (q, d, left = 0, o = {}) => fb(d, left, { q, phase: 'try', spot: 97, ...o });
+  near(t('4Q', -2), .21, 1e-9, 'down 2, no time: 42% to tie, then even'); near(t('4Q', 0), .875, 1e-9, 'tied: a miss still leaves overtime'); near(t('4Q', -1), .42, 1e-9, 'down 1: better to win it than tie it'); near(t('2OT', -2, 0, { otn: 1 }), .21, 1e-9); near(t('2OT', 0, 0, { otn: 1 }), .71, 1e-9, 'the 2nd overtime has no kick'); near(t('OT', 0, 0, { otn: 1 }), .875, 1e-9);
+  assert.ok(fb(-8, 20, { spot: 95 }) > .08);
+});
+test('the run tables are the ones worked out', async () => { const { tables, runsAnInning } = await import('./tools/run-tables.mjs'); tables().forEach((t, i) => { const r = W.restOf(i % 8, Math.floor(i / 8)); t.forEach((v, k) => assert.ok(Math.abs(v / 1e7 - r[k]) < 3e-7)); }); near(runsAnInning(), .79, .02); });
+test('volleyball: a new set with no points yet has its own label', () => { const t = W.track('volleyball', engine('volleyball'), META, [...VOLLEY, lineup('home'), lineup('away'), play('set', 'away', 'team', '', { data: { n: 2 } })]); assert.deepEqual(t.marks, [[0, 25, 'Set 1'], [25, 65, 'Set 2']]); });
 test('football: overtime goes by possessions', () => {
   const ot = (d, o = {}) => fb(d, 0, { q: 'OT', spot: 75, ...o }); near(ot(0), .5, .05); assert.ok(ot(-7, { otn: 1 }) < .35); assert.ok(ot(0, { otn: 1 }) > .8); assert.equal(ot(3, { phase: 'end', poss: '', otn: 2 }), 1); near(ot(0, { poss: '' }), .5, 1e-9); near(ot(0, { q: '3OT', phase: 'try', spot: 97 }), .5, .05);
 });

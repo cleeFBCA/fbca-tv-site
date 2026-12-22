@@ -75,7 +75,7 @@ import { DurableObject } from 'cloudflare:workers';
 import { tvView, latestAt as tvLatestAt } from './tv.js';
 import FB from '../../graphics/football.js';
 import VB from '../../graphics/volleyball.js';
-import { PUSH_GAMES, ENVS, FINAL_STAYS_MIN, pushReady, signApns, createChannel, deleteChannel, broadcast, toDevice, scheduledNow, scheduledGames, finishedBeforeNext,
+import { PUSH_GAMES, ENVS, FINAL_STAYS_MIN, pushReady, signApns, createChannel, deleteChannel, broadcast, toDevice, scheduledNow, scheduledGames, finishedBeforeNext, underWay,
          attributes, bannerState, payload } from './push.js';
 
 const SITE_ORIGINS = ['https://fbca.tv', 'https://www.fbca.tv'];
@@ -803,8 +803,8 @@ export class Game extends DurableObject {
       // Not started: wait for a game on the schedule to get going: "Start the game" on the stat page, or its first play.
       // The clock alone never starts it: the scorebug shares the gym clock, which runs for a JV game before ours (a banner
       // at 4:10 for a 6:00 game, 2026-12-10).
-      const lastAt = Math.max(meta.liveAt || 0, ...events.map(e => e.at || 0));
-      if (final || !(events.length || meta.liveAt) || now - lastAt > 30 * 60000) return done();
+      const plays = underWay(game, events), lastAt = Math.max(meta.liveAt || 0, ...plays.map(e => e.at || 0));
+      if (final || !(plays.length || meta.liveAt) || now - lastAt > 30 * 60000) return done();
       if (ps.waitUntil && now < ps.waitUntil) return done();
       // Started MAX_STARTS times already (reopened, or switched back from practice, again and again): phones aren't alerted again
       if ((ps.starts || 0) >= MAX_STARTS) return done();
@@ -978,17 +978,18 @@ const tvBody = async (want, practiceOk, env) => {
     return r.ok ? r.json() : null;
   };
   const usable = st => st && st.meta && (practiceOk || !st.meta.practice) && Date.now() - tvLatestAt(st) < TV_SHOW_MS;
-  // A doubleheader's finished first game isn't the next one's stats (a schedule that can't be read changes nothing)
-  const view = async (g, st) => finishedBeforeNext(await scheduledGames(env).catch(() => []), g, st) ? { ok: false, none: true } : tvView(g, st);
+  // A doubleheader's finished first game isn't the next one's stats (a schedule that can't be read changes nothing): with
+  // auto, the next latest game shows instead
+  const games = await scheduledGames(env).catch(() => []), showing = (g, st) => usable(st) && !finishedBeforeNext(games, g, st);
   let body = { ok: false, none: true };
   if (want === 'auto') {
     const all = await Promise.all(TV_GAMES.map(g => read(g).catch(() => null)));
     let best = -1;
-    all.forEach((st, i) => { if (usable(st) && (best < 0 || tvLatestAt(st) > tvLatestAt(all[best]))) best = i; });
-    if (best >= 0) body = await view(TV_GAMES[best], all[best]);
+    all.forEach((st, i) => { if (showing(TV_GAMES[i], st) && (best < 0 || tvLatestAt(st) > tvLatestAt(all[best]))) best = i; });
+    if (best >= 0) body = tvView(TV_GAMES[best], all[best]);
   } else {
     const st = await read(want).catch(() => null);
-    if (usable(st)) body = await view(want, st);
+    if (showing(want, st)) body = tvView(want, st);
   }
   return JSON.stringify(body);
 };

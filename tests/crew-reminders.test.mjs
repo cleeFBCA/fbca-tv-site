@@ -190,3 +190,25 @@ test('times are Central, summer and winter', () => {
   assert.equal(R.timeText(Date.parse('2027-01-18T19:00:00-06:00')), '7:00');
   assert.equal(R.timeText(Date.parse('2027-04-10T00:30:00Z')), '7:30');
 });
+
+// ---------- From the code review, December 2026 ----------
+{
+  const T0 = Date.parse('2027-02-22T19:00:00-06:00'), ev = (ago, type = 'm2') => ({ id: 'x' + ago, type, side: 'home', at: T0 - ago * 60000 });
+  const G = (sport, period, home, away, more = {}) => ({ sport, period, score: { home, away }, meta: { gameId: 'g', status: '', startedAt: T0 - 9e6, ...more.meta }, events: more.events || [ev(90), ev(more.ago || 1)], finalHere: true, decided: !!more.decided });
+  const C = (base, ago = 0, src = 'scorebug') => ({ clockSrc: src, clockAt: T0 - ago * 60000, clock: { run: false, startedAt: T0 - ago * 60000, base, len: 720000 } });
+  const K = R;
+  test('football: the scorebug on FINAL still counts as the clock run out, and last quarter\'s 0:00 doesn\'t', () => {
+    assert.equal(K.looksOver(G('football', '4Q', 21, 14, { meta: C(0, 0, '') }), T0), 'clock');
+    assert.equal(K.looksOver(G('football', '4Q', 21, 14, { meta: C(0, 6, ''), events: [ev(90), ev(2, 'per'), ev(1)] }), T0), null);
+  });
+  test('baseball and softball: a run rule is over, and a long quiet spell asks', () => {
+    const sit = (inn, top, home, away) => ({ inn, top, score: { home, away } }), lob = [{ type: 'pa', data: { lob: 0 } }];
+    assert.equal(K.ballOver({ innings: 7 }, sit(6, true, 1, 12), lob), true); assert.equal(K.ballOver({ innings: 7 }, sit(5, false, 12, 1), lob), true); assert.equal(K.ballOver({ innings: 7 }, sit(5, true, 12, 1), lob), false); assert.equal(K.ballOver({ innings: 7 }, sit(4, true, 16, 0), lob), true); assert.equal(K.ballOver({ innings: 7 }, sit(6, true, 1, 10), lob), false);
+    assert.equal(K.looksOver(G('softball', 'T5', 6, 2, { ago: 21 }), T0), 'quiet'); assert.equal(K.looksOver(G('softball', 'T5', 6, 2, { ago: 5 }), T0), null); assert.equal(K.looksOver(G('softball', 'T5', 2, 2, { ago: 40 }), T0), null);
+  });
+  test('a scorebug left open with a little time on its clock doesn\'t hide the reminders', () => {
+    assert.equal(K.looksOver(G('basketball', '4Q', 41, 38, { meta: C(400) }), T0), 'clock'); assert.equal(K.looksOver(G('basketball', '4Q', 41, 38, { meta: C(30000), ago: 25 }), T0), 'clock'); assert.equal(K.looksOver(G('basketball', '4Q', 41, 38, { meta: C(30000), ago: 2 }), T0), null);
+    const next = [{ id: 'f', sport: 'Girls Basketball', start: new Date(T0 - 84e5).toISOString() }, { id: 'n', sport: 'Boys Basketball', start: new Date(T0 + 6e5).toISOString() }]; assert.match(K.remind(G('basketball', '4Q', 41, 38, { meta: C(95000), ago: 25 }), next, T0).text, /Final first/); assert.equal(K.remind(G('basketball', '2Q', 20, 18, { meta: { ...C(0), status: 'half' }, ago: 25 }), next, T0), null, 'a long halftime');
+  });
+  test('soccer: a shootout has no clock', () => assert.equal(K.looksOver(G('soccer', 'SO', 1, 1, { meta: C(0), ago: 25 }), T0), 'quiet'));
+}

@@ -414,6 +414,7 @@
   let key = store.get(LS.key, '');
   let mine = store.get(LS.mine, { gameId: '', ids: [] });
   let form = null;                          // the play being filled in: { k, side, d: { ... } }
+  let gotGame = null;                       // the connection the game last came on (crew-reminders.js trusts nothing older)
   let ws = null, wsOpen = false, lastPong = 0, sending = false, sendErr = '', tab = 'plays';
   const addMine = ids => {
     if (!server) return;
@@ -586,7 +587,7 @@
       lastPong = Date.now(); backoff = 0;
       if (e.data === 'pong') return;
       let m; try { m = JSON.parse(e.data); } catch (err) { return; }
-      if (m.t === 'state') { setServer(m); renderSoon(); return; }
+      if (m.t === 'state') { setServer(m); gotGame = ws; renderSoon(); return; }
       if (m.rev == null) return;
       if (!server || m.rev !== server.rev + 1) { if (!server || m.rev > server.rev) me.send('sync'); return; } // missed one: get the whole game
       server.rev = m.rev;
@@ -1625,7 +1626,7 @@
   showTab(); connect(); loadLibrary(); loadPast();
   // Reminders to press Final and New Game (crew-reminders.js)
   if (window.EotaCrew) EotaCrew.start({
-    live: () => wsLive(),
+    live: () => wsLive() && gotGame === ws,
     game: () => {
       const v = view(); if (!v) return null;
       const sit = game(v).sit;

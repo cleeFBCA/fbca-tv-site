@@ -387,6 +387,7 @@
   // turnover (kind 'to', the other team). It lists that team's players, those on the floor first.
   let assist = null;
   let lineup = null;                        // setting the floor: { side, kind: 'starters', draft: [ids] } or { side, kind: 'sub', out, in }
+  let gotGame = null;                       // the connection the game last came on (crew-reminders.js trusts nothing older)
   let ws = null, wsOpen = false, lastPong = 0, sending = false, sendErr = '', tab = 'plays';
   let joined = false;                       // the worker has sent this page the game since it opened (else it's the copy saved here)
   let own = store.get(LS.own, { gameId: '', ids: [] }); // plays this device recorded, for Undo last: { gameId, ids }
@@ -635,7 +636,7 @@
       lastPong = Date.now();
       if (e.data === 'pong') return;
       let m; try { m = JSON.parse(e.data); } catch (err) { return; }
-      if (m.t === 'state') { setServer(m); renderSoon(); return; }
+      if (m.t === 'state') { setServer(m); gotGame = ws; renderSoon(); return; }
       if (!server || m.rev !== server.rev + 1) { w.send('sync'); return; } // missed one: get the whole game
       server.rev = m.rev;
       if (m.t === 'add') { const have = new Set(server.events.map(x => x.id)); server.events.push(...m.events.filter(x => !have.has(x.id))); }
@@ -1273,7 +1274,7 @@
   showTab(); connect(); loadLibrary(); loadPast();
   // Reminders to press Final and New Game (crew-reminders.js)
   if (window.EotaCrew) EotaCrew.start({
-    live: () => joined && wsOpen,
+    live: () => wsOpen && gotGame === ws,
     game: () => {
       const v = view(); if (!v) return null;
       const t = tally(v);

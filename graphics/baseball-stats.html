@@ -420,6 +420,7 @@
   let server = store.get(LS.cache, null);
   let pending = store.get(LS.pending, []);
   let key = store.get(LS.key, '');
+  let gotGame = null;                       // the connection the game last came on (crew-reminders.js trusts nothing older)
   let ws = null, wsOpen = false, lastPong = 0, sending = false, sendErr = '', tab = 'plays';
   let adj = null; // a play waiting for where the runners went: { k: 'pa'|'br', code, moves, rbi, err, runner }
   // The plays recorded on this device: id → { act: what was tapped, prev: the play it followed }. Undo last takes back
@@ -615,7 +616,7 @@
       if (e.data === 'pong') return;
       let m; try { m = JSON.parse(e.data); } catch (err) { return; }
       if (m.t === 'season') { loadSeasons(); return; }
-      if (m.t === 'state') { setServer(m); render(); return; }
+      if (m.t === 'state') { setServer(m); gotGame = ws; render(); return; }
       if (!server || m.rev !== server.rev + 1) { s.send('sync'); return; }
       server.rev = m.rev;
       if (m.t === 'add') { const have = new Set(server.events.map(x => x.id)); server.events.push(...m.events.filter(x => !have.has(x.id))); }
@@ -1484,7 +1485,7 @@
   showTab(); connect(); loadLibrary(); loadSeasons();
   // Reminders to press Final and New Game (crew-reminders.js)
   if (window.EotaCrew) EotaCrew.start({
-    live: () => wsOpen,
+    live: () => wsOpen && gotGame === ws,
     game: () => {
       const v = view(); if (!v) return null;
       const sit = BB.current(v.events);

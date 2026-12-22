@@ -44,47 +44,39 @@
   };
 
   // ---------- Baseball and softball: the runs still to come, inning by inning ----------
-  // What a turn at bat does, about as often as in high school ball (about 0.8 runs an inning). Then every way the rest of
-  // the half inning can go, from any runners and outs, and every way the innings after it can.
-  const PA = [['BB', .12], ['1B', .175], ['2B', .045], ['3B', .008], ['HR', .012], ['E', .05], ['K', .2], ['OUT', .39]];
-  const FREE = .1;     // a steal, wild pitch or passed ball moves the runners up before the batter is done
-  const RUNS = 16;     // 15 or more runs in a half inning are taken together
-  // bases: 1 first, 2 second, 4 third (added up). Each result: [chance, bases, outs, runs]
-  const after = (bases, outs) => {
-    const list = [], r1 = bases & 1, r2 = bases & 2, r3 = bases & 4, add = (p, b, o, r) => { if (p > 0) list.push([p, o >= 3 ? 0 : b, o, r]); };
-    for (const [what, p] of PA) {
-      if (what === 'BB') add(p, r1 ? (r2 ? 7 : 3 | r3) : 1 | r2 | r3, outs, r1 && r2 && r3 ? 1 : 0);
-      else if (what === '1B') { // from second he scores 6 times in 10; from first he takes third 3 times in 10, if it's open
-        const r = r3 ? 1 : 0;
-        for (const [q, scores] of r2 ? [[.6, 1], [.4, 0]] : [[1, 0]]) for (const [z, third] of r1 ? [[.3, 1], [.7, 0]] : [[1, 0]])
-          add(p * q * z, 1 | (r2 && !scores ? 4 : 0) | (r1 ? (third && !(r2 && !scores) ? 4 : 2) : 0), outs, r + (r2 && scores ? 1 : 0));
-      } else if (what === '2B') { const r = (r3 ? 1 : 0) + (r2 ? 1 : 0); if (r1) { add(p * .45, 2, outs, r + 1); add(p * .55, 6, outs, r); } else add(p, 2, outs, r); }
-      else if (what === '3B') add(p, 4, outs, (r1 ? 1 : 0) + (r2 ? 1 : 0) + (r3 ? 1 : 0));
-      else if (what === 'HR') add(p, 0, outs, 1 + (r1 ? 1 : 0) + (r2 ? 1 : 0) + (r3 ? 1 : 0));
-      else if (what === 'E') add(p, 1 | (r1 ? 2 : 0) | (r2 ? 4 : 0), outs, r3 ? 1 : 0);
-      else if (what === 'K') add(p, bases, outs + 1, 0);
-      else { // an out in play: a double play 1 time in 10 with a runner on first, else a runner on third scores 3 times in 10
-        const dp = r1 && outs < 2 ? .1 : 0; add(p * dp, r2 | r3, outs + 2, 0);
-        const sf = r3 && outs < 2 ? .3 : 0; add(p * (1 - dp) * sf, r1 | r2, outs + 1, 1); add(p * (1 - dp) * (1 - sf), bases, outs + 1, 0);
-      }
-    }
-    return list;
-  };
-  const moved = b => [(b & 1 ? 2 : 0) | (b & 2 ? 4 : 0), b & 4 ? 1 : 0];
+  // The chance of 0, 1, 2... 15 or more runs in the rest of a half inning, in ten-millionths, for each set of runners (1
+  // first, 2 second, 4 third, added up) with nobody out, then one out, then two. Worked out by tests/tools/run-tables.mjs
+  // from what a turn at bat does about as often as in high school ball (about 0.8 runs an inning).
+  const TABLES = [
+    '6456154 1502315 915884 527563 289432 153044 78643 39499 19472 9451 4528 2145 1006 468 216 182',
+    '4769917 1785071 1442173 895597 517835 284778 150861 77635 39039 19264 9358 4486 2127 998 465 395',
+    '3332571 3132230 1493900 915657 527557 289432 153044 78643 39499 19472 9451 4528 2145 1006 468 398',
+    '3005173 1814680 1736604 1440743 895558 517834 284778 150861 77635 39039 19264 9358 4486 2127 998 859',
+    '1380002 5076152 1502315 915884 527563 289432 153044 78643 39499 19472 9451 4528 2145 1006 468 398',
+    '1533431 3236487 1785071 1442173 895597 517835 284778 150861 77635 39039 19264 9358 4486 2127 998 859',
+    '1310058 2022513 3132230 1493900 915657 527557 289432 153044 78643 39499 19472 9451 4528 2145 1006 866',
+    '1201714 1803459 1814680 1736604 1440743 895558 517834 284778 150861 77635 39039 19264 9358 4486 2127 1858',
+    '7880554 1063444 544173 269593 129639 60987 28217 12886 5823 2609 1160 513 226 99 43 33',
+    '6458074 1467661 1030687 536705 266666 128443 60496 28016 12803 5789 2595 1155 511 225 98 76',
+    '5064159 2822524 1057455 544037 269590 129639 60987 28217 12886 5823 2609 1160 513 226 99 76',
+    '4721143 1781360 1424290 1029654 536681 266666 128443 60496 28016 12803 5789 2595 1155 511 225 174',
+    '2852694 5027860 1063444 544173 269593 129639 60987 28217 12886 5823 2609 1160 513 226 99 76',
+    '2978988 3479086 1467661 1030687 536705 266666 128443 60496 28016 12803 5789 2595 1155 511 225 174',
+    '2772545 2291613 2822524 1057455 544037 269590 129639 60987 28217 12886 5823 2609 1160 513 226 175',
+    '2481000 2240143 1781360 1424290 1029654 536681 266666 128443 60496 28016 12803 5789 2595 1155 511 399',
+    '9155611 500505 202936 83161 34095 13979 5731 2350 963 395 162 66 27 11 5 3',
+    '8336865 825129 494242 202817 83158 34095 13979 5731 2350 963 395 162 66 27 11 8',
+    '7373971 1784144 498047 202889 83160 34095 13979 5731 2350 963 395 162 66 27 11 8',
+    '7110680 1249379 802374 493811 202809 83158 34095 13979 5731 2350 963 395 162 66 27 19',
+    '5945416 3210195 500505 202936 83161 34095 13979 5731 2350 963 395 162 66 27 11 8',
+    '5883480 2453385 825129 494242 202817 83158 34095 13979 5731 2350 963 395 162 66 27 19',
+    '5883480 1490491 1784144 498047 202889 83160 34095 13979 5731 2350 963 395 162 66 27 19',
+    '5310000 1800680 1249379 802374 493811 202809 83158 34095 13979 5731 2350 963 395 162 66 46'
+  ];
   const restMemo = [];
-  // The chance of 0, 1, 2... more runs in this half inning
   const restOf = (bases, outs) => {
     const key = bases + 8 * outs; if (restMemo[key]) return restMemo[key];
-    const steps = Array.from({ length: 24 }, (_, i) => { const b = i % 8, o = Math.floor(i / 8); if (!b) return after(b, o);
-      const [b2, r2] = moved(b); return [...after(b, o).map(([p, ...x]) => [p * (1 - FREE), ...x]), ...after(b2, o).map(([p, nb, no, r]) => [p * FREE, nb, no, r + r2])]; });
-    let now = Array.from({ length: 24 }, () => new Float64Array(RUNS)); now[key][0] = 1; const done = new Float64Array(RUNS);
-    for (let n = 0; n < 60; n++) {
-      const next = Array.from({ length: 24 }, () => new Float64Array(RUNS));
-      for (let i = 0; i < 24; i++) for (let r = 0; r < RUNS; r++) { const p = now[i][r]; if (p < 1e-12) continue;
-        for (const [q, b, o, s] of steps[i]) { const rr = Math.min(RUNS - 1, r + s); if (o >= 3) done[rr] += p * q; else next[b + 8 * o][rr] += p * q; } }
-      now = next;
-    }
-    const sum = done.reduce((x, y) => x + y, 0); return restMemo[key] = Array.from(done, x => x / sum);
+    const t = TABLES[key].split(' ').map(Number), sum = t.reduce((x, y) => x + y, 0); return restMemo[key] = t.map(x => x / sum);
   };
   const FAR = 25, gameMemo = {};
   // The run rules (TAPPS bylaws, baseball Section 147 and softball Section 175): 15 ahead after 3 innings or 10 ahead after
@@ -117,6 +109,12 @@
   const SPREAD = 17, HAVING = 1.3;  // points that having the ball next is worth
   const TRY = .75, TWO = .42;       // an extra point, and a play from the 3, made
   const clamp = p => Math.max(0, Math.min(1, p));
+  // After a touchdown: home's chance, by worth(points added), with a kick or a play for two. choose: 'kick', 'two' (the
+  // 2nd overtime's rule), or 'best' (late, when the score decides it), whichever is better for the offense.
+  const tryFor = (side, worth, choose) => {
+    const kick = TRY * worth(1) + (1 - TRY) * worth(0), two = TWO * worth(2) + (1 - TWO) * worth(0);
+    return choose === 'kick' ? kick : choose === 'two' ? two : side === 'home' ? Math.max(kick, two) : Math.min(kick, two);
+  };
   // The chance the offense scores a touchdown, or a field goal, on this possession: togo yards from the end zone
   const drive = (togo, down, dist) => {
     const near = (100 - togo) / 100, k = down <= 1 ? 1 - .02 * Math.max(0, dist - 10) : down === 2 ? 1 - .03 * Math.max(0, dist - 5) : down === 3 ? Math.max(.25, .97 - .045 * dist) : Math.max(.08, .62 - .045 * dist);
@@ -128,28 +126,34 @@
     const n = sit.q === 'OT' ? 1 : /^\d+OT$/.test(sit.q) ? parseInt(sit.q, 10) : 0;
     if (n) {
       // Overtime: each team has the ball once, from the 25 (from the 3rd overtime, one play from the 3). Points are what
-      // matter, not time. Still tied: even again.
+      // matter, not time. In the 2nd, a touchdown must be followed by a try for two. Still tied: even again.
       if (sit.phase === 'end') return sure(d);
-      const turn = (togo2, down, dist2) => { if (n >= 3) return [[2, TWO], [0, 1 - TWO]]; const x = drive(togo2, down, dist2); const fg = Math.min(1 - x.td, x.fg * 1.6); return [[7, x.td * TRY], [6, x.td * (1 - TRY)], [3, fg], [0, 1 - x.td - fg]]; };
-      const fresh = turn(25, 1, 10), one = (d2, side, list) => list.reduce((s, [pts, p]) => s + p * sure(d2 + H(side) * pts), 0);
-      const from = (side, second) => {
-        const list = n < 3 && sit.phase === 'try' ? [[1, TRY], [0, 1 - TRY]] : turn(sit.poss ? togo : 25, sit.poss ? sit.down || 1 : 1, sit.poss ? dist : 10);
-        return second ? one(d, side, list) : list.reduce((s, [pts, p]) => s + p * one(d + H(side) * pts, side === 'home' ? 'away' : 'home', fresh), 0);
+      const how = n === 2 ? 'two' : 'best', other = side => side === 'home' ? 'away' : 'home';
+      // Home's chance with `side` on offense, home ahead by m; last: the other team has had its turn
+      const turn = (side, m, last, go, down, dst) => {
+        const next = pts => { const v = m + H(side) * pts; return last ? sure(v) : turn(other(side), v, true, 25, 1, 10); };
+        if (n >= 3) return TWO * next(2) + (1 - TWO) * next(0);
+        const x = drive(go, down, dst), fg = Math.min(1 - x.td, x.fg * 1.6); return x.td * tryFor(side, p => next(6 + p), how) + fg * next(3) + (1 - x.td - fg) * next(0);
       };
-      return sit.poss ? from(sit.poss, !!sit.otn) : (from('home', !!sit.otn) + from('away', !!sit.otn)) / 2;
+      const from = side => {
+        const last = !!sit.otn; if (n < 3 && sit.phase === 'try') return tryFor(side, p => last ? sure(d + H(side) * p) : turn(other(side), d + H(side) * p, true, 25, 1, 10), how);
+        return sit.poss ? turn(side, d, last, togo, sit.down || 1, dist) : turn(side, d, last, 25, 1, 10);
+      };
+      return sit.poss ? from(sit.poss) : (from('home') + from('away')) / 2;
     }
     const t = Math.max(0, num(left)); if (t <= 0 && sit.phase !== 'try') return sure(d);
     // Home's chance ahead by m with x seconds left, when `next` has the ball coming ('' for nobody yet)
     const rest = (m, x, next) => x <= 0 ? sure(m) : normCdf((m + (next ? H(next) * HAVING * Math.min(1, x / 150) : 0)) / Math.sqrt(SPREAD * SPREAD * x / full + .36));
+    const how = t < 300 ? 'best' : 'kick';   // with 5 minutes left, the score decides whether to go for two
     const possession = (side, go, down, dst) => {
       const o = side === 'home' ? 'away' : 'home', x = drive(go, down, dst), later = t * t / (t + 150);  // about two and a half minutes a possession
       let td = x.td * (1 - Math.exp(-t / (8 + .9 * go))), fg = x.fg * (1 - Math.exp(-t / (4 + .6 * Math.max(0, go - 20))));
       if (H(side) * d < -3 && t < 180) { td += fg / 2; fg = 0; }                                         // a field goal isn't enough late
-      return td * (TRY * rest(d + H(side) * 7, later, o) + (1 - TRY) * rest(d + H(side) * 6, later, o)) + fg * rest(d + H(side) * 3, later, o) + (1 - td - fg) * rest(d, later, o);
+      return td * tryFor(side, p => rest(d + H(side) * (6 + p), later, o), how) + fg * rest(d + H(side) * 3, later, o) + (1 - td - fg) * rest(d, later, o);
     };
     if (!sit.poss) return rest(d, t, '');
     const other = sit.poss === 'home' ? 'away' : 'home';
-    if (sit.phase === 'try') return TRY * rest(d + H(sit.poss), t, other) + (1 - TRY) * rest(d, t, other);
+    if (sit.phase === 'try') return tryFor(sit.poss, p => rest(d + H(sit.poss) * p, t, other), how);
     if (sit.phase === 'ko') return possession(other, num(sit.spot) <= 20 ? 58 : 72, 1, 10);               // (poss kicks; from its 20 after a safety)
     return possession(sit.poss, togo, sit.down || 1, dist);
   };
@@ -171,6 +175,7 @@
         add(e.id, ++n, sit.live ? sit.sc : sit.hist[sit.hist.length - 1] || sit.sc, volleyball(m, sit));
       }
       if (!n) return null;
+      if (sit.live && sit.set !== set) { marks.push([from, n, 'Set ' + set]); from = n; set = sit.set; }   // (the next set has started, with no points yet)
       endT = Math.max(n, sit.live ? from + (Number(m.bestOf) !== 3 && set === 5 ? 25 : 40) : n); marks.push([from, endT, 'Set ' + set]);
       nowT = n; pNow = volleyball(m, sit); lead = sit.sets.home - sit.sets.away;
     } else if (sport === 'baseball' || sport === 'softball') {
@@ -179,10 +184,15 @@
       for (const e of evs) { const d = E.dataOf(e); if ((e.type === 'pa' || e.type === 'br') && d && d.sit && half(e.period) >= 0) (halves[half(e.period)] = halves[half(e.period)] || []).push([e, d]); }
       const order = Object.keys(halves).map(Number).sort((x, y) => x - y); if (!order.length) return null;
       pts[0].p = baseball(m, E.newSit());
-      for (const i of order) halves[i].forEach(([e, d], k, list) => add(e.id, i + (k + 1) / (list[list.length - 1][1].lob != null ? list.length : list.length + 1), d.sit.score, baseball(m, d.sit)));
+      // The last out of a game that isn't tied: the bottom of the last inning or later, or enough of a lead for a run rule.
+      // It's over, though the situation after it is the top of an inning that won't be played.
+      const N = int(m.innings || 7, 1, 12), over = (e, d) => { const v = num(d.sit.score && d.sit.score.home) - num(d.sit.score && d.sit.score.away), i = half(e.period); return d.lob != null && i % 2 === 1 && v !== 0 && ((i + 1) / 2 >= N || ruled(Math.abs(v), (i + 1) / 2)) ? sure(v) : null; };
+      for (const i of order) halves[i].forEach(([e, d], k, list) => { const o = over(e, d); add(e.id, i + (k + 1) / (list[list.length - 1][1].lob != null ? list.length : list.length + 1), d.sit.score, o == null ? baseball(m, d.sit) : o); });
+      const end = halves[order[order.length - 1]].slice(-1)[0], ended = over(end[0], end[1]);
       nowT = Math.max(last().t, final ? 0 : half(E.period(sit))); endT = Math.max(2 * int(m.innings || 7, 1, 12), Math.ceil(nowT / 2) * 2);
       for (let i = 0; i < endT; i += 2) marks.push([i, i + 2, String(i / 2 + 1)]);
-      pNow = baseball(m, sit); lead = num(sit.score.home) - num(sit.score.away);
+      // (still over, unless the stat crew has since corrected the inning or the score)
+      lead = num(sit.score.home) - num(sit.score.away); pNow = ended != null && sure(lead) === ended && E.period(sit) === E.period(end[1].sit) ? ended : baseball(m, sit);
     } else if (sport === 'football') {
       // Along the bottom: the game clock. Plays carry no clock time, so each quarter's are spread evenly through it (the
       // chart needs a shape; no made-up time is shown). The chance right now goes by the clock the scorebug shares:

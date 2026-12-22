@@ -27,6 +27,11 @@ test('a practice game sends nothing', async () => {
 test('a game that isn\'t on the schedule sends nothing', async () => {
   games = []; const id = (await (await fetch(w.base + '/state?game=volleyball')).json()).meta.gameId; await post('/meta?game=volleyball', { gameId: id, meta: { live: true } }); await sleep(3000); assert.equal(got.length, 0); games = [{ sport: 'Football', start: new Date().toISOString() }];
 });
+test('picking who kicks off sends nothing', async () => {
+  const id = (await (await fetch(w.base + '/state?game=football')).json()).meta.gameId; await post('/meta?game=football', { gameId: id, meta: { practice: false, live: false } });
+  await post('/events?game=football', { gameId: id, events: [E('pwtoss001', 'fix', { poss: 'home', phase: 'ko' })] }); await sleep(3500); assert.equal(got.length, 0); await post('/undo?game=football', { gameId: id, ids: ['pwtoss001'] });
+  await post('/meta?game=football', { gameId: id, meta: { live: true } });
+});
 test('a scheduled football game starts on the phone, and a touchdown updates it', async () => {
   const s = await (await fetch(w.base + '/state?game=football')).json(), id = s.meta.gameId;
   await post('/meta?game=football', { gameId: id, meta: { practice: false, rosters: META.rosters } });

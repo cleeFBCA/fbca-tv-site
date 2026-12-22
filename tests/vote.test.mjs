@@ -64,3 +64,13 @@ for (const sport of ['soccer', 'basketball', 'football', 'volleyball']) test('th
   await press('fvClear'); assert.deepEqual(S.sent.at(-1), { action: 'clear', poll: 'P9' }); assert.match(await status(), /Vote cleared/);
   assert.deepEqual(p.errors, []); await p.context().close();
 });
+
+test('a second tap on Open voting starts one vote', async () => {
+  const S = server(), p = await open(b, site, '/graphics/soccer-scorebug.html', { answer: S.answer, init: "localStorage.setItem('eota-fan-vote-key', 'k');" }); p.on('dialog', d => d.accept()); await sleep(900);
+  await p.evaluate(() => { const set = (id, v) => { const e = document.getElementById(id); e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); }; set('fvName0', 'Ann Bee'); set('fvName1', 'Bo Long'); const o = document.getElementById('fvOpen'); o.onclick(); o.onclick(); o.onclick(); }); await sleep(1200);
+  assert.equal(S.sent.filter(x => x.action === 'create').length, 1); assert.equal(S.sent.filter(x => x.action === 'open').length, 1); await p.context().close();
+});
+for (const sport of ['soccer', 'basketball', 'football', 'volleyball']) test('without fan-vote.js the rest of the page still works: ' + sport, async () => {
+  const p = await open(b, site, `/graphics/${sport}-scorebug.html`, { answer: async (r, u) => { if (!u.includes('fan-vote.js')) return false; await r.abort(); return true; } }); await sleep(900);
+  assert.deepEqual(p.errors, []); assert.match(await p.evaluate(() => document.getElementById('fvStatus').textContent), /couldn't load/); assert.ok(await p.evaluate(() => document.getElementById('fvOpen').disabled)); await p.context().close();
+});

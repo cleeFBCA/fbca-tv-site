@@ -133,13 +133,17 @@
       nominees: await Promise.all(noms.map(async n => ({ num: n.num, name: n.name, pos: n.pos, side: n.side, stat: page.stat(n), photo: await thumb(page.photo(n), 220, 264) })))
     });
     FV.open = async () => {
+      if (FV.busy) return;   // (a second tap would start a second vote)
       const noms = FV.nominees(), v = page.read();
       if (noms.length < 2) { FV.say('Add at least two nominees.'); return; }
       // Same nominees: reopen that vote. Different ones: a new vote with a fresh tally.
       if (!FV.isCurrent()) {
         if (v.poll && v.total && !confirm('Start a new vote with these nominees? The current tally will be replaced.')) return;
-        FV.say('Getting the photos and logos ready…');
-        if (!await admin({ action: 'create', match: page.match(), ...(await payload(noms)) })) return;
+        FV.busy = true; FV.say('Getting the photos and logos ready…');
+        let ready = null;
+        try { ready = await payload(noms); } catch (e) { FV.say("Couldn't get the photos ready. Try again."); } finally { FV.busy = false; }
+        if (!ready) { page.render(); return; }
+        if (!await admin({ action: 'create', match: page.match(), ...ready })) return;
       }
       await admin({ action: 'open', poll: page.read().poll });
       sent = ''; pushStats();

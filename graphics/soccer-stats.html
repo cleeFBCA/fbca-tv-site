@@ -452,6 +452,7 @@
   // scorer's team); 'save' after a shot on target (side: the other team, scorer: the shooter); 'sog' after a save (side:
   // the other team, scorer: the keeper). goalId is the first play's id: the answer takes it with '-a' or '-s'.
   let assist = null;
+  let gotGame = null;                       // the connection the game last came on (crew-reminders.js trusts nothing older)
   let ws = null, wsOpen = false, lastPong = 0, sending = false, sendErr = '', tab = 'plays';
 
   const isMine = id => !!server && mine.gameId === server.meta.gameId && mine.ids.includes(id);
@@ -627,7 +628,7 @@
       lastPong = Date.now(); backoff = 0;
       if (e.data === 'pong') return;
       let m; try { m = JSON.parse(e.data); } catch (err) { return; }
-      if (m.t === 'state') { setServer(m); render(); return; }
+      if (m.t === 'state') { setServer(m); gotGame = ws; render(); return; }
       if (m.rev == null) return;
       if (!server || m.rev !== server.rev + 1) { if (!server || m.rev > server.rev) me.send('sync'); return; } // missed one: get the whole game
       server.rev = m.rev;
@@ -1271,7 +1272,7 @@
   showTab(); connect(); loadLibrary(); loadPast();
   // Reminders to press Final and New Game (crew-reminders.js)
   if (window.EotaCrew) EotaCrew.start({
-    live: () => wsLive(),
+    live: () => wsLive() && gotGame === ws,
     game: () => {
       const v = view(); if (!v) return null;
       const t = tally(v);

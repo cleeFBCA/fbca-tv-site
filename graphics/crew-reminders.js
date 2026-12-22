@@ -69,6 +69,7 @@
   // The shared clock: { live: the scorebug is checking in, run, left: time left in the period }. null with no clock.
   const clockOf = (g, now) => {
     const m = g.meta, c = m.clock;
+    if (g.sport === 'soccer' && g.period === 'SO') return null;   // no match clock in a shootout
     if (!c || !(c.base || c.run || m.clockSrc === 'scorebug')) return null;
     const ran = c.run ? Math.max(0, now - (c.startedAt || now)) : 0;
     const len = (/^OT/.test(g.period) ? m.otMin || 10 : m.halfMin || 40) * MIN; // soccer counts up
@@ -77,14 +78,22 @@
   const timeLeft = (g, now) => { const c = clockOf(g, now); return !!c && c.live && (c.run || c.left > 0); };
   const quiet = (g, now) => { const at = lastPlay(g); return at > 0 && now - at >= QUIET_MS; };
 
+  // Football's clock at 0:00 with sharing stopped since: the scorebug was put on FINAL, and isn't on the stat keeper's
+  // quarter any more. (Not a 0:00 left from the quarter before: it was shared after this quarter started.)
+  const ranOut = g => { const c = g.meta.clock, q = Math.max(0, ...g.events.filter(e => e.type === 'per').map(e => e.at || 0)); return !!c && !c.run && !((c.base || 0) > 0) && (g.meta.clockAt || 0) > Math.max(q, lastPlay(g) - 5 * MIN); };
+  // A stopped clock as good as out: under a second, or under a minute with nothing going on (stopped at 0:00.4, or 39:58)
+  const asGoodAsOut = (g, c, now) => !c.run && (c.left < 1000 || (c.left < MIN && quiet(g, now)));
+
   // Baseball and softball: decided once the visitors have batted in the last inning with the home team ahead, the home
   // team takes the lead in the last inning or later (a walk-off), or the last inning (or an extra one) ends with a leader.
+  // Or by TAPPS's run rules: 15 ahead after 3 innings, or 10 after 5, half an inning sooner for the home team.
+  const ruled = (lead, inn) => lead >= 15 && inn >= 3 || lead >= 10 && inn >= 5;
   const ballOver = (meta, sit, events) => {
     const last = (meta && meta.innings) || 7, h = sit.score.home, a = sit.score.away;
     if (h === a) return false;
-    if (!sit.top) return sit.inn >= last && h > a;
-    if (sit.inn <= last) return false;
-    // The top of an extra inning with a leader: over only if nothing has happened since the last out (data.lob)
+    if (!sit.top) return h > a && (sit.inn >= last || ruled(h - a, sit.inn));
+    if (sit.inn <= last && !ruled(Math.abs(h - a), sit.inn - 1)) return false;
+    // The top of an extra inning (or one a run rule means isn't played) with a leader: over only if nothing has happened since the last out (data.lob)
     const e = [...events].reverse().find(x => x.type === 'pa' || x.type === 'br' || x.type === 'pitch' || (x.type === 'fix' && !(x.data && x.data.what)));
     return !!(e && e.data && e.data.lob != null);
   };
@@ -92,17 +101,20 @@
   // null, or why it looks over: 'clock' (the shared clock ran out), 'won' (the engine), 'quiet' (no play for QUIET_MS)
   const looksOver = (g, now) => {
     if (!g.events.length || g.meta.practice || isFinal(g) || g.meta.status === 'half') return null;
-    if (['volleyball', 'baseball', 'softball'].includes(g.sport)) return g.decided ? 'won' : null;
+    if (g.sport === 'volleyball') return g.decided ? 'won' : null;
+    // (a time limit or the weather can end one early: a long quiet spell, then)
+    if (g.sport === 'baseball' || g.sport === 'softball') return g.decided ? 'won' : !tied(g) && quiet(g, now) ? 'quiet' : null;
     const p = g.period, c = clockOf(g, now);
     if (g.sport === 'football' && /OT$/.test(p)) return g.decided ? 'won' : null;
     if (g.sport === 'soccer') {
       if (!/^(2H|OT[12]|SO)$/.test(p)) return null;
       if (p === 'SO') return quiet(g, now) ? 'quiet' : null;
       // After the first overtime comes the second, so its clock running out ends nothing
-      if (c && c.live) return p !== 'OT1' && !c.run && c.left <= 0 ? 'clock' : null;
+      if (c && c.live) return p !== 'OT1' && asGoodAsOut(g, c, now) ? 'clock' : null;
     } else {
       if (!/^(4Q|OT\d*)$/.test(p) || tied(g)) return null;
-      if (c && c.live) return !c.run && c.left <= 0 ? 'clock' : null;
+      if (g.sport === 'football' && !(c && c.live) && ranOut(g)) return 'clock';
+      if (c && c.live) return asGoodAsOut(g, c, now) ? 'clock' : null;
     }
     if (c && c.run && c.left > 0) return null;    // a clock running by hand, with time left: still playing
     return quiet(g, now) ? 'quiet' : null;
@@ -126,9 +138,10 @@
       const out = { head: 'The next game ' + (begun ? 'started' : 'starts') + ' at ' + timeText(start), sport: ' (' + next.sport, vs: vsOf(next), key: ['new', id, next.id || next.start, begun].join() };
       if (m.practice) return { ...out, text: '): this is a practice, so press New Game.', acts: ['new'] };
       if (isFinal(g)) return { ...out, text: '): press New Game.', acts: ['new'] };
-      // Not final. Said only when it isn't still being played: it looks over, it's from earlier, or it has gone quiet.
-      if (why || recorded(g) < start - LEAD_MS || (quiet(g, now) && !timeLeft(g, now))) {
-        const c = clockOf(g, now);
+      // Not final. Said only when it isn't still being played: it looks over, it's from earlier, or it has gone quiet (with
+      // the clock stopped, whatever time was left on it: a scorebug left open keeps saying so all night).
+      const c = clockOf(g, now);
+      if (why || recorded(g) < start - LEAD_MS || (quiet(g, now) && !(c && c.live && c.run) && m.status !== 'half')) {
         return { ...out, key: ['first', id, next.id || next.start, begun, overKey].join(),
           text: g.finalHere ? '): mark this one Final first.' : '): press Final on the scorebug first.',
           // The scorebug is off: its Final can't be pressed, so the way on is New Game (which saves this one)
@@ -204,13 +217,15 @@
 
     // Nothing from the copy saved on this device before the stat keeper has answered, and no New Game while offline:
     // another device may have started the next game already, and a new one would clear its plays.
-    let joined = false;
+    let joined = false, hadTime = null;
     const current = () => {
       const on = live(); joined = joined || on; if (!joined) return null;
       const g = game(); if (!g || !g.meta) return null;
       const now = Date.now(), mine = ',' + g.meta.gameId + ',';
-      // Time put back on the clock, or a new period: the game went on, so its end is asked about afresh
-      if (timeLeft(g, now) && put.some(k => /^(final|first),/.test(k) && k.includes(mine))) keep(put.filter(k => !(/^(final|first),/.test(k) && k.includes(mine))));
+      // Time put back on the clock, or a new period: the game went on, so its end is asked about afresh. (Only when it's put
+      // back: a clock with time on it all along would undo every Not yet.)
+      const time = timeLeft(g, now), back = hadTime && hadTime.id === g.meta.gameId && !hadTime.time && time; hadTime = { id: g.meta.gameId, time };
+      if (back && put.some(k => /^(final|first),/.test(k) && k.includes(mine))) keep(put.filter(k => !(/^(final|first),/.test(k) && k.includes(mine))));
       const r = remind(g, games, now);
       return r && !put.includes(r.key) && (on || r.acts[0] !== 'new') ? r : null;
     };
@@ -234,7 +249,8 @@
       if (now - tried > (ok ? REFRESH_MS : RETRY_MS)) load();
       if (leaving || down || now - touched < HANDS_OFF_MS) return;
       let r = null;
-      try { r = current(); } catch (e) { console.error(e); } // a reminder must never get in the way of the page
+      const warn = document.getElementById('playsWarn');     // a connection warning has the space: the reminder waits
+      if (!(warn && !warn.hidden)) try { r = current(); } catch (e) { console.error(e); } // a reminder must never get in the way of the page
       const sig = r ? r.key + wordsOf(r) + r.acts : '';
       if (sig !== want) { want = sig; since = now; }
       if (!r) { if (shown) show(null); return; }

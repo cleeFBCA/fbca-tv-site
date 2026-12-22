@@ -2,7 +2,7 @@
 // LiveActivityController.state() says the same things: keep the two in step.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { bannerState, PUSH_GAMES } from '../workers/stat-keeper/push.js';
+import { bannerState, underWay, PUSH_GAMES } from '../workers/stat-keeper/push.js';
 import { META, play } from './lib.mjs';
 
 const NOW = Date.now(), CLOCK = (left, run = true) => ({ clockSrc: 'scorebug', clockAt: NOW, clock: { run, startedAt: NOW, base: left, len: 720000 } });
@@ -35,4 +35,11 @@ test('football: overtime has no clock, and quarter starts and corrections are no
 test('every sport fills the same fields, so any app version can draw it', () => {
   const keys = s => Object.keys(s).filter(k => k !== 'clockRef').sort(); const want = keys(bannerState('basketball', { ...META, liveAt: NOW }, [], NOW));
   for (const g of PUSH_GAMES) { const b = bannerState(g, { ...META, liveAt: NOW }, [], NOW); assert.deepEqual(keys(b), want, g); for (const k of ['homeScore', 'awayScore']) assert.ok(Number.isInteger(b[k])); for (const k of ['period', 'status', 'clockText', 'lastPlay', 'lastPlaySide']) assert.equal(typeof b[k], 'string'); }
+});
+test('football: a title the words already have isn\'t said twice', () => {
+  let b = banner([...TD, P('home', { k: 'two', by: 'h3', how: 'run', res: 'good' })]); assert.match(b.lastPlay, /^Two-point try: /); assert.doesNotMatch(b.lastPlay, /try: Two-point/);
+  b = banner([at('away', 5), P('away', { k: 'saf' })]); assert.match(b.lastPlay, /^Safety, /); assert.doesNotMatch(b.lastPlay, /Safety: Safety/);
+});
+test('setting a game up doesn\'t start it', () => {
+  assert.equal(underWay('football', [at('home', 40)]).length, 0); assert.equal(underWay('volleyball', [play('lineup', 'home')]).length, 0); assert.equal(underWay('volleyball', [play('set', 'home')]).length, 1); assert.equal(underWay('football', TD).length, 1); assert.equal(underWay('basketball', [play('m2', 'home')]).length, 1);
 });

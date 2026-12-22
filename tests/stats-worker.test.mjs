@@ -62,6 +62,10 @@ test('Roku feed: the finished first game gives way, and a single game\'s Final s
   assert.equal((await feed()).ok, true); games = [S('Volleyball', now), S('Volleyball', now + 1000)];
   await new Promise(r => setTimeout(r, 11000)); assert.equal((await feed()).ok, false);
 });
+test('Roku\'s auto: a doubleheader\'s finished first match gives way to another sport\'s game', async () => {
+  const g = 'baseball', id = await gameId(g), now = Date.now(), { ballGame } = await import('./lib.mjs'); await post(g, '/events', { gameId: id, events: ballGame([{ k: 'pa', code: '1B' }]).map(e => ({ ...e, at: now - 9e5 })) });
+  await new Promise(r => setTimeout(r, 1000)); const d = await (await fetch(`${w.base}/tv?game=auto`)).json(); assert.equal(d.ok, true); assert.notEqual(d.sport, 'volleyball');
+});
 test('no Lock Screen banner for a cancelled game', async () => {
   const env = { SCHEDULE_URL: `http://127.0.0.1:${sched.address().port}/` }; games = [S('Boys Soccer', T('19:00'), { status: 'cancelled' })]; assert.equal(await scheduledNow('soccer', T('19:05'), env), 0);
   games = [S('Boys Soccer', T('19:00'))]; assert.equal(await scheduledNow('soccer', T('19:05'), env), T('19:00'));
