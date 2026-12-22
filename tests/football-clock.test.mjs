@@ -41,6 +41,11 @@ test('the announcer page shows it', async () => {
   const o = await real('/graphics/football-announcers.html?api=' + encodeURIComponent(w.base)); await o.go(); await sleep(1200);
   assert.match(await text(o.p, '#sb'), /1st.*3:07/i); await o.p.context().close();
 });
+test('fbca.tv\'s box score and Roku show it too', async () => {
+  const o = await real('/boxscore/?game=football&skapi=' + encodeURIComponent(w.base)); await o.go(); await sleep(1800);
+  const t = (await o.p.innerText('body')).replace(/\s+/g, ' '); assert.match(t, /3:07 1ST QUARTER/i); assert.match(t, /2nd & 6/i); assert.deepEqual(o.p.errors, []); await o.p.context().close();
+  const d = await (await fetch(w.base + '/tv?game=football')).json(); assert.equal(d.ok, true); assert.equal(d.clock.kind, 'down'); assert.equal(d.clock.ms, 187000); assert.equal(d.down.dd, '2nd & 6');
+});
 test('between quarters no clock is shown until both are on the same quarter', async () => {
   await click('[data-q="2"]'); await until('held back', m => left(m) === null); await sleep(700); assert.match(await status(), /same quarter/);
   await play('per', { q: '2Q' }); await until('shared again', m => left(m) === 720);
