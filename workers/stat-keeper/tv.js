@@ -23,6 +23,9 @@
       court: { away: [{ name, line }], home: […] } | null   basketball: who's on the floor (from the starters and subs),
       win: { home, away (percent), pts: [[x, homePct]], len } | null   basketball: win probability, now and after
                  each basket (x = game minutes gone; len = the game's minutes so far, 32 plus any overtime),
+      chance: { home, away (percent), pts: [[x, homePct]], marks: [[from, to, 'Set 1' | '3' | '2nd' | 'OT']] } | null
+                 volleyball, baseball, softball and football: win probability (x, from and to: percent of the chart's width);
+                 football only while there's a clock to go by, or at the final,
       setScore: { away, home, serve: 'home' | 'away' | '' } | null   volleyball only: the set being played (between
                  sets, the last set's points; serve '' then), null pregame,
       down: { poss: 'away' | 'home' | '', who: 'FBCA ball' | 'FBCA kicks' | 'FBCA' | '', dd: '3rd & 7', at: 'at the TCS 34' | '', red: in the
@@ -37,6 +40,7 @@
 */
 import BB from '../../graphics/baseball.js';
 import VB from '../../graphics/volleyball.js';
+import Win from '../../graphics/win-prob.js';
 import FB from '../../graphics/football.js';
 
 const B_KEYS = ['m2', 'x2', 'm3', 'x3', 'mft', 'xft', 'oreb', 'dreb', 'ast', 'stl', 'blk', 'to', 'pf'];
@@ -653,6 +657,17 @@ const footballGame = (st, now) => {
 };
 
 // The whole answer for one game's state, or none
+// Win probability for volleyball, baseball, softball and football: the same numbers as fbca.tv/boxscore's chart
+// (graphics/win-prob.js). It goes in chance, not win: app versions up to 1.4.3 draw win with basketball's quarters under it.
+// At most 160 points (a TV chart has about 125 columns): the ones where it moved the most are kept.
+const CHART_PTS = 160;
+const chanceOf = (sport, m, evs, status, now) => {
+  const E = sport === 'volleyball' ? VB : sport === 'football' ? FB : BALL(sport) ? BB : null, T = E && Win.track(sport, E, m, evs, { status, now }); if (!T) return null;
+  let pts = T.pts.map(x => [Math.round(1000 * x.t / T.endT) / 10, Math.round(1000 * x.p) / 10]).filter((x, i, a) => !i || i === a.length - 1 || x[1] !== a[i - 1][1]);
+  if (pts.length > CHART_PTS) { const move = pts.map((x, i) => i && i < pts.length - 1 ? Math.abs(x[1] - pts[i - 1][1]) : 1e9), cut = [...move].sort((a, b) => b - a)[CHART_PTS - 1]; let same = CHART_PTS - move.filter(v => v > cut).length; pts = pts.filter((x, i) => move[i] > cut || (move[i] === cut && same-- > 0)); }
+  const home = Math.round(1000 * T.pNow) / 10;
+  return { home, away: Math.round(10 * (100 - home)) / 10, pts, marks: T.marks.map(([a, b, label]) => [Math.round(1000 * a / T.endT) / 10, Math.round(1000 * b / T.endT) / 10, label]) };
+};
 export const tvView = (sport, st, now = Date.now()) => {
   if (!st || !st.meta || !st.meta.names) return { ok: false, none: true };
   const m = st.meta, g = BALL(sport) ? ballGame(sport, st) : sport === 'volleyball' ? volleyballGame(sport, st) : sport === 'football' ? footballGame(st, now) : courtGame(sport, st, now);
@@ -666,7 +681,7 @@ export const tvView = (sport, st, now = Date.now()) => {
   return { ok: true, sport, sportName: SPORT_NAME[sport] || sport, status: (g.status !== undefined ? g.status : m.status) || '', pregame, updated: latestAt(st),
            away: side('away'), home: side('home'), clock: pregame ? { kind: 'none', ms: 0, run: false, per: 'Pregame' } : g.clock, latest, plays,
            box: g.box, team: g.team, line: g.line, ball: pregame ? null : g.ball,
-           bars: g.bars, leaders: g.leaders, court: g.court, win: g.win || null, ...(g.setScore !== undefined ? { setScore: pregame ? null : g.setScore } : {}),
+           bars: g.bars, leaders: g.leaders, court: g.court, win: g.win || null, ...(sport !== 'basketball' && sport !== 'soccer' ? { chance: pregame ? null : chanceOf(sport, m, st.events || [], (g.status !== undefined ? g.status : m.status) || '', now) } : {}), ...(g.setScore !== undefined ? { setScore: pregame ? null : g.setScore } : {}),
            ...(g.down !== undefined ? { down: pregame ? null : g.down } : {}) };
 };
 export { latestAt };

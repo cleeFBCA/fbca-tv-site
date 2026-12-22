@@ -1,6 +1,7 @@
 /*
   win-prob.js: each team's chance of winning, from the situation right now. Volleyball, baseball and softball, and football;
-  basketball's is in boxscore/live.js (winProb), and soccer has none. Used by fbca.tv's box score.
+  basketball's is in boxscore/live.js (winProb), and soccer has none. Used by fbca.tv's box score and the Roku feed
+  (workers/stat-keeper/tv.js).
 
   Estimates, not forecasts: both teams are taken as equally good, so a game starts at 50% (a little to one side once one of
   them has the ball or the serve). Only what's on the scoreboard counts. All return the HOME team's chance, 0 to 1. A game
@@ -9,6 +10,7 @@
     EotaWin.volleyball(meta, sit)          sit from EotaVolleyball.replay
     EotaWin.baseball(meta, sit)            sit from EotaBaseball.current (softball too)
     EotaWin.football(sit, left, full)      sit from EotaFootball.replay; seconds left in regulation, and in a whole game
+    EotaWin.track(sport, engine, meta, events, { status, now })   the whole game so far, for a chart (below)
 */
 (function (root) {
   'use strict';
@@ -85,15 +87,20 @@
     const sum = done.reduce((x, y) => x + y, 0); return restMemo[key] = Array.from(done, x => x / sum);
   };
   const FAR = 25, gameMemo = {};
+  // The run rules (TAPPS bylaws, baseball Section 147 and softball Section 175): 15 ahead after 3 innings or 10 ahead after
+  // 5 ends it, half an inning sooner when it's the home team.
+  const ruled = (d, inn) => d >= 15 && inn >= 3 || d >= 10 && inn >= 5;
   // Home's chance at the start of each half inning, by how far home is ahead. Tied after the last inning, it goes on one
-  // inning at a time (no runner placed on second).
+  // inning at a time as usual: TAPPS plays by the NFHS rules, where starting an extra inning with a runner on second is
+  // only a suggestion for state associations to adopt, and TAPPS hasn't (checked December 2026). If one is ever put on by
+  // agreement, the chance still counts him once the stat crew does.
   const innings = N => {
     if (gameMemo[N]) return gameMemo[N];
     const R = restOf(0, 0), lim = d => Math.max(-FAR, Math.min(FAR, d)), table = f => { const t = {}; for (let d = -FAR; d <= FAR; d++) t[d] = f(d); return t; };
     const lastBot = (d, tied) => d > 0 ? 1 : R.reduce((s, p, r) => s + p * (d + r > 0 ? 1 : d + r === 0 ? tied : 0), 0);
     const extra = tied => R.reduce((s, p, r) => s + p * lastBot(-r, tied), 0), a = extra(0), X = a / (1 - (extra(1) - a));
-    const bot = [], top = []; bot[N] = table(d => lastBot(d, X)); top[N] = table(d => R.reduce((s, p, r) => s + p * bot[N][lim(d - r)], 0));
-    for (let i = N - 1; i >= 1; i--) { bot[i] = table(d => R.reduce((s, p, r) => s + p * top[i + 1][lim(d + r)], 0)); top[i] = table(d => R.reduce((s, p, r) => s + p * bot[i][lim(d - r)], 0)); }
+    const bot = [], top = []; bot[N] = table(d => lastBot(d, X)); top[N] = table(d => ruled(Math.abs(d), N - 1) ? sure(d) : R.reduce((s, p, r) => s + p * bot[N][lim(d - r)], 0));
+    for (let i = N - 1; i >= 1; i--) { bot[i] = table(d => ruled(d, i) ? 1 : R.reduce((s, p, r) => s + p * top[i + 1][lim(d + r)], 0)); top[i] = table(d => ruled(Math.abs(d), i - 1) ? sure(d) : R.reduce((s, p, r) => s + p * bot[i][lim(d - r)], 0)); }
     return gameMemo[N] = { bot, top, X, lim };
   };
   const baseball = (meta, sit) => {
@@ -147,6 +154,68 @@
     return possession(sit.poss, togo, sit.down || 1, dist);
   };
 
-  const api = { volleyball, baseball, football, restOf };
+  // ---------- The game so far, for a chart ----------
+  // { pts: [{ t, h, a, p, id }], marks: [[from, to, label]], endT, nowT, pNow }: home's chance p and the score (in
+  // volleyball, the set's points) after each play, along t; the sets, innings or quarters along the bottom; and the chance
+  // now. null when there's nothing to go on. status: '' while playing, 'half' or 'final'.
+  const track = (sport, E, meta, events, { status = '', now = Date.now() } = {}) => {
+    const m = meta || {}, evs = (events || []).filter(e => e && (e.side === 'home' || e.side === 'away')), final = status === 'final', pts = [{ t: 0, h: 0, a: 0, p: .5 }], marks = [];
+    const add = (id, t, sc, p) => pts.push({ t, h: num(sc && sc.home), a: num(sc && sc.away), p, id }), last = () => pts[pts.length - 1];
+    let endT, nowT, pNow, lead;
+    if (sport === 'volleyball') {
+      // Along the bottom: every rally so far, set by set
+      const sit = E.newSit(); let n = 0, from = 0, set = 0; pts[0].p = volleyball(m, { sets: {}, live: false });
+      for (const e of events || []) {
+        E.apply(m, sit, e); if (e.type !== 'pt' || (e.side !== 'home' && e.side !== 'away')) continue;
+        const was = sit.set || 1; if (was !== set) { if (set) marks.push([from, n, 'Set ' + set]); from = n; set = was; }
+        add(e.id, ++n, sit.live ? sit.sc : sit.hist[sit.hist.length - 1] || sit.sc, volleyball(m, sit));
+      }
+      if (!n) return null;
+      endT = Math.max(n, sit.live ? from + (Number(m.bestOf) !== 3 && set === 5 ? 25 : 40) : n); marks.push([from, endT, 'Set ' + set]);
+      nowT = n; pNow = volleyball(m, sit); lead = sit.sets.home - sit.sets.away;
+    } else if (sport === 'baseball' || sport === 'softball') {
+      // Along the bottom: the innings, each half inning's plays spread through it
+      const half = per => { const x = /^([TB])(\d+)$/.exec(per || ''); return x ? 2 * (+x[2] - 1) + (x[1] === 'B' ? 1 : 0) : -1; }, sit = E.current(events), halves = {};
+      for (const e of evs) { const d = E.dataOf(e); if ((e.type === 'pa' || e.type === 'br') && d && d.sit && half(e.period) >= 0) (halves[half(e.period)] = halves[half(e.period)] || []).push([e, d]); }
+      const order = Object.keys(halves).map(Number).sort((x, y) => x - y); if (!order.length) return null;
+      pts[0].p = baseball(m, E.newSit());
+      for (const i of order) halves[i].forEach(([e, d], k, list) => add(e.id, i + (k + 1) / (list[list.length - 1][1].lob != null ? list.length : list.length + 1), d.sit.score, baseball(m, d.sit)));
+      nowT = Math.max(last().t, final ? 0 : half(E.period(sit))); endT = Math.max(2 * int(m.innings || 7, 1, 12), Math.ceil(nowT / 2) * 2);
+      for (let i = 0; i < endT; i += 2) marks.push([i, i + 2, String(i / 2 + 1)]);
+      pNow = baseball(m, sit); lead = num(sit.score.home) - num(sit.score.away);
+    } else if (sport === 'football') {
+      // Along the bottom: the game clock. Plays carry no clock time, so each quarter's are spread evenly through it (the
+      // chart needs a shape; no made-up time is shown). The chance right now goes by the clock the scorebug shares:
+      // without one in a live game, there's no chart.
+      const r = E.replay(m, events), sit = r.sit, Q = int(m.qMin || 12, 1, 20) * 60, full = 4 * Q, idx = q => E.otNum(q) ? 3 + E.otNum(q) : Math.max(0, E.QUARTERS.indexOf(q)), start = i => i < 4 ? i * Q : full + (i - 4) * Q / 2;
+      const by = {}; for (const p of r.plays) if (p.e.type === 'play' && (p.e.side === 'home' || p.e.side === 'away')) (by[idx(p.before.q)] = by[idx(p.before.q)] || []).push(p);
+      const order = Object.keys(by).map(Number).sort((x, y) => x - y); if (!order.length) return null;
+      const cur = idx(sit.q), left = final || cur > 3 ? 0 : quarterLeft(m, status, sit.q, by[cur], Q, now); if (left == null) return null;
+      for (const i of order) by[i].forEach((p, k, list) => {
+        const len = i > 3 ? Q / 2 : i === cur && !final ? Q - left : Q, x = /^(\d+):(\d\d)$/.exec(p.e.min || ''), t = start(i) + (x && i < 4 ? Math.max(0, Q - x[1] * 60 - x[2]) : len * (k + 1) / (list.length + 1));
+        add(p.e.id, Math.max(t, last().t), p.after.sc, football(p.after, i > 3 ? 0 : full - t, full));
+      });
+      const end = Math.max(3, cur); endT = start(end + 1);
+      for (let i = 0; i <= end; i++) marks.push([start(i), start(i + 1), i < 4 ? ['1st', '2nd', '3rd', '4th'][i] : i === 4 ? 'OT' : (i - 3) + 'OT']);
+      nowT = Math.max(last().t, final ? (cur > 3 ? endT : full) : cur > 3 ? 0 : start(cur) + Q - left);
+      pNow = football(sit, cur > 3 ? 0 : full - start(cur) - Q + left, full); lead = sit.sc.home - sit.sc.away;
+    } else return null;
+    if (final) pNow = sure(lead);
+    pts.push({ t: nowT, h: last().h, a: last().a, p: pNow });
+    return { pts, marks, endT, nowT, pNow };
+  };
+  // Football: seconds left in the quarter, from the clock the scorebug shares. It stops being shared for a moment between
+  // quarters (the scorebug and the stat keeper change one after the other): then the start of a quarter with no plays yet,
+  // or the clock as it last was. null when there's been no clock for 10 minutes.
+  const quarterLeft = (m, status, q, plays, Q, now) => {
+    const c = m.clock, ago = now - num(m.clockAt), base = c ? num(c.base) : 0;
+    if (status === 'half') return q === '2Q' ? 0 : Q;
+    if (c && m.clockSrc === 'scorebug' && ago < 150000) return Math.max(0, Math.min(Q, (base - (c.run ? Math.max(0, now - num(c.startedAt)) : 0)) / 1000));
+    if (!c) return null;
+    if (!plays || !plays.length) return Q;
+    return ago < 600000 ? Math.max(0, Math.min(Q, base / 1000)) : null;
+  };
+
+  const api = { volleyball, baseball, football, track, restOf };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.EotaWin = api;
 })(typeof window !== 'undefined' ? window : globalThis);

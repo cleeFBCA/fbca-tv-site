@@ -520,72 +520,20 @@
     }
     return { tOf, quarters, series, changes, pNow, scoreAfter, wpAfter, floor, endT, nowT, full, curPer, clock };
   };
-  // Win probability for volleyball, baseball and softball, and football (graphics/win-prob.js), in the shape the chart
-  // takes: series (home's chance p and the score after each play), marks (the periods along the bottom), pNow, and say
-  // (a play's words, for the card under the chart). null when there's nothing to go on yet.
+  // Win probability for volleyball, baseball and softball, and football (graphics/win-prob.js track), in the shape the
+  // chart takes, with say: a play's words, for the card under the chart. null when there's nothing to go on yet.
   const winFlow = g => {
-    const Win = window.EotaWin; if (!Win || g.pregame) return null;
-    const m = g.meta, final = g.status === 'final', words = new Map(), series = [{ t: 0, h: 0, a: 0, p: .5 }], marks = [];
-    const add = (id, t, sc, p, title, when, desc) => { series.push({ t, h: sc.home, a: sc.away, p, id }); words.set(id, { title, when, desc }); };
-    let pNow, nowT, endT, h = g.sides.home.score, a = g.sides.away.score;
-    if (VB(g.sport)) {
-      // Along the bottom: every rally so far, set by set
-      const after = vbAfter(g), t = g.vb.sit; let n = 0, from = 0, set = 0;
-      series[0].p = Win.volleyball(m, { sets: {}, live: false });
-      for (const e of g.events) {
-        if (e.type !== 'pt' || !g.sides[e.side]) continue;
-        const s = after.get(e.id), was = s.set || 1, w = vbWords(g, e); if (was !== set) { if (set) marks.push([from, n, 'Set ' + set]); from = n; set = was; }
-        const sc = s.live ? s.sc : s.hist[s.hist.length - 1] || s.sc;
-        add(e.id, ++n, sc, Win.volleyball(m, s), w.title, vbSetName(was), [w.who, w.what].filter(Boolean).join(' · ') + (w.mark ? '. ' + w.mark : ''));
-      }
-      if (!n) return null;
-      const least = t.live ? from + (m.bestOf !== 3 && set === 5 ? 25 : 40) : n; marks.push([from, Math.max(n, least), 'Set ' + set]);
-      endT = Math.max(n, least); nowT = n; pNow = Win.volleyball(m, t); h = series[n].h; a = series[n].a;
-    } else if (BALL(g.sport)) {
-      // Along the bottom: the innings, each half inning's plays spread through it
-      const BB = window.EotaBaseball, sit = g.ball.sit, plays = g.events.filter(e => (e.type === 'pa' || e.type === 'br') && g.sides[e.side] && (BB.dataOf(e) || {}).sit && halfIdx(e.period)), halves = {};
-      if (!plays.length) return null;
-      series[0].p = Win.baseball(m, BB.newSit());
-      for (const e of plays) (halves[halfIdx(e.period) - 2] = halves[halfIdx(e.period) - 2] || []).push(e);
-      const here = halfIdx(BB.period(sit)) - 2;
-      for (const i of Object.keys(halves).map(Number).sort((x, y) => x - y)) halves[i].forEach((e, k) => {
-        const d = BB.dataOf(e), w = ballWords(g, e), last = halves[i].length, who = e.player && e.player !== 'team' ? nameOnly(g, e.side, e.player) : g.sides[e.side].name;
-        add(e.id, i + (k + 1) / (d.lob != null ? last : last + 1), d.sit.score, Win.baseball(m, d.sit), w.title, halfName(e.period), who + (w.runs ? ' · ' + w.runs + (w.runs === 1 ? ' run scores' : ' runs score') : ''));
-      });
-      nowT = Math.max(series[series.length - 1].t, final ? 0 : here); endT = Math.max(2 * (m.innings || 7), Math.ceil(nowT / 2) * 2);
-      for (let i = 0; i < endT; i += 2) marks.push([i, i + 2, String(i / 2 + 1)]);
-      pNow = Win.baseball(m, sit);
-    } else if (g.fb) {
-      // Along the bottom: the game clock. Plays carry no clock time, so each quarter's are spread evenly through it (the
-      // chart needs a shape; no made-up time is shown). The chance right now goes by the clock the scorebug shares:
-      // without one in a live game, there's no chart.
-      const F = window.EotaFootball, sit = g.fb.sit, Q = Math.max(1, m.qMin || 12) * 60, full = 4 * Q, idx = q => F.otNum(q) ? 3 + F.otNum(q) : Math.max(0, F.QUARTERS.indexOf(q)), start = i => i < 4 ? i * Q : full + (i - 4) * Q / 2;
-      const plays = g.fb.plays.filter(p => p.e.type === 'play' && g.sides[p.e.side]), by = {}; if (!plays.length) return null;
-      for (const p of plays) (by[idx(p.before.q)] = by[idx(p.before.q)] || []).push(p);
-      const cur = idx(sit.q), left = final || cur > 3 ? 0 : fbLeft(g, by[cur], Q); if (left == null) return null;
-      for (const i of Object.keys(by).map(Number).sort((x, y) => x - y)) by[i].forEach((p, k) => {
-        const len = i > 3 ? Q / 2 : i === cur && !final ? Q - left : Q, x = /^(\d+):(\d\d)$/.exec(p.e.min || ''), t = start(i) + (x && i < 4 ? Math.max(0, Q - x[1] * 60 - x[2]) : len * (k + 1) / (by[i].length + 1));
-        add(p.e.id, Math.max(t, series[series.length - 1].t), p.after.sc, Win.football(p.after, i > 3 ? 0 : full - t, full), fbTitle(p), fbQ(p.before.q), fbDescribe(g, p));
-      });
-      const last = Math.max(3, cur); endT = start(last + 1);
-      for (let i = 0; i <= last; i++) marks.push([start(i), start(i + 1), i < 4 ? ['1st', '2nd', '3rd', '4th'][i] : i === 4 ? 'OT' : (i - 3) + 'OT']);
-      nowT = Math.max(series[series.length - 1].t, final ? (cur > 3 ? endT : full) : cur > 3 ? 0 : start(cur) + Q - left);
-      pNow = Win.football(sit, cur > 3 ? 0 : full - start(cur) - Q + left, full);
-    } else return null;
-    if (final) { const d = g.sides.home.score - g.sides.away.score; pNow = d > 0 ? 1 : d < 0 ? 0 : .5; }
-    series.push({ t: nowT, h, a, p: pNow });
-    return { series, marks, pNow, nowT, endT, say: id => words.get(id) };
-  };
-  // Football: seconds left in the quarter, from the clock the scorebug shares. It stops being shared for a moment between
-  // quarters (the scorebug and the stat keeper change one after the other): then the start of a quarter with no plays yet,
-  // or the clock as it last was. null when there's been no clock for 10 minutes.
-  const fbLeft = (g, plays, Q) => {
-    const m = g.meta, c = m.clock, ago = now() - (m.clockAt || 0);
-    if (g.status === 'half') return g.fb.sit.q === '2Q' ? 0 : Q;
-    if (c && m.clockSrc === 'scorebug' && ago < 150000) return Math.max(0, Math.min(Q, ((c.base || 0) - ran(c)) / 1000));
-    if (!c) return null;
-    if (!plays || !plays.length) return Q;
-    return ago < 600000 ? Math.max(0, Math.min(Q, (c.base || 0) / 1000)) : null;
+    const Win = window.EotaWin, E = VB(g.sport) ? window.EotaVolleyball : BALL(g.sport) ? window.EotaBaseball : g.fb ? window.EotaFootball : null;
+    const T = Win && E && !g.pregame && Win.track(g.sport, E, g.meta, g.events, { status: g.status, now: now() }); if (!T) return null;
+    const byId = new Map(g.events.map(e => [e.id, e])), fb = g.fb && new Map(g.fb.plays.map(p => [p.e.id, p]));
+    const say = id => {
+      const e = byId.get(id);
+      if (fb) { const p = fb.get(id); return { title: fbTitle(p), when: fbQ(p.before.q), desc: fbDescribe(g, p) }; }
+      if (VB(g.sport)) { const w = vbWords(g, e); return { title: w.title, when: vbSetName((vbAfter(g).get(id) || {}).set || 1), desc: [w.who, w.what].filter(Boolean).join(' · ') + (w.mark ? '. ' + w.mark : '') }; }
+      const w = ballWords(g, e), who = e.player && e.player !== 'team' ? nameOnly(g, e.side, e.player) : g.sides[e.side].name;
+      return { title: w.title, when: halfName(e.period), desc: who + (w.runs ? ' · ' + w.runs + (w.runs === 1 ? ' run scores' : ' runs score') : '') };
+    };
+    return { ...T, series: T.pts, say };
   };
   // The plays to list, oldest first: a made basket carries the assist recorded right after it, and a player going out
   // and one coming in for the same team are one substitution. The foul that puts a player out of the game (the 5th,

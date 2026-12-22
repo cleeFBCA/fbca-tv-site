@@ -58,7 +58,7 @@ writeFileSync(path.join(out, 'worker.js'), `export default { async fetch(request
 } };\n`);
 
 // Its servers: the same code under other names, with databases of their own. No Apple push settings: no banners.
-mkdirSync(path.join(out, 'graphics')); for (const f of ['baseball', 'volleyball', 'football']) cpSync(path.join(ROOT, 'graphics', f + '.js'), path.join(out, 'graphics', f + '.js'));
+mkdirSync(path.join(out, 'graphics')); for (const f of ['baseball', 'volleyball', 'football', 'win-prob']) cpSync(path.join(ROOT, 'graphics', f + '.js'), path.join(out, 'graphics', f + '.js'));
 for (const w of Object.keys(SERVERS)) {
   const from = path.join(ROOT, 'workers', w), to = path.join(out, 'workers', w); mkdirSync(to, { recursive: true });
   for (const f of ['worker.js', 'tv.js', 'push.js']) if (existsSync(path.join(from, f))) writeFileSync(path.join(to, f), toTest(readFileSync(path.join(from, f), 'utf8')));

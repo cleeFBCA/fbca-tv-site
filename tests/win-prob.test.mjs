@@ -2,6 +2,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { serve, browser, open, json, sleep, engine, META, play, ballGame } from './lib.mjs';
+import { tvView } from '../workers/stat-keeper/tv.js';
 
 const W = engine('win-prob'), near = (got, want, by, what = '') => assert.ok(Math.abs(got - want) <= by, `${what} ${(100 * got).toFixed(1)}%, expected about ${100 * want}%`);
 const vb = (h, a, { sets = [0, 0], serve = 'home', set = 1, best = 5, live = true } = {}) => W.volleyball({ bestOf: best }, { sets: { home: sets[0], away: sets[1] }, live, set, sc: { home: h, away: a }, serve });
@@ -26,6 +27,13 @@ test('baseball: known situations, walk-offs and extra innings', () => {
   assert.ok(bb(3, 'top', 0, [1, 2], 0, 0) < bb(3, 'top', 0, [], 0, 0)); assert.ok(bb(3, 'bot', 0, [3], 0, 0) > bb(3, 'bot', 2, [3], 0, 0)); assert.ok(bb(5, 'top', 0, [], 4, 2, 5) > bb(5, 'top', 0, [], 4, 2, 7), 'a 5-inning game is closer to over');
   for (let on = 0; on < 8; on++) for (const o of [0, 1, 2]) { const r = W.restOf(on, o); near(r.reduce((s, p) => s + p, 0), 1, 1e-6); }
   const runs = W.restOf(0, 0).reduce((s, p, i) => s + p * i, 0); assert.ok(runs > .7 && runs < 1, 'runs an inning: ' + runs);
+});
+test('baseball and softball: TAPPS run rules, and extra innings with no runner placed', () => {
+  // (at the break itself it's 99-point-something until the crew presses Final)
+  assert.ok(bb(6, 'top', 0, [], 12, 2) > .99); assert.ok(bb(5, 'bot', 2, [], 12, 2) > .998); assert.ok(bb(5, 'bot', 2, [], 2, 12) < .001); assert.ok(bb(5, 'bot', 0, [1, 2, 3], 2, 12) > 0, 'the home team still bats');
+  assert.ok(bb(3, 'bot', 2, [], 15, 0) > .9999); for (const inn of [3, 5]) for (let d = 0; d < 20; d++) assert.ok(bb(inn, 'top', 1, [], d + 1, 0) >= bb(inn, 'top', 1, [], d, 0) - 1e-12, 'more runs never hurt');
+  // A runner the crew put on second counts like any other
+  assert.ok(bb(8, 'bot', 0, [2], 3, 3) > bb(8, 'bot', 0, [], 3, 3) + .05);
 });
 test('football: the score, the clock and the ball', () => {
   near(fb(0, 2880, { q: '1Q', phase: 'ko', poss: 'away', spot: 40 }), .52, .03); near(fb(7, 1440, { q: '2Q', phase: 'ko', poss: '' }), .72, .06); near(fb(3, 60), .97, .03); near(fb(-3, 60, { spot: 30 }), .2, .08); near(fb(21, 720), .99, .02);
@@ -73,4 +81,17 @@ test('no chart: football with no clock, soccer, before the first play, and the h
 test('touching the chart shows that moment, and letting go goes back to now', async () => {
   const c = await show('volleyball', VOLLEY), svg = c.p.locator('.wpsec svg'); await svg.scrollIntoViewIfNeeded(); const r = await svg.boundingBox(), txt = async () => (await c.p.locator('.wpsec .wpr b').allInnerTexts()).map(parseFloat)[1], now = await txt();
   await c.p.mouse.move(r.x + 12, r.y + 40); await sleep(100); const then = await txt(); assert.ok(then < now, `${then} at the start, ${now} now`); await c.p.mouse.move(r.x + 12, r.y + r.height + 200); await sleep(150); assert.equal(await txt(), now); await c.close();
+});
+
+// ---------- The Roku feed ----------
+test('Roku gets the same numbers, small enough for a TV chart, and app versions from before are left alone', () => {
+  const evs = [...VOLLEY.slice(0, 3), ...Array.from({ length: 24 }, (_, i) => [rally('home'), rally('away')]).flat(), rally('home'), rally('home')], many = [...evs]; for (let n = 2; n <= 4; n++) many.push(lineup('home'), lineup('away'), play('set', 'home', 'team', '', { data: { n } }), ...Array.from({ length: 24 }, () => [rally('home'), rally('away')]).flat(), rally(n === 4 ? 'home' : 'away'), rally(n === 4 ? 'home' : 'away'));
+  const check = (sport, events, meta = {}) => {
+    const m = { ...META, liveAt: NOW - 1e6, status: '', ...meta }, v = tvView(sport, { meta: m, events }, NOW), c = v.chance; if (!c) return c;
+    const T = W.track(sport, engine(sport === 'softball' ? 'baseball' : sport), m, events, { status: v.status, now: NOW });
+    near(c.home / 100, T.pNow, .0006, sport); assert.equal(Math.round(10 * (c.home + c.away)), 1000); assert.ok(c.pts.length <= 160, sport + ' ' + c.pts.length); assert.equal(c.pts.at(-1)[1], c.home); assert.equal(v.win, null, 'win is basketball\'s, with its quarters');
+    c.pts.forEach(([x, y], i) => { assert.ok(x >= 0 && x <= 100 && y >= 0 && y <= 100); if (i) assert.ok(x >= c.pts[i - 1][0]); }); assert.equal(c.marks[0][0], 0); assert.equal(c.marks.at(-1)[1], 100); c.marks.forEach(k => assert.equal(typeof k[2], 'string')); return c;
+  };
+  assert.equal(check('volleyball', evs).marks.length, 1); assert.equal(check('volleyball', many).marks.length, 4); assert.equal(check('softball', ballGame(K(9))).marks.length, 7); check('baseball', ballGame([...K(3), { k: 'pa', code: 'HR' }])); assert.deepEqual([check('football', FIELD, CLOCK(300)).marks.length, check('football', FIELD, { status: 'final' }).home], [4, 100]);
+  assert.equal(check('football', FIELD), null, 'no clock'); assert.equal(check('volleyball', [], { liveAt: 0 }), null, 'pregame'); assert.ok(!('chance' in tvView('soccer', { meta: { ...META }, events: [play('goal', 'home', 'h1', '1H')] }, NOW)));
 });
