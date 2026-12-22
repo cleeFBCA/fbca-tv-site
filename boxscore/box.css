@@ -243,7 +243,10 @@
 @media (max-width: 540px) {
   .ebx table.drv .mk { display: none; }
   .ebx table.drv th, .ebx table.drv td { padding-left: 3px; padding-right: 3px; font-size: 15px; }
-  .ebx table.drv th { font-size: 12px; letter-spacing: .04em; }
+  .ebx table.drv th { font-size: 11px; letter-spacing: 0; }
+  .ebx table.drv td { font-size: 14px; white-space: normal; }
+  .ebx table.drv td:first-child, .ebx table.drv th:first-child { padding-left: 10px; }
+  .ebx table.drv td:nth-child(2) { min-width: 72px; }
 }
 /* Baseball: who's at bat and who's pitching now */
 .ebx .mu { padding: 2px 16px; }

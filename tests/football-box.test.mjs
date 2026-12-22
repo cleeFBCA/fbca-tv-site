@@ -188,6 +188,10 @@ test('a phone: no sideways scroll, at the live and final looks', async () => {
     const pg = await show(game(meta.status ? FULL : FULL.slice(0, -4), meta), { url, size: { width: 375, height: 800 } });
     assert.ok(await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth), url);
     // The drives fit whole: how each ended is never off the side
-    if (url === '/boxscore/') assert.ok(await pg.locator('table.drv').evaluate(t => t.scrollWidth <= t.parentElement.clientWidth), 'drives'); await pg.done();
+    const fits = () => pg.locator('table.drv').evaluate(t => t.parentElement.clientWidth - t.scrollWidth);
+    if (url === '/boxscore/') { assert.ok(await fits() >= 0, 'drives: ' + await fits());
+      // and with a wide font, as on a phone that couldn't load ours
+      await pg.addStyleTag({ content: '* { font-family: Verdana, "DejaVu Sans", sans-serif !important; }' }); assert.ok(await fits() >= 0, 'drives in a wide font: ' + await fits()); }
+    await pg.done();
   }
 });
