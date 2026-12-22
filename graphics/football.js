@@ -113,7 +113,8 @@
   // Penalty yards as enforced: half the distance to the goal when the yards are more than that
   const halfDist = (yds, toGoal) => yds > toGoal / 2 ? Math.floor(toGoal / 2) : yds;
 
-  // Applies one event to sit (changed in place, and returned). out, when given, gets what happened: { res, pen }
+  // Applies one event to sit (changed in place, and returned). out, when given, gets what happened: { res, pen, end }
+  // (end: where the ball was, on the offense's yard line, when the series ended on downs or on a loss of down)
   const apply = (meta, sit, e, out) => {
     const d = dataOf(e), o = out || {};
     if (e.type === 'fix') {
@@ -137,9 +138,10 @@
     if (e.type !== 'play') return sit;
     const was = { poss: sit.poss || e.side, phase: sit.phase };
     applyPlay(sit, e, d, o);
-    const n = otNum(sit.q);
+    const n = otNum(sit.q), lod = d.k === 'pen' && sit.phase === 'scrim' && was.phase === 'scrim' && sit.poss !== was.poss;
+    if (o.res === 'downs' || lod) o.end = 100 - sit.spot;   // (before overtime moves the ball)
     // (a penalty only when it ends the possession: a loss of down on 4th)
-    if (n && (d.k !== 'pen' || (sit.phase === 'scrim' && was.phase === 'scrim' && sit.poss !== was.poss))) {
+    if (n && (d.k !== 'pen' || lod)) {
       // Overtime: no kickoffs. A possession ends with a score (and its try), a turnover or a stop; then the other team
       // starts from the 25, or the period is over once both have had the ball. From the 3rd: one two-point play each.
       // (an interception ends it even when the passing team gets the ball back on the return)

@@ -49,3 +49,7 @@ test('football: a new overtime, a touchdown before its try, a drive that ends on
   await p.show({}, [at('home', 20), P('home', { k: 'pass', qb: 'h1', to: 'h7', yds: 50 }), at('home', 70, { down: 4, dist: 5 }), P('home', { k: 'run', by: 'h3', yds: 3 })]); assert.match(await p.pane('talk'), /turnover on downs/); 
   await p.show({ rosters: { home: [{ id: 'x1', num: '1', name: 'One' }, { id: 'x0', num: '0', name: 'Zero' }, { id: 'x9', num: '', name: 'None' }], away: [] } }, []); await p.tab('players'); assert.match(await p.pane('players'), /#0.*Zero.*#1.*One.*None/); assert.deepEqual(p.errors, []); await p.context().close();
 });
+test('football: numbers typed as #12 don\'t mix up the roster', async () => {
+  const p = await page('football'); await p.show({ rosters: { home: ['#12', '3', '20', '#4', '1', '0'].map((num, i) => ({ id: 'r' + i, num, name: 'Name' + num.replace('#', 'x') })), away: [] } }, []); await p.tab('players');
+  assert.match(await p.pane('players'), /Name0.*Name1\b.*Name3.*Name20.*Namex12.*Namex4/); assert.deepEqual(p.errors, []); await p.context().close();
+});

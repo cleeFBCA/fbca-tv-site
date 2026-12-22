@@ -314,7 +314,7 @@
     const drive = first < 0 ? [] : P.slice(first).filter(p => inDrive(p, side));
     const ended = !(sit.phase === 'scrim' && sit.poss === side), lp = drive[drive.length - 1];
     const start = drive.length ? drive[0].before.spot : sit.spot;
-    const end = !ended ? sit.spot : !lp ? start : lp.after.phase === 'try' && lp.after.poss === side ? 100 : lp.after.phase === 'scrim' && lp.after.poss === side ? lp.after.spot : lp.out.res === 'downs' ? 100 - lp.after.spot : lp.before.spot;
+    const end = !ended ? sit.spot : !lp ? start : lp.after.phase === 'try' && lp.after.poss === side ? 100 : lp.after.phase === 'scrim' && lp.after.poss === side ? lp.after.spot : lp.out.end != null ? lp.out.end : lp.before.spot;
     return { at, side, ended, start, lp, n: drive.filter(p => SCRIM.includes(kindOf(p))).length, yds: end - start, fd: drive.filter(p => p.out.res === 'first').length };
   };
   // How a drive that's over ended, from its last play
@@ -620,7 +620,7 @@
         c.append(d);
       }
       // The rest of the roster by number, to put a name to a jersey
-      const rest = t.players.filter(p => !p.has).sort((x, y) => (/\d/.test(x.num) ? parseInt(x.num, 10) : 999) - (/\d/.test(y.num) ? parseInt(y.num, 10) : 999));
+      const rest = t.players.filter(p => !p.has).sort((x, y) => (/^\s*\d/.test(x.num) ? parseInt(x.num, 10) : 999) - (/^\s*\d/.test(y.num) ? parseInt(y.num, 10) : 999));
       if (!t.byId.size) c.append(el('p', 'foot', 'No roster entered on the stat keeper page.'));
       else if (rest.length) {
         const r = el('div', 'rest');

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The version: the date of the change, and a letter for each change that day. It goes up with every change (see version.js). -->
-<meta name="eota-version" content="2026.12.22a">
+<meta name="eota-version" content="2026.12.22b">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EOTA Football Scorebug</title>
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAEH0lEQVR42u2WS2xVVRSG/3/tc24vbS99UUoFLgq0xYpIkRSkEA3MfATFCDhgYBz4SoxxqImOjBGZiK+ZJkaQmBBifESDTkRTJTyKwYC1xdsCLdzb1r7u49xz9l4OemlT7MDEMOufNVnJ2uvLztrrz2Zi9RLcSgluseYB84D/L+9mIOEUS6p0a7NL1rmKMpC0VscL+GNQfuo2uWKp5j/KlNVWTvUlIQKn6GhyD6+3VQvUNxDCulJpY7W2Jd3wpAxP0ggIkAABgDc6TKVzAHQqFB1NdluzCyKQ6Enz527vbD8H/pa4j/IyBBHuWe4GRjmS5dSRad2UTotTVnH4mQIFAJbVaCwm352Td7/3MhNsaVRrNTPBsTw3rXRv7S4ao9ZhYJTOsaoCRzrNoU6vMo4De4KldXjtqN/VJyIz9y7NYPtakPAMsgVW1+Lgt8xM8MDeYjFCT9osqrSnU+b8FbQsBUBr9c6lUNXyWnalFMCO1ujJDqXhU+noxb7YHEMey6pn8MInsVRGysq0L8NXHyk+ttG+d9zzPY152Lwq6ur3t78ZE+CdfcG6JF4+5HX1m5GsAth1rw2KyBbcjjW6OOGnJzj9EEoACjyDP69Lb7o0qaFJCUMLxWQe1XEsSiAR1wsDAiAIGY/hUkZ+v0qAd9S7+1td3xDT4+y4Sx5abz8+4U0DSntARWRx+Nngx1fyv71RaFvhLg6yPI7qSkQOJChoWAgReAIhoCjzVAQAdrbZ2gb56qzZ/40vBrs2RiKwOtceVFeoc6iuRNzH0CQLRWxYYeOe5ENGlvUL1Tl4nvqm9GCcQzyGRzdEhTGe6JbTKdOdCjc3YUPSnUrJLIASnsHu98u6r4lvdCzHe1bYyHFNox75RQohayu0GIFEw0Isq9EgpGdI4oEW27qc4xP69t5QEVbEVMjd7dGpVGw2QGEVOhWA78ETNtagL4Mn2m1tpV4dwevHYqpoX+kiC3ej+PGNlsRkASJKIFdkNq/bW11dpQ5PcgZQHgOJz54PcgEaqvHSp7HPT5p9H/r79xYB/NojB4/7l0e4arG7vd6NB0hWIB+iPqEPrrdhxKc/il0cNCIw1CPPBVvu5p5N0Qc/+DND7r2O3uvIjMM3yAa4b7VdlNDOXjnXz/NX5Otz5vII1y53O9uss8gV+dcgR3PY0mRHI/PlGZ5OmWyAiTxGczzc6fVfQ/tKN2uTfQOhOuXWZrut2eWKAHBhQBqqdNNqe/Sktziht9VoEGJBDEdPmb5hRo6eqCpDC2LGhVThC4zRQsgZL3IK6+gUqSEpRkzWqRAVcc0VODQhA6Ncl3ShpVV8ccb0pMU66o0j/5ZTRI6zzI4EWTLFyyO8lJHEAiTi2tKozY1qhPkiLgzIsTNeepwiM8ZGzmVwnHFVzv+L5gHzAPwDMNXxTQ6uySIAAAAASUVORK5CYII=">
@@ -3596,7 +3596,9 @@
   const nameOf = side => s[side].name || (side === 'home' ? 'Home' : 'Away');
 
   // ---------- Clock ----------
-  const setClock = (ms, run) => { s.clock = { run: run != null ? run : s.clock.run, ms: Math.max(0, ms), at: Date.now() }; };
+  // clockPressed: when the clock was last changed by hand on this page (auto: by the stat keeper's plays, or a reset), for sharing it
+  let clockPressed = 0;
+  const setClock = (ms, run, auto) => { if (!auto) clockPressed = Date.now(); s.clock = { run: run != null ? run : s.clock.run, ms: Math.max(0, ms), at: Date.now() }; };
   const toggleClock = () => {
     const ms = clockMs(s.clock);
     if (!s.clock.run && ms <= 0) return;
@@ -3913,7 +3915,7 @@
     const lastE = fGame.events[fGame.events.length - 1];
     const toNow = fresh && lastE && lastE.type === 'to' && (lastE.side === 'home' || lastE.side === 'away');
     s.home.to = sit.to.home; s.away.to = sit.to.away;
-    if (toNow) { s.note = { kind: 'to', side: lastE.side }; s.toCall = { side: lastE.side, at: Date.now() }; if (s.clock.run) setClock(clockMs(s.clock), false); s.play.on = false; } else clearTO();
+    if (toNow) { s.note = { kind: 'to', side: lastE.side }; s.toCall = { side: lastE.side, at: Date.now() }; if (s.clock.run) setClock(clockMs(s.clock), false, true); s.play.on = false; } else clearTO();
     save();
   };
   $('follow').checked = follow;
@@ -3933,57 +3935,63 @@
   // Halftime goes too. Final doesn't: for football it's the stat keeper's button.
   const SK_KEY_LS = 'eota-stats-key'; // the same key the stat keeper pages save on this computer
   const skKey = () => { try { return JSON.parse(localStorage.getItem(SK_KEY_LS) || '""'); } catch (e) { return ''; } };
-  // Two computers can have the scorebug open and following (a backup): only the page whose clock is the one shared takes it
-  // down, and halftime is sent once per press of HALF and taken back only by the page that sent it.
-  let shareSig = '', shareAnchor = null, shareAt = 0, shareSentAt = 0, shareBusy = false, shareMsg = '', shareWait = 0, shareOn = false, qtrSeen = null, halfDue = false, halfMine = false;
+  // Two computers can have the scorebug open and following (a backup). The one whose clock is shared keeps sharing it; the
+  // other sends nothing by itself, whatever happens (a lost connection, a timeout, a new game), and takes over when the
+  // clock is changed by hand on it. Which one it is comes from the shared clock's startedAt: shareMem keeps the ones this
+  // computer sent, through a reload. Halftime is sent once per press of HALF, and taken back only by the page that sent it.
+  const SHARE_LS = 'eota-football-share';
+  const shareMem = { own: '', sent: [], due: '', half: '' }; // own: 'mine', 'theirs' or '' (none seen yet); due, half: the game HALF waits for, was sent to
+  try { const m = JSON.parse(localStorage.getItem(SHARE_LS) || '{}'); if (Array.isArray(m.sent)) Object.assign(shareMem, m); } catch (e) { /* starts fresh */ }
+  const shareKeep = o => { if (Object.keys(o).every(k => shareMem[k] === o[k])) return; Object.assign(shareMem, o); try { localStorage.setItem(SHARE_LS, JSON.stringify(shareMem)); } catch (e) {} };
+  const shareOwner = g => { const c = g.meta.clock; if (c && c.startedAt) shareKeep({ own: shareMem.sent.includes(c.startedAt) ? 'mine' : 'theirs' }); return shareMem.own; };
+  let shareSig = '', shareAnchor = null, shareAt = 0, shareBusy = false, shareMsg = '', shareWait = 0, shareOn = false, qtrSeen = null;
   const sharePost = (g, key, meta) => fetch(STAT_API + '/meta?game=football', { method: 'POST', signal: AbortSignal.timeout(8000), headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key }, body: JSON.stringify({ gameId: g.meta.gameId, meta }) });
   const shareClock = async () => {
     if (shareBusy || !one.ok()) return;
-    if (s.qtr !== qtrSeen) { halfDue = qtrSeen !== null && s.qtr === 'HALF'; qtrSeen = s.qtr; }
+    if (s.qtr !== qtrSeen) {
+      if (s.qtr !== 'HALF') shareKeep({ due: '' }); else if (qtrSeen !== null) shareKeep({ due: fGame && fGame.meta ? fGame.meta.gameId : '' });
+      qtrSeen = s.qtr;
+    }
     const key = skKey();
-    // Another computer's scorebug shared since this one did
-    const other = g => !!(g.meta.clock && shareSentAt && g.meta.clock.startedAt > shareSentAt);
     if (!follow && shareOn && fGame && key) {   // Follow turned off: the clock comes down with it, or it would run on alone
-      shareOn = false; shareSig = ''; if (other(fGame) || fGame.meta.status === 'final') return;
+      shareOn = false; shareSig = ''; if (shareOwner(fGame) !== 'mine' || fGame.meta.status === 'final') return;
       shareBusy = true; try { await sharePost(fGame, key, { clockSrc: '' }); } catch (e) { /* it goes away by itself in a couple of minutes */ } finally { shareBusy = false; } return;
     }
     const g = follow && fUp ? fGame : null;
     if (!g || !g.meta || g.meta.status === 'final') { shareMsg = ''; shareSig = ''; return; }
     if (!key) { shareMsg = 'key'; return; }
     if (Date.now() < shareWait) return;
-    const now = Date.now(), q = FB.replay(g.meta, g.events).sit.q, bugQ = /^[1-4]$/.test(s.qtr) ? s.qtr + 'Q' : s.qtr;
+    const q = FB.replay(g.meta, g.events).sit.q, bugQ = /^[1-4]$/.test(s.qtr) ? s.qtr + 'Q' : s.qtr, own = shareOwner(g), gid = g.meta.gameId;
     const sameQ = bugQ === 'OT' ? /OT/.test(q) && s.otLen > 0 : bugQ === q;
-    const left = clockMs(s.clock), run = s.clock.run && left > 0, meta = {};
-    if (sameQ) Object.assign(meta, { clockSrc: 'scorebug', qMin: s.qLen, ...(s.otLen ? { otMin: s.otLen } : {}), clock: { run, startedAt: now, base: left, len: qtrLen(s.qtr) } });
-    else if (g.meta.clockSrc && shareOn && !other(g)) meta.clockSrc = '';
+    const left = clockMs(s.clock), now = Date.now(), run = s.clock.run && left > 0, meta = {}; // (left and now together: the replay takes time)
+    // A running clock is pinned by when it would reach 0:00: sent again only if that moved, and once a minute
+    const anchor = run ? now + left : left, sig = JSON.stringify([gid, run, s.qLen, s.otLen]);
+    if (sameQ && own === 'theirs' ? now - clockPressed < 120000 : sameQ && (sig !== shareSig || Math.abs(anchor - shareAnchor) > 50 || now - shareAt >= 60000))
+      Object.assign(meta, { clockSrc: 'scorebug', qMin: s.qLen, ...(s.otLen ? { otMin: s.otLen } : {}), clock: { run, startedAt: now, base: left, len: qtrLen(s.qtr) } });
+    else if (!sameQ && own === 'mine' && g.meta.clockSrc) meta.clockSrc = '';
     // Halftime: this page's HALF, once the 2nd quarter's plays are in and until the 3rd starts
-    if (halfDue && q === '2Q' && g.meta.status !== 'half' && g.events.some(e => e.type === 'play')) meta.status = 'half';
-    else if (g.meta.status === 'half' && (q !== '2Q' || (halfMine && s.qtr !== 'HALF'))) meta.status = '';
-    if (!Object.keys(meta).length) { shareMsg = s.qtr === 'HALF' || s.qtr === 'FINAL' || bugQ === 'OT' && !s.otLen ? '' : 'quarter'; return; }
-    // A running clock is pinned by when it would reach 0:00: sent again only if that moved
-    const anchor = run ? now + left : left, sig = JSON.stringify([g.meta.gameId, sameQ, run, s.qLen, s.otLen]);
-    // Just opened, with a clock already shared: the same one means this page was reloaded, and it carries on. A different one
-    // is another computer's (this is a backup): it's left alone until something is changed here.
-    const c = g.meta.clock;
-    if (sameQ && !shareSentAt && c && g.meta.clockSrc && now - (g.meta.clockAt || 0) < 150000) {
-      const theirs = c.run ? (c.startedAt || 0) + (c.base || 0) : c.base || 0, ours = !!c.run === run && Math.abs(theirs - anchor) < 2000;
-      shareSig = sig; shareAnchor = anchor; shareAt = 0; shareOn = ours; shareSentAt = ours ? now : (c.startedAt || 1) - 1; shareMsg = 'ok';
+    if (g.meta.status === 'half') {
+      if (shareMem.due === gid) shareKeep({ due: '' });
+      if (q !== '2Q' || (shareMem.half === gid && s.qtr !== 'HALF')) meta.status = '';
+    } else if (shareMem.due === gid && q === '2Q' && g.events.some(e => e.type === 'play')) meta.status = 'half';
+    if (!Object.keys(meta).length) {
+      shareMsg = sameQ ? own === 'theirs' ? 'other' : 'ok' : s.qtr === 'HALF' || s.qtr === 'FINAL' || bugQ === 'OT' && !s.otLen ? '' : 'quarter'; return;
     }
-    const moved = shareAnchor === null || Math.abs(anchor - shareAnchor) > 50;
-    // (this clock moves only by a button here, so a move always goes out; the once-a-minute check-in is for the page sharing)
-    if (sig === shareSig && meta.status == null && !moved && (other(g) || now - shareAt < 60000)) return;
     shareBusy = true;
     try {
+      if (meta.clock) shareKeep({ sent: [...shareMem.sent, now].slice(-8) }); // (before it goes: the answer can be lost)
       const r = await sharePost(g, key, meta);
       if (r.ok) {
-        shareSig = sig; shareAnchor = anchor; shareAt = shareSentAt = now; shareOn = sameQ; shareMsg = sameQ ? 'ok' : ''; shareWait = now + 250;
-        if (meta.status === 'half') { halfDue = false; halfMine = true; } else if (meta.status === '') halfMine = false;
+        shareWait = Date.now() + 250;
+        if (meta.clock) { shareSig = sig; shareAnchor = anchor; shareAt = now; shareOn = true; shareMsg = 'ok'; if (clockPressed <= now) clockPressed = 0; }
+        else if (meta.clockSrc === '') { shareSig = ''; shareOn = false; shareMsg = ''; }
+        if (meta.status === 'half') shareKeep({ due: '', half: gid }); else if (meta.status === '') shareKeep({ half: '' });
       } else { shareMsg = r.status === 401 ? 'badkey' : 'down'; shareWait = now + (r.status === 401 ? 15000 : 3000); } // (a new game: the connection brings it)
     } catch (e) { shareMsg = 'down'; shareWait = Date.now() + 3000; }
     finally { shareBusy = false; }
   };
   const SHARE_TEXT = { ok: 'Game clock shared with the stat keeper.', key: 'Enter the stat keeper key once on this computer to share the game clock.', badkey: "That stat keeper key was turned down. Check it with Mr. Lee.",
-    down: "Couldn't share the game clock. Trying again.", quarter: 'The game clock is shared once this page and the stat keeper are on the same quarter.' };
+    down: "Couldn't share the game clock. Trying again.", other: 'Another computer\'s scorebug is sharing the game clock. Start, stop or set the clock here to share this one instead.', quarter: 'The game clock is shared once this page and the stat keeper are on the same quarter.' };
   const shareTick = () => {
     shareClock().catch(e => console.error(e));
     const t = SHARE_TEXT[shareMsg] || ''; if ($('clockShareStatus').textContent !== t) $('clockShareStatus').textContent = t;
@@ -4126,7 +4134,7 @@
   $('btnNewGame').onclick = () => {
     if (!confirm(`Reset the game? Both scores go to 0, the clock to the start of the 1st, and timeouts to ${s.toHalf}. The teams stay.`)) return;
     ['away', 'home'].forEach(k => { s[k].score = 0; s[k].to = s.toHalf; });
-    s.qtr = '1'; setClock(qtrLen('1'), false); s.down = 1; s.dist = 10; s.poss = ''; s.note = null; s.td = null; s.play.on = false;
+    s.qtr = '1'; setClock(qtrLen('1'), false, true); s.down = 1; s.dist = 10; s.poss = ''; s.note = null; s.td = null; s.play.on = false;
     save();
   };
   // Load from schedule: the football games; picking one fills in the opponent and puts the home team on the right.
@@ -4215,7 +4223,7 @@
       const i = at.has(key(p)) ? at.get(key(p)) : out.findIndex(r => String(p.name || '').trim() && String(r.name || '').trim().toLowerCase() === String(p.name).trim().toLowerCase());
       if (i >= 0) out[i] = fillIn(out[i], p); else { at.set(key(p), out.length); out.push(skRec(t, p)); }
     }
-    return out.sort((a, b) => (/\d/.test(a.num) ? parseInt(a.num, 10) : 999) - (/\d/.test(b.num) ? parseInt(b.num, 10) : 999) || String(a.name).localeCompare(String(b.name)));
+    return out.sort((a, b) => (/^\s*\d/.test(a.num) ? parseInt(a.num, 10) : 999) - (/^\s*\d/.test(b.num) ? parseInt(b.num, 10) : 999) || String(a.name).localeCompare(String(b.name)));
   };
   const PHOTO_W = 440, PHOTO_H = 528, HEADROOM = 40;
   // A cutout (transparent background) is sized from the player's outline; a plain photo fills the frame from the top.
@@ -4590,7 +4598,7 @@
     for (const [side, l] of lists) {
       if (!l.length) continue;
       const g = document.createElement('optgroup'); g.label = nameOf(side);
-      [...l].sort((a, b) => (/\d/.test(a.num) ? parseInt(a.num, 10) : 999) - (/\d/.test(b.num) ? parseInt(b.num, 10) : 999)).forEach(p => g.append(new Option(plName(p) + (p.pos ? ' · ' + p.pos : ''), side + ':' + p.id)));
+      [...l].sort((a, b) => (/^\s*\d/.test(a.num) ? parseInt(a.num, 10) : 999) - (/^\s*\d/.test(b.num) ? parseInt(b.num, 10) : 999)).forEach(p => g.append(new Option(plName(p) + (p.pos ? ' · ' + p.pos : ''), side + ':' + p.id)));
       sel.append(g);
     }
     sel.value = keep;
@@ -4884,7 +4892,7 @@
       const seen = new Map();
       for (const r of rosterOf(side)) { const x = { num: r.num, name: r.name, pos: r.pos, photo: r.photo || '' }; seen.set(key(r), x); out.push(x); }
       for (const p of fRosters()[side] || []) { const k = key(p), had = seen.get(k); if (had) { if (!had.name) had.name = p.name; if (!had.pos) had.pos = p.pos; } else { const x = { num: p.num, name: p.name, pos: p.pos, photo: findPhoto(s[side].name, p.num, p.name) }; seen.set(k, x); out.push(x); } }
-      out.sort((a, b) => (/\d/.test(a.num) ? parseInt(a.num, 10) : 999) - (/\d/.test(b.num) ? parseInt(b.num, 10) : 999) || String(a.name).localeCompare(String(b.name)));
+      out.sort((a, b) => (/^\s*\d/.test(a.num) ? parseInt(a.num, 10) : 999) - (/^\s*\d/.test(b.num) ? parseInt(b.num, 10) : 999) || String(a.name).localeCompare(String(b.name)));
       return [side, out];
     });
     const rsig = JSON.stringify(lists.map(([side, l]) => [nameOf(side), l.map(p => p.num + p.name + p.pos + p.photo.length)]));
@@ -5055,7 +5063,7 @@
     const drive = first < 0 ? [] : P.slice(first).filter(p => inDrive(p, side));
     const ended = !(sit.phase === 'scrim' && sit.poss === side), lp = drive[drive.length - 1];
     const start = drive.length ? drive[0].before.spot : sit.spot;
-    const end = !ended ? sit.spot : !lp ? start : lp.after.phase === 'try' && lp.after.poss === side ? 100 : lp.after.phase === 'scrim' && lp.after.poss === side ? lp.after.spot : lp.out.res === 'downs' ? 100 - lp.after.spot : lp.before.spot;
+    const end = !ended ? sit.spot : !lp ? start : lp.after.phase === 'try' && lp.after.poss === side ? 100 : lp.after.phase === 'scrim' && lp.after.poss === side ? lp.after.spot : lp.out.end != null ? lp.out.end : lp.before.spot;
     return { key, at, side, ended, plays: drive.filter(p => XP_SCRIM.includes(FB.dataOf(p.e).k)).length, yds: end - start };
   };
   const avg1 = (a, b) => b ? (a / b).toFixed(1) : '0.0';
@@ -5280,7 +5288,7 @@
       const out = [], key = p => String(p.num || '').trim() ? '#' + String(p.num).trim() : 'n:' + String(p.name || '').trim().toLowerCase(), seen = new Map();
       for (const r of rosterOf(side)) { const o = { num: r.num, name: r.name, pos: r.pos, photo: r.photo || '' }; seen.set(key(r), o); out.push(o); }
       for (const p of fRosters()[side] || []) { const had = seen.get(key(p)); if (had) { if (!had.name) had.name = p.name; if (!had.pos) had.pos = p.pos; } else { const o = { num: p.num, name: p.name, pos: p.pos, photo: findPhoto(s[side].name, p.num, p.name) }; seen.set(key(p), o); out.push(o); } }
-      out.sort((a, b) => (/\d/.test(a.num) ? parseInt(a.num, 10) : 999) - (/\d/.test(b.num) ? parseInt(b.num, 10) : 999) || String(a.name).localeCompare(String(b.name)));
+      out.sort((a, b) => (/^\s*\d/.test(a.num) ? parseInt(a.num, 10) : 999) - (/^\s*\d/.test(b.num) ? parseInt(b.num, 10) : 999) || String(a.name).localeCompare(String(b.name)));
       return [side, out];
     });
     const rsig = JSON.stringify(lists.map(([side, l]) => [nameOf(side), l.map(p => p.num + p.name + p.pos + p.photo.length)]));

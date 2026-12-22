@@ -196,8 +196,12 @@ test('a phone: no sideways scroll, at the live and final looks', async () => {
   }
 });
 test('a drive that ends on downs counts its last play', async () => {
-  const F = engine('football'), at = (side, spot, more = {}) => play('fix', side, 'team', '', { data: { poss: side, phase: 'scrim', down: 1, dist: 10, spot, ...more } }), P = (side, data) => play('play', side, 'team', '', { data });
-  const evs = [at('home', 20), P('home', { k: 'run', by: 'h3', yds: 9 }), P('home', { k: 'run', by: 'h3', yds: 0 }), P('home', { k: 'run', by: 'h3', yds: 0 }), P('home', { k: 'run', by: 'h3', yds: -4 })]; assert.equal(F.replay({}, evs).sit.poss, 'away');
-  const { tvView } = await import('../workers/stat-keeper/tv.js'); assert.ok(tvView('football', { meta: { gameId: 'g', startedAt: 1, liveAt: 1, names: { home: 'FBCA', away: 'TCS' } }, events: evs }, Date.now()).ok);
-  const { readFileSync } = await import('node:fs'); for (const f of ['boxscore/live.js', 'graphics/football-announcers.html', 'graphics/football-scorebug.html']) assert.ok(readFileSync(ROOT + f, 'utf8').includes("lp.out.res === 'downs' ? 100 - lp.after.spot"), f);
+  const at = (side, spot, more = {}) => play('fix', side, 'team', '', { data: { poss: side, phase: 'scrim', down: 1, dist: 10, spot, ...more } }), P = (side, data) => play('play', side, 'team', '', { data }), run = yds => P('home', { k: 'run', by: 'h3', yds }), Q = q => play('per', 'home', 'team', '', { data: { q } });
+  const lod = P('home', { k: 'pen', pen: 'home', yds: 5, lod: true }), F = engine('football'), end = evs => F.replay({}, evs).plays.at(-1).out.end, OT = [Q('2Q'), Q('3Q'), Q('4Q'), Q('OT'), at('home', 75)];
+  const downs = [at('home', 20), run(9), run(0), run(0), run(-4)], pen = [at('home', 30), run(9), run(0), run(0), lod], ot = [...OT, run(3), run(2), run(1), run(1)];
+  assert.equal(end(downs), 25); assert.equal(end(pen), 34); assert.equal(end(ot), 82); assert.equal(end([...OT, run(3), run(2), run(1), lod]), 76);
+  const { readFileSync } = await import('node:fs'), src = readFileSync(ROOT + 'boxscore/live.js', 'utf8'), a = src.indexOf('  const fbDriveOf = '), b = src.indexOf('  // How a drive that', a), FB_SCRIM = ['run', 'pass', 'inc', 'sack', 'int'];
+  const driveOf = new Function('FB_SCRIM', 'fbKind', src.slice(a, b) + 'return fbDriveOf;')(FB_SCRIM, p => F.dataOf(p.e).k), yds = evs => { const r = F.replay({}, evs), d = driveOf(r.plays, { phase: '' }); return [d.side, d.yds]; };
+  assert.deepEqual(yds(downs), ['home', 5]); assert.deepEqual(yds(pen), ['home', 4]); assert.deepEqual(yds(ot), ['home', 7]);
+  for (const f of ['graphics/football-announcers.html', 'graphics/football-scorebug.html']) assert.ok(readFileSync(ROOT + f, 'utf8').includes('lp.out.end != null ? lp.out.end : lp.before.spot'), f);
 });

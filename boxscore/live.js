@@ -341,7 +341,7 @@
     const drive = first < 0 ? [] : P.slice(first).filter(p => inDrive(p, side));
     const ended = !(sit.phase === 'scrim' && sit.poss === side), lp = drive[drive.length - 1];
     const start = drive.length ? drive[0].before.spot : sit.spot;
-    const end = !ended ? sit.spot : !lp ? start : lp.after.phase === 'try' && lp.after.poss === side ? 100 : lp.after.phase === 'scrim' && lp.after.poss === side ? lp.after.spot : lp.out.res === 'downs' ? 100 - lp.after.spot : lp.before.spot;
+    const end = !ended ? sit.spot : !lp ? start : lp.after.phase === 'try' && lp.after.poss === side ? 100 : lp.after.phase === 'scrim' && lp.after.poss === side ? lp.after.spot : lp.out.end != null ? lp.out.end : lp.before.spot;
     return { at, side, ended, start, lp, q: drive.length ? drive[0].before.q : sit.q, n: drive.filter(p => FB_SCRIM.includes(fbKind(p))).length, yds: end - start, fd: drive.filter(p => p.out.res === 'first').length };
   };
   // How a drive that's over ended, from its last play
@@ -705,8 +705,10 @@
       const first = Math.min(...today.map(g => Date.parse(g.start))) - STATS_LEAD_MS, m = s.meta || {};
       const started = Math.max(...[m.startedAt, m.liveAt].filter(t => t >= first), 0);
       const plays = Math.min(...(s.events || []).map(e => e.at || 0).filter(t => t >= first));
-      // New Game can be pressed early (right after the first game): with no "Start the game", the first play says which
-      const late = !(m.liveAt >= first) && isFinite(plays) && today.filter(g => Date.parse(g.start) <= plays).sort((a, b) => Date.parse(b.start) - Date.parse(a.start))[0];
+      // New Game can be pressed early (right after the first game): with no "Start the game", and New Game pressed after the
+      // first game's start (not before it: that's the first game, starting late), the first play says which. It can come a
+      // few minutes before the scheduled time.
+      const late = !(m.liveAt >= first) && m.startedAt > first + STATS_LEAD_MS && isFinite(plays) && today.filter(g => Date.parse(g.start) - 10 * 60000 <= plays).sort((a, b) => Date.parse(b.start) - Date.parse(a.start))[0];
       if (late && late !== today.reduce((a, b) => Date.parse(b.start) < Date.parse(a.start) ? b : a)) return late;
       const at = started || plays;
       return isFinite(at) ? scheduleFor(schedule, sched.sport, at) || sched.game : sched.game;

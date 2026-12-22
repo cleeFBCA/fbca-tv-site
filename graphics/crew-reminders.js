@@ -53,8 +53,9 @@
     const first = startOf(today[0]) - LEAD_MS;
     const started = Math.max(...[g.meta.startedAt, g.meta.liveAt].filter(t => t >= first), 0);
     const plays = Math.min(...g.events.map(e => e.at || 0).filter(t => t >= first));
-    // New Game can be pressed early: with no "Start the game", a first play after a later game's start says it's that one
-    const late = !(g.meta.liveAt >= first) && isFinite(plays) ? today.filter(x => startOf(x) <= plays).pop() : null;
+    // New Game can be pressed early, after the first game: with no "Start the game", a first play from 10 minutes before a
+    // later game's start says it's that one (as boxscore/live.js owner)
+    const late = !(g.meta.liveAt >= first) && g.meta.startedAt > startOf(today[0]) && isFinite(plays) ? today.filter(x => startOf(x) - 10 * 60000 <= plays).pop() : null;
     if (late && late !== today[0]) return late;
     const at = started || plays;
     if (!isFinite(at)) return null;

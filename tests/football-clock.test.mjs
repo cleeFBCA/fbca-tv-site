@@ -49,6 +49,22 @@ test('a backup scorebug on another computer leaves the clock and halftime alone,
   await bug.evaluate(() => { document.getElementById('setClk').value = '3:07'; document.getElementById('btnSet').click(); }); await click('[data-adj="-1000"]'); await click('[data-adj="1000"]'); await sleep(300); await click('#btnRun'); await until('running again', m => m.clock.run); await click('#btnRun'); await until('stopped', m => !m.clock.run);
   await bug.evaluate(() => { document.getElementById('setClk').value = '3:07'; document.getElementById('btnSet').click(); }); await until('3:07 again', m => left(m) === 187); assert.deepEqual(o.p.errors, []);
 });
+const set = (p, v) => p.evaluate(v => { document.getElementById('setClk').value = v; document.getElementById('btnSet').click(); }, v);
+const steady = async (ms, ok, what) => { for (let i = 0; i < ms / 150; i++) { const m = (await get()).meta; assert.ok(ok(m), what + ': ' + JSON.stringify([m.clock, m.status])); await sleep(150); } };
+test('a backup sends nothing by itself: a lost connection, a timeout on its own running clock, a Final taken back, its clock running out', async () => {
+  const o = await real('/graphics/football-scorebug.html?api=' + encodeURIComponent(w.base)), c = o.p.context(); await o.p.addInitScript(k => { localStorage.setItem('eota-football-follow', '1'); localStorage.setItem('eota-stats-key', JSON.stringify(k)); }, KEY); await o.go(); await sleep(1800);
+  assert.match(await o.p.evaluate(() => document.getElementById('clockShareStatus').textContent), /Another computer/);
+  await post('/meta', { gameId: id, meta: { status: 'final' } }); await sleep(600); await post('/meta', { gameId: id, meta: { status: '' } }); await steady(1500, m => left(m) === 187 || left(m) === null, 'Final taken back'); await until('on air again', m => left(m) === 187);
+  await o.p.evaluate(() => { const f = document.getElementById('follow'); for (const on of [false, true]) { f.checked = on; f.onchange({ target: f }); } }); await steady(2000, m => left(m) === 187, 'connected again');
+  // started by hand on the backup, then taken back on the air
+  await set(o.p, '0:09'); await until('the backup', m => left(m) === 9); await o.p.evaluate(() => document.getElementById('btnRun').click()); await until('it runs', m => m.clock.run); await set(bug, '3:07'); await until('on air', m => left(m) === 187);
+  await play('to', {}, 'home'); await steady(1500, m => left(m) === 187, 'a timeout'); await o.p.evaluate(() => document.getElementById('btnRun').click()); await until('the backup, by hand', m => m.clock.run); await sleep(300); await set(bug, '3:07'); await until('on air', m => left(m) === 187 && !m.clock.run); await steady(9500, m => left(m) === 187, 'the backup at 0:00');
+  assert.deepEqual(o.p.errors, []); await c.close();
+});
+test('the page on the air is reloaded: it still shares, even when its last change never got through', async () => {
+  await click('#btnRun'); await until('running', m => m.clock.run); await bug.route('**/meta?game=football', r => r.abort()); await click('#btnRun'); await sleep(500); await bug.unroute('**/meta?game=football'); assert.equal((await get()).meta.clock.run, true);
+  await bug.reload(); await until('stopped', m => !m.clock.run); await sleep(400); await set(bug, '3:07'); await until('3:07', m => left(m) === 187);
+});
 test('the announcer page shows it', async () => {
   const o = await real('/graphics/football-announcers.html?api=' + encodeURIComponent(w.base)); await o.go(); await sleep(1200);
   assert.match(await text(o.p, '#sb'), /1st.*3:07/i); await o.p.context().close();
@@ -64,7 +80,8 @@ test('between quarters no clock is shown until both are on the same quarter', as
 });
 test('halftime, and the 3rd quarter', async () => {
   await click('[data-q="HALF"]'); await until('halftime', m => m.status === 'half' && left(m) === null);
-  await play('per', { q: '3Q' }); await until('halftime over', m => m.status !== 'half'); await click('[data-q="3"]'); await until('3rd', m => left(m) === 720);
+  await bug.reload(); await sleep(1500); assert.equal((await get()).meta.status, 'half', 'reloaded at halftime'); await click('[data-q="2"]'); await until('HALF was a mistake', m => m.status !== 'half');
+  await click('[data-q="HALF"]'); await until('halftime', m => m.status === 'half'); await play('per', { q: '3Q' }); await until('halftime over', m => m.status !== 'half'); await click('[data-q="3"]'); await until('3rd', m => left(m) === 720);
 });
 test('Final is the stat keeper\'s, and the scorebug leaves it alone', async () => {
   await click('#btnRun'); await until('running', m => m.clock.run); await post('/meta', { gameId: id, meta: { status: 'final', score: { home: 0, away: 0 } } }); await sleep(700); const rev = (await get()).rev;
