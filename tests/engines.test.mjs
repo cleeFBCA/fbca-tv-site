@@ -1,0 +1,22 @@
+// The rules every page and server shares: graphics/baseball.js, volleyball.js and football.js.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { engine, play, META, ballGame } from './lib.mjs';
+
+test('baseball: a half ends with the third out, however it was made', () => {
+  const BB = engine('baseball'), K = { k: 'pa', code: 'K' };
+  const a = ballGame([K, K, K]); assert.equal(BB.current(a).top, false); assert.equal(a.at(-1).data.lob, 0);
+  const b = ballGame([K, K, { k: 'pa', code: '1B' }, { k: 'br', code: 'CS', runner: 0 }]); assert.equal(BB.current(b).top, false); assert.ok(b.at(-1).data.lob != null);
+  const c = ballGame([{ k: 'pa', code: 'HR' }]); assert.deepEqual(BB.current(c).score, { home: 0, away: 1 });
+});
+test('volleyball: a corrected score ends a set, and reopens one', () => {
+  const V = engine('volleyball'), start = [play('set', 'home', 'team', '', { data: { n: 1 } })];
+  const won = [...start, play('fix', 'home', 'team', '', { data: { sc: { home: 25, away: 23 } } })]; assert.deepEqual(V.replay({}, won).sets, { home: 1, away: 0 });
+  const back = [...won, play('fix', 'home', 'team', '', { data: { sc: { home: 24, away: 23 } } })]; const s = V.replay({}, back); assert.deepEqual(s.sets, { home: 0, away: 0 }); assert.ok(s.live);
+});
+test('football: the score comes from the plays that are left', () => {
+  const F = engine('football');
+  const td = side => [play('fix', side, 'team', '1Q', { data: { poss: side, phase: 'scrim', down: 1, dist: 10, spot: 90 } }), play('play', side, 'team', '1Q', { data: { k: 'run', yds: 10 } })];
+  const a = td('home'), wrong = td('home'), b = td('away');
+  assert.deepEqual(F.replay(META, [...a, ...wrong, ...b]).sit.sc, { home: 12, away: 6 }); assert.deepEqual(F.replay(META, [...a, ...b]).sit.sc, { home: 6, away: 6 });
+});

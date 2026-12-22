@@ -1,0 +1,37 @@
+# Runs the tests in tests/ (made-up games through the real pages and workers) on every change to the code, and emails a
+# failure. The site publishes either way: run the tests before pushing too (tests/README.md).
+
+name: Tests
+
+on:
+  push:
+    branches: [main]
+    # not for the signup sheet's own updates
+    paths-ignore: ['duties-signups.json', 'duties-guide.json', '**.md']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: tests/package-lock.json
+      - run: npm ci
+        working-directory: tests
+      - run: npx playwright install --with-deps chromium-headless-shell
+        working-directory: tests
+      - run: npm test
+        working-directory: tests

@@ -493,7 +493,9 @@
     let metas = [];
     const keepMeta = () => {
       if (!behindMs || !st || !st.meta) return;
-      const last = metas[metas.length - 1];
+      let last = metas[metas.length - 1];
+      // A new game on the stat keeper: the one before it has no say in what the clock and period were
+      if (last && last.meta.gameId !== st.meta.gameId) { metas = []; last = null; }
       if (last && last.meta === st.meta) return;
       const t = Date.now();
       metas.push({ t, meta: st.meta });

@@ -22,3 +22,7 @@ id_rsa*
 
 # Deliberately NOT ignored: Word ~$ lock files. Those are wanted in commits.
 .DS_Store
+
+# Installed for the tests
+node_modules/
+.wrangler/

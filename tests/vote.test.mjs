@@ -1,0 +1,66 @@
+// The fan vote: the page fans see, and the vote run from each control page (graphics/fan-vote.js).
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { serve, browser, open, json, sleep } from './lib.mjs';
+
+let site, b;
+before(async () => { site = await serve(); b = await browser(); });
+after(async () => { await b.close(); site.close(); });
+const PIC = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+const poll = (o = {}) => ({ poll: { id: 'p1', match: 'TCS at FBCA', open: o.open !== false, teams: { home: { name: 'FBCA', bg: '#063E0C', fg: '#EAAF0F' }, away: { name: 'TCS', bg: '#112244', fg: '#FFFFFF' } },
+  nominees: [{ num: '1', name: 'Ann Bee', pos: 'G', side: 'home', stat: o.stat || '', photo: true }, { num: '2', name: 'Cat Dee', pos: 'F', side: 'away', stat: '', photo: false }], logos: { home: false, away: false } }, pct: o.pct || [60, 40], leaders: [0], mine: o.mine ?? null });
+const phone = async (st, clock = Date.now()) => {
+  const p = await open(b, site, '/vote/', { size: { width: 390, height: 844 }, clock, answer: async (r, u) => {
+    if (!u.includes('eota-fan-vote.')) return false;
+    if (u.includes('/media')) { st.media = (st.media || 0) + 1; await (st.media <= (st.photoFails || 0) ? r.abort() : json(r, { photos: [PIC, ''], logos: {} })); return true; }
+    if (r.request().method() === 'POST') { if (st.hang) return true; st.mine = JSON.parse(r.request().postData()).choice; await json(r, poll(st)); return true; }
+    if (st.hold) { st.hold = false; st.held = { r, body: poll(st) }; return true; }
+    await json(r, poll(st)); return true;
+  } });
+  await p.waitForSelector('.nom'); await sleep(150); return p;
+};
+const tick = async p => { await p.clock.runFor(15100); await sleep(250); };
+
+test('a refresh updates the ballot in place', async () => {
+  const st = {}, p = await phone(st); await p.evaluate(() => { window.B = document.querySelector('.nom'); B.focus(); });
+  st.stat = '12 PTS'; await tick(p); assert.ok(await p.evaluate(() => document.contains(B) && document.activeElement === B)); assert.equal(await p.locator('.nom .st').first().innerText(), '12 PTS');
+  await p.context().close();
+});
+test('a refresh that answers after the vote doesn\'t bring the buttons back', async () => {
+  const st = {}, p = await phone(st); st.hold = true; await tick(p); await p.evaluate(() => document.querySelector('.nom').click()); await sleep(250);
+  await json(st.held.r, st.held.body); await sleep(250); assert.equal(await p.locator('.nom').count(), 0); await p.context().close();
+});
+test('photos that failed to load are asked for again', async () => { const p = await phone({ photoFails: 1 }); await tick(p); assert.equal(await p.locator('.nom img.ph').count(), 1); await p.context().close(); });
+test('a vote that gets no answer says so', async () => {
+  const st = { hang: true }, p = await phone(st, undefined); await p.context().close();
+  const q = await open(b, site, '/vote/', { answer: async (r, u) => { if (!u.includes('eota-fan-vote.')) return false; if (r.request().method() !== 'POST') await json(r, u.includes('/media') ? { photos: [], logos: {} } : poll()); return true; } });
+  await q.click('.nom'); await sleep(10800); assert.ok(await q.locator('.nom').first().isEnabled()); assert.match((await q.locator('.warn').allInnerTexts()).join(), /didn.t go through/); await q.context().close();
+});
+
+// The vote server as the control pages see it, cleaning names as the real one does
+const server = () => { const S = { sent: [], d: { poll: null } }, cut = (v, m) => String(v || '').replace(/\s+/g, ' ').trim().slice(0, m).trim();
+  S.answer = async (r, u) => {
+    if (!u.includes('eota-fan-vote.')) return false;
+    if (u.includes('/admin')) { const x = JSON.parse(r.request().postData()); S.sent.push(x);
+      if (x.action === 'create') S.d = { poll: { id: 'P9', match: x.match, open: false, nominees: x.nominees.map(n => ({ num: cut(n.num, 3), name: cut(n.name, 30), pos: cut(n.pos, 20), side: n.side, stat: n.stat, photo: !!n.photo })) }, pct: [75, 25], leaders: [0], totals: [3, 1], total: 4 };
+      if (x.action === 'open' || x.action === 'close') S.d.poll.open = x.action === 'open';
+      if (x.action === 'clear') S.d = { poll: null }; }
+    if (S.down) await r.abort(); else await json(r, S.d); return true;
+  }; return S; };
+for (const sport of ['soccer', 'basketball', 'football', 'volleyball']) test('the vote from the control page: ' + sport, async () => {
+  const S = server(), p = await open(b, site, `/graphics/${sport}-scorebug.html`, { answer: S.answer, init: "localStorage.setItem('eota-fan-vote-key', 'k');" });
+  p.on('dialog', d => d.accept()); await sleep(900);
+  const fill = (id, v) => p.evaluate(([id, v]) => { const e = document.getElementById(id); e.removeAttribute('maxlength'); e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); }, [id, v]);
+  const press = async id => { await p.evaluate(id => document.getElementById(id).click(), id); await sleep(700); }, label = () => p.evaluate(() => document.getElementById('fvOpen').textContent), status = () => p.evaluate(() => document.getElementById('fvStatus').textContent);
+  await press('fvOpen'); assert.match(await status(), /at least two/);
+  await fill('fvNum0', '7'); await fill('fvName0', 'Christopher  Montgomery-Featherstonehaugh'); await fill('fvNum1', '8'); await fill('fvName1', 'Bo Long');
+  await press('fvOpen'); assert.equal(await label(), 'Voting is open'); assert.match(await status(), /4 votes/);
+  const made = S.sent.find(x => x.action === 'create'); assert.equal(made.nominees.length, 2); assert.ok(made.match && made.teams.home.name && /^#/.test(made.teams.home.bg));
+  await press('fvClose'); assert.equal(await label(), 'Reopen voting'); await press('fvOpen'); assert.equal(S.sent.filter(x => x.action === 'create').length, 1, 'reopened, not started again');
+  assert.match(await p.evaluate(() => document.getElementById('fvTally').textContent), /3 · 75%/);
+  S.down = true; await press('fvClose'); assert.match(await status(), /Can't reach/); S.down = false;
+  // A reload with an empty form fills it from the server's vote
+  await p.reload(); await sleep(900); for (const i of [0, 1]) await fill('fvName' + i, ''); S.d.pct = [50, 50]; await sleep(4500); assert.equal(await p.evaluate(() => document.getElementById('fvName1').value), 'Bo Long');
+  await press('fvClear'); assert.deepEqual(S.sent.at(-1), { action: 'clear', poll: 'P9' }); assert.match(await status(), /Vote cleared/);
+  assert.deepEqual(p.errors, []); await p.context().close();
+});

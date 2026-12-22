@@ -101,15 +101,32 @@ export const toDevice = (env, which, token, payload) => apple(env, `${host(env, 
 // ---- Is a game of this sport on fbca.tv's schedule now? (So a test game on the stat page doesn't start banners.)
 
 // The game's scheduled start (ms), or 0 if none is on now.
-export async function scheduledNow(game, now = Date.now()) {
-  const r = await fetch('https://fbca.tv/schedule.json', { cf: { cacheTtl: 300 } });
-  if (!r.ok) return 0;
-  const s = await r.json();
-  const g = (s.games || []).find(g => String(g.sport || '').toLowerCase().includes(game)
-    && !/^(cancell?ed|postponed)$/i.test(String(g.notes || '').trim())
+const isOff = g => [g.status, g.notes].some(x => /^(cancell?ed|postponed)$/i.test(String(x || '').trim()));
+export async function scheduledGames(env) {
+  const r = await fetch((env && env.SCHEDULE_URL) || 'https://fbca.tv/schedule.json', { cf: { cacheTtl: 300 } });
+  return r.ok ? (await r.json()).games || [] : [];
+}
+export async function scheduledNow(game, now = Date.now(), env = null) {
+  const g = (await scheduledGames(env)).find(g => String(g.sport || '').toLowerCase().includes(game)
+    && !isOff(g)
     && now >= Date.parse(g.start) - 2 * 3600e3 && now <= Date.parse(g.start) + 4 * 3600e3);
   return g ? Date.parse(g.start) : 0;
 }
+
+// On a doubleheader day (girls at 5, boys at 7): is this game the earlier one, over, with the next one's window open? Its
+// stats must not show as the next game's until the crew starts that one. Over: final, or nothing in it for 30 minutes.
+// The same rule as fbca.tv's (owner and isScheduled in boxscore/live.js). Days are Central: the server's clock is UTC.
+export const finishedBeforeNext = (games, game, st, now = Date.now()) => {
+  const day = ms => new Date(ms).toLocaleDateString('en-CA', { timeZone: 'America/Chicago' });
+  const m = st.meta, plays = (st.events || []).map(e => e.at || 0), lastAt = Math.max(m.startedAt || 0, m.liveAt || 0, ...plays);
+  if (m.status !== 'final' && now - lastAt < 30 * 60000) return false;
+  const today = (games || []).filter(g => String(g.sport || '').toLowerCase().includes(game) && !isOff(g) && day(Date.parse(g.start)) === day(lastAt)).map(g => Date.parse(g.start));
+  if (today.length < 2) return false;
+  const since = Math.min(...today) - 2 * 3600e3, started = Math.max(0, ...[m.startedAt, m.liveAt].filter(t => t >= since));
+  const at = started || Math.min(...plays.filter(t => t >= since), lastAt);
+  const mine = [...today].sort((a, b) => Math.abs(a - at) - Math.abs(b - at))[0];
+  return today.some(t => t > mine && now >= t - 5 * 60000 && now <= t + 3 * 3600e3);
+};
 
 // ---- The banner's content, as LiveActivityController.state() in the app works it out
 

@@ -52,8 +52,8 @@ In this folder:
    key for the control page.
 4. `npx wrangler deploy`.
 
-If the address changes, update `DEFAULT_API` in `vote/index.html` and `FV_API`
-in `graphics/soccer-scorebug.html`.
+If the address changes, update `DEFAULT_API` in `vote/index.html` and `API` in
+`graphics/fan-vote.js` (shared by the control pages).
 
 ## Testing locally
 

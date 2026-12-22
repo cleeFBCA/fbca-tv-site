@@ -1,0 +1,22 @@
+# Tests
+
+Made-up games run through the real pages and workers, in a browser with no internet: nothing here reads or writes the
+live stat keeper or fan vote. GitHub runs them on every change (`.github/workflows/tests.yml`) and emails a failure. The
+site publishes either way, so before a change to the graphics, run them here first:
+
+    cd tests
+    npm ci                              # once
+    npx playwright install chromium     # once
+    npm test                            # everything
+    node --test home.test.mjs           # one file
+
+- `home`: doubleheader nights on the home page and fbca.tv/boxscore, Central times, tabs left open, pause and mute
+- `pages`: every graphics page opens without an error, as the control page, the bug and the key
+- `scorebug`: baseball's halves and hand corrections on air
+- `announcers`: Mid and End, shootouts, own goals, Final and Halftime
+- `vote`: fbca.tv/vote on a phone, and the vote run from each control page
+- `vote-worker`, `stats-worker`: the servers, on this computer (wrangler dev)
+- `crew`: the signup sheet sync and the schedule check, with made-up sheets
+- `engines`: the rules in graphics/baseball.js, volleyball.js and football.js
+
+When a bug is fixed, add the game that showed it.

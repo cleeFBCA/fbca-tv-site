@@ -75,7 +75,7 @@ import { DurableObject } from 'cloudflare:workers';
 import { tvView, latestAt as tvLatestAt } from './tv.js';
 import FB from '../../graphics/football.js';
 import VB from '../../graphics/volleyball.js';
-import { PUSH_GAMES, ENVS, FINAL_STAYS_MIN, pushReady, signApns, createChannel, deleteChannel, broadcast, toDevice, scheduledNow,
+import { PUSH_GAMES, ENVS, FINAL_STAYS_MIN, pushReady, signApns, createChannel, deleteChannel, broadcast, toDevice, scheduledNow, scheduledGames, finishedBeforeNext,
          attributes, bannerState, payload } from './push.js';
 
 const SITE_ORIGINS = ['https://fbca.tv', 'https://www.fbca.tv'];
@@ -979,15 +979,17 @@ const tvBody = async (want, practiceOk, env) => {
     return r.ok ? r.json() : null;
   };
   const usable = st => st && st.meta && (practiceOk || !st.meta.practice) && Date.now() - tvLatestAt(st) < TV_SHOW_MS;
+  // A doubleheader's finished first game isn't the next one's stats (a schedule that can't be read changes nothing)
+  const view = async (g, st) => finishedBeforeNext(await scheduledGames(env).catch(() => []), g, st) ? { ok: false, none: true } : tvView(g, st);
   let body = { ok: false, none: true };
   if (want === 'auto') {
     const all = await Promise.all(TV_GAMES.map(g => read(g).catch(() => null)));
     let best = -1;
     all.forEach((st, i) => { if (usable(st) && (best < 0 || tvLatestAt(st) > tvLatestAt(all[best]))) best = i; });
-    if (best >= 0) body = tvView(TV_GAMES[best], all[best]);
+    if (best >= 0) body = await view(TV_GAMES[best], all[best]);
   } else {
     const st = await read(want).catch(() => null);
-    if (usable(st)) body = tvView(want, st);
+    if (usable(st)) body = await view(want, st);
   }
   return JSON.stringify(body);
 };

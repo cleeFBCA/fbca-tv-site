@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The version: the date of the change, and a letter for each change that day. It goes up with every change (see version.js). -->
-<meta name="eota-version" content="2026.12.21d">
+<meta name="eota-version" content="2026.12.21e">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EOTA Soccer Scorebug</title>
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAEH0lEQVR42u2WS2xVVRSG/3/tc24vbS99UUoFLgq0xYpIkRSkEA3MfATFCDhgYBz4SoxxqImOjBGZiK+ZJkaQmBBifESDTkRTJTyKwYC1xdsCLdzb1r7u49xz9l4OemlT7MDEMOufNVnJ2uvLztrrz2Zi9RLcSgluseYB84D/L+9mIOEUS6p0a7NL1rmKMpC0VscL+GNQfuo2uWKp5j/KlNVWTvUlIQKn6GhyD6+3VQvUNxDCulJpY7W2Jd3wpAxP0ggIkAABgDc6TKVzAHQqFB1NdluzCyKQ6Enz527vbD8H/pa4j/IyBBHuWe4GRjmS5dSRad2UTotTVnH4mQIFAJbVaCwm352Td7/3MhNsaVRrNTPBsTw3rXRv7S4ao9ZhYJTOsaoCRzrNoU6vMo4De4KldXjtqN/VJyIz9y7NYPtakPAMsgVW1+Lgt8xM8MDeYjFCT9osqrSnU+b8FbQsBUBr9c6lUNXyWnalFMCO1ujJDqXhU+noxb7YHEMey6pn8MInsVRGysq0L8NXHyk+ttG+d9zzPY152Lwq6ur3t78ZE+CdfcG6JF4+5HX1m5GsAth1rw2KyBbcjjW6OOGnJzj9EEoACjyDP69Lb7o0qaFJCUMLxWQe1XEsSiAR1wsDAiAIGY/hUkZ+v0qAd9S7+1td3xDT4+y4Sx5abz8+4U0DSntARWRx+Nngx1fyv71RaFvhLg6yPI7qSkQOJChoWAgReAIhoCjzVAQAdrbZ2gb56qzZ/40vBrs2RiKwOtceVFeoc6iuRNzH0CQLRWxYYeOe5ENGlvUL1Tl4nvqm9GCcQzyGRzdEhTGe6JbTKdOdCjc3YUPSnUrJLIASnsHu98u6r4lvdCzHe1bYyHFNox75RQohayu0GIFEw0Isq9EgpGdI4oEW27qc4xP69t5QEVbEVMjd7dGpVGw2QGEVOhWA78ETNtagL4Mn2m1tpV4dwevHYqpoX+kiC3ej+PGNlsRkASJKIFdkNq/bW11dpQ5PcgZQHgOJz54PcgEaqvHSp7HPT5p9H/r79xYB/NojB4/7l0e4arG7vd6NB0hWIB+iPqEPrrdhxKc/il0cNCIw1CPPBVvu5p5N0Qc/+DND7r2O3uvIjMM3yAa4b7VdlNDOXjnXz/NX5Otz5vII1y53O9uss8gV+dcgR3PY0mRHI/PlGZ5OmWyAiTxGczzc6fVfQ/tKN2uTfQOhOuXWZrut2eWKAHBhQBqqdNNqe/Sktziht9VoEGJBDEdPmb5hRo6eqCpDC2LGhVThC4zRQsgZL3IK6+gUqSEpRkzWqRAVcc0VODQhA6Ncl3ShpVV8ccb0pMU66o0j/5ZTRI6zzI4EWTLFyyO8lJHEAiTi2tKozY1qhPkiLgzIsTNeepwiM8ZGzmVwnHFVzv+L5gHzAPwDMNXxTQ6uySIAAAAASUVORK5CYII=">
@@ -22,6 +22,7 @@
 <script src="teams.js"></script>
 <link rel="stylesheet" href="titlebar.css">
 <script src="titlebar.js"></script>
+<script src="fan-vote.js"></script>
 <!--
   Soccer graphics for Eagles on the Air.
 
@@ -4508,106 +4509,20 @@
   });
 
   // --- Fan vote ---
-  // The vote server (workers/fan-vote). ?fvapi=http://localhost:PORT points at a local copy for testing.
-  const FV_API = (() => {
-    const o = new URLSearchParams(location.search).get('fvapi');
-    return o && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(o) ? o : 'https://eota-fan-vote.clee-625.workers.dev';
-  })();
-  const FV_KEY = 'eota-fan-vote-key'; // kept out of the shared state on purpose
-  const fvKey = () => { try { return localStorage.getItem(FV_KEY) || ''; } catch (e) { return ''; } };
-  let fvMsg = '', fvBusy = false;
-  const fvSay = text => { fvMsg = text; renderFv(); };
-
-  // The server's current vote becomes s.fv, so the output's results panel follows it.
-  const fvApply = d => {
-    const p = d && d.poll;
-    // Counts come only with the admin key; the on-air panel uses the shares, like fbca.tv/vote.
-    const next = p ? { poll: p.id, match: p.match, nominees: p.nominees, open: p.open, totals: d.totals || [], total: d.total || 0,
-                       pct: d.pct || [], leaders: d.leaders || [] }
-                   : { poll: '', match: '', nominees: [], open: false, totals: [], total: 0, pct: [], leaders: [] };
-    const now = { poll: s.fv.poll, match: s.fv.match, nominees: s.fv.nominees, open: s.fv.open, totals: s.fv.totals, total: s.fv.total,
-                  pct: s.fv.pct, leaders: s.fv.leaders };
-    if (JSON.stringify(next) === JSON.stringify(now)) return;
-    Object.assign(s.fv, next);
-    // A vote started elsewhere (or before a reload) fills an empty nominee form, so Open
-    // reopens that vote instead of starting a new one.
-    if (next.nominees.length && s.fv.form.every(n => !n.name.trim()))
-      s.fv.form = [0, 1, 2, 3].map(i => { const n = next.nominees[i] || {}; return { side: n.side || 'home', num: n.num || '', name: n.name || '', pos: n.pos || '' }; });
-    save();
-  };
-  const fvAdmin = async body => {
-    const key = fvKey();
-    if (!key) { fvSay('Enter the admin key in Graphics setup → Fan vote first.'); return null; }
-    fvBusy = true; renderFv();
-    try {
-      const r = await fetch(FV_API + '/admin', { method: 'POST', body: JSON.stringify(body),
-        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key }, signal: AbortSignal.timeout(10000) });
-      const d = await r.json().catch(() => ({}));
-      if (!r.ok) { fvMsg = d.error || 'The vote server answered ' + r.status + '.'; return null; }
-      fvMsg = ''; fvApply(d); return d;
-    } catch (e) {
-      fvMsg = "Can't reach the vote server. Check the internet connection."; return null;
-    } finally { fvBusy = false; renderFv(); }
-  };
-  const fvRefresh = async () => {
-    try {
-      const key = fvKey();
-      const r = await fetch(FV_API + '/poll', { cache: 'no-store', headers: key ? { Authorization: 'Bearer ' + key } : {} });
-      if (r.ok) fvApply(await r.json());
-    } catch (e) { /* try again on the next round */ }
-  };
-  // Keep the tally fresh while there's a vote.
-  setInterval(() => { if (s.fv.poll) fvRefresh(); }, 4000);
-  fvRefresh();
-
-  // As the vote server stores them (its clean()): one space at a time, cut to length. Otherwise a long name never matches
-  // the server's copy, and Reopen starts a new vote with an empty tally. (full: for finding the photo)
-  const fvClean = (v, max) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, max).trim();
-  const formNominees = () => s.fv.form.filter(n => n.name.trim())
-    .map(n => ({ num: fvClean(n.num, 3), name: fvClean(n.name, 30), pos: fvClean(n.pos, 20), full: n.name.trim(), side: n.side }));
-  const FV_TEAM = side => teamName(side), FV_COLORS = side => colorsFor(side), FV_LOGO = side => (side === 'home' ? s.homeLogo : s.awayLogo) || '';
-  // From the stat keeper: "2 GOALS · 1 ASSIST", "5 SAVES".
-  const fvStat = n => { const p = teamRoster(n.side).find(x => fvSame(x, n)); return p ? playerLine(n.side, p) : ''; };
-  // ---- What fbca.tv/vote shows for each nominee: a photo (or the team's logo), the number, and their stats ----
-  // A small copy of a picture, so phones download little (once per vote). Photos keep the top (the head).
-  const fvThumb = (src, w, h, contain) => new Promise(ok => {
-    if (!src) return ok('');
-    const img = new Image();
-    img.onload = () => {
-      const k = contain ? Math.min(w / img.width, h / img.height, 1) : Math.max(w / img.width, h / img.height);
-      const c = document.createElement('canvas');
-      c.width = contain ? Math.max(1, Math.round(img.width * k)) : w; c.height = contain ? Math.max(1, Math.round(img.height * k)) : h;
-      c.getContext('2d').drawImage(img, contain ? 0 : (w - img.width * k) / 2, 0, img.width * k, img.height * k);
-      let out = c.toDataURL('image/webp', .8);
-      if (out.length > 76000) out = c.toDataURL('image/webp', .55);
-      ok(out.length > 76000 ? '' : out);
-    };
-    img.onerror = () => ok('');
-    img.src = src;
+  // The vote server, the admin key and the vote itself are in fan-vote.js, shared by the control pages.
+  const FV = EOTA_VOTE.start({
+    read: () => s.fv,
+    write: (next, form) => { Object.assign(s.fv, next, form ? { form } : {}); save(); },
+    render: () => renderFv(),
+    keyHint: 'in Graphics setup → Fan vote',
+    match: () => s.home + ' vs ' + s.away,
+    team: side => ({ ...colorsFor(side), name: teamName(side), logo: (side === 'home' ? s.homeLogo : s.awayLogo) || '' }),
+    // From the stat keeper: "2 GOALS · 1 ASSIST", "5 SAVES".
+    stat: n => { const p = teamRoster(n.side).find(x => EOTA_VOTE.same(x, n)); return p ? playerLine(n.side, p) : ''; },
+    photo: n => fvPhotoOf(n)
   });
-  const fvSame = (a, b) => fvClean(a.name, 30).toLowerCase() === fvClean(b.name, 30).toLowerCase() && (!a.num || !b.num || String(a.num).trim() === String(b.num).trim());
   // The nominee's headshot: added in this tab, or else from Player photos.
-  const fvPhotoOf = n => ((s.fv.form.find(f => f.photo && typeof f.photo === 'string' && f.side === n.side && fvSame(f, n)) || {}).photo) || findPhoto(FV_TEAM(n.side), n.num, n.full || n.name) || '';
-  // Sent with Open voting: the teams (names, colors, logos) and each nominee with a photo and stat line.
-  const fvPayload = async noms => ({
-    teams: Object.fromEntries(await Promise.all(['home', 'away'].map(async side => [side, { ...FV_COLORS(side), name: FV_TEAM(side), logo: await fvThumb(FV_LOGO(side), 240, 240, true) }]))),
-    nominees: await Promise.all(noms.map(async n => ({ ...n, stat: fvStat(n), photo: await fvThumb(fvPhotoOf(n), 220, 264) })))
-  });
-  // While voting is open, keep the stat lines on fbca.tv/vote current (checked every 20 seconds, sent when they change).
-  let fvStatsSent = '';
-  const fvPushStats = async () => {
-    const key = fvKey();
-    if (!key || !s.fv.poll || !s.fv.open || !(s.fv.nominees || []).length) return;
-    const stats = s.fv.nominees.map(fvStat), sig = s.fv.poll + JSON.stringify(stats);
-    if (sig === fvStatsSent || JSON.stringify(stats) === JSON.stringify(s.fv.nominees.map(n => n.stat || ''))) { fvStatsSent = sig; return; }
-    try {
-      const r = await fetch(FV_API + '/admin', { method: 'POST', body: JSON.stringify({ action: 'stats', poll: s.fv.poll, stats }),
-        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key } });
-      if (r.ok) { fvStatsSent = sig; fvApply(await r.json()); }
-    } catch (e) { /* try again next time */ }
-  };
-  setInterval(fvPushStats, 20000);
-  const sameNominees = (a, b) => JSON.stringify(a.map(n => [n.num, n.name, n.pos, n.side])) === JSON.stringify(b.map(n => [n.num, n.name, n.pos, n.side]));
+  const fvPhotoOf = n => ((s.fv.form.find(f => f.photo && typeof f.photo === 'string' && f.side === n.side && EOTA_VOTE.same(f, n)) || {}).photo) || findPhoto(teamName(n.side), n.num, n.full || n.name) || '';
 
   // Nominee rows: team, number, name (suggests players from the lineups and spotlights), position.
   $('fvNoms').replaceChildren(...s.fv.form.map((n, i) => {
@@ -4637,7 +4552,7 @@
     file.addEventListener('change', async () => {
       if (!file.files[0]) return;
       try { s.fv.form[i] = { ...s.fv.form[i], photo: await fittedPhoto(file.files[0]) }; save(); }
-      catch (e) { fvSay("That file isn't a picture Chrome can read. Try a PNG or JPG."); }
+      catch (e) { FV.say("That file isn't a picture Chrome can read. Try a PNG or JPG."); }
       file.value = '';
     });
     row.append(side, num, name, pos, shot, file);
@@ -4706,18 +4621,18 @@
     // The name suggestions, rebuilt only when the lineups change (a rebuild closes them while a name is being typed)
     const sugg = players.filter(([p]) => p.name).map(([p]) => (p.num ? '#' + p.num + ' ' : '') + p.name), suggSig = JSON.stringify(sugg);
     if ($('fvPlayers').dataset.sig !== suggSig) { $('fvPlayers').dataset.sig = suggSig; $('fvPlayers').replaceChildren(...sugg.map(x => new Option(x))); }
-    const same = !!v.poll && sameNominees(formNominees(), v.nominees);
+    const same = FV.isCurrent();
     const open = $('fvOpen');
     open.textContent = v.open ? (same ? 'Voting is open' : 'Start a new vote') : same ? 'Reopen voting' : 'Open voting';
-    open.disabled = fvBusy || (v.open && same);
-    $('fvClose').disabled = fvBusy || !v.poll || !v.open;
-    $('fvClear').disabled = fvBusy || !v.poll;
+    open.disabled = FV.busy || (v.open && same);
+    $('fvClose').disabled = FV.busy || !v.poll || !v.open;
+    $('fvClear').disabled = FV.busy || !v.poll;
     $('fvShowQr').textContent = v.l3 ? 'Hide QR lower third' : 'Show QR lower third';
     $('fvShowQr').classList.toggle('active', !!v.l3);
     const base = !v.poll ? 'No vote yet.' : (v.open ? 'Voting is open. ' : 'Voting is closed. ')
       + (v.totals.length ? total.toLocaleString('en-US') + (total === 1 ? ' vote' : ' votes') + ' (only you see the count).' : '');
-    $('fvStatus').textContent = fvMsg || base + (fvKey() ? '' : ' Enter the admin key in Graphics setup → Fan vote to run a vote.');
-    $('fvStatus').classList.toggle('warn', !!fvMsg);
+    $('fvStatus').textContent = FV.msg || base + (FV.key() ? '' : ' Enter the admin key in Graphics setup → Fan vote to run a vote.');
+    $('fvStatus').classList.toggle('warn', !!FV.msg);
     $('fvTally').replaceChildren(...(v.nominees || []).map((n, i) => {
       const pct = (v.pct || [])[i] || 0, count = v.totals.length ? v.totals[i] + ' · ' : '';
       const li = el('li'); const t = el('div', 't'), f = el('div', 'f'); f.style.width = pct + '%'; t.append(f);
@@ -4727,33 +4642,17 @@
   };
   fvRenderHook = renderFv;
 
-  $('fvOpen').onclick = async () => {
-    const noms = formNominees();
-    if (noms.length < 2) { fvSay('Add at least two nominees.'); return; }
-    // Same nominees: reopen that vote. Different ones: start a new vote with a fresh tally.
-    if (!s.fv.poll || !sameNominees(noms, s.fv.nominees)) {
-      if (s.fv.poll && s.fv.total && !confirm('Start a new vote with these nominees? The current tally will be replaced.')) return;
-      fvSay('Getting the photos and logos ready…');
-      if (!await fvAdmin({ action: 'create', match: s.home + ' vs ' + s.away, ...(await fvPayload(noms)) })) return;
-    }
-    await fvAdmin({ action: 'open', poll: s.fv.poll });
-    fvStatsSent = ''; fvPushStats();
-  };
-  $('fvClose').onclick = () => fvAdmin({ action: 'close', poll: s.fv.poll });
+  $('fvOpen').onclick = FV.open;
+  $('fvClose').onclick = FV.close;
   // Between games: fbca.tv/vote goes back to "no vote right now". The nominee names stay in the form.
   $('fvClear').onclick = async () => {
-    if (!confirm('Clear the vote? fbca.tv/vote will show that no vote is running, and this vote\'s results are deleted.')) return;
-    if (!await fvAdmin({ action: 'clear', poll: s.fv.poll })) return;
+    if (!await FV.clear()) return;
     s.fv.l3 = false;
     if (s.panel === 'vote') setPanel(''); else save();
-    fvSay('Vote cleared. fbca.tv/vote shows that no vote is running.');
+    FV.say('Vote cleared. fbca.tv/vote shows that no vote is running.');
   };
   $('fvShowQr').onclick = () => { if (s.fv.l3) { s.fv.l3 = false; save(); } else showLower('qr', () => { s.fv.l3 = true; }); };
-  $('fvKeySave').onclick = () => {
-    try { localStorage.setItem(FV_KEY, $('fvKey').value.trim()); } catch (e) {}
-    $('fvKey').value = '';
-    fvSay(fvKey() ? 'Admin key saved on this computer.' : 'Admin key cleared.');
-  };
+  $('fvKeySave').onclick = () => { const text = $('fvKey').value; $('fvKey').value = ''; FV.saveKey(text); };
   renderFv();
 
   // --- Setup ---
