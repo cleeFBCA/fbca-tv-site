@@ -66,18 +66,22 @@ export const ballGame = (acts, meta = META) => { const BB = engine('baseball'), 
   for (const a of acts) { const sit = BB.current(evs); evs.push(BB.apply(meta, sit, a.fix ? { k: 'fix', sit: { ...sit, ...a.fix } } : a, () => 'bb' + String(++n).padStart(6, '0'))); }
   return evs; };
 
-// A worker on this computer, with an empty database of its own
+// A worker on this computer, with an empty database of its own. wrangler now and then never answers when several start at
+// once, so a start that takes too long is given up and tried again.
 export const worker = async (dir, vars) => {
+  for (let tries = 1; ; tries++) { try { return await startWorker(dir, vars); } catch (e) { if (tries === 3) throw e; console.log('Trying again: ' + String(e.message).slice(0, 600)); } }
+};
+const startWorker = async (dir, vars) => {
   const port = await new Promise(ok => { const s = createServer().listen(0, '127.0.0.1', () => { const { port } = s.address(); s.close(() => ok(port)); }); });
   const db = await mkdtemp(path.join(tmpdir(), 'eota-test-'));
   const bin = path.join(ROOT, 'tests/node_modules/.bin/wrangler');
-  const p = spawn(bin, ['dev', '--local', '--port', String(port), '--persist-to', db, ...Object.entries(vars).flatMap(([k, v]) => ['--var', `${k}:${v}`])],
+  const p = spawn(bin, ['dev', '--local', '--port', String(port), '--inspector-port', '0', '--persist-to', db, ...Object.entries(vars).flatMap(([k, v]) => ['--var', `${k}:${v}`])],
     { cwd: path.join(ROOT, 'workers', dir), detached: true, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, WRANGLER_SEND_METRICS: 'false', CI: '1' } });
   let log = ''; p.stdout.on('data', d => { log += d; }); p.stderr.on('data', d => { log += d; });
   const base = `http://127.0.0.1:${port}`;
   let up = false;
-  for (let i = 0; i < 90 && !up; i++) { try { up = (await fetch(base + '/')).status > 0; } catch { await sleep(1000); } }
-  const stop = async () => { try { process.kill(-p.pid, 'SIGTERM'); } catch { /* gone */ } await sleep(1000); await rm(db, { recursive: true, force: true }).catch(() => {}); };
+  for (let i = 0; i < 40 && !up; i++) { try { up = (await fetch(base + '/', { signal: AbortSignal.timeout(5000) })).status > 0; } catch { await sleep(1000); } }
+  const stop = async () => { try { process.kill(-p.pid, 'SIGTERM'); } catch { /* gone */ } await sleep(1000); try { process.kill(-p.pid, 'SIGKILL'); } catch { /* gone */ } await rm(db, { recursive: true, force: true }).catch(() => {}); };
   if (!up) { await stop(); throw new Error('The worker did not start:\n' + log.slice(-2000)); }
   return { base, stop };
 };

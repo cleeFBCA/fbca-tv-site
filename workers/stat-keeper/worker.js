@@ -102,7 +102,7 @@ const sportOf = game => /^soccer/.test(game || '') ? 'soccer' : /^(baseball|soft
   : /^volleyball/.test(game || '') ? 'volleyball' : /^football/.test(game || '') ? 'football' : 'basketball';
 // The games the pages read (GET and /ws need no key, so a made-up name would make a new game object): the ones on
 // phones (push.js), which are every sport the stat keeper keeps.
-// Football is read by the stat keeper and the scorebug only, not yet by the apps or fbca.tv's box score (so not in PUSH_GAMES).
+// Football is on fbca.tv's box score and Roku, but not yet in the iPhone app (so not in PUSH_GAMES).
 const READ_GAMES = [...PUSH_GAMES, 'football'];
 const MAX_DATA = 3000; // a baseball play's details and situation, as JSON
 const MAX_SEASON = 400000; // one team's season record (typed or imported totals plus each game's lines)
