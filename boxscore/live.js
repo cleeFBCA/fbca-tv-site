@@ -520,6 +520,73 @@
     }
     return { tOf, quarters, series, changes, pNow, scoreAfter, wpAfter, floor, endT, nowT, full, curPer, clock };
   };
+  // Win probability for volleyball, baseball and softball, and football (graphics/win-prob.js), in the shape the chart
+  // takes: series (home's chance p and the score after each play), marks (the periods along the bottom), pNow, and say
+  // (a play's words, for the card under the chart). null when there's nothing to go on yet.
+  const winFlow = g => {
+    const Win = window.EotaWin; if (!Win || g.pregame) return null;
+    const m = g.meta, final = g.status === 'final', words = new Map(), series = [{ t: 0, h: 0, a: 0, p: .5 }], marks = [];
+    const add = (id, t, sc, p, title, when, desc) => { series.push({ t, h: sc.home, a: sc.away, p, id }); words.set(id, { title, when, desc }); };
+    let pNow, nowT, endT, h = g.sides.home.score, a = g.sides.away.score;
+    if (VB(g.sport)) {
+      // Along the bottom: every rally so far, set by set
+      const after = vbAfter(g), t = g.vb.sit; let n = 0, from = 0, set = 0;
+      series[0].p = Win.volleyball(m, { sets: {}, live: false });
+      for (const e of g.events) {
+        if (e.type !== 'pt' || !g.sides[e.side]) continue;
+        const s = after.get(e.id), was = s.set || 1, w = vbWords(g, e); if (was !== set) { if (set) marks.push([from, n, 'Set ' + set]); from = n; set = was; }
+        const sc = s.live ? s.sc : s.hist[s.hist.length - 1] || s.sc;
+        add(e.id, ++n, sc, Win.volleyball(m, s), w.title, vbSetName(was), [w.who, w.what].filter(Boolean).join(' · ') + (w.mark ? '. ' + w.mark : ''));
+      }
+      if (!n) return null;
+      const least = t.live ? from + (m.bestOf !== 3 && set === 5 ? 25 : 40) : n; marks.push([from, Math.max(n, least), 'Set ' + set]);
+      endT = Math.max(n, least); nowT = n; pNow = Win.volleyball(m, t); h = series[n].h; a = series[n].a;
+    } else if (BALL(g.sport)) {
+      // Along the bottom: the innings, each half inning's plays spread through it
+      const BB = window.EotaBaseball, sit = g.ball.sit, plays = g.events.filter(e => (e.type === 'pa' || e.type === 'br') && g.sides[e.side] && (BB.dataOf(e) || {}).sit && halfIdx(e.period)), halves = {};
+      if (!plays.length) return null;
+      series[0].p = Win.baseball(m, BB.newSit());
+      for (const e of plays) (halves[halfIdx(e.period) - 2] = halves[halfIdx(e.period) - 2] || []).push(e);
+      const here = halfIdx(BB.period(sit)) - 2;
+      for (const i of Object.keys(halves).map(Number).sort((x, y) => x - y)) halves[i].forEach((e, k) => {
+        const d = BB.dataOf(e), w = ballWords(g, e), last = halves[i].length, who = e.player && e.player !== 'team' ? nameOnly(g, e.side, e.player) : g.sides[e.side].name;
+        add(e.id, i + (k + 1) / (d.lob != null ? last : last + 1), d.sit.score, Win.baseball(m, d.sit), w.title, halfName(e.period), who + (w.runs ? ' · ' + w.runs + (w.runs === 1 ? ' run scores' : ' runs score') : ''));
+      });
+      nowT = Math.max(series[series.length - 1].t, final ? 0 : here); endT = Math.max(2 * (m.innings || 7), Math.ceil(nowT / 2) * 2);
+      for (let i = 0; i < endT; i += 2) marks.push([i, i + 2, String(i / 2 + 1)]);
+      pNow = Win.baseball(m, sit);
+    } else if (g.fb) {
+      // Along the bottom: the game clock. Plays carry no clock time, so each quarter's are spread evenly through it (the
+      // chart needs a shape; no made-up time is shown). The chance right now goes by the clock the scorebug shares:
+      // without one in a live game, there's no chart.
+      const F = window.EotaFootball, sit = g.fb.sit, Q = Math.max(1, m.qMin || 12) * 60, full = 4 * Q, idx = q => F.otNum(q) ? 3 + F.otNum(q) : Math.max(0, F.QUARTERS.indexOf(q)), start = i => i < 4 ? i * Q : full + (i - 4) * Q / 2;
+      const plays = g.fb.plays.filter(p => p.e.type === 'play' && g.sides[p.e.side]), by = {}; if (!plays.length) return null;
+      for (const p of plays) (by[idx(p.before.q)] = by[idx(p.before.q)] || []).push(p);
+      const cur = idx(sit.q), left = final || cur > 3 ? 0 : fbLeft(g, by[cur], Q); if (left == null) return null;
+      for (const i of Object.keys(by).map(Number).sort((x, y) => x - y)) by[i].forEach((p, k) => {
+        const len = i > 3 ? Q / 2 : i === cur && !final ? Q - left : Q, x = /^(\d+):(\d\d)$/.exec(p.e.min || ''), t = start(i) + (x && i < 4 ? Math.max(0, Q - x[1] * 60 - x[2]) : len * (k + 1) / (by[i].length + 1));
+        add(p.e.id, Math.max(t, series[series.length - 1].t), p.after.sc, Win.football(p.after, i > 3 ? 0 : full - t, full), fbTitle(p), fbQ(p.before.q), fbDescribe(g, p));
+      });
+      const last = Math.max(3, cur); endT = start(last + 1);
+      for (let i = 0; i <= last; i++) marks.push([start(i), start(i + 1), i < 4 ? ['1st', '2nd', '3rd', '4th'][i] : i === 4 ? 'OT' : (i - 3) + 'OT']);
+      nowT = Math.max(series[series.length - 1].t, final ? (cur > 3 ? endT : full) : cur > 3 ? 0 : start(cur) + Q - left);
+      pNow = Win.football(sit, cur > 3 ? 0 : full - start(cur) - Q + left, full);
+    } else return null;
+    if (final) { const d = g.sides.home.score - g.sides.away.score; pNow = d > 0 ? 1 : d < 0 ? 0 : .5; }
+    series.push({ t: nowT, h, a, p: pNow });
+    return { series, marks, pNow, nowT, endT, say: id => words.get(id) };
+  };
+  // Football: seconds left in the quarter, from the clock the scorebug shares. It stops being shared for a moment between
+  // quarters (the scorebug and the stat keeper change one after the other): then the start of a quarter with no plays yet,
+  // or the clock as it last was. null when there's been no clock for 10 minutes.
+  const fbLeft = (g, plays, Q) => {
+    const m = g.meta, c = m.clock, ago = now() - (m.clockAt || 0);
+    if (g.status === 'half') return g.fb.sit.q === '2Q' ? 0 : Q;
+    if (c && m.clockSrc === 'scorebug' && ago < 150000) return Math.max(0, Math.min(Q, ((c.base || 0) - ran(c)) / 1000));
+    if (!c) return null;
+    if (!plays || !plays.length) return Q;
+    return ago < 600000 ? Math.max(0, Math.min(Q, (c.base || 0) / 1000)) : null;
+  };
   // The plays to list, oldest first: a made basket carries the assist recorded right after it, and a player going out
   // and one coming in for the same team are one substitution. The foul that puts a player out of the game (the 5th,
   // or a 2nd technical: a foul noted T) carries out: 'fouled' or 'ejected'. The same code is in LiveStats.swift.
@@ -1556,9 +1623,13 @@
   const chartFrame = (F, W, Hh, yTicks) => {
     const svg = sv('svg', { viewBox: `0 0 ${W + 44} ${Hh + 26}`, class: 'chart', role: 'img' });
     const X = t => W * Math.min(1, t / F.endT), g = sv('g', {});
-    // Quarter lines and labels
+    // Quarter lines and labels (or the sets, innings or quarters winFlow gives)
+    if (F.marks) F.marks.forEach(([from, to, label], i) => {
+      for (const t of i === F.marks.length - 1 ? [from, to] : [from]) g.append(sv('line', { x1: X(t), x2: X(t), y1: 0, y2: Hh, class: 'grid' }));
+      const lb = sv('text', { x: (X(from) + X(to)) / 2, y: Hh + 18, class: 'xl' }); lb.textContent = label; g.append(lb);
+    });
     const qs = Math.max(4, F.curPer + 1);
-    for (let i = 0; i <= qs; i++) {
+    for (let i = 0; !F.marks && i <= qs; i++) {
       const t = i === 0 ? 0 : F.clock.end(LEAD_PERIODS[i - 1]); if (t == null || t > F.endT + 1) continue;
       g.append(sv('line', { x1: X(t), x2: X(t), y1: 0, y2: Hh, class: 'grid' }));
       if (i < qs) { const t2 = F.clock.end(LEAD_PERIODS[i]); if (t2 != null) { const lb = sv('text', { x: (X(t) + X(Math.min(t2, F.endT))) / 2, y: Hh + 18, class: 'xl' }); lb.textContent = PERIOD_ORD[LEAD_PERIODS[i]]; g.append(lb); } }
@@ -1614,7 +1685,7 @@
     const pts = F.series.filter(s => s.id), card = el('div', 'pcard');
     onPick(null);
     if (!pts.length) { card.append(el('p', 'note', 'No baskets yet.')); return card; }
-    const items = new Map(playList(g).map(it => [it.e.id, it]));
+    const items = F.say ? null : new Map(playList(g).map(it => [it.e.id, it]));
     const over = sv('g', { class: 'scrub' }), vline = sv('line', { y1: 0, y2: Hh, class: 'vline' }); over.append(vline); svg.append(over);
     let dots = [];
     const show = s => {
@@ -1622,9 +1693,12 @@
       const x = X(s.t); vline.setAttribute('x1', x); vline.setAttribute('x2', x);
       dots.forEach(d => d.remove());
       dots = dotsFor(s).map(([y, c]) => { const d = sv('circle', { cx: x, cy: y, r: 6, class: 'dot', fill: c }); over.append(d); return d; });
-      const it = items.get(s.id) || { e: (g.events || []).find(e => e.id === s.id) }, e = it.e; if (!e) return;
       const left = el('div', 'pcl'), right = el('div', 'pcr');
-      left.append(el('b', null, playTitle(e, it)), el('div', 'pw', [e.min, PERIOD_ORD[e.period] || e.period].filter(Boolean).join(' - ')), el('div', 'pd', describe(g, it)));
+      if (F.say) { const w = F.say(s.id); left.append(el('b', null, w.title), el('div', 'pw', w.when), el('div', 'pd', w.desc)); }
+      else {
+        const it = items.get(s.id) || { e: (g.events || []).find(e => e.id === s.id) }, e = it.e; if (!e) return;
+        left.append(el('b', null, playTitle(e, it)), el('div', 'pw', [e.min, PERIOD_ORD[e.period] || e.period].filter(Boolean).join(' - ')), el('div', 'pd', describe(g, it)));
+      }
       if (side === 'score') for (const sd of ['away', 'home']) { const c = el('div', 'pcs'); c.append(el('b', null, sd === 'home' ? s.h : s.a), el('small', null, abbr(g.sides[sd].name))); right.append(c); }
       else { const home = s.p >= .5, c = el('div', 'pcs'); c.append(el('b', null, abbr(g.sides[home ? 'home' : 'away'].name) + ' ' + (100 * (home ? s.p : 1 - s.p)).toFixed(1) + '%'), el('small', null, 'Win %')); right.append(c); }
       card.replaceChildren(left, right);
@@ -1801,6 +1875,12 @@
         const d = el('details', 'sect'), prev = root.querySelector('details.sect[data-k=scoring]'); d.dataset.k = 'scoring'; d.open = prev ? prev.open : false;
         d.append(el('summary', null, 'Scoring summary'), sum); parts.push(d);
       } else if (sum) { const x = el('section'); x.append(el('h2', 'h', 'Scoring summary'), sum); parts.push(x); }
+    }
+    // Each team's chance of winning (fbca.tv/boxscore; basketball's is in its Gamecast tab, and soccer has none)
+    const wf = !head && winFlow(g);
+    if (wf) {
+      wf.pick = root._pick = root._pick || { id: null };
+      const s = section('Win Probability', winChart(g, wf, barsOf(g)), el('p', 'fine', 'According to EOTA Analytics')); s.classList.add('wpsec'); parts.push(s);
     }
     // Team stats. Away's numbers on the left, home's (FBCA) on the right, like the scoreboard above.
     const cmp = cmpCard(g);
