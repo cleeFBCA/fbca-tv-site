@@ -29,6 +29,8 @@ Announcers follow the same game, read-only, at
 **fbca.tv/graphics/basketball-announcers.html** (phone first, works on a laptop): ready-to-read
 lines (score, runs, leaders, shooting, quarters, foul trouble, double-doubles), each player's
 line, a team comparison and the play log. No key needed.
+Football announcers follow the football stat keeper at **fbca.tv/graphics/football-announcers.html**
+(the ball, down and distance, drives, leaders, players, team stats and plays).
 
 ## Game night
 

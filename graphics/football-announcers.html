@@ -1,0 +1,728 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>EOTA Football Announcer Stats</title>
+<link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAEH0lEQVR42u2WS2xVVRSG/3/tc24vbS99UUoFLgq0xYpIkRSkEA3MfATFCDhgYBz4SoxxqImOjBGZiK+ZJkaQmBBifESDTkRTJTyKwYC1xdsCLdzb1r7u49xz9l4OemlT7MDEMOufNVnJ2uvLztrrz2Zi9RLcSgluseYB84D/L+9mIOEUS6p0a7NL1rmKMpC0VscL+GNQfuo2uWKp5j/KlNVWTvUlIQKn6GhyD6+3VQvUNxDCulJpY7W2Jd3wpAxP0ggIkAABgDc6TKVzAHQqFB1NdluzCyKQ6Enz527vbD8H/pa4j/IyBBHuWe4GRjmS5dSRad2UTotTVnH4mQIFAJbVaCwm352Td7/3MhNsaVRrNTPBsTw3rXRv7S4ao9ZhYJTOsaoCRzrNoU6vMo4De4KldXjtqN/VJyIz9y7NYPtakPAMsgVW1+Lgt8xM8MDeYjFCT9osqrSnU+b8FbQsBUBr9c6lUNXyWnalFMCO1ujJDqXhU+noxb7YHEMey6pn8MInsVRGysq0L8NXHyk+ttG+d9zzPY152Lwq6ur3t78ZE+CdfcG6JF4+5HX1m5GsAth1rw2KyBbcjjW6OOGnJzj9EEoACjyDP69Lb7o0qaFJCUMLxWQe1XEsSiAR1wsDAiAIGY/hUkZ+v0qAd9S7+1td3xDT4+y4Sx5abz8+4U0DSntARWRx+Nngx1fyv71RaFvhLg6yPI7qSkQOJChoWAgReAIhoCjzVAQAdrbZ2gb56qzZ/40vBrs2RiKwOtceVFeoc6iuRNzH0CQLRWxYYeOe5ENGlvUL1Tl4nvqm9GCcQzyGRzdEhTGe6JbTKdOdCjc3YUPSnUrJLIASnsHu98u6r4lvdCzHe1bYyHFNox75RQohayu0GIFEw0Isq9EgpGdI4oEW27qc4xP69t5QEVbEVMjd7dGpVGw2QGEVOhWA78ETNtagL4Mn2m1tpV4dwevHYqpoX+kiC3ej+PGNlsRkASJKIFdkNq/bW11dpQ5PcgZQHgOJz54PcgEaqvHSp7HPT5p9H/r79xYB/NojB4/7l0e4arG7vd6NB0hWIB+iPqEPrrdhxKc/il0cNCIw1CPPBVvu5p5N0Qc/+DND7r2O3uvIjMM3yAa4b7VdlNDOXjnXz/NX5Otz5vII1y53O9uss8gV+dcgR3PY0mRHI/PlGZ5OmWyAiTxGczzc6fVfQ/tKN2uTfQOhOuXWZrut2eWKAHBhQBqqdNNqe/Sktziht9VoEGJBDEdPmb5hRo6eqCpDC2LGhVThC4zRQsgZL3IK6+gUqSEpRkzWqRAVcc0VODQhA6Ncl3ShpVV8ccb0pMU66o0j/5ZTRI6zzI4EWTLFyyO8lJHEAiTi2tKozY1qhPkiLgzIsTNeepwiM8ZGzmVwnHFVzv+L5gHzAPwDMNXxTQ6uySIAAAAASUVORK5CYII=">
+<link rel="apple-touch-icon" sizes="180x180" href="data:image/png;base64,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">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0F1012">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;700;800&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<!--
+  Live football stats for the Eagles on the Air play-by-play and color announcers. Read-only: it listens to the
+  same eota-stat-keeper game the stat crew enters plays into (graphics/football-stats.html), and works the game out
+  with the same rules engine (graphics/football.js), so it updates the moment a play is recorded and its numbers match
+  the stat page. Built for a phone first, works on an iPad or a laptop. Laid out like the other announcer pages.
+
+  Tabs: Talk (ready-to-read lines: the score, the ball, down and distance, timeouts, the drive, players to watch,
+  leaders, team numbers, game flow), Players (each player's game as a sentence and raw numbers, then the rest of the
+  roster by number), Team (score by quarter, the scoring, side by side), Plays (newest first, with the running score).
+  The game clock shows only while a scorebug shares one: it is never estimated.
+  ?api=http://localhost:8787 points it at a local copy of the worker.
+-->
+<style>
+  :root {
+    --pine: #0F1012; --field: #1A1B1E; --turf: #2A2C31; --line: #3A3D44;
+    --chalk: #F1F2F4; --chalk-dim: #A3A7AF; --tally: #F43B3B; --ok: #22D865;
+    --cue: #2F7BFF; --gold-hi: #FFB21E; --head: #D5D8DE;
+    --font-display: 'Big Shoulders Display', Impact, 'Arial Narrow', sans-serif;
+    --font-body: 'Barlow', system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: var(--pine); color: var(--chalk); font-family: var(--font-body); font-size: 17px; line-height: 1.4; -webkit-tap-highlight-color: transparent; overflow-anchor: none; }
+  button { font: 600 15px var(--font-body); color: var(--chalk); background: linear-gradient(#32343A, #282A2F); border: 1px solid #43464E; border-radius: 8px; padding: 8px 10px; cursor: pointer; min-height: 42px; box-shadow: inset 0 1px 0 rgba(255,255,255,.07); }
+  button:focus-visible { outline: 2px solid var(--cue); outline-offset: 1px; }
+
+  /* Score header: always in view */
+  .top { position: sticky; top: 0; z-index: 5; background: #141518; border-bottom: 1px solid #2C2E33; padding: 8px 14px 8px; padding-top: max(8px, env(safe-area-inset-top)); }
+  .wrap { max-width: 980px; margin: 0 auto; }
+  .sb { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; }
+  .tm { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .tm.R { flex-direction: row-reverse; text-align: right; }
+  .chip { flex: none; width: 10px; align-self: stretch; border-radius: 3px; background: var(--c); box-shadow: 0 0 0 1px rgba(255,255,255,.45); }
+  .tm .nm { font-family: var(--font-display); font-weight: 800; font-size: 22px; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tm .nm .short { display: none; }
+  @media (max-width: 640px) { .tm .nm .full { display: none; } .tm .nm .short { display: inline; } }
+  .tm .masc { font-size: 14px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.1; }
+  .tm .sub { font-size: 13px; color: var(--chalk-dim); white-space: nowrap; }
+  .tm .meta { min-width: 0; }
+  .mid { text-align: center; }
+  .score { font-family: var(--font-display); font-weight: 800; font-size: 44px; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .score .ball { display: inline-block; width: 13px; height: 9px; border-radius: 50%; background: var(--gold-hi); vertical-align: middle; margin: 0 6px; visibility: hidden; }
+  .score .ball.on { visibility: visible; }
+  .per { font-size: 13px; font-weight: 700; letter-spacing: .1em; color: var(--chalk-dim); text-transform: uppercase; }
+  .conn { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--tally); margin-right: 5px; vertical-align: 1px; }
+  .conn.ok { background: var(--ok); box-shadow: 0 0 6px rgba(34,216,101,.7); }
+  /* The ball: whose it is, the down and distance, and where */
+  .sit { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 0 12px; margin-top: 4px; font-family: var(--font-display); font-weight: 800; font-size: 21px; line-height: 1.15; letter-spacing: .03em; }
+  .sit .dd { color: var(--gold-hi); }
+  .sit:empty { display: none; }
+  .last { margin-top: 6px; font-size: 14px; line-height: 1.3; color: var(--chalk-dim); text-align: center; border-radius: 6px; padding: 2px 6px; }
+  .last b { color: var(--chalk); }
+  .last.flash { animation: flash 1.6s ease-out; }
+  @keyframes flash { 0% { background: rgba(255,178,30,.35); } 100% { background: transparent; } }
+  .tabs { display: flex; gap: 6px; margin-top: 8px; }
+  .tabs button { flex: 1; min-height: 38px; padding: 4px 6px; }
+  .tabs button.on { color: #fff; background: #3A3D44; border-color: #6B7079; box-shadow: inset 0 -3px 0 #fff; }
+
+  main { max-width: 980px; margin: 0 auto; padding: 12px 14px 60px; }
+  .warn { color: var(--gold-hi); font-size: 15px; }
+  .card { background: linear-gradient(#1D1E22, #17181B); border: 1px solid #2C2E33; border-radius: 10px; padding: 12px 14px; margin-bottom: 12px; box-shadow: 0 6px 18px rgba(0,0,0,.35); }
+  .card h2 { font-family: var(--font-display); font-weight: 800; text-transform: uppercase; letter-spacing: .08em; font-size: 17px; color: var(--head); margin: 0 0 6px; }
+  .say { list-style: none; margin: 0; padding: 0; }
+  .say li { padding: 7px 0; border-top: 1px solid rgba(243,239,226,.1); font-size: 18px; }
+  .say li:first-child { border-top: 0; }
+  .say li small { display: block; font-size: 13px; color: var(--chalk-dim); }
+  .say .big { font-size: 21px; font-weight: 700; }
+  .say .hot { color: var(--gold-hi); font-weight: 700; }
+  .dot { display: inline-block; width: 10px; height: 10px; border-radius: 2px; background: var(--c); margin-right: 6px; vertical-align: 0; box-shadow: 0 0 0 1px rgba(255,255,255,.45); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 720px) { .grid2 { grid-template-columns: 1fr; } }
+
+  /* Players */
+  .pl { padding: 9px 0; border-top: 1px solid rgba(243,239,226,.1); }
+  .pl:first-of-type { border-top: 0; }
+  .pl .who { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+  .pl .who b { font-size: 19px; }
+  .pl .who > span { font-family: var(--font-display); font-weight: 800; font-size: 26px; font-variant-numeric: tabular-nums; }
+  .pl .who > span small { font-size: 13px; font-family: var(--font-body); color: var(--chalk-dim); font-weight: 600; margin-left: 3px; }
+  .pl .line { font-size: 16px; }
+  .pl .raw { font-size: 13px; color: var(--chalk-dim); font-variant-numeric: tabular-nums; }
+  .pl .tag { display: inline-block; font-size: 12px; font-weight: 700; padding: 1px 7px; border-radius: 10px; margin-left: 6px; background: rgba(255,178,30,.2); color: var(--gold-hi); vertical-align: 2px; }
+  .pl.dnp { color: var(--chalk-dim); }
+
+  .foot { font-size: 13px; color: var(--chalk-dim); }
+  .nb { white-space: nowrap; }
+
+  /* The rest of the roster, by number */
+  .rest { columns: 2; column-gap: 14px; margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(243,239,226,.1); font-size: 14px; color: var(--chalk-dim); }
+  .rest div { break-inside: avoid; padding: 2px 0; }
+  .rest b { display: inline-block; min-width: 32px; color: var(--chalk); font-variant-numeric: tabular-nums; }
+
+  /* Team comparison */
+  table.cmp { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  table.cmp td { padding: 7px 4px; border-top: 1px solid rgba(243,239,226,.1); font-size: 17px; }
+  table.cmp tr:first-child td, table.cmp tr:nth-child(2) td { border-top: 0; }
+  table.cmp td:first-child { text-align: left; font-weight: 700; }
+  table.cmp td:last-child { text-align: right; font-weight: 700; }
+  table.cmp td.lbl { text-align: center; font-size: 13px; letter-spacing: .08em; color: var(--chalk-dim); text-transform: uppercase; width: 34%; }
+  table.cmp tr.head td { font-family: var(--font-display); font-weight: 800; font-size: 19px; letter-spacing: .05em; text-transform: uppercase; color: var(--head); padding-bottom: 10px; vertical-align: bottom; }
+  table.cmp tr.head td.vs { font-size: 15px; color: var(--chalk-dim); letter-spacing: .12em; }
+  table.cmp small { font-size: 13px; color: var(--chalk-dim); font-weight: 600; }
+  table.cmp td:not(.lbl) { white-space: nowrap; }
+  table.cmp tr.head td { white-space: normal; }
+  @media (max-width: 480px) { table.cmp small { display: block; } table.cmp .v { display: flex; flex-direction: column-reverse; } }
+  .bar { display: flex; height: 5px; margin-top: 3px; background: rgba(243,239,226,.1); border-radius: 3px; overflow: hidden; }
+  table.qs { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; text-align: center; }
+  table.qs th, table.qs td { padding: 6px 4px; border-top: 1px solid rgba(243,239,226,.1); }
+  table.qs th { font-size: 12px; color: var(--chalk-dim); border-top: 0; letter-spacing: .08em; }
+  table.qs td:first-child, table.qs th:first-child { text-align: left; }
+  table.qs td.t { font-weight: 800; }
+
+  /* Plays */
+  .plays { list-style: none; margin: 0; padding: 0; }
+  .plays li { display: grid; grid-template-columns: 32px 1fr auto; gap: 8px; align-items: baseline; padding: 7px 0; border-top: 1px solid rgba(243,239,226,.1); font-size: 16px; }
+  .plays li .p { font-size: 12px; color: var(--chalk-dim); }
+  .plays li .s { font-variant-numeric: tabular-nums; color: var(--chalk-dim); font-size: 14px; white-space: nowrap; }
+  .plays li.sc { font-weight: 700; }
+  .plays li.sc .s { color: var(--chalk); }
+  .plays li.note { color: var(--chalk-dim); font-size: 15px; }
+  .plays li small { color: var(--chalk-dim); font-weight: 500; }
+  .plays li .d { display: block; }
+  .plays.sum li small { display: block; }
+  .scroll { overflow-x: auto; }
+  [hidden] { display: none !important; }
+  /* Not live: a banner under the score, and the stats dimmed */
+  .stale { margin-top: 6px; padding: 6px 10px; border-radius: 6px; background: var(--tally); color: #fff; font-weight: 700; font-size: 15px; text-align: center; }
+  body.old main { opacity: .6; }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div class="sb" id="sb"></div>
+    <div class="stale" id="stale" role="alert" hidden></div>
+    <div class="sit" id="sit"></div>
+    <div class="last" id="last"></div>
+    <div class="tabs" role="tablist">
+      <button data-tab="talk" class="on">Talk</button>
+      <button data-tab="players">Players</button>
+      <button data-tab="team">Team</button>
+      <button data-tab="plays">Plays</button>
+    </div>
+  </div>
+</header>
+<main>
+  <p class="warn" id="warn">Connecting to the live stats…</p>
+  <section data-pane="talk"></section>
+  <section data-pane="players" hidden></section>
+  <section data-pane="team" hidden></section>
+  <section data-pane="plays" hidden></section>
+</main>
+
+<script src="football.js"></script>
+<script>
+(() => {
+  const FB = window.EotaFootball;
+  const qs = new URLSearchParams(location.search);
+  const API = (qs.get('api') || 'https://eota-stat-keeper.clee-625.workers.dev').replace(/\/$/, '');
+  const GAME = 'football';
+  const SIDES = ['home', 'away'], SHOW = ['away', 'home']; // SHOW: the order on the page (home on the right, as on air)
+  const other = FB.other;
+  const $ = id => document.getElementById(id);
+  const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+  const html = (tag, cls, h) => { const n = el(tag, cls); n.innerHTML = h; return n; };
+  const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const plural = (n, one, many) => n + ' ' + (n === 1 ? one : (many || one + 's'));
+  const pct = (m, a) => a ? Math.round(100 * m / a) + '%' : '-';
+  const num = v => Number.isInteger(v) ? String(v) : v.toFixed(1);
+  const ord = n => n + (['th', 'st', 'nd', 'rd'][(n % 100 - 20) % 10] || ['th', 'st', 'nd', 'rd'][n % 100] || 'th');
+  const lastName = n => { const w = String(n || '').trim().split(/\s+/); return w.length > 1 ? w[w.length - 1] : w[0] || ''; };
+  const list = bits => bits.length < 3 ? bits.join(' and ') : bits.slice(0, -1).join(', ') + ', and ' + bits[bits.length - 1];
+  const initials = name => {
+    const words = String(name).toUpperCase().replace(/[^A-Z0-9 ]/g, ' ').split(/\s+/).filter(Boolean);
+    const main = words.filter(w => !['THE', 'OF', 'AND', 'AT'].includes(w)), use = main.length ? main : words;
+    return use.length > 1 ? use.map(w => w[0]).join('') : (use[0] || '');
+  };
+
+  // ---------------- Live game from the stat keeper ----------------
+  // The same connection as the other announcer pages: a ping every 10 seconds, a stalled socket (nothing heard for 22
+  // seconds) let go and a new one opened at once, a failed one tried again after 2, 4, 8 ... up to 30 seconds, and a
+  // check on coming back to the page. While it isn't live, a banner over the stats says since when.
+  const PING_MS = 10000, STALL_MS = 22000, PROBE_MS = 5000, DIAL_MS = 10000;
+  let game = null, ws = null, open = false, lastPong = 0, lastSeenId = '';
+  let fails = 0, retry = 0, dialedAt = 0, lastPing = 0, probeAt = 0, downSince = 0;
+  const drop = () => {
+    if (!ws) return;
+    const w = ws; ws = null; w.onopen = w.onclose = w.onmessage = w.onerror = null;
+    try { w.close(); } catch (e) { /* already closed */ }
+  };
+  const lost = stalled => {
+    drop(); clearTimeout(retry); probeAt = 0;
+    if (open) { open = false; downSince = lastPong; }
+    render();
+    retry = setTimeout(connect, stalled ? 0 : Math.min(30000, 2000 * 2 ** Math.min(fails++, 4)));
+  };
+  const connect = () => {
+    clearTimeout(retry); drop(); dialedAt = Date.now(); probeAt = 0;
+    let w; try { w = ws = new WebSocket(API.replace(/^http/, 'ws') + '/ws?game=' + GAME); } catch (e) { ws = null; lost(); return; }
+    w.onopen = () => { open = true; lastPong = lastPing = Date.now(); render(); };
+    w.onclose = w.onerror = () => lost();
+    w.onmessage = e => {
+      lastPong = Date.now(); probeAt = 0; fails = 0;
+      if (e.data === 'pong') return;
+      let m; try { m = JSON.parse(e.data); } catch (err) { return; }
+      if (m.t === 'state') game = { rev: m.rev, meta: m.meta, events: m.events };
+      else if (!game || m.rev !== game.rev + 1) { ws.send('sync'); return; }
+      else {
+        game.rev = m.rev;
+        if (m.t === 'add') { const have = new Set(game.events.map(x => x.id)); game.events.push(...m.events.filter(x => !have.has(x.id))); }
+        if (m.t === 'del') game.events = game.events.filter(x => !m.ids.includes(x.id));
+        if (m.t === 'meta') game.meta = m.meta;
+      }
+      render();
+    };
+  };
+  setInterval(() => {
+    const now = Date.now();
+    if (!ws) return;
+    if (ws.readyState === 0) { if (now - dialedAt > DIAL_MS) lost(); return; }
+    if (ws.readyState !== 1) return;
+    if (now - lastPong > STALL_MS || (probeAt && now - probeAt > PROBE_MS)) { lost(true); return; }
+    if (now - lastPing >= PING_MS) { lastPing = now; ws.send('ping'); }
+  }, 2000);
+  const checkLive = () => {
+    if (!ws) { fails = 0; connect(); return; }
+    if (ws.readyState !== 1) return;
+    if (Date.now() - lastPong > PING_MS + 3000) { lost(true); return; }
+    probeAt = Date.now(); ws.send('sync');
+  };
+  const showLive = () => {
+    const down = !!game && !open, s = $('stale');
+    s.hidden = !down; document.body.classList.toggle('old', down);
+    if (down) s.textContent = `Not live since ${new Date(downSince || Date.now()).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}: these numbers may be old. Reconnecting…`;
+  };
+  // Keeps the reader's place when a pane is redrawn (Safari has no scroll anchoring of its own): the first line
+  // showing under the header stays where it was. At the top of the page nothing is held, so new lines show.
+  let held = null;
+  const holdPlace = (pane, draw) => {
+    const top = document.querySelector('.top').getBoundingClientRect().bottom, was = [];
+    if (scrollY > 2) for (const n of [...pane.querySelectorAll('li[data-k]'), ...pane.querySelectorAll('.card[data-k]')]) {
+      const r = n.getBoundingClientRect();
+      if (r.bottom > top && r.top < innerHeight) was.push([n.dataset.k, held && held.k === n.dataset.k && held.sy === scrollY ? held.y : r.top]);
+    }
+    draw();
+    held = null;
+    if (!was.length) return;
+    const now = new Map(); pane.querySelectorAll('[data-k]').forEach(n => { if (!now.has(n.dataset.k)) now.set(n.dataset.k, n); });
+    const hit = was.find(([k]) => now.has(k));
+    if (!hit) return;
+    const d = now.get(hit[0]).getBoundingClientRect().top - hit[1];
+    if (Math.abs(d) >= .5) scrollBy(0, d);
+    held = { k: hit[0], y: hit[1], sy: scrollY };
+  };
+
+  // ---------------- The game clock ----------------
+  // Only a clock the scorebug shares (time left in the quarter), and only while it keeps checking in. Never estimated.
+  const clockText = m => {
+    const c = m.clock;
+    if (!open || !c || m.clockSrc !== 'scorebug' || Date.now() - (m.clockAt || 0) >= 150000) return '';
+    const t = Math.ceil(Math.max(0, (c.base || 0) - (c.run ? Date.now() - (c.startedAt || Date.now()) : 0)) / 1000);
+    return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0');
+  };
+
+  // ---------------- Everything the page shows, worked out from the plays ----------------
+  const yd = n => n + (Math.abs(n) === 1 ? ' yard' : ' yards');
+  const avg = (a, b) => b ? (a / b).toFixed(1) : '0.0';
+  // "2nd quarter", "overtime", "2nd overtime"; short: "2nd", "OT", "2OT"
+  const qShort = q => FB.qName(q);
+  const qWords = q => { const n = FB.otNum(q); return n === 1 ? 'overtime' : n ? ord(n) + ' overtime' : FB.qName(q) + ' quarter'; };
+  const kindOf = p => FB.dataOf(p.e).k;
+
+  // Points by quarter: each play's points go to the quarter it started in (as on the stat page)
+  const lineScore = plays => {
+    const qs = ['1Q', '2Q', '3Q', '4Q'], pts = {};
+    for (const p of plays) {
+      const q = p.before.q;
+      if (!qs.includes(q)) qs.push(q);
+      for (const s of SIDES) { const d = p.after.sc[s] - p.before.sc[s]; if (d) { pts[q] = pts[q] || { home: 0, away: 0 }; pts[q][s] += d; } }
+    }
+    return { qs, pts };
+  };
+
+  // The drive going on (or the last one) in a run of plays, worked out the way the scorebug's drive panel does
+  // (xpDrive in graphics/football-scorebug.html): the team with the ball and its plays since it got it. Yards: where the
+  // ball is (or where the drive ended) less where it started, so penalties count. at: the event that gave it the ball.
+  const SCRIM = ['run', 'pass', 'inc', 'sack', 'int'];
+  const driveOf = (P, sit) => {
+    const inDrive = (p, side) => p.e.type === 'play' && p.before.phase === 'scrim' && p.before.poss === side;
+    let i = P.length - 1, side = '';
+    if (sit.phase === 'scrim' && sit.poss) side = sit.poss;
+    else { while (i >= 0 && !(P[i].before.poss && inDrive(P[i], P[i].before.poss))) i--; if (i < 0) return null; side = P[i].before.poss; }
+    let first = -1, at = -1;
+    for (; i >= 0; i--) {
+      const p = P[i], same = p.after.phase === p.before.phase && p.after.poss === p.before.poss;
+      if (p.e.type === 'to' || ((p.e.type === 'per' || p.e.type === 'fix') && same)) continue;
+      if (inDrive(p, side)) { first = i; continue; }
+      at = i; break;
+    }
+    const drive = first < 0 ? [] : P.slice(first).filter(p => inDrive(p, side));
+    const ended = !(sit.phase === 'scrim' && sit.poss === side), lp = drive[drive.length - 1];
+    const start = drive.length ? drive[0].before.spot : sit.spot;
+    const end = !ended ? sit.spot : !lp ? start : lp.after.phase === 'try' && lp.after.poss === side ? 100 : lp.after.phase === 'scrim' && lp.after.poss === side ? lp.after.spot : lp.before.spot;
+    return { at, side, ended, start, lp, n: drive.filter(p => SCRIM.includes(kindOf(p))).length, yds: end - start, fd: drive.filter(p => p.out.res === 'first').length };
+  };
+  // How a drive that's over ended, from its last play
+  const driveEnd = (P, d, final) => {
+    const lp = d.lp; if (!lp) return '';
+    const k = kindOf(lp), x = FB.dataOf(lp.e), opp = other(d.side), theirs = lp.after.sc[opp] - lp.before.sc[opp];
+    const back = theirs === 6 ? ', returned for a touchdown' : theirs === 2 ? ', and a safety' : '';
+    if (lp.after.sc[d.side] - lp.before.sc[d.side] === 6) return 'touchdown';
+    if (k === 'fg') return x.res === 'good' ? 'field goal' : (x.res === 'blk' ? 'blocked field goal' : 'missed field goal') + back;
+    if (k === 'punt') return (x.res === 'blk' ? 'blocked punt' : 'punt') + back;
+    if (k === 'int') return 'interception' + back;
+    if (x.fum && x.fum.rec === 'def') return 'lost fumble' + back;
+    if (theirs === 2) return 'safety';
+    if (lp.after.poss !== d.side) return 'turnover on downs';
+    const next = P.slice(P.indexOf(lp) + 1).find(p => p.e.type === 'per' && (p.after.phase !== p.before.phase || p.after.poss !== p.before.poss));
+    return next ? (next.after.q === '3Q' ? 'end of the half' : 'end of the ' + qWords(next.before.q)) : final ? 'end of the game' : '';
+  };
+  // Every drive, newest first (the one going on is not in it)
+  const drivesOf = (P, sit, final) => {
+    const out = [];
+    for (let d = driveOf(P, sit); d; d = d.at < 0 ? null : driveOf(P.slice(0, d.at + 1), { phase: '' })) {
+      if (d.lp && (d.ended || final)) out.push({ ...d, how: driveEnd(P, d, final) });
+    }
+    return out;
+  };
+
+  const analyze = g => {
+    const meta = g.meta, names = meta.names || { home: 'Home', away: 'Away' }, colors = meta.colors || { home: '#17402B', away: '#1F3A93' };
+    const r = FB.replay(meta, g.events), sit = r.sit, P = r.plays, T = {};
+    for (const side of SIDES) {
+      const roster = (meta.rosters || {})[side] || [], byId = new Map(roster.map(p => [p.id, p])), lines = r.tal.players[side];
+      // Everyone with stats, plus the rest of the roster. A play credited to the team counts in the team's numbers only.
+      const ids = [...roster.map(p => p.id), ...Object.keys(lines).filter(id => !byId.has(id))];
+      // FBCA (home on the stat keeper) shows in gold here, which reads better than its green on this dark page.
+      T[side] = { side, name: names[side] || side, short: initials(names[side] || side) || side.toUpperCase(), color: side === 'home' ? '#F2C14E' : colors[side],
+                  byId, tot: r.tal.team[side], players: ids.map(id => ({ ...FB.LINE(), ...lines[id], id, has: !!lines[id], num: (byId.get(id) || {}).num || '', name: (byId.get(id) || {}).name || (byId.has(id) ? '' : 'Removed player'), pos: (byId.get(id) || {}).pos || '' })) };
+    }
+    // Runs of points, leads and ties. A touchdown and its try are looked at together (6-6 before the kick isn't a tie yet),
+    // and a score the stat keeper corrected by hand starts a new run.
+    let run = { side: '', pts: 0, n: 0 }, best = run, leader = '', lc = 0, ties = 0, was = 0;
+    const big = { home: { by: 0 }, away: { by: 0 } };
+    P.forEach((p, i) => {
+      const got = SIDES.filter(s => p.after.sc[s] !== p.before.sc[s]);
+      if (got.length && p.e.type === 'fix') run = { side: '', pts: 0, n: 0 };
+      else if (got.length) {
+        const s = got[0], pts = p.after.sc[s] - p.before.sc[s], fresh = p.before.phase === 'try' ? 0 : 1;
+        run = run.side === s ? { side: s, pts: run.pts + pts, n: run.n + fresh } : { side: s, pts, n: fresh };
+        if (run.pts > best.pts) best = { ...run };
+      }
+      if (p.after.phase === 'try' && i < P.length - 1) return;
+      const m = p.after.sc.home - p.after.sc.away; if (m === was) return;
+      const now = m > 0 ? 'home' : m < 0 ? 'away' : '';
+      if (now && leader && now !== leader) lc++;
+      if (!now) ties++;
+      if (now) { leader = now; if (Math.abs(m) > big[now].by) big[now] = { by: Math.abs(m), sc: { ...p.after.sc }, q: p.before.q }; }
+      was = m;
+    });
+    const final = meta.status === 'final', played = P.some(p => p.e.type === 'play');
+    const lastPer = P.map(p => p.e.type).lastIndexOf('per');
+    // Between the halves: the 3rd quarter is started on the stat keeper, but nothing has been played in it
+    const half2 = sit.q === '3Q' && !P.slice(lastPer + 1).some(p => p.e.type === 'play');
+    return { meta, names: { home: T.home.name, away: T.away.name }, shorts: { home: T.home.short, away: T.away.short }, T, sit, plays: P, tal: r.tal, ls: lineScore(P), run, best, lc, ties, big, final, half2,
+             half: !final && meta.status === 'half' && (sit.q === '2Q' || half2), pre: !final && !played && sit.q === '1Q' && !(sit.sc.home + sit.sc.away),
+             drive: driveOf(P, sit), drives: drivesOf(P, sit, final) };
+  };
+  const nm = p => ((p.num ? '#' + p.num + ' ' : '') + p.name).trim();
+  // Names in the plays: "#7 Ellis", as on the stat page
+  const whoShort = (A, side, id) => { const p = A.T[side].byId.get(id); return p ? (p.num ? '#' + p.num + (p.name ? ' ' : '') : '') + lastName(p.name) : 'Removed player'; };
+  const words = (A, p) => p.e.type === 'per' ? 'Start of ' + (FB.otNum(p.after.q) === 1 ? '' : 'the ') + qWords(p.after.q)
+    : FB.describe(p.e, p.before, p.after, (side, id) => whoShort(A, side, id), A.names);
+  // The ball in words for a team's spot, with the short names: "the FBCA 34", "the 50"
+  const spot = (A, side, yard) => 'the ' + FB.spotText({ poss: side, spot: yard }, A.shorts);
+
+  // A player's stat lines: the same tables, tests and columns as the stat page's box score (graphics/football-stats.html)
+  const TABLES = [
+    ['Passing', L => L.att > 0, [['C/ATT', L => L.cmp + '/' + L.att], ['YDS', L => L.pyds], ['TD', L => L.ptd], ['INT', L => L.pint], ['LNG', L => L.plng]]],
+    ['Rushing', L => L.car > 0, [['CAR', L => L.car], ['YDS', L => L.ryds], ['AVG', L => avg(L.ryds, L.car)], ['TD', L => L.rtd], ['LNG', L => L.rlng]]],
+    ['Receiving', L => L.rec > 0 || L.tgt > 0, [['REC', L => L.rec], ['YDS', L => L.cyds], ['TD', L => L.ctd], ['LNG', L => L.clng], ['TGT', L => L.tgt]]],
+    ['Defense', L => L.tk || L.sk || L.int || L.ff || L.fr || L.pbu || L.blk || L.dtd || L.d2, [['SOLO', L => L.solo], ['AST', L => L.ast], ['TOT', L => L.tk],
+      ['TFL', L => num(L.tfl)], ['SK', L => num(L.sk)], ['INT', L => L.int], ['FF', L => L.ff], ['FR', L => L.fr], ['PBU', L => L.pbu], ['BLK', L => L.blk], ['TD', L => L.dtd]]],
+    ['Kicking', L => L.fga || L.xpa, [['FG', L => L.fgm + '/' + L.fga], ['LNG', L => L.fglng], ['XP', L => L.xpm + '/' + L.xpa], ['PTS', L => L.fgm * 3 + L.xpm]]],
+    ['Punting', L => L.pn, [['NO', L => L.pn], ['YDS', L => L.pnyds], ['AVG', L => avg(L.pnyds, L.pn)], ['LNG', L => L.pnlng]]],
+    ['Returns', L => L.kr || L.pr, [['KR', L => L.kr], ['YDS', L => L.kryds], ['PR', L => L.pr], ['YDS', L => L.pryds], ['TD', L => L.rettd]]]
+  ];
+  // A player's numbers in words, one phrase for each thing he's done
+  const sacks = n => n === .5 ? 'half a sack' : num(n) + (n === 1 ? ' sack' : ' sacks');
+  const tds = n => n ? ', ' + plural(n, 'TD') : '';
+  const passing = p => `${p.cmp} of ${p.att} passing for ${yd(p.pyds)}${tds(p.ptd)}${p.pint ? ', ' + plural(p.pint, 'interception') : ''}`;
+  const rushing = p => (p.car ? plural(p.car, 'rush', 'rushes') + ' for ' + yd(p.ryds) : yd(p.ryds) + ' rushing on laterals') + tds(p.rtd);
+  const receiving = p => (p.rec ? plural(p.rec, 'catch', 'catches') + ' for ' + yd(p.cyds) : yd(p.cyds) + ' receiving on laterals') + tds(p.ctd);
+  const phrases = p => [
+    p.att && passing(p), (p.car || p.ryds) && rushing(p), (p.rec || p.cyds) && receiving(p),
+    p.tk && plural(p.tk, 'tackle') + (p.tfl ? ` (${num(p.tfl)} for a loss)` : ''), p.sk && sacks(p.sk),
+    p.int && plural(p.int, 'interception') + (p.iyds ? ' returned ' + yd(p.iyds) : ''), p.ff && plural(p.ff, 'forced fumble'), p.fr && plural(p.fr, 'fumble recovery', 'fumble recoveries'),
+    p.pbu && plural(p.pbu, 'pass', 'passes') + ' broken up', p.blk && plural(p.blk, 'blocked kick'), p.dtd && plural(p.dtd, 'defensive TD'), p.d2 && 'a try returned for 2 points',
+    p.fga && `${p.fgm} of ${p.fga} on field goals${p.fgm ? ` (long of ${p.fglng})` : ''}`, p.xpa && `${p.xpm} of ${p.xpa} on extra points`,
+    p.pn && `${plural(p.pn, 'punt')} averaging ${avg(p.pnyds, p.pn)} yards`,
+    p.kr && plural(p.kr, 'kick return') + ' for ' + yd(p.kryds), p.pr && plural(p.pr, 'punt return') + ' for ' + yd(p.pryds), p.rettd && plural(p.rettd, 'return TD'),
+    p.two && plural(p.two, 'two-point try', 'two-point tries') + ' made', p.fuml && plural(p.fuml, 'fumble') + ' lost'
+  ].filter(Boolean);
+  const sentence = p => { const b = phrases(p); return b.length ? list(b) + '.' : p.tgt ? `Targeted ${p.tgt === 1 ? 'once' : p.tgt + ' times'}, no catches yet.` : 'No yards or tackles yet.'; };
+  // The number beside a player's name: what he's done the most of
+  const headline = p => {
+    const y = [[p.pyds, 'PASS YDS', p.att], [p.ryds, 'RUSH YDS', p.car], [p.cyds, 'REC YDS', p.rec]].filter(x => x[2] && x[0] > 0).sort((a, b) => b[0] - a[0])[0];
+    if (y) return y;
+    if (p.tk) return [p.tk, p.tk === 1 ? 'TACKLE' : 'TACKLES'];
+    if (p.fga || p.xpa) return [p.fgm * 3 + p.xpm, 'KICK PTS'];
+    if (p.pn) return [avg(p.pnyds, p.pn), 'PUNT AVG'];
+    return null;
+  };
+
+  // What the line over the clock says
+  const status = A => {
+    const s = A.sit, ot = FB.otNum(s.q);
+    if (A.final) return 'Final' + (ot ? ' · ' + s.q : '');
+    if (A.half) return 'Halftime';
+    if (A.pre) return 'Before the game';
+    if (s.phase === 'end') return s.q + ' over';
+    return clockText(A.meta) ? qShort(s.q) : ot ? s.q : FB.qName(s.q) + ' quarter';
+  };
+  const ticking = A => !A.final && !A.half && !A.pre && A.sit.phase !== 'end';
+  // The ball: [whose, what's next, where], in the header and on Talk. Nothing at halftime or the final.
+  const ball = A => {
+    const s = A.sit, o = s.poss, names = A.shorts;
+    if (A.final || A.half || s.phase === 'end') return null;
+    if (s.phase === 'ko') return o ? [names[o] + (s.spot === 20 ? '' : A.pre ? ' kicks off' : ' to kick off'), s.spot === 20 ? FB.ddText(s) : '', 'from ' + spot(A, o, s.spot)] : [A.half2 ? 'Second half kickoff next' : A.pre ? '' : 'Kickoff next', '', ''];
+    if (!o) return FB.otNum(s.q) ? [qWords(s.q) + ' next', '', ''] : null;
+    if (s.phase === 'try') return [names[o], FB.ddText(s), ''];
+    return [names[o] + ' ball', FB.ddText(s), 'at ' + spot(A, o, s.spot)];
+  };
+
+  // ---------------- Drawing ----------------
+  let tab = 'talk', lastA = null;
+  const render = () => {
+    showLive();
+    $('warn').hidden = !!game;
+    $('warn').textContent = open ? 'Waiting for the game…' : 'Connecting to the live stats…';
+    if (!game) return;
+    const A = lastA = analyze(game), L = 'away', R = 'home', s = A.sit; // the broadcast convention: home on the right
+    const has = side => !!ball(A) && s.poss === side && (s.phase === 'scrim' || s.phase === 'try');
+    const team = (side, cls) => {
+      const t = A.T[side], d = el('div', 'tm ' + cls);
+      d.style.setProperty('--c', t.color);
+      const m = el('div', 'meta');
+      const n = el('div', 'nm'); n.append(el('span', 'full', t.name), el('span', 'short', t.short)); m.append(n);
+      const masc = ((A.meta.mascots || {})[side] || '').trim(); if (masc) m.append(el('div', 'masc', masc));
+      if (!A.final) m.append(el('div', 'sub', `${s.to[side]} TO left`));
+      d.append(el('i', 'chip'), m);
+      return d;
+    };
+    const mid = el('div', 'mid');
+    mid.append(html('div', 'score', `<i class="ball${has(L) ? ' on' : ''}"></i>${s.sc[L]}-${s.sc[R]}<i class="ball${has(R) ? ' on' : ''}"></i>`));
+    mid.append(html('div', 'per', `<span class="conn${open ? ' ok' : ''}"></span><span id="per"></span>`));
+    $('sb').replaceChildren(team(L, 'L'), mid, team(R, 'R'));
+    drawPer();
+    const b = ball(A);
+    $('sit').innerHTML = b ? [b[0] && `<span>${esc(b[0])}</span>`, b[1] && `<span class="dd">${esc(b[1])}</span>`, b[2] && `<span>${esc(b[2])}</span>`].filter(Boolean).join('') : '';
+    const lp = [...A.plays].reverse().find(p => p.e.type !== 'fix');
+    $('last').innerHTML = lp ? `Last: <b>${esc(words(A, lp))}</b>` : 'No plays yet.';
+    if (lp && lp.e.id !== lastSeenId) { if (lastSeenId) { $('last').classList.remove('flash'); void $('last').offsetWidth; $('last').classList.add('flash'); } lastSeenId = lp.e.id; }
+    holdPlace(document.querySelector(`[data-pane=${tab}]`), () => {
+      if (tab === 'talk') renderTalk(A);
+      if (tab === 'players') renderPlayers(A);
+      if (tab === 'team') renderTeam(A);
+      if (tab === 'plays') renderPlays(A);
+    });
+  };
+  // The quarter, with the clock while the scorebug shares it (ticked here, so nothing else on the page moves)
+  const drawPer = () => {
+    const n = $('per'); if (!n || !lastA) return;
+    const c = ticking(lastA) ? clockText(lastA.meta) : '', t = status(lastA) + (c ? ' · ' + c : '');
+    if (n.textContent !== t) n.textContent = t;
+  };
+  setInterval(drawPer, 250);
+
+  const card = (title, items) => {
+    const c = el('div', 'card'); c.append(el('h2', null, title)); c.dataset.k = title;
+    const ul = el('ul', 'say');
+    items.filter(Boolean).forEach(h => { const li = html('li', null, h); li.dataset.k = title + '|' + h; ul.append(li); });
+    if (!ul.children.length) ul.append(html('li', null, '<small>Nothing yet.</small>'));
+    c.append(ul); return c;
+  };
+  const tshort = (A, side) => `<span class="dot" style="--c:${esc(A.T[side].color)}"></span>${esc(A.T[side].short)}`;
+  const tname = (A, side) => `<span class="dot" style="--c:${esc(A.T[side].color)}"></span>${esc(A.T[side].name)}`;
+  // "TCS 210, FBCA 305"
+  const both = (A, f) => SHOW.map(side => `${esc(A.T[side].short)} ${f(A.T[side].tot)}`).join(', ');
+
+  // What the team with the ball needs in overtime (it has the ball second, so the other team's score is in)
+  const otNeed = (A, side) => {
+    const s = A.sit, d = s.sc[other(side)] - s.sc[side];
+    if (d < 0) return '';
+    if (FB.otNum(s.q) >= 3) return d ? 'It has to convert to stay alive' : 'A good two-point play wins it';
+    if (s.phase !== 'scrim') return '';
+    if (!d) return 'Any score wins it';
+    return `Down ${d}: ` + (d < 3 ? 'a field goal or a touchdown wins it' : d === 3 ? 'a field goal ties it, a touchdown wins it' : d < 6 ? 'a touchdown wins it' : d === 6 ? 'a touchdown ties it, and the try can win it' : 'it needs a touchdown and the try');
+  };
+  const renderTalk = A => {
+    const { T, sit: s, meta } = A, sc = s.sc, now = [], ot = FB.otNum(s.q), h = sc.home, a = sc.away;
+    const up = h > a ? 'home' : 'away', score = `${Math.max(h, a)}-${Math.min(h, a)}`, rec = key => {
+      const x = SHOW.filter(side => ((meta[key] || {})[side] || {}).overall).map(side => { const q = meta[key][side]; return `<span class="nb">${esc(T[side].short)} ${esc(q.overall)}${q.district ? ` (${esc(q.district)} in district)` : ''}</span>`; });
+      return x.length ? x.join(', ') : '';
+    };
+    // Right now: the score
+    const inOt = ot === 1 ? ' in overtime' : ot ? ` in ${ot} overtimes` : '', over = s.phase === 'end' && h !== a;
+    if (A.pre) now.push(`<span class="big">${tname(A, 'away')} vs. ${tname(A, 'home')}</span>`, rec('records') && `Records coming in: ${rec('records')}`);
+    else if (A.final) now.push(`<span class="big">${h === a ? `Final: tied at ${h}` : `${tshort(A, up)} won ${score}${inOt}`}</span>`, !meta.practice && rec('recordsAfter') && `Records now: ${rec('recordsAfter')}`);
+    else now.push(`<span class="big">${h === a ? `Tied at ${h}` : `${tshort(A, up)} ${over ? 'wins' : 'leads'} ${score}${over ? inOt : ''}`}${A.half ? ' at the half' : ''}</span>`);
+    // The ball
+    const b = ball(A);
+    if (b && s.phase === 'scrim' && s.poss) {
+      now.push(`${tshort(A, s.poss)} ball: <span class="${s.down === 4 ? 'hot' : ''}">${esc(b[1])}</span> ${esc(b[2])}` + (s.spot >= 80 ? ' <span class="hot">In the red zone</span>' : ''));
+    } else if (b && s.phase === 'ko' && s.poss) now.push(`${tshort(A, s.poss)} ${s.spot === 20 ? 'free kick' : A.pre ? 'kicks off' : 'to kick off'} ${esc(b[2])}${A.half2 ? ' to start the second half' : ''}`);
+    else if (b && s.phase === 'ko') now.push(A.half2 ? 'The second half starts with a kickoff' : A.pre ? 'Waiting for the opening kickoff' : 'A kickoff is next');
+    else if (b && s.phase === 'try' && s.poss) now.push(`${tshort(A, s.poss)} ${ot >= 3 ? 'two-point play from the 3' : `is lining up for the try after the touchdown${ot === 2 ? ': it has to go for two' : ''}`}`);
+    // Overtime
+    if (ot && !A.final) {
+      if (s.phase === 'end' && !over) now.push(`The ${qWords(s.q)} is over and it's still tied: the ${qWords(FB.nextQ(s.q))} is next`);
+      else if (s.phase !== 'end' && !s.poss) now.push(ot >= 3 ? `The ${qWords(s.q)} is next: one two-point play each, from the 3` : `${ot === 1 ? 'Overtime' : 'The ' + qWords(s.q)} is next: a possession each, from the other team's 25`);
+      else if (s.phase !== 'end') now.push(`${esc(T[s.poss].short)} has the ball ${s.otn ? 'second' : 'first'} in ${ot === 1 ? 'overtime' : 'the ' + qWords(s.q)}` + (s.otn && otNeed(A, s.poss) ? ` <small>${otNeed(A, s.poss)}</small>` : ''));
+    }
+    const live = !A.final && !A.pre;
+    if (live && A.run.n >= 2 && A.run.pts >= 9) now.push(`<span class="hot">${esc(T[A.run.side].short)} has scored the last ${A.run.pts} points</span>`);
+    const qp = A.ls.pts[s.q];
+    if (live && qp && !A.half) now.push(`${ot === 1 ? 'In overtime' : 'In the ' + qWords(s.q)}: ${SHOW.map(side => `${esc(T[side].short)} ${qp[side]}`).join(', ')}`);
+    if (!A.final && !A.half && !over) now.push(`Timeouts left: ${SHOW.map(side => `${esc(T[side].short)} ${s.to[side]}`).join(', ')}`);
+    // The drives: the one going on, then how the last few ended
+    const drv = [], dl = d => `${plural(d.n, 'play')}, ${yd(d.yds)}`, d = A.drive;
+    if (d && !d.ended && live && !A.half) drv.push(`<span class="big">${tshort(A, d.side)} drive: ${d.lp ? dl(d) : 'first play coming up'}</span> <small>Started at ${esc(spot(A, d.side, d.start))}${d.fd ? `, ${plural(d.fd, 'first down')}` : ''}</small>`);
+    for (const x of A.drives.slice(0, 4)) drv.push(`${tshort(A, x.side)}: ${dl(x)}${x.how ? ', ' + x.how : ''} <small>Started at ${esc(spot(A, x.side, x.start))}</small>`);
+    // Watch: big games and milestones
+    const watch = [];
+    for (const side of SHOW) for (const p of T[side].players) {
+      const tag = `(${esc(T[side].short)})`, w = (hot, more) => watch.push(`${esc(nm(p))} ${tag} has <span class="hot">${hot}</span>${more ? ` <small>${more}</small>` : ''}`);
+      if (p.pyds >= 200) w(`${p.pyds} passing yards`, `${p.cmp} of ${p.att}${tds(p.ptd)}`);
+      else if (p.pyds >= 170) watch.push(`${esc(nm(p))} ${tag} is ${yd(200 - p.pyds)} from 200 passing`);
+      if (p.ryds >= 100) w(`${p.ryds} rushing yards`, p.car ? `${plural(p.car, 'rush', 'rushes')}, ${avg(p.ryds, p.car)} a carry${tds(p.rtd)}` : '');
+      else if (p.ryds >= 80) watch.push(`${esc(nm(p))} ${tag} is ${yd(100 - p.ryds)} from 100 rushing`);
+      if (p.cyds >= 100) w(`${p.cyds} receiving yards`, p.rec ? `${plural(p.rec, 'catch', 'catches')}${tds(p.ctd)}` : '');
+      else if (p.cyds >= 80) watch.push(`${esc(nm(p))} ${tag} is ${yd(100 - p.cyds)} from 100 receiving`);
+      const own = p.rtd + p.ctd + p.rettd + p.dtd;
+      if (own >= 2) w(`${own} touchdowns`, [p.rtd && `${p.rtd} rushing`, p.ctd && `${p.ctd} receiving`, p.rettd && `${p.rettd} on returns`, p.dtd && `${p.dtd} on defense`].filter(Boolean).join(', '));
+      else if (p.rettd + p.dtd) w(p.dtd ? 'a defensive touchdown' : 'a return touchdown');
+      if (p.ptd >= 3) w(`${p.ptd} touchdown passes`);
+      if (p.sk >= 2) w(`${num(p.sk)} sacks`);
+      if (p.int >= 2) w(`${p.int} interceptions`);
+      if (p.tk >= 10) w(`${p.tk} tackles`);
+      if (p.fglng >= 40) w(`a ${p.fglng}-yard field goal`);
+      if (p.pint >= 2) w(`thrown ${p.pint} interceptions`);
+      if (p.fuml >= 2) w(`lost ${p.fuml} fumbles`);
+    }
+    // Leaders: a team's best in each. Three or more level: just how many.
+    const leads = side => {
+      const row = (label, k, say, least = 1, tie) => {
+        const top = Math.max(0, ...T[side].players.map(p => p[k])); if (top < least) return '';
+        const l = T[side].players.filter(p => p[k] === top).sort((x, y) => (tie ? tie(x) - tie(y) : 0));
+        return `<b>${label}:</b> ` + (l.length > 2 ? `${l.length} players with ${say(l[0], true)}` : l.length > 1 ? `${l.map(p => esc(whoShort(A, side, p.id))).join(' and ')}, ${say(l[0], true)} each` : `${esc(nm(l[0]))}, ${say(l[0])}`);
+      };
+      return [row('Passing', 'pyds', (p, tied) => tied ? yd(p.pyds) : `${p.cmp} of ${p.att}, ${yd(p.pyds)}${tds(p.ptd)}${p.pint ? `, ${p.pint} INT` : ''}`),
+        row('Rushing', 'ryds', (p, tied) => tied || !p.car ? yd(p.ryds) : `${p.car} for ${yd(p.ryds)}${tds(p.rtd)}`),
+        row('Receiving', 'cyds', (p, tied) => tied || !p.rec ? yd(p.cyds) : `${p.rec} for ${yd(p.cyds)}${tds(p.ctd)}`),
+        row('Tackles', 'tk', p => plural(p.tk, 'tackle'), 2), row('Sacks', 'sk', p => sacks(p.sk), .5), row('Interceptions', 'int', p => plural(p.int, 'interception'))];
+    };
+    // Team numbers
+    const nums = [], th = T.home.tot, ta = T.away.tot, any = k => th[k] + ta[k];
+    if (any('plays')) nums.push(`Total yards: ${both(A, t => t.ryds + t.pyds)} <small>${SHOW.map(side => { const t = T[side].tot; return `${esc(T[side].short)} ${t.ryds} rushing, ${t.pyds} passing, ${avg(t.ryds + t.pyds, t.plays)} a play`; }).join('<br>')}</small>`);
+    const rate = (c, n) => n ? `${c} of ${n} (${pct(c, n)})` : '0 of 0';
+    if (any('d3')) nums.push(`3rd downs: ${both(A, t => rate(t.c3, t.d3))}` + (any('d4') ? ` <small>4th downs: ${both(A, t => `${t.c4} of ${t.d4}`)}</small>` : ''));
+    if (any('plays')) nums.push(`Turnovers: ${both(A, t => t.pint + t.fuml)}` + (any('pint') + any('fuml') ? ` <small>Interceptions thrown: ${both(A, t => t.pint)}. Fumbles lost: ${both(A, t => t.fuml)}</small>` : ''));
+    if (any('fd')) nums.push(`First downs: ${both(A, t => t.fd)}`);
+    if (any('pen')) nums.push(`Penalties: ${both(A, t => `${t.pen} for ${yd(t.penyds)}`)}`);
+    if (any('sk')) nums.push(`Sacks: ${both(A, t => t.sk)}`);
+    // Game flow
+    const flow = [], order = A.ls.qs, at = order.indexOf(s.q);
+    if (A.best.n >= 2 && A.best.pts >= 9) flow.push(`Longest scoring run: ${esc(T[A.best.side].short)} ${A.best.pts}-0`);
+    for (const side of SHOW) if (A.big[side].by) flow.push(`${esc(T[side].short)}'s biggest lead: ${A.big[side].by} <small>at ${A.big[side].sc[side]}-${A.big[side].sc[other(side)]}, ${qWords(A.big[side].q)}</small>`);
+    if (h + a) flow.push(`${plural(A.lc, 'lead change')}, ${plural(A.ties, 'tie')}`);
+    const long = A.plays.filter(p => p.e.type === 'play' && ['run', 'pass'].includes(kindOf(p))).map(p => [FB.dataOf(p.e).yds || 0, p]).sort((x, y) => y[0] - x[0])[0];
+    if (long && long[0] >= 20) flow.push(`Longest play: ${yd(long[0])}, ${esc(T[long[1].e.side].short)} <small>${esc(words(A, long[1]))}, ${qWords(long[1].before.q)}</small>`);
+    order.forEach((q, i) => {
+      if (!(i < at || (q === s.q && (A.final || A.half || s.phase === 'end')))) return;
+      const x = A.ls.pts[q] || { home: 0, away: 0 }, w = x.home > x.away ? 'home' : 'away', the = FB.otNum(q) === 1 ? 'overtime' : 'the ' + qWords(q);
+      flow.push(x.home !== x.away ? `${esc(T[w].short)} won ${the} ${x[w]}-${x[other(w)]}` : x.home ? `${the[0].toUpperCase() + the.slice(1)} was even, ${x.home}-${x.away}` : '');
+    });
+    const pane = document.querySelector('[data-pane=talk]'), two = el('div', 'grid2'), two2 = el('div', 'grid2');
+    two.append(...SHOW.map(side => card(T[side].short + (T.home.short === T.away.short ? ` (${side})` : '') + ' leaders', leads(side))));
+    two2.append(card('Team numbers', nums), card('Game flow', flow));
+    pane.replaceChildren(card('Right now', now), card('Drives', drv), card('Watch', watch), two, two2);
+  };
+
+  const renderPlayers = A => {
+    const pane = document.querySelector('[data-pane=players]'), two = el('div', 'grid2');
+    const rank = L => L.pyds + L.ryds + L.cyds + L.tk * 10 + L.pn; // the stat page's order
+    for (const side of SHOW) {
+      const t = A.T[side], c = el('div', 'card'); c.dataset.k = side;
+      c.append(html('h2', null, `${tname(A, side)} · ${A.sit.sc[side]}`));
+      for (const p of t.players.filter(p => p.has).sort((x, y) => rank(y) - rank(x))) {
+        const d = el('div', 'pl'), w = el('div', 'who'), b = el('b', null, nm(p)), hl = headline(p), own = p.rtd + p.ctd + p.rettd + p.dtd;
+        if (p.pos) b.append(el('span', 'tag', p.pos));
+        if (own) b.append(el('span', 'tag', plural(own, 'TD')));
+        w.append(b); if (hl) w.append(html('span', null, `${hl[0]}<small>${hl[1]}</small>`));
+        d.append(w, el('div', 'line', (A.T[side].byId.has(p.id) ? (p.name ? lastName(p.name) : '#' + p.num) + ': ' : '') + sentence(p)));
+        for (const [name, test, cols] of TABLES) if (test(p)) d.append(el('div', 'raw', name + ': ' + cols.map(([l, f]) => l + ' ' + f(p)).join(' · ')));
+        c.append(d);
+      }
+      // The rest of the roster by number, to put a name to a jersey
+      const rest = t.players.filter(p => !p.has).sort((x, y) => (parseInt(x.num, 10) || 999) - (parseInt(y.num, 10) || 999));
+      if (!t.byId.size) c.append(el('p', 'foot', 'No roster entered on the stat keeper page.'));
+      else if (rest.length) {
+        const r = el('div', 'rest');
+        for (const p of rest) { const n = el('div'); n.append(el('b', null, p.num ? '#' + p.num : ''), ' ' + p.name + (p.pos ? ', ' + p.pos : '')); r.append(n); }
+        c.append(r);
+      }
+      two.append(c);
+    }
+    pane.replaceChildren(two, el('p', 'foot', 'Sacks count as rushes for a loss, as in high school stats. A play with no player picked counts for the team only.'));
+  };
+
+  // The stat page's team stats: [label, value, small print, the size of its bar]
+  const ROWS = [
+    ['First downs', T => [T.fd, '', T.fd]], ['By rush-pass-penalty', T => [T.fdr + '-' + T.fdp + '-' + T.fdpen, '', 0]],
+    ['Total yards', T => [T.ryds + T.pyds, '', T.ryds + T.pyds]], ['Plays', T => [T.plays, avg(T.ryds + T.pyds, T.plays) + ' a play', T.plays]],
+    ['Rushing yards', T => [T.ryds, plural(T.car, 'rush', 'rushes'), T.ryds]], ['Passing yards', T => [T.pyds, `${T.cmp} of ${T.att}`, T.pyds]],
+    ['3rd down', T => [T.c3 + '-' + T.d3, T.d3 ? pct(T.c3, T.d3) : '', T.d3 ? T.c3 / T.d3 : 0]], ['4th down', T => [T.c4 + '-' + T.d4, T.d4 ? pct(T.c4, T.d4) : '', T.d4 ? T.c4 / T.d4 : 0]],
+    ['Turnovers', T => [T.pint + T.fuml, '', T.pint + T.fuml]], ['Interceptions thrown', T => [T.pint, '', T.pint]], ['Fumbles-lost', T => [T.fum + '-' + T.fuml, '', 0]],
+    ['Penalties-yards', T => [T.pen + '-' + T.penyds, '', T.penyds]], ['Punts-average', T => [T.pn + '-' + avg(T.pnyds, T.pn), '', 0]], ['Sacks by', T => [T.sk, '', T.sk]]
+  ];
+  // Very dark team colors are lightened for the bars so they show on the dark card.
+  const barColor = c => { const n = parseInt(String(c).slice(1), 16); return (.2126 * (n >> 16) + .7152 * (n >> 8 & 255) + .0722 * (n & 255)) / 255 < .3 ? `color-mix(in srgb, ${c} 55%, #fff)` : c; };
+  const runScore = (A, sc) => `${A.T.away.short} ${sc.away}-${sc.home} ${A.T.home.short}`;
+  // A touchdown or field goal from scrimmage: the drive it ended
+  const scoringDrive = (A, x) => {
+    const i = A.plays.findIndex(p => p.e.id === x.e.id), d = ['run', 'pass', 'sack', 'fg'].includes(kindOf(x)) && x.before.phase === 'scrim' ? driveOf(A.plays.slice(0, i + 1), A.plays[i].after) : null;
+    return d && d.side === x.side && x.before.poss === x.side && d.n ? `${plural(d.n, 'play')}, ${yd(d.yds)}` : '';
+  };
+  const renderTeam = A => {
+    const pane = document.querySelector('[data-pane=team]'), L = A.T.away, R = A.T.home;
+    const { qs: all, pts } = A.ls, used = all.filter((q, i) => i < 4 || pts[q] || q === A.sit.q); if (!used.includes(A.sit.q)) used.push(A.sit.q);
+    const q = el('div', 'card'); q.append(el('h2', null, 'Score by quarter')); q.dataset.k = 'quarters';
+    const qt = el('table', 'qs'), head = el('tr'), now = used.indexOf(A.sit.q);
+    head.append(el('th', null, ''), ...used.map(p => el('th', null, qShort(p))), el('th', null, 'T'));
+    qt.append(head);
+    for (const t of [L, R]) {
+      const tr = el('tr');
+      tr.append(html('td', null, `<span class="dot" style="--c:${esc(t.color)}"></span>${esc(t.short)}`), ...used.map((p, i) => el('td', null, i > now ? '' : (pts[p] || {})[t.side] || 0)), el('td', 't', A.sit.sc[t.side]));
+      qt.append(tr);
+    }
+    const wrap = el('div', 'scroll'); wrap.append(qt); q.append(wrap);
+    // The scoring, in order
+    const sum = el('div', 'card'), ul = el('ul', 'plays sum'); sum.append(el('h2', null, 'Scoring'), ul); sum.dataset.k = 'scoring';
+    for (const x of A.tal.scoring) {
+      const li = el('li', x.e.type === 'fix' ? 'note' : ''), dr = scoringDrive(A, x);
+      li.append(el('span', 'p', qShort(x.before.q)), x.e.type === 'fix' ? el('span', null, 'The stat keeper corrected the score')
+        : html('span', null, `<span class="dot" style="--c:${esc(A.T[x.side].color)}"></span>${esc(A.T[x.side].short)}: ${esc(words(A, x))}${dr ? ` <small>Drive: ${dr}</small>` : ''}`), el('span', 's', runScore(A, x.after.sc)));
+      li.dataset.k = 'score-' + x.e.id; ul.append(li);
+    }
+    if (!ul.children.length) ul.append(el('li', null, 'No scoring yet.'));
+    // Side by side. Header row lines up with the columns: opponent on the left, VS in the middle, FBCA on the right.
+    const c = el('div', 'card'), tbl = el('table', 'cmp'), names = el('tr', 'head'); c.dataset.k = 'cmp';
+    names.append(html('td', null, tname(A, 'away')), el('td', 'lbl vs', 'vs'), html('td', null, tname(A, 'home')));
+    tbl.append(names);
+    for (const [label, fn] of ROWS) {
+      const [lv, lp, l0] = fn(L.tot), [rv, rp, r0] = fn(R.tot), ln = Math.max(0, l0), rn = Math.max(0, r0), tr = el('tr');
+      const mid = html('td', 'lbl', esc(label) + ((ln + rn) > 0 ? `<div class="bar"><i style="width:${100 * ln / (ln + rn)}%;background:${esc(barColor(L.color))}"></i><i style="width:${100 * rn / (ln + rn)}%;background:${esc(barColor(R.color))}"></i></div>` : ''));
+      tr.append(html('td', null, `${esc(lv)} <small>${esc(lp)}</small>`), mid, html('td', null, `<span class="v"><small>${esc(rp)}</small> <b>${esc(rv)}</b></span>`));
+      tbl.append(tr);
+    }
+    c.append(tbl);
+    pane.replaceChildren(q, sum, c);
+  };
+
+  // New plays go in at the top of the list already there (a line that didn't change keeps its element), so
+  // holdPlace can keep a reader who has scrolled down on the same play.
+  const renderPlays = A => {
+    const pane = document.querySelector('[data-pane=plays]');
+    let ul = pane.querySelector('ul.plays');
+    if (!ul) { const c = el('div', 'card'); ul = el('ul', 'plays'); c.append(el('h2', null, 'Plays, newest first'), ul); pane.replaceChildren(c); }
+    const rows = [];
+    for (const p of [...A.plays].reverse().slice(0, 300)) {
+      const e = p.e, b = p.before, scored = SIDES.some(s => p.after.sc[s] !== b.sc[s]), play = e.type === 'play';
+      const li = el('li', scored && play ? 'sc' : play ? '' : 'note'), side = e.type === 'per' || e.type === 'fix' ? '' : e.side;
+      const dd = play && b.phase === 'scrim' && b.poss ? `<small class="d">${esc(FB.ddText(b))} at ${esc(spot(A, b.poss, b.spot))}</small>` : '';
+      li.append(el('span', 'p', qShort(e.type === 'per' ? p.after.q : b.q)), html('span', null, dd + (A.T[side] ? `<span class="dot" style="--c:${esc(A.T[side].color)}"></span>` : '') + esc(words(A, p))), el('span', 's', scored ? runScore(A, p.after.sc) : ''));
+      li.dataset.k = e.id; rows.push(li);
+    }
+    keepRows(ul, rows, 'No plays yet.');
+  };
+
+  const keepRows = (ul, rows, none) => {
+    const have = new Map(); for (const n of ul.children) if (n.dataset.k) have.set(n.dataset.k, n);
+    const want = rows.map(li => { const old = have.get(li.dataset.k); return old && old.className === li.className && old.innerHTML === li.innerHTML ? old : li; });
+    if (!want.length) want.push(el('li', null, none));
+    want.forEach((n, i) => { if (ul.children[i] !== n) ul.insertBefore(n, ul.children[i] || null); });
+    while (ul.children.length > want.length) ul.lastElementChild.remove();
+  };
+
+  document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
+    tab = b.dataset.tab;
+    document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b));
+    document.querySelectorAll('[data-pane]').forEach(p => p.hidden = p.dataset.pane !== tab);
+    render(); scrollTo(0, 0);
+  });
+  // Keep the phone awake while it's open.
+  let wake = null;
+  const keepAwake = () => { if (!wake && navigator.wakeLock) navigator.wakeLock.request('screen').then(w => { wake = w; w.onrelease = () => wake = null; }).catch(() => {}); };
+  document.addEventListener('click', keepAwake, { once: true });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { keepAwake(); checkLive(); } });
+  addEventListener('pageshow', e => { if (e.persisted) checkLive(); });
+  connect();
+})();
+</script>
+</body>
+</html>
