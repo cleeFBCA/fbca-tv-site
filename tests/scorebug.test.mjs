@@ -28,3 +28,10 @@ for (const [what, acts, box, half, status = ''] of [
   const L = await ctl.evaluate(k => JSON.parse(localStorage.getItem(k)).live, STORE); assert.equal((L.top ? 'top ' : 'bot ') + L.inn, half);
   assert.deepEqual([...ctl.errors, ...bug.errors], []);
 });
+
+test('baseball on air: Jr. stays with the last name', async () => {
+  const meta = structuredClone(META); meta.rosters.away[0].name = 'Quentin Perkins Jr.'; meta.rosters.home[0].name = 'Bo III';
+  await ctl.evaluate(s => show(s), { meta, events: ballGame([{ k: 'pitch', p: 'B' }], meta) }); await sleep(1100);
+  const row = await bug.evaluate(() => { const r = document.querySelector('#bp .row'); return { text: r.innerText.replace(/\s+/g, ' '), fits: r.scrollWidth <= r.clientWidth + 1 }; });
+  assert.match(row.text, /1\. PERKINS JR\./); assert.ok(row.fits); assert.match(await bug.evaluate(() => document.getElementById('bp').innerText), /III/);
+});

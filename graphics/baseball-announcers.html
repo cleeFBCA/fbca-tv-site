@@ -202,7 +202,8 @@
   const html = (tag, cls, h) => { const n = el(tag, cls); n.innerHTML = h; return n; };
   const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const plural = (n, one, many) => n + ' ' + (n === 1 ? one : (many || one + 's'));
-  const lastName = n => { const w = String(n || '').trim().split(/\s+/); return w.length > 1 ? w[w.length - 1] : w[0] || ''; };
+  // (Jr. and III stay with the last name: "Smith Jr.")
+  const lastName = n => { const w = String(n || '').trim().split(/\s+/), k = w.length > 2 && /^(jr\.?|sr\.?|ii|iii|iv)$/i.test(w[w.length - 1]) ? 2 : 1; return w.slice(-k).join(' '); };
   const ordinal = n => n + (['th', 'st', 'nd', 'rd'][(n % 100 - 20) % 10] || ['th', 'st', 'nd', 'rd'][n % 100] || 'th');
   const halfName = p => { const m = /^([TB])(\d+)$/.exec(p || ''); return m ? (m[1] === 'T' ? 'Top ' : 'Bot ') + ordinal(+m[2]) : ''; };
   const halfShort = p => { const m = /^([TB])(\d+)$/.exec(p || ''); return m ? (m[1] === 'T' ? '▲' : '▼') + m[2] : ''; };

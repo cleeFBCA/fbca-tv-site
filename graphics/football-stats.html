@@ -449,7 +449,8 @@
     return node;
   };
   const esc = s => String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
-  const lastName = n => { const w = String(n || '').trim().split(/\s+/); return w.length > 1 ? w[w.length - 1] : w[0] || ''; };
+  // (Jr. and III stay with the last name: "Smith Jr.")
+  const lastName = n => { const w = String(n || '').trim().split(/\s+/), k = w.length > 2 && /^(jr\.?|sr\.?|ii|iii|iv)$/i.test(w[w.length - 1]) ? 2 : 1; return w.slice(-k).join(' '); };
   const player = (v, side, id) => (v.meta.rosters[side] || []).find(p => p.id === id);
   // "#7 Ellis": for the plays and the log
   const short = (v, side, id) => {

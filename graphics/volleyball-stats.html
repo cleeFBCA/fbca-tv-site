@@ -515,7 +515,8 @@
     if (node.style.getPropertyValue('--tc') !== c) { node.style.setProperty('--tc', c); node.style.setProperty('--tf', textOn(c)); }
     return node;
   };
-  const lastName = n => { const w = String(n || '').trim().split(/\s+/); return w.length > 1 ? w[w.length - 1] : w[0] || ''; };
+  // (Jr. and III stay with the last name: "Smith Jr.")
+  const lastName = n => { const w = String(n || '').trim().split(/\s+/), k = w.length > 2 && /^(jr\.?|sr\.?|ii|iii|iv)$/i.test(w[w.length - 1]) ? 2 : 1; return w.slice(-k).join(' '); };
   const player = (v, side, id) => (v.meta.rosters[side] || []).find(p => p.id === id);
   const who = (v, side, id) => {
     if (!id || id === 'team') return v.meta.names[side];

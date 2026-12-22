@@ -102,7 +102,7 @@ const sportOf = game => /^soccer/.test(game || '') ? 'soccer' : /^(baseball|soft
   : /^volleyball/.test(game || '') ? 'volleyball' : /^football/.test(game || '') ? 'football' : 'basketball';
 // The games the pages read (GET and /ws need no key, so a made-up name would make a new game object): the ones on
 // phones (push.js), which are every sport the stat keeper keeps.
-// Football is on fbca.tv's box score and Roku, but not yet in the iPhone app (so not in PUSH_GAMES).
+// Football is on fbca.tv's box score and Roku (through /tv, tv.js), but not yet in the iPhone app (so not in PUSH_GAMES).
 const READ_GAMES = [...PUSH_GAMES, 'football'];
 const MAX_DATA = 3000; // a baseball play's details and situation, as JSON
 const MAX_SEASON = 400000; // one team's season record (typed or imported totals plus each game's lines)
@@ -955,7 +955,7 @@ export class Game extends DurableObject {
   async webSocketClose(ws, code) { try { ws.close(code, 'bye'); } catch (e) { /* already closed */ } }
 }
 
-const TV_GAMES = ['basketball', 'soccer', 'baseball', 'softball', 'volleyball'], TV_SHOW_MS = 12 * 3600000;
+const TV_GAMES = ['basketball', 'soccer', 'baseball', 'softball', 'volleyball', 'football'], TV_SHOW_MS = 12 * 3600000;
 // The /tv answers, kept in this worker's memory for as long as they'd be cached (Cloudflare's cache does nothing on
 // workers.dev): Roku viewers polling at once cost the games one read between them, per Cloudflare location. A miss
 // already being worked out is shared too.

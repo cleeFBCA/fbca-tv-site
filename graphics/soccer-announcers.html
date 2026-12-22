@@ -185,7 +185,8 @@
   const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const plural = (n, one, many) => n + ' ' + (n === 1 ? one : (many || one + 's'));
   const pct = (m, a) => a ? Math.round(100 * m / a) + '%' : '–';
-  const lastName = n => { const w = String(n || '').trim().split(/\s+/); return w.length > 1 ? w[w.length - 1] : w[0] || ''; };
+  // (Jr. and III stay with the last name: "Smith Jr.")
+  const lastName = n => { const w = String(n || '').trim().split(/\s+/), k = w.length > 2 && /^(jr\.?|sr\.?|ii|iii|iv)$/i.test(w[w.length - 1]) ? 2 : 1; return w.slice(-k).join(' '); };
   const initials = name => {
     const words = String(name).toUpperCase().replace(/[^A-Z0-9 ]/g, ' ').split(/\s+/).filter(Boolean);
     const main = words.filter(w => !['THE', 'OF', 'AND', 'AT'].includes(w)), use = main.length ? main : words;
