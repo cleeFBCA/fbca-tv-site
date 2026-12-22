@@ -397,6 +397,7 @@
 <div class="toast" id="toast" hidden><span id="toastText"></span><button id="toastUndo">Undo</button></div>
 
 <script src="volleyball.js"></script>
+<script src="crew-reminders.js"></script>
 <script>
 (() => {
   const V = window.EotaVolleyball;
@@ -1749,6 +1750,16 @@
 
   if (!key) tab = 'setup';
   showTab(); connect(); loadLibrary(); loadPast();
+  // Reminders to press Final and New Game (crew-reminders.js)
+  if (window.EotaCrew) EotaCrew.start({
+    live: () => wsLive(),
+    game: () => {
+      const v = view(); if (!v) return null;
+      const sit = situation(v);
+      return { sport: GAME, meta: v.meta, events: v.events, period: 'S' + sit.set, score: sit.sets, decided: sit.over, finalHere: true };
+    },
+    final: finalTap
+  });
 })();
 </script>
 </body>
