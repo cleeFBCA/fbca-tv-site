@@ -115,7 +115,7 @@
 .dz-sd .hd::before { content: ''; position: absolute; inset: 0; border-radius: inherit; background: repeating-linear-gradient(115deg, rgba(255,255,255,.05) 0 7px, transparent 7px 14px); }
 .dz-sd .hd::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 5px; background: linear-gradient(90deg, transparent, var(--gold) 15%, var(--gold-hi) 50%, var(--gold) 85%, transparent); border-radius: 0 0 18px 18px; }
 .dz-sd .hd .crest { height: 80px; padding: 0 12px; position: relative; } .dz-sd .hd .crest .ini { font-size: 36px; }
-.dz-sd .hd .t { text-align: center; line-height: .9; position: relative; }
+.dz-sd .hd .t { text-align: center; line-height: .9; position: relative; min-width: 0; display: flex; flex-direction: column; align-items: center; }  /* (min-width 0 keeps the column its width; flex keeps a title wider than it centered, so squeezing it keeps it there) */
 .dz-sd .hd .k { display: block; font-size: 26px; font-weight: 700; letter-spacing: .3em; color: var(--f); opacity: .95; }
 .dz-sd .hd .b { display: inline-block; font-size: 66px; font-weight: 800; letter-spacing: .04em; white-space: nowrap; }
 .dz-sd .hd .eota { width: 100px; margin: 0 auto; position: relative; }
@@ -237,9 +237,9 @@
 @keyframes cfSheen { 0% { transform: translateX(-120%); } 16%, 100% { transform: translateX(120%); } }
 .dz-cf .hd { position: absolute; left: 0; right: 0; top: 26px; display: grid; grid-template-columns: 220px 1fr 220px; align-items: center; z-index: 5; }
 .dz-cf .hd .crest { height: 92px; padding: 0 40px; opacity: 0; transform: translateX(-30px); transition: opacity .4s .25s, transform .6s var(--ease) .25s; } .dz-cf .hd .crest .ini { font-size: 40px; }
-.dz-cf .hd .t { text-align: center; line-height: .88; }
+.dz-cf .hd .t { text-align: center; line-height: .88; min-width: 0; display: flex; flex-direction: column; align-items: center; }
 .dz-cf .hd .k { display: block; font-size: 30px; font-weight: 700; letter-spacing: .32em; color: var(--gold-hi); opacity: 0; transition: opacity .4s .15s; }
-.dz-cf .hd .b { display: block; font-size: 96px; font-weight: 800; letter-spacing: .03em; white-space: nowrap; clip-path: inset(0 50% 0 50%); transition: clip-path .55s var(--ease); }
+.dz-cf .hd .b { display: block; width: max-content; font-size: 96px; font-weight: 800; letter-spacing: .03em; white-space: nowrap; clip-path: inset(0 50% 0 50%); transition: clip-path .55s var(--ease); }
 .dz-cf .hd .eota { width: 128px; margin: 0 auto; opacity: 0; transform: translateX(30px); transition: opacity .4s .25s, transform .6s var(--ease) .25s; }
 .dz-cf .ft { position: absolute; left: 50%; bottom: 20px; transform: translateX(-50%); padding: 6px 28px; border-radius: 999px; background: rgba(0,0,0,.55); border: 2px solid rgba(234,175,15,.7);
           font-size: 32px; font-weight: 700; letter-spacing: .1em; color: var(--gold-hi); white-space: nowrap; opacity: 0; transition: opacity .4s .5s; }
@@ -295,7 +295,7 @@
 .dz-sb .hd { position: absolute; left: 36px; top: 30px; width: 700px; line-height: .9; }
 .dz-sb .hd .k { display: flex; align-items: center; gap: 12px; font-size: 28px; font-weight: 700; letter-spacing: .3em; color: var(--gold-hi); opacity: 0; transition: opacity .4s .2s; }
 .dz-sb .hd .k .crest { width: 60px; height: 36px; } .dz-sb .hd .k .crest .ini { font-size: 20px; }
-.dz-sb .hd .b { font-size: 92px; font-weight: 800; letter-spacing: .03em; white-space: nowrap; clip-path: inset(0 100% 0 0); transition: clip-path .5s var(--ease) .1s; }
+.dz-sb .hd .b { width: max-content; transform-origin: left center; font-size: 92px; font-weight: 800; letter-spacing: .03em; white-space: nowrap; clip-path: inset(0 100% 0 0); transition: clip-path .5s var(--ease) .1s; }
 .dz-sb .ey { position: absolute; right: 30px; top: 26px; width: 116px; z-index: 3; opacity: 0; transition: opacity .4s .4s; }
 .dz-sb .ft { position: absolute; left: 36px; bottom: 20px; font-size: 32px; font-weight: 700; letter-spacing: .08em; color: var(--gold-hi); opacity: 0; transition: opacity .4s .5s; white-space: nowrap; }
 .dz-sb[data-st="1"] .bg, .dz-sb[data-st="2"] .bg, .dz-sb[data-st="3"] .bg { clip-path: inset(0 0 0 0 round 16px); }

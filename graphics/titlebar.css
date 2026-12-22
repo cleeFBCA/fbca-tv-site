@@ -88,7 +88,7 @@
 .tcl[data-st="2"] .glow { opacity: .8; }
 /* The logos land with a little flash */
 /* Like lightning: a strike, a flicker, a second strike, the brightest, then it fades in about 0.4 s */
-.tcl[data-st="2"] .lg { animation: tclLand .55s .25s; }
+.tcl[data-st="2"] .lg { animation: tclLand .55s .25s both; }  /* both: kept after it ends (brightness 1, as without it), so each strike finds it and flashes the logos again */
 @keyframes tclLand { 0% { filter: brightness(1); animation-timing-function: linear; } 4% { filter: brightness(2.2) drop-shadow(0 0 32px rgba(235,242,255,.95)); animation-timing-function: linear; } 9% { filter: brightness(1.15); animation-timing-function: linear; } 14% { filter: brightness(1.9) drop-shadow(0 0 26px rgba(235,242,255,.8)); animation-timing-function: linear; } 19% { filter: brightness(1.1); animation-timing-function: linear; } 25% { filter: brightness(2.2) drop-shadow(0 0 32px rgba(235,242,255,.95)); animation-timing-function: ease-out; } 100% { filter: brightness(1); } }
 /* The same flash lights the whole card, behind the logos and the text: a burst from each logo and a wash over everything */
 .tcl .fx { position: absolute; left: 0; top: 0; width: 1840px; height: 200px; border-radius: 12px; overflow: hidden; clip-path: inset(0 round 12px); pointer-events: none; }

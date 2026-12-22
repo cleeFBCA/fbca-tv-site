@@ -28,14 +28,15 @@
     <div class="tcd"><div class="tcd-in"><span class="pill"></span><i class="sep s2"></i><span class="vn"></span></div></div>`;
   const create = () => { const n = el('div', 'tcl'); n.dataset.st = 0; n.innerHTML = html; return n; };
 
-  // A line too long for its space: narrower first (to 70%), then smaller as well
-  const fit = (node, max) => {
-    node.style.transform = ''; node.style.fontSize = '';
+  // A line too long for its space: narrower first (to 70%), then smaller as well. box: the space it takes narrows with
+  // it (a negative right margin; the node is squeezed from its left edge), so a box sized to it (the venue's) fits it
+  const fit = (node, max, box) => {
+    node.style.transform = ''; node.style.fontSize = ''; if (box) node.style.marginRight = '';
     const w = node.scrollWidth; if (!w || w <= max) return;
-    const k = max / w;
-    if (k >= .7) { node.style.transform = `scaleX(${k})`; return; }
-    node.style.fontSize = parseFloat(getComputedStyle(node).fontSize) * k / .7 + 'px';
-    node.style.transform = 'scaleX(.7)';
+    let k = max / w;
+    if (k < .7) { node.style.fontSize = parseFloat(getComputedStyle(node).fontSize) * k / .7 + 'px'; k = .7; }
+    node.style.transform = `scaleX(${k})`;
+    if (box) node.style.marginRight = -node.offsetWidth * (1 - k) + 'px';
   };
   // The subtitle: narrowed to fit, and its tab narrows with it (a plain squeeze would leave the tab at the full width)
   const squeeze = (sp, max) => { sp.style.transform = sp.style.marginLeft = sp.style.marginRight = ''; const w = sp.offsetWidth; if (!w || w <= max) return; const m = (w - max) / 2; sp.style.transform = `scaleX(${max / w})`; sp.style.marginLeft = -m + 'px'; sp.style.marginRight = `calc(-.3em - ${m}px)`; };
@@ -46,7 +47,8 @@
     const sides = [['L', d.L || {}], ['R', d.R || {}]];
     for (const [k, t] of sides) {
       for (const n of [q('.bg' + k), q('.tx.' + k), q('.lg.' + k)]) { n.style.setProperty('--c', t.bg || '#333333'); n.style.setProperty('--f', t.fg || '#ffffff'); }
-      q('.bg' + k + ' .wm').style.setProperty('--wm', t.logo ? `url("${t.logo}")` : 'none');
+      // (quoted for CSS: a quote or backslash in the address mustn't end the url() early)
+      q('.bg' + k + ' .wm').style.setProperty('--wm', t.logo ? `url("${String(t.logo).replace(/[\\"]/g, '\\$&').replace(/[\n\r\f]/g, '')}")` : 'none');
       const lg = q('.lg.' + k);
       lg.replaceChildren(t.logo ? Object.assign(new Image(), { src: t.logo, alt: '' }) : el('span', 'ini', t.abbr || initials(t.big)));
       const s1 = el('span', 's1', t.small || ''), s2 = el('span', 's2'), s3 = el('span', 's3', t.rec || '');
@@ -59,14 +61,15 @@
     q('.sep.s2').classList.toggle('off', !(d.when && d.venue));
     q('.tcd').hidden = !(d.when || d.venue); // nothing to say: no box
     // Keep each school's lines inside the gold dividers, and the venue in its box
-    const fits = () => { node.querySelectorAll('.tx .s1, .tx .s2').forEach(n => fit(n, 410)); fit(q('.vn'), 620); squeeze(q('.stab span'), 760); };
+    const fits = () => { node.querySelectorAll('.tx .s1, .tx .s2').forEach(n => fit(n, 410)); fit(q('.vn'), 620, true); squeeze(q('.stab span'), 760); };
     requestAnimationFrame(fits); if (document.fonts) document.fonts.ready.then(fits);
   };
 
   // In: the halves open and EOTA's box pops (1), then the logos, names and the box under it (2). Out: the reverse.
   const set = (node, on, shownAt) => {
-    const st = node.dataset.st;
-    if (on ? st !== '0' && node.dataset.dir !== 'out' : st === '0' || node.dataset.dir === 'out') return;
+    // by which way it's going, not how far it has got: an Out a moment after an In (before the In's first step) still
+    // cancels the In's steps, so the card doesn't come up anyway
+    if (on ? node.dataset.dir === 'in' : node.dataset.dir !== 'in') return;
     (node._t || []).forEach(clearTimeout); node._t = []; clearTimeout(node._zt); node._zap = 0;
     const at = (ms, fn) => node._t.push(setTimeout(fn, ms));
     if (on) { node.dataset.dir = 'in'; node._at = shownAt || Date.now(); at(20, () => node.dataset.st = 1); at(250, () => { node.dataset.st = 2; zap(node); }); }

@@ -6,6 +6,11 @@
 // Every file is fetched network-first, so with internet the pages are always the latest, and the saved copy
 // is refreshed each time. If the network fails, or doesn't answer within a few seconds, the saved copy is
 // used instead. Other sites (the stat keeper, fan vote and relay workers) never go through here.
+//
+// Slow is not down: only a failed network starts the stretch when files come straight from the saved copy (a slow
+// answer once did too, so for 15 s a page fresh from the network got old scripts, and a version reload could open the
+// old page again). And a page that came fresh from the network waits longer for its own files, so it
+// doesn't run with an older one.
 
 const CACHE = 'eota-graphics-v1';
 const PRECACHE = [
@@ -20,7 +25,9 @@ const PRECACHE = [
   '../schedule.json'
 ];
 const NETWORK_TIMEOUT_MS = 3000;
-// Once the network has failed or stalled, the next files come straight from the saved copy for a while (the network
+const FRESH_PAGE_TIMEOUT_MS = 10000;   // a fresh page's own files (a failed network still falls back at once)
+const freshPages = new Set();          // the windows whose page came from the network (by client id; the last 50)
+// Once the network has failed, the next files come straight from the saved copy for a while (the network
 // is still asked, to refresh it), so a page and its scripts and fonts don't each wait out the timeout in turn
 const DOWN_MS = 15000;
 let downUntil = 0;
@@ -51,7 +58,7 @@ self.addEventListener('activate', event => {
 self.addEventListener('fetch', event => {
   const req = event.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
-  event.respondWith(networkFirst(req));
+  event.respondWith(networkFirst(req, event));
 });
 
 // Only whole, ordinary answers are worth keeping (not an error page, a redirect or part of a file)
@@ -63,7 +70,9 @@ const keep = res => res && res.status === 200 && res.type === 'basic';
 // what opens offline next time.
 const keyOf = url => { const u = new URL(url); return u.origin + u.pathname; };
 
-async function networkFirst(req) {
+async function networkFirst(req, event) {
+  const nav = req.mode === 'navigate';
+  const wait = !nav && freshPages.has(event.clientId) ? FRESH_PAGE_TIMEOUT_MS : NETWORK_TIMEOUT_MS;
   const cache = await caches.open(CACHE);
   const key = keyOf(req.url);
   const net = fetch(req).then(res => {
@@ -75,16 +84,22 @@ async function networkFirst(req) {
   // Whichever comes first: the network's answer, or (after a few seconds, or as soon as the network fails) the saved copy
   return new Promise(resolve => {
     let done = false;
-    const use = res => { if (!done && res) { done = true; resolve(res); } };
-    const fallback = () => saved.then(res => {
-      downUntil = Date.now() + DOWN_MS;
+    const use = (res, fresh) => {
+      if (done || !res) return;
+      done = true; resolve(res);
+      // a page from the network: its own files (scripts, styles, fonts) wait for the network too
+      if (nav && fresh && event.resultingClientId) { freshPages.add(event.resultingClientId); if (freshPages.size > 50) freshPages.delete(freshPages.values().next().value); }
+    };
+    // failed: the network is down (the next files go straight to the saved copy for a while); otherwise only slow
+    const fallback = failed => saved.then(res => {
+      if (failed) downUntil = Date.now() + DOWN_MS;
       if (res) use(res);
       else net.then(use, () => use(Response.error())); // nothing saved: the network's answer, however long it takes
     });
-    const timer = setTimeout(fallback, NETWORK_TIMEOUT_MS);
+    const timer = setTimeout(() => fallback(false), wait);
     net.then(res => {
-      if (res.ok || res.status === 304 || res.type === 'opaqueredirect') { clearTimeout(timer); use(res); }
+      if (res.ok || res.status === 304 || res.type === 'opaqueredirect') { clearTimeout(timer); use(res, true); }
       else { clearTimeout(timer); saved.then(s => use(s || res)); } // a server error: the saved copy if there is one
-    }, () => { clearTimeout(timer); fallback(); });
+    }, () => { clearTimeout(timer); fallback(true); });
   });
 }
