@@ -75,7 +75,7 @@
       "id": "2026-10-08-vb-st-josephs-victoria",
       "start": "2026-10-08T18:00:00-05:00",
       "sport": "Volleyball",
-      "opponent": "St. Joseph High School Victoria",
+      "opponent": "St. Joseph High School",
       "homeAway": "home",
       "location": "The Nest",
       "notes": null
@@ -102,7 +102,7 @@
       "id": "2026-10-23-fb-st-josephs-victoria",
       "start": "2026-10-23T19:00:00-05:00",
       "sport": "Football",
-      "opponent": "St. Joseph High School Victoria",
+      "opponent": "St. Joseph High School",
       "homeAway": "away",
       "location": "Memorial Stadium",
       "notes": null
@@ -192,7 +192,7 @@
       "id": "2027-01-18-gsoc-st-josephs-victoria",
       "start": "2027-01-18T17:00:00-06:00",
       "sport": "Girls Soccer",
-      "opponent": "St. Joseph High School Victoria",
+      "opponent": "St. Joseph High School",
       "homeAway": "home",
       "location": "Eagle Stadium",
       "notes": null
@@ -201,7 +201,7 @@
       "id": "2027-01-18-bsoc-st-josephs-victoria",
       "start": "2027-01-18T19:00:00-06:00",
       "sport": "Boys Soccer",
-      "opponent": "St. Joseph High School Victoria",
+      "opponent": "St. Joseph High School",
       "homeAway": "home",
       "location": "Eagle Stadium",
       "notes": null
@@ -246,7 +246,7 @@
       "id": "2027-02-02-gbb-st-josephs-victoria",
       "start": "2027-02-02T18:00:00-06:00",
       "sport": "Girls Basketball",
-      "opponent": "St. Joseph High School Victoria",
+      "opponent": "St. Joseph High School",
       "homeAway": "home",
       "location": "The Nest",
       "notes": "Senior Night"
@@ -255,7 +255,7 @@
       "id": "2027-02-02-bbb-st-josephs-victoria",
       "start": "2027-02-02T19:30:00-06:00",
       "sport": "Boys Basketball",
-      "opponent": "St. Joseph High School Victoria",
+      "opponent": "St. Joseph High School",
       "homeAway": "home",
       "location": "The Nest",
       "notes": "Senior Night"
