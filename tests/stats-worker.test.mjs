@@ -30,6 +30,10 @@ test('football: plays undone after Final change Past games and the records', asy
   await post(g, '/undo', { gameId: id, ids: [wrong[0].id] }); assert.deepEqual(await kept(), [{ home: 6, away: 6 }, '5-3-1'], 'an old score must not come back');
   await post(g, '/undo', { gameId: id, ids: [last[1].id] }); assert.deepEqual(await kept(), [{ home: 6, away: 0 }, '6-3']);
 });
+test('football is on the Roku feed, by name and as the latest game', async () => {
+  await post('football', '/events', { gameId: await gameId('football'), events: [{ id: 'fblatest1', side: 'home', player: 'team', type: 'to', period: '1Q', at: Date.now() + 30000, data: {} }] });
+  for (const g of ['football', 'auto']) { const v = await (await fetch(`${w.base}/tv?game=${g}`)).json(); assert.deepEqual([v.ok, v.sport, v.status, v.home.score, v.away.score], [true, 'football', 'final', 6, 0], g); }
+});
 test('basketball keeps the final score its scorebug sent', async () => {
   const g = 'basketball', id = await gameId(g), ev = i => ({ id: 'bbplay00' + i, side: 'home', player: 'team', type: 'm2', period: '4Q', at: Date.now() + i });
   await post(g, '/events', { gameId: id, events: [ev(1), ev(2)] }); await post(g, '/meta', { gameId: id, meta: { status: 'final', score: { home: 40, away: 38 } } }); await post(g, '/undo', { gameId: id, ids: ['bbplay002'] });

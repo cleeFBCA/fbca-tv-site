@@ -18,6 +18,7 @@ site publishes either way, so before a change to the graphics, run them here fir
 - `vote-worker`, `stats-worker`: the servers, on this computer (wrangler dev)
 - `crew`: the signup sheet sync and the schedule check, with made-up sheets
 - `crew-reminders`: when the stat keeper pages remind the crew to press Final and New Game
+- `football-tv`: football on the Roku app, field by field, against the engine and the stat page's tables
 - `engines`: the rules in graphics/baseball.js, volleyball.js and football.js
 
 When a bug is fixed, add the game that showed it.

@@ -5,7 +5,8 @@
   stat keys, columns and play words as boxscore/live.js, and baseball and softball use graphics/baseball.js, as the
   stat pages, scorebug and box score do. Volleyball uses graphics/volleyball.js the same way: its score is sets won,
   clock kind 'none' with per "Set 3" / "End of set 2" / "Final", line cols 1..n then 'S' (the set being played shows
-  its points so far), and setScore (volleyball only) the points in the set being played.
+  its points so far), and setScore (volleyball only) the points in the set being played. Football uses
+  graphics/football.js: the quarter, score, down and distance and the words of each play come from the plays replayed.
 
   Shape (every field is plain text or numbers):
     { ok, sport, sportName, status: '' | 'half' | 'final', pregame (no Start yet and no plays: clock per 'Pregame', ball null), updated (ms),
@@ -23,18 +24,26 @@
       win: { home, away (percent), pts: [[x, homePct]], len } | null   basketball: win probability, now and after
                  each basket (x = game minutes gone; len = the game's minutes so far, 32 plus any overtime),
       setScore: { away, home, serve: 'home' | 'away' | '' } | null   volleyball only: the set being played (between
-                 sets, the last set's points; serve '' then), null pregame }
+                 sets, the last set's points; serve '' then), null pregame,
+      down: { poss: 'away' | 'home' | '', who: 'FBCA ball' | 'FBCA kicks' | 'FBCA' | '', dd: '3rd & 7', at: 'at the TCS 34' | '', red: in the
+              red zone, x: the ball, 0 (away's goal line) to 100 (home's) | null, fd: the line to gain, the same way | null,
+              left: { away, home, max } timeouts } | null   football only: null pregame, at halftime and at the final }
+      Football's plays can also carry full: every word of the play, when desc is a shorter version (app versions up to 1.4.3
+      draw desc on one line of 484 pixels). Its box tables stack several: table.heads lists the rows that are headings
+      (['PASSING', 'C/ATT', …]). Versions up to 1.4.3 draw two tables a team (table and table.more, nothing deeper) with one
+      set of column names, so cols are blank there and each part's names are in its heading row.
       away/home also carry logo: the team's logo (PNG from /logo) or '', and record: "12-3 · 4-1 District" or ''
     or { ok: false, none: true } when there's no game to show.
 */
 import BB from '../../graphics/baseball.js';
 import VB from '../../graphics/volleyball.js';
+import FB from '../../graphics/football.js';
 
 const B_KEYS = ['m2', 'x2', 'm3', 'x3', 'mft', 'xft', 'oreb', 'dreb', 'ast', 'stl', 'blk', 'to', 'pf'];
 const S_KEYS = ['goal', 'ast', 'sog', 'shot', 'save', 'corner', 'foul', 'offside', 'yc', 'rc', 'og'];
 const LOGO_URL = 'https://eota-stat-keeper.clee-625.workers.dev/logo';
 const BALL = sport => sport === 'baseball' || sport === 'softball';
-const SPORT_NAME = { basketball: 'Basketball', soccer: 'Soccer', baseball: 'Baseball', softball: 'Softball', volleyball: 'Volleyball' };
+const SPORT_NAME = { basketball: 'Basketball', soccer: 'Soccer', baseball: 'Baseball', softball: 'Softball', volleyball: 'Volleyball', football: 'Football' };
 const zero = keys => Object.fromEntries(keys.map(k => [k, 0]));
 const ORD = n => n + (['th', 'st', 'nd', 'rd'][(n % 100 - 20) % 10] || ['th', 'st', 'nd', 'rd'][n % 100] || 'th');
 const halfName = per => { const x = /^([TB])(\d+)$/.exec(per || ''); return x ? (x[1] === 'T' ? 'Top ' : 'Bot ') + ORD(+x[2]) : per || ''; };
@@ -321,7 +330,7 @@ const leadersOf = (cats, playersOf) => cats.map(([cat, unit, val, sub]) => {
   const one = side => {
     let best = null, bv = 0;
     for (const p of playersOf(side)) { const v = val(p); if (v > bv) { best = p; bv = v; } }
-    return best ? { num: best.num ? String(best.num) : '', name: initialName(best), val: bv, unit, sub: sub(best) } : null;
+    return best ? { num: best.num ? String(best.num) : '', name: best.name === GONE ? GONE : initialName(best), val: bv, unit, sub: sub(best) } : null;
   };
   return { cat, away: one('away'), home: one('home') };
 }).filter(l => l.away || l.home);
@@ -476,20 +485,188 @@ const volleyballGame = (sport, st) => {
   return { names, sides, plays, latest, box: { away: table('away'), home: table('home') }, team, line, clock, ball: null, bars, leaders, court: null, setScore };
 };
 
+// ---------- Football ----------
+// graphics/football.js replays the plays: the situation, each player's line, and the words of every play. The box score's
+// tables, their order and the team stats are the stat page's (TABLES, tableRows and TEAM_ROWS in graphics/football-stats.html,
+// also in football-announcers.html): a change to one should be made to the others (tests/football-tv.test.mjs compares them).
+const fbAvg = (a, b) => b ? (a / b).toFixed(1) : '0.0';
+const fbHalf = x => Math.round(x * 2) / 2; // a shared sack or tackle for loss: 1.5
+const FB_OFFENSE = [
+  ['Passing', L => L.att > 0, [['C/ATT', L => L.cmp + '/' + L.att], ['YDS', L => L.pyds], ['TD', L => L.ptd], ['INT', L => L.pint], ['LNG', L => L.plng]]],
+  ['Rushing', L => L.car > 0, [['CAR', L => L.car], ['YDS', L => L.ryds], ['AVG', L => fbAvg(L.ryds, L.car)], ['TD', L => L.rtd], ['LNG', L => L.rlng]]],
+  ['Receiving', L => L.rec > 0 || L.tgt > 0, [['REC', L => L.rec], ['YDS', L => L.cyds], ['TD', L => L.ctd], ['LNG', L => L.clng], ['TGT', L => L.tgt]]]];
+// Defense, for a TV panel's 7 columns: all tackles, TFL, SK and INT always, then those of the rest anyone on the team has
+// (marked: extra). SOLO and AST are on the stat page.
+const FB_REST = [
+  ['Defense', L => L.tk || L.sk || L.int || L.ff || L.fr || L.pbu || L.blk || L.dtd || L.d2, [['TOT', L => L.tk], ['TFL', L => fbHalf(L.tfl)], ['SK', L => fbHalf(L.sk)],
+    ['INT', L => L.int], ['TD', L => L.dtd, 'extra'], ['FF', L => L.ff, 'extra'], ['FR', L => L.fr, 'extra'], ['BLK', L => L.blk, 'extra'], ['PBU', L => L.pbu, 'extra']]],
+  ['Kicking', L => L.fga || L.xpa, [['FG', L => L.fgm + '/' + L.fga], ['LNG', L => L.fglng], ['XP', L => L.xpm + '/' + L.xpa], ['PTS', L => L.fgm * 3 + L.xpm]]],
+  ['Punting', L => L.pn, [['NO', L => L.pn], ['YDS', L => L.pnyds], ['AVG', L => fbAvg(L.pnyds, L.pn)], ['LNG', L => L.pnlng]]],
+  ['Returns', L => L.kr || L.pr, [['KR', L => L.kr], ['YDS', L => L.kryds], ['PR', L => L.pr], ['YDS', L => L.pryds], ['TD', L => L.rettd]]]];
+const FB_TEAM = [
+  ['First downs', T => T.fd], ['Rushing-passing-penalty', T => T.fdr + '-' + T.fdp + '-' + T.fdpen], ['Total yards', T => T.ryds + T.pyds], ['Plays', T => T.plays],
+  ['Rushing', T => T.car + '-' + T.ryds], ['Passing', T => T.cmp + '-' + T.att + '-' + T.pint + ', ' + T.pyds + ' yds'], ['3rd down', T => T.c3 + '-' + T.d3], ['4th down', T => T.c4 + '-' + T.d4],
+  ['Turnovers', T => T.pint + T.fuml], ['Fumbles-lost', T => T.fum + '-' + T.fuml], ['Penalties-yards', T => T.pen + '-' + T.penyds], ['Punts-average', T => T.pn + '-' + fbAvg(T.pnyds, T.pn)], ['Sacks by', T => T.sk]];
+const FB_ROWS = 12; // players in one part of a box score; the rest are counted in a last row ("+ 3 more")
+const fbRank = L => L.pyds + L.ryds + L.cyds + L.tk * 10 + L.pn;
+const GONE = 'Removed player'; // a player with plays who was taken off the roster, as the stat page says it
+const fbTables = (tables, players, width) => {
+  const rows = [], heads = [], pad = r => [...r, ...Array(Math.max(0, width + 1 - r.length)).fill('')];
+  for (const [name, test, all] of tables) {
+    const who = players.filter(test); if (!who.length) continue;
+    const cols = all.filter(([, f, extra]) => !extra || who.some(f)).slice(0, width);
+    heads.push(rows.length);
+    rows.push(pad([name.toUpperCase(), ...cols.map(c => c[0])]), ...who.slice(0, FB_ROWS).map(L => pad([L.label, ...cols.map(c => c[1](L))])));
+    if (who.length > FB_ROWS) rows.push(pad(['+ ' + (who.length - FB_ROWS) + ' more']));
+  }
+  return rows.length ? { cols: Array(width).fill(''), rows, heads } : null;
+};
+// How wide a line of the app's text comes out (Barlow Medium's own widths, in hundredths of its size; accents and the
+// rest about 55), for the one line a play's desc has
+const FB_WIDE = new Map(Object.entries({ 15: "'", 20: ' |', 25: 'lj', 27: ',Ii.', 30: '():;"!', 36: '1frt', 40: '*-', 44: '/z', 50: '7?ysvk_+', 54: '3569a8c2egnhu', 57: 'Zbd$Fopq04LT',
+  60: 'JQYPSEVX', 63: 'CGRBDKOAHU', 68: '#N&', 76: 'Mw', 85: '@m%W' }).flatMap(([w, cs]) => [...cs].map(c => [c, +w])));
+const fbWide = s => [...s].reduce((n, c) => n + (FB_WIDE.get(c) || 55), 0);
+const FB_LINE = 1980; // 484 pixels of 24-pixel text, less a little
+// A play's data for its words: 'team' in a tackler's or anyone's place says nobody, and drop takes out details
+const fbData = (d, drop) => Object.fromEntries(Object.entries(d).filter(([k, v]) => (v !== 'team' || k === 'lat') && !drop.includes(k))
+  .map(([k, v]) => [k, v && typeof v === 'object' ? fbData(v, drop) : v]));
+const fbTitle = (d, p, kind) => {
+  const y = Math.round(Number(d.yds) || 0), first = p.out.res === 'first' ? ', 1st Down' : '', k = d.k;
+  if (kind) return { TD: 'Touchdown', FG: 'Field Goal', XP: 'Extra Point', SAF: 'Safety' }[kind] || (d.dret ? 'Try Returned for 2' : 'Two-Point Try Good');
+  if (d.fum && d.fum.rec === 'def') return 'Fumble Lost';
+  if (['run', 'pass', 'inc', 'sack', 'punt', 'fg'].includes(k) && p.out.res === 'downs') return 'Turnover on Downs';
+  switch (k) {
+    case 'run': return (y > 0 ? y + '-Yard Rush' : y < 0 ? 'Rush, Loss of ' + -y : 'Rush, No Gain') + first;
+    case 'pass': return (y > 0 ? y + '-Yard Pass' : y < 0 ? 'Pass, Loss of ' + -y : 'Pass, No Gain') + first;
+    case 'inc': return 'Incomplete Pass';
+    case 'sack': return y < 0 ? 'Sack, Loss of ' + -y : 'Sack';
+    case 'int': return 'Interception';
+    case 'punt': return d.res === 'blk' ? 'Blocked Punt' : d.res === 'muff' ? 'Muffed Punt' : 'Punt';
+    case 'ko': return d.res === 'onside' ? 'Onside Kick Recovered' : d.res === 'muff' ? 'Muffed Kickoff' : p.before.spot === 20 ? 'Free Kick' : 'Kickoff';
+    case 'fg': return d.res === 'blk' ? 'Blocked Field Goal' : 'Missed Field Goal';
+    case 'xp': return d.res === 'blk' ? 'Extra Point Blocked' : 'Extra Point No Good';
+    case 'two': return 'Two-Point Try No Good';
+    case 'pen': return 'Penalty' + (p.out.res === 'first' ? first : '');
+  }
+  return 'Play';
+};
+const footballGame = (st, now) => {
+  const m = st.meta, evs = st.events || [], { sit, tal, plays: P } = FB.replay(m, evs), T = tal.team;
+  const names = { home: (m.names && m.names.home) || 'FBCA', away: (m.names && m.names.away) || 'Opponent' }, SH = { home: abbr(names.home), away: abbr(names.away) };
+  const at = (s, side = s.poss) => { const x = FB.spotText({ ...s, poss: side }, SH); return x && 'the ' + x; };
+  const ot = FB.otNum(sit.q), lastPer = P.map(p => p.e.type).lastIndexOf('per'), final = m.status === 'final';
+  // As the announcers' page has it: before the game until the first play (a fix that only says who kicks off isn't one),
+  // and halftime until the first play of the 3rd (the scorebug may still say Half)
+  const pregame = !final && !m.liveAt && !P.some(p => p.e.type === 'play') && sit.q === '1Q' && !(sit.sc.home + sit.sc.away);
+  const half = m.status === 'half' && (sit.q === '2Q' || (sit.q === '3Q' && !P.slice(lastPer + 1).some(p => p.e.type === 'play')));
+  const status = final ? 'final' : half ? 'half' : '';
+
+  // The plays: scrimmage, kicks, penalties and timeouts (a quarter starting and a correction by hand aren't plays)
+  const last = p => { const w = String(p.name || '').trim().split(/\s+/); return w.length > 1 ? w.slice(1).join(' ') : w[0]; };
+  const who = (side, id) => { const p = roster(m, side).find(x => x.id === id); return p ? [p.num && '#' + p.num, last(p)].filter(Boolean).join(' ') : GONE; };
+  const byNumber = (side, id) => { const p = roster(m, side).find(x => x.id === id); return p && p.num ? '#' + p.num : who(side, id); };
+  // The last name alone, unless a teammate has the same one
+  const byName = (side, id) => { const p = roster(m, side).find(x => x.id === id), n = p && last(p); return n && roster(m, side).filter(x => last(x) === n).length === 1 ? n : byNumber(side, id); };
+  const plays = [];
+  for (const p of P) {
+    const { e, before, after } = p, d = FB.dataOf(e); if (!names[e.side]) continue;
+    const quarter = [e.min, FB.qName(before.q)];
+    if (e.type === 'to') {
+      plays.push({ title: 'Timeout', desc: FB.describe(e, before, after, who, SH) + ' (' + after.to[e.side] + ' left)', when: quarter.filter(Boolean).join(' · '), side: e.side, score: '', big: false });
+      continue;
+    }
+    if (e.type !== 'play') continue;
+    const kind = FB.scoreKind(before, after, e), scorer = kind && FB.SIDES.find(s => after.sc[s] > before.sc[s]);
+    // (the title and the team on the card already say touchdown or safety, and for whom)
+    const say = (drop, N, w) => { let t = FB.describe({ ...e, data: fbData(d, drop) }, before, after, w, N);
+      if (kind === 'TD') t = t.replace(', TOUCHDOWN ' + N[scorer], ''); return kind === 'SAF' ? t.replace(', SAFETY', '') : t; };
+    const full = say([], names, who), TK = ['tk', 'rtk'];
+    // The least of it: no tackler, no fumble the offense kept, no yards on a turnover's return, not where a kick came down...
+    const LESS = [...TK, 'ff', 'latyds', ...(d.fum && d.fum.rec !== 'def' ? ['fum'] : []), ...(['run', 'pass', 'sack', 'int'].includes(d.k) ? ['ret'] : []),
+      ...({ ko: ['at', 'yds'], punt: d.yds != null ? ['at'] : [], pen: ['first', 'lod'], inc: d.pbu ? ['to'] : [] }[d.k] || [])];
+    // The fullest version that fits on the app's one line
+    let desc = full;
+    for (const f of [() => say([], SH, who), () => say(TK, names, who), () => say(TK, SH, who), () => say(TK, SH, byName), () => say([...TK, 'ff'], SH, byName), () => say(LESS, SH, who), () => say(LESS, SH, byName), () => say(LESS, SH, byNumber),
+      () => say(LESS, SH, (side, id) => byNumber(side, id).replace('#', ''))]) {
+      if (fbWide(desc) <= FB_LINE) break; desc = f();
+    }
+    const dd = before.phase === 'scrim' && before.poss ? FB.ddText(before) + ' at ' + at(before) : '';
+    plays.push({ title: fbTitle(d, p, kind), desc, ...(desc !== full ? { full } : {}), when: [...quarter, dd].filter(Boolean).join(' · '),
+                 side: scorer || (d.k === 'pen' && names[d.pen] ? d.pen : e.side), score: kind ? after.sc.away + '-' + after.sc.home : '', big: !!kind });
+  }
+
+  // Players: the roster's, then any taken off it, with their lines. A play credited to the team is in the team's numbers only.
+  const players = {}, sides = {};
+  for (const side of FB.SIDES) {
+    const lines = tal.players[side], on = roster(m, side), ids = new Set(on.map(p => p.id));
+    players[side] = [...on, ...Object.keys(lines).filter(id => !ids.has(id)).map(id => ({ id, num: '', gone: true, name: GONE }))]
+      .map(p => ({ ...FB.LINE(), ...lines[p.id], num: p.num, name: p.name || '#' + p.num, label: p.gone ? GONE : p.name ? shortName(p) : '#' + p.num }));
+    sides[side] = { score: sit.sc[side], tot: T[side] };
+  }
+  const table = side => {
+    const list = [...players[side]].sort((a, b) => fbRank(b) - fbRank(a)), [a, b] = [fbTables(FB_OFFENSE, list, 5), fbTables(FB_REST, list, 7)];
+    if (a || b) return { title: names[side], ...(a || b), ...(a && b ? { more: { title: 'Defense and kicking', ...b } } : {}) };
+    // Nobody has stats: the app says "No players entered yet" for no rows, which is only right without a roster
+    return { title: names[side], cols: Array(5).fill(''), rows: roster(m, side).length ? [['No stats yet', '', '', '', '', '']] : [], heads: [] };
+  };
+
+  // Points by quarter: each play's points go to the quarter it started in (the stat page's lineScore), then every overtime
+  // started. The app's columns fit four overtimes; a fifth would put them all in one.
+  const pts = {};
+  for (const p of P) for (const s of FB.SIDES) { const n = p.after.sc[s] - p.before.sc[s]; if (n) { const q = pts[p.before.q] = pts[p.before.q] || { home: 0, away: 0 }; q[s] += n; } }
+  const upTo = Math.max(3, FB.QUARTERS.indexOf(sit.q), ...Object.keys(pts).map(q => FB.QUARTERS.indexOf(q))), qs = FB.QUARTERS.slice(0, upTo + 1).map(q => [q]);
+  const cols = qs.length > 8 ? [...qs.slice(0, 4), qs.slice(4).flat()] : qs, cell = side => q => q.reduce((n, x) => n + ((pts[x] || {})[side] || 0), 0);
+  const line = { cols: [...cols.map(([q]) => FB.otNum(q) ? q : q[0]), 'T'], away: [...cols.map(cell('away')), sit.sc.away], home: [...cols.map(cell('home')), sit.sc.home] };
+
+  // The clock: only the time left the scorebug shares, and only while it keeps checking in. Overtime has none (unless the
+  // scorebug was set up with one).
+  const over = sit.phase === 'end';
+  let clock = { kind: 'none', ms: 0, run: false, per: final ? 'Final' : half ? 'Halftime' : over ? 'End of ' + sit.q : ot ? FB.qName(sit.q) : FB.qName(sit.q) + ' quarter' };
+  const c = m.clock;
+  if (c && !status && !over && !(ot && !c.len) && m.clockSrc === 'scorebug' && now - (m.clockAt || 0) <= 150000)
+    clock = { kind: 'down', ms: Math.max(0, (c.base || 0) - (c.run ? Math.max(0, now - (c.startedAt || now)) : 0)), run: !!c.run, per: FB.qName(sit.q) };
+
+  // The situation, for app versions after 1.4.3
+  let down = null;
+  if (!status) {
+    const o = over ? '' : sit.poss, onField = y => o === 'away' ? y : 100 - y, scrim = sit.phase === 'scrim';
+    down = { poss: o, who: o ? SH[o] + (scrim ? ' ball' : sit.phase === 'ko' ? ' kicks' : '') : '', dd: over ? 'End of ' + sit.q : FB.ddText(sit) || (ot ? 'Overtime' : ''),
+             at: !o || sit.phase === 'try' ? '' : (scrim ? 'at ' : 'from ') + at(sit), red: !!o && scrim && sit.spot >= 80,
+             x: o ? onField(sit.spot) : null, fd: o && scrim && !FB.goal(sit) ? onField(sit.spot + sit.dist) : null,
+             left: { away: sit.to.away, home: sit.to.home, max: Math.max(ot ? 1 : FB.newSit().to.home, sit.to.away, sit.to.home) } };
+  }
+
+  const pair = (label, f, size = f) => [label, String(f(T.away)), String(f(T.home)), Math.max(0, size(T.away)), Math.max(0, size(T.home))];
+  const bars = [pair('Total Yards', t => t.ryds + t.pyds), pair('First Downs', t => t.fd), pair('Rushing Yards', t => t.ryds), pair('Passing Yards', t => t.pyds),
+    pair('3rd Down', t => t.c3 + '-' + t.d3, t => t.d3 ? t.c3 / t.d3 : 0), pair('Turnovers', t => t.pint + t.fuml), pair('Penalties-Yards', t => t.pen + '-' + t.penyds, t => t.penyds)];
+  const list = (...x) => x.filter(Boolean).join(' · ');
+  // Leaders as on the announcers' page: tackles from two up, a sack from half of one
+  const leaders = leadersOf([
+    ['Passing', 'YDS', p => p.pyds, p => list(p.cmp + '/' + p.att, p.ptd && p.ptd + ' TD', p.pint && p.pint + ' INT')],
+    ['Rushing', 'YDS', p => p.ryds, p => list(p.car && p.car + ' CAR', p.rtd && p.rtd + ' TD')],
+    ['Receiving', 'YDS', p => p.cyds, p => list(p.rec && p.rec + ' REC', p.ctd && p.ctd + ' TD')],
+    ['Tackles', 'TKL', p => p.tk > 1 ? p.tk : 0, p => list(p.solo + ' solo', p.tfl && fbHalf(p.tfl) + ' TFL')],
+    ['Sacks', 'SK', p => fbHalf(p.sk), p => p.tk + ' TKL'],
+    ['Interceptions', 'INT', p => p.int, p => list(p.iyds && p.iyds + ' YDS', p.dtd && p.dtd + ' TD')]], side => players[side]);
+  return { names, sides, plays, box: { away: table('away'), home: table('home') }, team: FB_TEAM.map(([l, f]) => [l, f(T.away), f(T.home)]), line, clock, ball: null, bars, leaders,
+           court: null, status, pregame, down };
+};
+
 // The whole answer for one game's state, or none
 export const tvView = (sport, st, now = Date.now()) => {
   if (!st || !st.meta || !st.meta.names) return { ok: false, none: true };
-  const m = st.meta, g = BALL(sport) ? ballGame(sport, st) : sport === 'volleyball' ? volleyballGame(sport, st) : courtGame(sport, st, now);
+  const m = st.meta, g = BALL(sport) ? ballGame(sport, st) : sport === 'volleyball' ? volleyballGame(sport, st) : sport === 'football' ? footballGame(st, now) : courtGame(sport, st, now);
   const logo = s => { const l = m.logos && m.logos[s]; return l && l.v ? LOGO_URL + '?game=' + sport + '&side=' + s + '&v=' + encodeURIComponent(l.v) : ''; };
   // Each team's record, as the box score shows it: "12-3 · 4-1 District" (after the final, the records with this game)
   const recs = (m.status === 'final' && m.recordsAfter) || m.records || {};
   const record = s => { const r = recs[s] || {}; return [r.overall, r.district && r.district + ' District'].filter(Boolean).join(' \u00b7 '); };
   const side = s => ({ name: g.names[s], abbr: abbr(g.names[s]), color: (m.colors && m.colors[s]) || (s === 'home' ? '#0B5A2A' : '#444444'), score: g.sides[s].score, logo: logo(s), record: record(s) });
-  const plays = g.plays.slice(-30).reverse(), latest = g.latest !== undefined ? g.latest : plays[0] || null, pregame = isPregame(st);
+  const plays = g.plays.slice(-30).reverse(), latest = g.latest !== undefined ? g.latest : plays[0] || null, pregame = g.pregame !== undefined ? g.pregame : isPregame(st);
   // Pregame, the Roku shows "PREGAME" where the period goes, and no clock (or baseball count and bases)
-  return { ok: true, sport, sportName: SPORT_NAME[sport] || sport, status: m.status || '', pregame, updated: latestAt(st),
+  return { ok: true, sport, sportName: SPORT_NAME[sport] || sport, status: (g.status !== undefined ? g.status : m.status) || '', pregame, updated: latestAt(st),
            away: side('away'), home: side('home'), clock: pregame ? { kind: 'none', ms: 0, run: false, per: 'Pregame' } : g.clock, latest, plays,
            box: g.box, team: g.team, line: g.line, ball: pregame ? null : g.ball,
-           bars: g.bars, leaders: g.leaders, court: g.court, win: g.win || null, ...(g.setScore !== undefined ? { setScore: pregame ? null : g.setScore } : {}) };
+           bars: g.bars, leaders: g.leaders, court: g.court, win: g.win || null, ...(g.setScore !== undefined ? { setScore: pregame ? null : g.setScore } : {}),
+           ...(g.down !== undefined ? { down: pregame ? null : g.down } : {}) };
 };
 export { latestAt };
