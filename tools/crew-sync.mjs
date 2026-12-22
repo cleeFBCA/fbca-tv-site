@@ -1,7 +1,7 @@
 // Reads the crew signup spreadsheet from OneDrive and writes the upcoming games
 // and who signed up for each position to duties-signups.json, encrypted with the
 // crew password. The GitHub Action in .github/workflows/crew-sync.yml runs this
-// every 15 minutes. It needs two secrets:
+// every 5 minutes. It needs two secrets:
 //
 //   SIGNUP_SHEET_URL  the "Anyone with the link" share link to the spreadsheet
 //   CREW_PASSWORD     the password crew members type on fbca.tv/duties
@@ -12,12 +12,18 @@
 // The sheet is read as typed. Each tab is a season, each row a game, and every
 // column with a number above its header in row 1 is a position. A row with no
 // date isn't scheduled yet ("Playoff" is a placeholder), so it's skipped, and so
-// are games before today. Times are PM unless they say AM. A name in a column
-// with no header is shown with the game as a note.
+// are games before today. Times are PM unless the sheet shows AM. A name in a
+// column with no header is shown with the game as a note.
+//
+// A tab laid out like a season but with no Date column stops the sync with an
+// error and leaves the last good file, so a renamed header can't wipe its games.
+// The Actions log is public: it never shows anyone's name, only tab names, row
+// numbers and dates.
 //
 // Two more tabs describe equipment. "Equipment" lists the kits (see
 // equipmentSections). "Assignments" is laid out like a season tab, with the kit
-// each position takes to each game; it's matched to games by date and sport.
+// each position takes to each game; it's matched to games by date and sport,
+// and for two games of a sport on one day by time, opponent, or order.
 
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { inflateRawSync } from 'node:zlib';
@@ -107,6 +113,16 @@ const sheets = [...files['xl/workbook.xml'].matchAll(/<sheet\b[^>]*>/g)].map((m)
   return { name: unescape(attr(m[0], 'name')).trim(), path: target.startsWith('xl/') ? target : 'xl/' + target };
 });
 
+// Which cell styles show a time with AM or PM. Excel stores "11:45 AM" as a plain
+// number, so the style is the only sign that the sheet says AM.
+const styles = files['xl/styles.xml'] || '';
+const formats = Object.fromEntries([...styles.matchAll(/<numFmt\b[^>]*>/g)].map((m) => [attr(m[0], 'numFmtId'), unescape(attr(m[0], 'formatCode') || '')]));
+const showsAmPm = [...(styles.match(/<cellXfs\b[\s\S]*?<\/cellXfs>/)?.[0] || '').matchAll(/<xf\b[^>]*>/g)].map((m) => {
+  const id = attr(m[0], 'numFmtId');
+  return id in formats ? /am\/pm|a\/p/i.test(formats[id].replace(/"[^"]*"/g, '')) : id === '18' || id === '19';
+});
+const AMPM = Symbol('columns showing AM or PM');
+
 const colNum = (letters) => [...letters].reduce((n, c) => n * 26 + c.charCodeAt(0) - 64, 0);
 
 /** A sheet as rows of { column number: value }, keyed by row number. */
@@ -124,6 +140,7 @@ function readSheet(xml) {
       if (value === undefined || value === '') continue;
       const [, col, row] = ref.match(/([A-Z]+)(\d+)/);
       (rows[row] ??= {})[colNum(col)] = value;
+      if (typeof value === 'number' && showsAmPm[+(attr(c[1], 's') || 0)]) (rows[row][AMPM] ??= new Set()).add(colNum(col));
     }
   }
   return rows;
@@ -140,24 +157,40 @@ const today = process.env.CREW_SYNC_TODAY || new Intl.DateTimeFormat('en-CA', { 
 function dateOf(value, firstYear) {
   if (typeof value === 'number') {
     // Excel counts days from December 30, 1899.
-    const d = new Date(Date.UTC(1899, 11, 30) + Math.round(value) * 86400000);
+    const d = new Date(Date.UTC(1899, 11, 30) + Math.floor(value + 1e-6) * 86400000);
     return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
   }
   // Typed as text, like "Friday, October 23". The school year starts in the fall.
   const m = String(value).toLowerCase().match(/(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})(?:\D+(\d{4}))?/);
-  if (!m) return null;
+  if (!m) {
+    // Or in numbers: 10/23, 10/23/2026, 10/23/26 or 2026-10-23.
+    const t = String(value).trim();
+    const iso = t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})\b/);
+    const us = t.match(/(?:^|\s)(\d{1,2})[/-](\d{1,2})(?:[/-](\d{4}|\d{2}))?(?!\d)/);
+    if (!iso && !us) return null;
+    const [mo, d] = iso ? [+iso[2], +iso[3]] : [+us[1], +us[2]];
+    if (mo < 1 || mo > 12 || d < 1 || d > 31) return null;
+    const y = iso ? +iso[1] : us[3] ? (us[3].length === 2 ? 2000 : 0) + +us[3] : mo >= 7 ? firstYear : firstYear + 1;
+    return `${y}-${pad(mo)}-${pad(d)}`;
+  }
   const month = MONTHS.indexOf(m[1]) + 1;
   const year = m[3] ? +m[3] : month >= 7 ? firstYear : firstYear + 1;
   return `${year}-${pad(month)}-${pad(+m[2])}`;
 }
 
-/** A time like "7:00 PM". Every time is PM unless it says AM. */
-function timeOf(value) {
+/**
+ * A time like "7:00 PM". Every time is PM unless it says AM. ampm: the cell shows
+ * AM or PM, so a morning number is a morning time (from 7:00 on: nobody is called
+ * earlier, so "5:00 AM" there is a 5:00 typed without its PM).
+ */
+function timeOf(value, ampm = false) {
   if (value == null) return '';
   let h, min, am = false;
   if (typeof value === 'number') {
-    const total = Math.round((value % 1) * 1440);
+    // A plain 7 (not a time) is 7:00.
+    const total = Number.isInteger(value) && value >= 1 && value <= 12 ? value * 60 : Math.round((value % 1) * 1440);
     h = Math.floor(total / 60) % 24; min = total % 60;
+    am = ampm && h >= 7 && h < 12;
     if (h >= 12) h -= 12;
   } else {
     const m = String(value).match(/(\d{1,2})(?::(\d{2}))?\s*([ap])?/i);
@@ -165,6 +198,22 @@ function timeOf(value) {
     h = +m[1] % 12; min = +(m[2] || 0); am = /a/i.test(m[3] || '');
   }
   return `${h === 0 ? 12 : h}:${pad(min)} ${am ? 'AM' : 'PM'}`;
+}
+
+/** Minutes after midnight for a time timeOf wrote, or null. */
+function minutesOf(time) {
+  const m = time.match(/^(\d{1,2}):(\d{2}) ([AP])M$/);
+  return m ? ((+m[1] % 12) + (m[3] === 'P' ? 12 : 0)) * 60 + +m[2] : null;
+}
+
+/** A row's call and game times. */
+function timesOf(row, col) {
+  const read = (c) => timeOf(row[c], row[AMPM]?.has(c));
+  const call = read(col.call);
+  let game = read(col.game);
+  // A game can't start before its call: 7:00 AM after a 5:00 PM call was meant as PM.
+  if (typeof row[col.game] === 'number' && game.endsWith('AM') && minutesOf(call) > minutesOf(game)) game = game.replace('AM', 'PM');
+  return { call, game };
 }
 
 // --- Games --------------------------------------------------------------------
@@ -175,23 +224,42 @@ const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '');
 const ALIAS = { techdir: 'techdirector', social: 'socialmedia' };
 const posKey = (name) => ALIAS[slug(name)] || slug(name);
 
+const HEADERS = [/^opponent/i, /^h\s*\/\s*a/i, /^sport/i, /^game\s*time/i, /^call\s*time/i];
+
 /** The dated rows of a tab laid out like the signup sheet, with each position's cell. */
-function scheduleRows(rows) {
+function scheduleRows(rows, tab) {
   const title = clean(rows[1]?.[1]);
   const firstYear = +(title.match(/(\d{4})\s*-\s*\d{4}/)?.[1] || new Date().getFullYear());
   const header = rows[2] || {};
   const find = (re) => Number(Object.keys(header).find((c) => re.test(clean(header[c]))));
   const col = {
-    show: find(/^show/i), date: find(/^date/i), opponent: find(/^opponent/i), ha: find(/^h\s*\/\s*a/i),
+    show: find(/^show/i), date: find(/^(game\s*)?date/i), opponent: find(/^opponent/i), ha: find(/^h\s*\/\s*a/i),
     sport: find(/^sport/i), game: find(/^game\s*time/i), call: find(/^call\s*time/i),
   };
   // Positions are the columns numbered in row 1.
   const positions = Object.keys(rows[1] || {}).map(Number).filter((c) => c > 1 && typeof rows[1][c] === 'number' && clean(header[c])).sort((a, b) => a - b);
   const last = Math.max(0, ...positions);
+  if (!col.date) {
+    // Laid out like a season (even with its header row moved) but no Date column: every game would vanish.
+    const headers = (r) => HEADERS.filter((re) => Object.values(rows[r] || {}).some((v) => re.test(clean(v)))).length;
+    const moved = Object.keys(rows).map(Number).filter((r) => r <= 10).some((r) => headers(r) >= 2);
+    if (moved || (positions.length >= 3 && headers(2) >= 1)) {
+      console.error(`The "${tab}" tab has no Date header in row 2, so its games can't be read. Nothing was changed. Put the headers back in row 2, with one called "Date".`);
+      process.exit(1);
+    }
+    return [];
+  }
+  const missing = ['opponent', 'sport', 'ha', 'call'].filter((k) => !col[k]);
+  if (missing.length && !/assign/i.test(tab)) console.warn(`::warning::The "${tab}" tab has no header in row 2 for: ${missing.map((k) => ({ ha: 'H/A', call: 'call time' })[k] || k).join(', ')}.`);
   const out = [];
   for (const r of Object.keys(rows).map(Number).filter((r) => r > 2).sort((a, b) => a - b)) {
     const row = rows[r];
     const date = row[col.date] == null ? null : dateOf(row[col.date], firstYear);
+    if (!date && /\d/.test(clean(row[col.date]))) {
+      // Something with a number in it that isn't a date. Only show it if it's all digits and punctuation.
+      const text = clean(row[col.date]);
+      console.warn(`::warning::Row ${r} of the "${tab}" tab was skipped: its date can't be read${/^[\d\s/.,-]{1,12}$/.test(text) ? ` ("${text}")` : ''}.`);
+    }
     if (!date || date < today) continue;
     out.push({ row, date, col, header, positions, last });
   }
@@ -237,21 +305,24 @@ function equipmentSections(rows) {
 }
 
 const games = [];
-const kitsFor = new Map(); // "date|sport" → { position key: what's in the cell }
+const kitsFor = new Map(); // "date|sport" → one per row, in order: { opponent, game, kits: { position key: what's in the cell } }
+const dayKey = (date, sport) => `${date}|${slug(sport)}`;
 let equipment = [];
 
 for (const sheet of sheets) {
   const rows = readSheet(files[sheet.path]);
   if (/^equipment/i.test(sheet.name)) { equipment = equipmentSections(rows); continue; }
   if (/assign/i.test(sheet.name)) {
-    for (const { row, date, col, header, positions } of scheduleRows(rows)) {
+    for (const { row, date, col, header, positions } of scheduleRows(rows, sheet.name)) {
       const kits = {};
       for (const c of positions) if (clean(row[c])) kits[posKey(clean(header[c]))] = clean(row[c]);
-      kitsFor.set(`${date}|${slug(clean(row[col.sport]))}`, kits);
+      const key = dayKey(date, clean(row[col.sport]));
+      if (!kitsFor.has(key)) kitsFor.set(key, []);
+      kitsFor.get(key).push({ opponent: slug(clean(row[col.opponent])), game: timesOf(row, col).game, kits });
     }
     continue;
   }
-  for (const { row, date, col, header, positions, last } of scheduleRows(rows)) {
+  for (const { row, date, col, header, positions, last } of scheduleRows(rows, sheet.name)) {
     // Anything typed in an unlabeled column near the positions goes with the game as a note.
     const notes = Object.keys(row).map(Number)
       .filter((c) => c > last && c <= last + 4 && !clean(header[c]) && clean(row[c]))
@@ -263,19 +334,36 @@ for (const sheet of sheets) {
       opponent: clean(row[col.opponent]),
       ha: clean(row[col.ha]),
       sport: clean(row[col.sport]),
-      game: timeOf(row[col.game]),
-      call: timeOf(row[col.call]),
+      ...timesOf(row, col),
       // [position, who, kits], kits from the Assignments tab.
       crew: positions.map((c) => [clean(header[c]), clean(row[c])]),
       notes,
     });
   }
 }
-for (const g of games) {
-  const kits = kitsFor.get(`${g.date}|${slug(g.sport)}`) || {};
-  g.crew = g.crew.map(([pos, who]) => [pos, who, kits[posKey(pos)] || '']);
+// One Assignments row covers every game of that sport that day. With several, each game takes its own: the row with
+// its time and opponent, then its time, then its opponent, then whichever is next in order.
+for (const [key, entries] of kitsFor) {
+  const same = games.filter((g) => dayKey(g.date, g.sport) === key);
+  const taken = new Map();
+  if (entries.length === 1) same.forEach((g) => taken.set(g, entries[0]));
+  else {
+    const left = [...entries];
+    const time = (g, e) => e.game && e.game === g.game, opp = (g, e) => e.opponent && e.opponent === slug(g.opponent);
+    for (const fits of [(g, e) => time(g, e) && opp(g, e), time, opp, () => true]) {
+      for (const g of same) {
+        if (taken.has(g)) continue;
+        const i = left.findIndex((e) => fits(g, e));
+        if (i >= 0) taken.set(g, left.splice(i, 1)[0]);
+      }
+    }
+  }
+  for (const [g, { kits }] of taken) g.crew = g.crew.map(([pos, who]) => [pos, who, kits[posKey(pos)] || '']);
 }
-games.sort((a, b) => a.date.localeCompare(b.date) || a.call.localeCompare(b.call));
+for (const g of games) g.crew = g.crew.map(([pos, who, kit = '']) => [pos, who, kit]);
+// By date, then call time (or game time, with no call time yet), with any unknown time last.
+const startOf = (g) => minutesOf(g.call) ?? minutesOf(g.game) ?? 1440;
+games.sort((a, b) => a.date.localeCompare(b.date) || startOf(a) - startOf(b));
 
 // --- Encrypt, and write only if something changed ------------------------------
 

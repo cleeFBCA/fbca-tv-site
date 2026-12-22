@@ -1267,8 +1267,8 @@
       var lead = run[3] ? 3 : run[2] ? 2 : run[1] ? 1 : 0, any = !!lead, loaded = run[1] && run[2] && run[3];
       var extra = '';
 
-      // On a steal the runner who is going is drawn on the move instead of on their base.
-      var stealFrom = m !== 'steal' ? 0 : run[3] ? 3 : run[1] ? 1 : run[2] ? 2 : 0;
+      // On a steal the lead runner goes (the runner behind can't take a base that's occupied), and is drawn on the move instead of on their base.
+      var stealFrom = m !== 'steal' ? 0 : run[3] ? 3 : run[2] ? 2 : run[1] ? 1 : 0;
       // On a runner scoring, the lead runner (from third, or else second) is drawn on the way home instead,
       // and everyone behind them is halfway down the base path to the next base as the batter heads to first.
       var scoreFrom = m !== 'score' ? 0 : run[3] ? 3 : run[2] ? 2 : 0;
@@ -1362,7 +1362,7 @@
         c2.hasBall = true;
         return extra + baseballBall(s.bx, s.by);
       } else if (m === 'steal') {
-        var from = run[1] ? 1 : run[2] ? 2 : 0;
+        var from = run[2] ? 2 : run[1] ? 1 : 0;
         if (run[3]) {
           // A runner breaking from third is a squeeze play. The catcher keeps the ball for the play at the plate.
           extra += person(SCORING[0], SCORING[1], 'SQUEEZE', 'batter', true);

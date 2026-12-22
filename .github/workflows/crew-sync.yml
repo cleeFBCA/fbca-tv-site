@@ -57,8 +57,10 @@ jobs:
 
       # GitHub turns off scheduled workflows after 60 days with no commits, which
       # would stop this sync over a quiet summer. After 45 quiet days, an empty
-      # commit keeps it running.
+      # commit keeps it running. It runs even when the sync failed (a share link
+      # that broke), or GitHub would turn the sync off before anyone fixed it.
       - name: Keep the schedule alive
+        if: always()
         run: |
           git pull --quiet --rebase
           last=$(git log -1 --format=%ct)

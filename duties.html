@@ -309,6 +309,8 @@
   }
   const fetchJSON = (path) => fetch(path, { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error(path + ' ' + r.status); return r.json(); });
 
+  // Changes whenever either file does (each is encrypted afresh, with a new iv).
+  const stampOf = (signupsEnv, guideEnv) => signupsEnv.iv + guideEnv.iv;
   async function unlock(password) {
     const [signupsEnv, guideEnv] = await Promise.all([fetchJSON('/duties-signups.json'), fetchJSON('/duties-guide.json')]);
     let signups, guide;
@@ -318,7 +320,7 @@
       const wrong = new Error('wrong'); wrong.wrong = true; throw wrong;
     }
     const parsed = JSON.parse(signups);
-    return { games: parsed.games, equipment: parsed.equipment, guide, updated: signupsEnv.updated };
+    return { games: parsed.games, equipment: parsed.equipment, guide, updated: signupsEnv.updated, stamp: stampOf(signupsEnv, guideEnv) };
   }
 
   // --- The guide: a small Markdown subset ------------------------------------
@@ -491,7 +493,7 @@
     const today = localISO(new Date());
     const games = data.games.filter((g) => g.date >= today);
     // Start on the setup the next game needs.
-    state = { ...data, games, secs, mode: modeOf(games[0]), equipment: data.equipment || [], kitByName: {} };
+    state = { ...data, data, games, secs, mode: modeOf(games[0]), equipment: data.equipment || [], kitByName: {} };
     state.sport = pickedSport(games[0]);
     state.kitsBySection = {};
     state.itemIndex = {}; // an item's name or its column's name → every { kit, i } it could mean
@@ -530,11 +532,50 @@
 
     if (data.updated) {
       const d = new Date(data.updated);
-      $('synced').textContent = `Signups last changed ${d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })} at ${d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}. The page checks the sheet every 15 minutes.`;
+      $('synced').textContent = `Signups last changed ${d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })} at ${d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}. The sheet is checked about every 5 minutes.`;
     }
     // fbca.tv/duties#scorebug opens straight to the Scorebug Stats tab (the duty cards link here).
     if (location.hash === '#scorebug') tab('scorebug');
   }
+
+  // --- Keeping an open page current --------------------------------------------
+  // Every 5 minutes, and on coming back to the page: new signups or duty cards are shown in place, keeping the tab,
+  // the open cards and the scroll. Nothing is decrypted (it's slow on a phone) unless a file changed.
+  let password = null, checking = false, lastCheck = 0, shownDay = '';
+  function begin(data, pw) { password = pw; lastCheck = Date.now(); shownDay = localISO(new Date()); show(data); }
+  async function refresh() {
+    if (!state || checking || document.hidden || Date.now() - lastCheck < 30000) return;
+    checking = true;
+    lastCheck = Date.now();
+    try {
+      const envs = await Promise.all([fetchJSON('/duties-signups.json'), fetchJSON('/duties-guide.json')]);
+      const day = localISO(new Date());
+      if (stampOf(...envs) !== state.stamp) update(await unlock(password));
+      else if (day !== shownDay) update(state.data); // Today and Tomorrow moved on
+      shownDay = day;
+    } catch { /* No signal, or the password changed: keep what's shown and try again later. */ }
+    checking = false;
+  }
+  function update(data) {
+    const y = scrollY, { mode, sport, panel } = state;
+    const tabName = document.querySelector('.tabs [aria-selected="true"]').dataset.tab;
+    const openCards = [...document.querySelectorAll('.duty')].map((d) => [d.id || d.querySelector('summary').textContent, d.open]).filter(([, o]) => o).map(([id]) => id);
+    const who = $('who').value;
+    show(data);
+    // Someone no longer signed up for anything still sees that, instead of the page forgetting them.
+    if (who && $('who').value !== who) { $('who').add(new Option(who, who)); $('who').value = who; renderGames(); }
+    state.sport = sport;
+    setMode(mode);
+    const gi = panel ? state.games.findIndex((g) => gameId(g) === panel.game) : -1;
+    state.panel = gi >= 0 ? panel : null;
+    renderKitPanel(panel ? panel.position : '', gi);
+    tab(tabName);
+    document.querySelectorAll('.duty').forEach((d) => { d.open = openCards.includes(d.id || d.querySelector('summary').textContent); });
+    scrollTo({ top: y, behavior: 'instant' });
+  }
+  document.addEventListener('visibilitychange', refresh);
+  window.addEventListener('pageshow', refresh);
+  setInterval(refresh, 5 * 60000);
 
   function renderGames() {
     const me = $('who').value, showOpen = $('showOpen').checked;
@@ -643,6 +684,12 @@
     $('tab-equipment').innerHTML = html || '<div class="empty">No equipment list yet.</div>';
   }
 
+  /** A game's own name: its date, sport and opponent, numbered when two match (a doubleheader). */
+  function gameId(g) {
+    const name = (x) => `${x.date}:${slug(x.sport)}:${slug(x.opponent)}`;
+    return `${name(g)}:${state.games.filter((x) => name(x) === name(g)).indexOf(g) + 1}`;
+  }
+
   /** The kit checklist for one position at one game, shown above its duty cards. */
   function renderKitPanel(position, gi) {
     const g = state.games[gi], box = $('kitpanel');
@@ -655,16 +702,19 @@
       if (same) same.items = [...same.items, ...k.items];
       else kits.push(k);
     }
-    const key = `kit:${g.date}:${slug(g.sport)}:${slug(position)}`;
+    // Each tick is kept by the game and the item, so it stays with its item when the sheet's list changes.
+    const key = `kit2:${gameId(g)}:${slug(position)}`, seen = {};
     let n = 0;
-    const item = (text) => {
-      const id = `${key}:${n++}`, checked = store.get('eota-duties-check:' + id) === '1';
+    const item = (box, text) => {
+      const name = `${slug(box)}:${slug(text)}`, copy = (seen[name] = (seen[name] || 0) + 1);
+      n++;
+      const id = `${key}:${name}:${copy}`, checked = store.get('eota-duties-check:' + id) === '1';
       return `<li><label><input type="checkbox" data-check="${esc(id)}"${checked ? ' checked' : ''}><span>${esc(text)}</span></label></li>`;
     };
     const body = kits.length
       ? kits.map((k) => k.extra
-          ? `<ul class="checks">${item(k.name)}</ul>`
-          : `<h3>${chip(k.name)}${k.section && k.section.toLowerCase() !== k.name.toLowerCase() ? `<span class="sec">${esc(k.section)}</span>` : ''}</h3><ul class="checks">${k.items.map((it) => item(itemText(it))).join('')}</ul>`).join('')
+          ? `<ul class="checks">${item('', k.name)}</ul>`
+          : `<h3>${chip(k.name)}${k.section && k.section.toLowerCase() !== k.name.toLowerCase() ? `<span class="sec">${esc(k.section)}</span>` : ''}</h3><ul class="checks">${k.items.map((it) => item(k.name, itemText(it))).join('')}</ul>`).join('')
       : '<p>No equipment assigned yet for this game.</p>';
     box.innerHTML = `<div class="kitpanel md"><h2>${esc(position)}${who ? ` · ${esc(who)}` : ''}</h2>
       <p class="sub">${w.tag || w.text} · ${esc(g.sport)} ${g.ha.toLowerCase() === 'away' ? 'at' : 'vs.'} ${esc(g.opponent)}${g.call ? ` · call ${esc(g.call)}` : ''}</p>
@@ -687,6 +737,13 @@
     ann: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M8 22h8"/></svg>'
   };
   const SB_SPORTS = [
+    { name: 'Football', match: /football/i, roles: {
+      op: { href: 'graphics/football-scorebug.html', note: 'Run the scorebug and graphics', outs: [['Output (fill)', 'graphics/football-scorebug.html#bug'], ['Key', 'graphics/football-scorebug.html#key']] },
+      stats: { href: 'graphics/football-stats.html', note: 'Tap in each play' } } },
+    { name: 'Volleyball', match: /volleyball/i, roles: {
+      op: { href: 'graphics/volleyball-scorebug.html', note: 'Run the scorebug and graphics', outs: [['Output (fill)', 'graphics/volleyball-scorebug.html#bug'], ['Key', 'graphics/volleyball-scorebug.html#key']] },
+      stats: { href: 'graphics/volleyball-stats.html', note: 'Tap in each play' },
+      ann: { href: 'graphics/volleyball-announcers.html', note: 'Live set scores, leaders and box score' } } },
     { name: 'Basketball', match: /basketball/i, roles: {
       op: { href: 'graphics/basketball-scorebug.html', note: 'Run the scorebug and graphics', outs: [['Output (fill)', 'graphics/basketball-scorebug.html#bug'], ['Key', 'graphics/basketball-scorebug.html#key']] },
       stats: { href: 'graphics/basketball-stats.html', note: 'Tap in each play' },
@@ -744,7 +801,7 @@
       };
       const games = (data.games || []).map((g) => ({ ...g, d: new Date(g.start) })).filter((g) => g.d - now > -3 * 3600e3).sort((a, b) => a.d - b.d);
       if (!games.length) { nothing('No games on the schedule right now. All the pages are below.'); return; }
-      // The next game that has pages goes on top; games without pages (football, volleyball…) still show below.
+      // The next game that has pages goes on top; games without pages still show below.
       const top = games.find(sbSport) || games[0], sp = sbSport(top), [cls, txt] = badge(top.d);
       const card = sbEl('div', 'sb-next'), when = sbEl('div', 'sb-when');
       when.append(sbEl('span', 'sb-badge ' + cls, txt), sbEl('span', 'sb-sport', top.sport));
@@ -774,7 +831,9 @@
   /** Opens the duty cards for a position from a game or "my games". */
   function openDuty(position, mode, gi) {
     const g = gi == null ? null : state.games[+gi];
-    state.sport = g ? g.sport : pickedSport(state.games[0]);
+    // The game's sport, or every sport's steps for an event that isn't one of them (a chapel, graduation).
+    state.sport = g ? SPORTS.find((sp) => (g.sport || '').toLowerCase().includes(sp.toLowerCase())) || null : pickedSport(state.games[0]);
+    state.panel = g ? { position, game: gameId(g) } : null;
     setMode(mode || state.mode);
     const ids = cardsFor(position, state.byId);
     renderKitPanel(position, gi == null ? -1 : +gi);
@@ -794,7 +853,7 @@
     try {
       const data = await unlock(pw);
       if ($('remember').checked) store.set(PW_KEY, pw); else store.set(PW_KEY, pw, sessionStorage);
-      show(data);
+      begin(data, pw);
     } catch (err) {
       $('err').textContent = err.wrong ? 'That password isn’t right.' : 'Couldn’t load the crew page. Check your connection and try again.';
     } finally {
@@ -820,6 +879,7 @@
     if (!b) return;
     if (b.dataset.tab === 'duties' && $('kitpanel').innerHTML) {
       $('kitpanel').innerHTML = '';
+      state.panel = null;
       state.sport = pickedSport(state.games[0]);
       setMode(state.mode);
     }
@@ -854,7 +914,7 @@
   const remembered = store.get(PW_KEY) || store.get(PW_KEY, sessionStorage);
   if (remembered) {
     $('gate').hidden = true;
-    unlock(remembered).then(show).catch((err) => {
+    unlock(remembered).then((data) => begin(data, remembered)).catch((err) => {
       // Forget a password that no longer works. On a network error, keep it and show the error.
       if (err.wrong) { store.set(PW_KEY, null); store.set(PW_KEY, null, sessionStorage); }
       else $('err').textContent = 'Couldn’t load the crew page. Check your connection and try again.';
