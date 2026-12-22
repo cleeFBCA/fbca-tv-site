@@ -1,7 +1,7 @@
 /* EOTA live box score: reads the current game from the stat keeper (workers/stat-keeper) and keeps it current.
    Used by fbca.tv/boxscore and the live card on the home page.
 
-   Which game: the soccer, basketball, baseball, softball and volleyball stat keepers are each read once; the one with the most recent activity
+   Which game: the soccer, basketball, baseball, softball, volleyball and football stat keepers are each read once; the one with the most recent activity
    (a play, a clock check-in from the scorebug, or a new game) is shown. Then one WebSocket keeps it live: the stat
    keeper pushes each play as it's recorded, so a page never has to ask again. That matters for Cloudflare's free
    plan (100,000 requests a day for the whole account): a viewer costs one connection plus a keep-alive every
@@ -15,24 +15,25 @@
    its start to 3 hours after (cancelled and postponed games never do), and only with stats recorded for it. The
    scorebug tells the stat keeper when the game is at halftime or final (meta.status), and the LIVE tag follows.
 
-   ?skapi=http://localhost:PORT points at a local stat keeper for testing; ?game=soccer|basketball|baseball|softball|volleyball picks one.
+   ?skapi=http://localhost:PORT points at a local stat keeper for testing; ?game=soccer|basketball|baseball|softball|volleyball|football picks one.
    Baseball and softball use graphics/baseball.js (EotaBaseball) for their stats, as the stat keeper and scorebug do, and
-   volleyball uses graphics/volleyball.js (EotaVolleyball). */
+   volleyball uses graphics/volleyball.js (EotaVolleyball), and football graphics/football.js (EotaFootball). */
 (() => {
   const params = new URLSearchParams(location.search), practiceOk = params.get('practice') === '1';
   const local = params.get('skapi');
   const API = local && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(local) ? local : 'https://eota-stat-keeper.clee-625.workers.dev';
   const WS = API.replace(/^http/, 'ws');
-  const GAMES = ['basketball', 'soccer', 'baseball', 'softball', 'volleyball'];
+  const GAMES = ['basketball', 'soccer', 'baseball', 'softball', 'volleyball', 'football'];
   const BALL = sport => sport === 'baseball' || sport === 'softball';
   const VB = sport => sport === 'volleyball';
-  const SPORT_NAME = { basketball: 'Basketball', soccer: 'Soccer', baseball: 'Baseball', softball: 'Softball', volleyball: 'Volleyball' };
+  const FBALL = sport => sport === 'football';
+  const SPORT_NAME = { basketball: 'Basketball', soccer: 'Soccer', baseball: 'Baseball', softball: 'Softball', volleyball: 'Volleyball', football: 'Football' };
   const SHOW_MS = 12 * 3600000;  // fbca.tv/boxscore keeps the last game up this long
   const LIVE_LEAD_MIN = 5, LIVE_DURATION_HRS = 3; // the home page's live window
   const STATS_LEAD_MS = 2 * 3600000; // stats recorded from 2 hours before the start count as this game's
 
   // ---------- The schedule ----------
-  const sportOfScheduled = g => /soccer/i.test(g.sport || '') ? 'soccer' : /basketball/i.test(g.sport || '') ? 'basketball' : /softball/i.test(g.sport || '') ? 'softball' : /baseball/i.test(g.sport || '') ? 'baseball' : /volleyball/i.test(g.sport || '') ? 'volleyball' : '';
+  const sportOfScheduled = g => /soccer/i.test(g.sport || '') ? 'soccer' : /basketball/i.test(g.sport || '') ? 'basketball' : /softball/i.test(g.sport || '') ? 'softball' : /baseball/i.test(g.sport || '') ? 'baseball' : /volleyball/i.test(g.sport || '') ? 'volleyball' : /football/i.test(g.sport || '') ? 'football' : '';
   const isOff = g => /^(cancell?ed|postponed)$/i.test(g.status || '');
   // The scheduled soccer or basketball game in its live window now, if any: { sport, start, game }.
   const liveScheduled = (games, now = Date.now()) => {
@@ -270,10 +271,157 @@
     return { per: t.set ? vbSetName(t.set) : 'Set 1', pts: '' };
   };
 
+  // ---------- Football: the same rules and words as the stat keeper and scorebug (graphics/football.js) ----------
+  // The quarter, possession, down, ball spot and timeouts come from the plays; only the clock comes from the scorebug.
+  // The line score, drives and stat tables are the ones on graphics/football-stats.html and football-announcers.html:
+  // keep them alike.
+  const FB_SCRIM = ['run', 'pass', 'inc', 'sack', 'int'];
+  const fbKind = p => window.EotaFootball.dataOf(p.e).k;
+  const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many || one + 's');
+  const fbAvg = (a, b) => b ? (a / b).toFixed(1) : '0.0';
+  const fbHalf = v => Number.isInteger(v) ? String(v) : v.toFixed(1); // a shared sack or tackle for loss: 1.5
+  const fbYards = n => n + (Math.abs(n) === 1 ? ' yard' : ' yards');
+  const computeFb = (sport, st) => {
+    const F = window.EotaFootball, m = st.meta, evs = st.events || [], r = F.replay(m, evs), sit = r.sit, P = r.plays, out = { sport, meta: m, sides: {} };
+    for (const side of F.SIDES) {
+      const roster = (m.rosters && m.rosters[side]) || [], lines = r.tal.players[side], byId = new Map(roster.map(p => [p.id, p]));
+      // The roster, and anyone with stats who has since been taken off it. A play credited to the team counts in the team's numbers only.
+      const gone = Object.keys(lines).filter(id => !byId.has(id)).map(id => ({ id, num: '', name: 'Removed player' }));
+      out.sides[side] = { name: (m.names && m.names[side]) || (side === 'home' ? 'FBCA' : 'Opponent'), color: (m.colors && m.colors[side]) || '#333333',
+                          players: [...roster, ...gone].map(p => ({ ...F.LINE(), ...lines[p.id], ...p })), tot: r.tal.team[side], score: sit.sc[side] };
+    }
+    const played = P.some(p => p.e.type === 'play'), lastPer = P.map(p => p.e.type).lastIndexOf('per');
+    // Between the halves: the 3rd quarter is started on the stat keeper, but nothing has been played in it
+    const half2 = sit.q === '3Q' && !P.slice(lastPer + 1).some(p => p.e.type === 'play');
+    // Before the game: who kicks off may be set already, but there's been no play (and the crew didn't start it partway through)
+    const pre = m.status !== 'final' && !m.liveAt && !played && sit.q === '1Q' && !(sit.sc.home + sit.sc.away);
+    out.fb = { sit, plays: P, tal: r.tal, names: { home: out.sides.home.name, away: out.sides.away.name }, half2, pre };
+    // What the stat crew set by hand isn't a play to show
+    const shown = P.filter(p => p.e.type !== 'fix' && out.sides[p.e.side]);
+    out.fb.last = shown.length ? shown[shown.length - 1] : null;
+    out.latest = out.fb.last && out.fb.last.e;
+    out.plays = evs.length; out.events = evs;
+    return out;
+  };
+  // Halftime only at the half: once the 3rd quarter's plays come in, the game is on even if the scorebug still says half
+  const statusOf = g => {
+    const s = (g.meta && g.meta.status) || '';
+    return g.fb && s === 'half' && g.fb.sit.q !== '2Q' && !g.fb.half2 ? '' : s;
+  };
+  // "2nd quarter", "Overtime", "2nd overtime"
+  const fbQ = q => { const F = window.EotaFootball, n = F.otNum(q); return n === 1 ? 'Overtime' : n ? ORD(n) + ' overtime' : F.qName(q) + ' quarter'; };
+  // The ball in words with the short names: "FBCA 34", "50"
+  const fbSpot = (g, side, yard) => window.EotaFootball.spotText({ poss: side, spot: yard }, { home: abbr(g.sides.home.name), away: abbr(g.sides.away.name) });
+  // Points by quarter: each play's points go to the quarter it started in
+  const fbLine = g => {
+    const qs = ['1Q', '2Q', '3Q', '4Q'], pts = {}, F = window.EotaFootball;
+    for (const p of g.fb.plays) {
+      const q = p.before.q; if (!qs.includes(q)) qs.push(q);
+      for (const s of F.SIDES) { const d = p.after.sc[s] - p.before.sc[s]; if (d) { pts[q] = pts[q] || { home: 0, away: 0 }; pts[q][s] += d; } }
+    }
+    const now = g.fb.sit.q, used = qs.filter((q, i) => i < 4 || pts[q] || q === now); if (!used.includes(now)) used.push(now);
+    return { qs: used, pts, now: used.indexOf(now) };
+  };
+  // The drive going on (or the last one) in a run of plays: the team with the ball and its plays since it got it. Yards:
+  // where the ball is (or where the drive ended) less where it started, so penalties count. at: the event that gave it the ball.
+  const fbDriveOf = (P, sit) => {
+    const inDrive = (p, side) => p.e.type === 'play' && p.before.phase === 'scrim' && p.before.poss === side;
+    let i = P.length - 1, side = '';
+    if (sit.phase === 'scrim' && sit.poss) side = sit.poss;
+    else { while (i >= 0 && !(P[i].before.poss && inDrive(P[i], P[i].before.poss))) i--; if (i < 0) return null; side = P[i].before.poss; }
+    let first = -1, at = -1;
+    for (; i >= 0; i--) {
+      const p = P[i], same = p.after.phase === p.before.phase && p.after.poss === p.before.poss;
+      if (p.e.type === 'to' || ((p.e.type === 'per' || p.e.type === 'fix') && same)) continue;
+      if (inDrive(p, side)) { first = i; continue; }
+      at = i; break;
+    }
+    const drive = first < 0 ? [] : P.slice(first).filter(p => inDrive(p, side));
+    const ended = !(sit.phase === 'scrim' && sit.poss === side), lp = drive[drive.length - 1];
+    const start = drive.length ? drive[0].before.spot : sit.spot;
+    const end = !ended ? sit.spot : !lp ? start : lp.after.phase === 'try' && lp.after.poss === side ? 100 : lp.after.phase === 'scrim' && lp.after.poss === side ? lp.after.spot : lp.before.spot;
+    return { at, side, ended, start, lp, q: drive.length ? drive[0].before.q : sit.q, n: drive.filter(p => FB_SCRIM.includes(fbKind(p))).length, yds: end - start, fd: drive.filter(p => p.out.res === 'first').length };
+  };
+  // How a drive that's over ended, from its last play
+  const fbDriveEnd = (P, d, final) => {
+    const lp = d.lp; if (!lp) return '';
+    const F = window.EotaFootball, k = fbKind(lp), x = F.dataOf(lp.e), opp = F.other(d.side), theirs = lp.after.sc[opp] - lp.before.sc[opp];
+    const back = theirs === 6 ? ', returned for a touchdown' : theirs === 2 ? ', and a safety' : '';
+    if (lp.after.sc[d.side] - lp.before.sc[d.side] === 6) return 'touchdown';
+    if (k === 'fg') return x.res === 'good' ? 'field goal' : (x.res === 'blk' ? 'blocked field goal' : 'missed field goal') + back;
+    if (k === 'punt') return (x.res === 'blk' ? 'blocked punt' : 'punt') + back;
+    if (k === 'int') return 'interception' + back;
+    if (x.fum && x.fum.rec === 'def') return 'lost fumble' + back;
+    if (theirs === 2) return 'safety';
+    if (lp.after.poss !== d.side) return 'turnover on downs';
+    const next = P.slice(P.indexOf(lp) + 1).find(p => p.e.type === 'per' && (p.after.phase !== p.before.phase || p.after.poss !== p.before.poss));
+    return next ? (next.after.q === '3Q' ? 'end of the half' : 'end of ' + (F.otNum(next.before.q) === 1 ? 'overtime' : 'the ' + fbQ(next.before.q))) : final ? 'end of the game' : '';
+  };
+  // Every drive that's over, newest first
+  const fbDrives = g => {
+    const P = g.fb.plays, final = g.status === 'final', out = [];
+    for (let d = fbDriveOf(P, g.fb.sit); d; d = d.at < 0 ? null : fbDriveOf(P.slice(0, d.at + 1), { phase: '' })) {
+      if (d.lp && (d.ended || final)) out.push({ ...d, how: fbDriveEnd(P, d, final) });
+    }
+    return out;
+  };
+  // A touchdown or field goal from scrimmage: the drive it ended ("7 plays, 65 yards")
+  const fbScoringDrive = (g, x) => {
+    const P = g.fb.plays, i = P.findIndex(p => p.e.id === x.e.id), d = ['run', 'pass', 'sack', 'fg'].includes(fbKind(x)) && x.before.phase === 'scrim' ? fbDriveOf(P.slice(0, i + 1), P[i].after) : null;
+    return d && d.side === x.side && x.before.poss === x.side && d.n ? plural(d.n, 'play') + ', ' + fbYards(d.yds) : '';
+  };
+  // A play in words, with the players' names
+  const fbDescribe = (g, p) => window.EotaFootball.describe(p.e, p.before, p.after,
+    (side, id) => ((g.meta.rosters && g.meta.rosters[side]) || []).some(x => x.id === id) ? playerName(g, side, id) : 'Removed player', g.fb.names);
+  // A play's title: what it scored, else what it was
+  const fbTitle = p => {
+    const F = window.EotaFootball, d = F.dataOf(p.e), kind = F.scoreKind(p.before, p.after, p.e), off = p.e.side;
+    if (p.e.type === 'to') return 'Timeout';
+    if (p.e.type === 'per') return fbQ(p.after.q) + ' begins';
+    if (p.e.type === 'fix') return 'Score corrected';
+    if (kind === 'TD') return 'Touchdown';
+    if (kind === 'FG') return 'Field goal';
+    if (kind === 'XP') return 'Extra point';
+    if (kind === 'SAF') return 'Safety';
+    if (kind === '2PT') return p.after.sc[off] > p.before.sc[off] ? 'Two-point try' : 'Try returned for 2';
+    if (d.k === 'int') return 'Interception';
+    if (d.fum && d.fum.rec === 'def') return 'Fumble lost';
+    if (p.out.res === 'downs') return 'Turnover on downs';
+    return d.k === 'ko' ? F.ddText({ ...p.before, phase: 'ko' }) : d.k === 'punt' ? (d.res === 'blk' ? 'Punt blocked' : 'Punt') : d.k === 'fg' ? (d.res === 'blk' ? 'Field goal blocked' : 'Field goal missed')
+      : { run: 'Rush', pass: 'Pass complete', inc: 'Incomplete pass', sack: 'Sack', xp: 'Extra point no good', two: 'Two-point try no good', pen: 'Penalty', saf: 'Safety' }[d.k] || 'Play';
+  };
+  const fbScored = p => window.EotaFootball.SIDES.find(s => p.after.sc[s] !== p.before.sc[s]) || '';
+  // Whose play it is: the team that scored, the team penalized, else the team with the ball (or the kicking team)
+  const fbSide = p => { const d = window.EotaFootball.dataOf(p.e); return fbScored(p) || (d.k === 'pen' && (d.pen === 'home' || d.pen === 'away') ? d.pen : p.e.side); };
+  // A score or a turnover gets the red LATEST tag
+  const fbBig = p => !!fbScored(p) || ['Interception', 'Fumble lost', 'Turnover on downs'].includes(fbTitle(p));
+  // "3rd & 7 at FBCA 34", for a play from scrimmage
+  const fbDown = (g, p) => p.e.type === 'play' && p.before.phase === 'scrim' && p.before.poss ? window.EotaFootball.ddText(p.before) + ' at ' + fbSpot(g, p.before.poss, p.before.spot) : '';
+  // The plays to list: not the quarter starts (they're headings) nor what the crew set by hand, unless it changed the score
+  const fbList = g => g.fb.plays.filter(p => g.sides[p.e.side] && (p.e.type === 'play' || p.e.type === 'to' || (p.e.type === 'fix' && fbScored(p))));
+  // Each player table: its name, who's in it, and its columns. A third entry in a column is what the spreadsheet has
+  // instead ("4/9" would open as a date).
+  const FB_TABLES = [
+    ['Passing', L => L.att > 0, [['C/ATT', L => L.cmp + '/' + L.att, [['CMP', L => L.cmp], ['ATT', L => L.att]]], ['YDS', L => L.pyds], ['TD', L => L.ptd], ['INT', L => L.pint], ['LNG', L => L.plng]]],
+    ['Rushing', L => L.car > 0, [['CAR', L => L.car], ['YDS', L => L.ryds], ['AVG', L => fbAvg(L.ryds, L.car)], ['TD', L => L.rtd], ['LNG', L => L.rlng]]],
+    ['Receiving', L => L.rec > 0 || L.tgt > 0, [['REC', L => L.rec], ['YDS', L => L.cyds], ['TD', L => L.ctd], ['LNG', L => L.clng], ['TGT', L => L.tgt]]],
+    ['Defense', L => L.tk || L.sk || L.int || L.ff || L.fr || L.pbu || L.blk || L.dtd || L.d2, [['SOLO', L => L.solo], ['AST', L => L.ast], ['TOT', L => L.tk],
+      ['TFL', L => fbHalf(L.tfl)], ['SK', L => fbHalf(L.sk)], ['INT', L => L.int], ['FF', L => L.ff], ['FR', L => L.fr], ['PBU', L => L.pbu], ['BLK', L => L.blk], ['TD', L => L.dtd]]],
+    ['Kicking', L => L.fga || L.xpa, [['FG', L => L.fgm + '/' + L.fga, [['FGM', L => L.fgm], ['FGA', L => L.fga]]], ['LNG', L => L.fglng], ['XP', L => L.xpm + '/' + L.xpa, [['XPM', L => L.xpm], ['XPA', L => L.xpa]]], ['PTS', L => L.fgm * 3 + L.xpm]]],
+    ['Punting', L => L.pn, [['NO', L => L.pn], ['YDS', L => L.pnyds], ['AVG', L => fbAvg(L.pnyds, L.pn)], ['LNG', L => L.pnlng]]],
+    ['Returns', L => L.kr || L.pr, [['KR', L => L.kr], ['YDS', L => L.kryds, [['KR YDS', L => L.kryds]]], ['PR', L => L.pr], ['YDS', L => L.pryds, [['PR YDS', L => L.pryds]]], ['TD', L => L.rettd]]]
+  ];
+  // A table's rows for a team, by most yards or plays
+  const fbRows = (g, side, test) => {
+    const rank = L => L.pyds + L.ryds + L.cyds + L.tk * 10 + L.pn, by = new Map(g.sides[side].players.map(p => [p.id, p]));
+    return Object.keys(g.fb.tal.players[side]).map(id => by.get(id)).filter(p => p && test(p)).sort((a, b) => rank(b) - rank(a));
+  };
+
   // Players and team totals for both sides, the score, and the latest play.
   const compute = (sport, st) => {
     if (BALL(sport)) return computeBall(sport, st);
     if (VB(sport)) return computeVb(sport, st);
+    if (FBALL(sport)) return computeFb(sport, st);
     const m = st.meta, keys = sport === 'soccer' ? S_KEYS : B_KEYS, out = { sport, meta: m, sides: {} };
     for (const side of ['home', 'away']) {
       const roster = (m.rosters && m.rosters[side]) || [], players = new Map(roster.map(p => [p.id, { ...p, ...zero(keys), any: false }]));
@@ -433,6 +581,11 @@
       const w = vbWords(g, e);
       return { when: [vbSetName(w.set || 1), w.score].filter(Boolean).join(', '), who: w.who, what: w.what, team: g.sides[e.side].name, side: e.side, big: w.big };
     }
+    if (FBALL(g.sport)) {
+      const p = g.fb.last, side = fbSide(p), team = g.sides[side].name;
+      return { when: [e.type === 'per' ? '' : fbQ(p.before.q), e.min].filter(Boolean).join(' '), who: e.type === 'per' ? fbQ(p.after.q) : e.type === 'to' ? team : fbTitle(p),
+               what: e.type === 'per' ? 'begins' : e.type === 'to' ? 'timeout' : fbDescribe(g, p), team: e.type === 'per' ? '' : team, side, big: fbBig(p) };
+    }
     let words = (g.sport === 'soccer' ? S_PLAY : B_PLAY)[e.type] || e.type;
     // A timeout: the team's name, then "timeout (2 left)" (the scorebug sends how many are left).
     if (e.type === 'timeout' && e.note) words += ' (' + e.note + ')';
@@ -455,6 +608,8 @@
     if (VB(g.sport)) return vbBoard(g).pts; // the set's points, away-home
     const m = g.meta, c = m.clock;
     if (!c) return '';
+    // Football: no clock in overtime (it isn't timed)
+    if (FBALL(g.sport) && window.EotaFootball.otNum(g.fb.sit.q)) return '';
     if (g.sport === 'soccer') {
       if (m.period === 'SO' || (!c.run && !c.base)) return ''; // no match clock in a shootout
       const ms = (c.base || 0) + ran(c);
@@ -468,9 +623,11 @@
   };
 
   // Basketball timeouts left, shared by the scorebug with its clock: { home, away, max }, or null when it isn't
-  // sharing (or has stopped checking in) or the game is over.
+  // sharing (or has stopped checking in) or the game is over. Football's come from the plays (none at halftime: both
+  // teams get theirs back), one each in overtime.
   const timeoutsLeft = g => {
     const m = g.meta, t = m.timeouts;
+    if (g.fb) return g.status || g.pregame ? null : { ...g.fb.sit.to, max: window.EotaFootball.otNum(g.fb.sit.q) ? 1 : 3 };
     if (g.sport !== 'basketball' || !t || g.status === 'final' || g.pregame || m.clockSrc !== 'scorebug' || now() - (m.clockAt || 0) > 150000) return null;
     return t;
   };
@@ -556,7 +713,8 @@
       const view = asOf(thisGame()), at = latestAt(view);
       const info = scheduled ? owner(st) : scheduleFor(schedule, sport, (st.meta && st.meta.startedAt) || at);
       shownSig = sigOf(view);
-      onUpdate({ ...compute(sport, view), at, scheduled, status: (view.meta && view.meta.status) || '', pregame: isPregame(view), info, behind });
+      const g = compute(sport, view);
+      onUpdate({ ...g, at, scheduled, status: statusOf(g), pregame: g.fb ? g.fb.pre : isPregame(view), info, behind });
     };
     // While it's behind, the moment shown moves on: show the game again when a play or a scorebug change comes into it
     let shownSig = '';
@@ -721,7 +879,9 @@
   const barInk = (bars, side) => side === 'away' ? `var(--pb-away, ${bars.away})` : bars.home;
   const pct = (m, a) => a ? Math.round(100 * m / a) + '%' : '–';
   // What each sport shows: team comparison rows [label, value, attempts (shooting), kind, lower is better] and player columns.
-  // kind: true = shooting (made-attempts and a %), 'share' = a 0-1 share shown as a % (blank when unknown).
+  // kind: true = shooting (made-attempts and a %), 'share' = a 0-1 share shown as a % (blank when unknown), or (football)
+  // { t: what to show, s: small print beside it, csv: in the spreadsheet }, the value then being what's compared (null: no
+  // bar). lower is better 'even': neither, so no number dims.
   // The team rows match the scorebugs' team stats / match stats panels (graphics/*-scorebug.html): same stats, order and
   // labels, and the same rule for which number dims (fewer is better for turnovers, fouls, offsides and cards).
   const SPORT = {
@@ -751,6 +911,20 @@
                  ['Offsides', t.offside, null, false, true], ['Saves', t.save], ['Yellow cards', t.yc, null, false, true], ['Red cards', t.rc, null, false, true]],
       cols: ['G', 'A', 'SH', 'SOG', 'SV', 'YC', 'RC'],
       row: p => [p.goal, p.ast, p.goal + p.sog + p.shot, p.goal + p.sog, p.save, p.yc, p.rc]
+    }
+  };
+  // Football's team stats, as on the announcer page (3rd and 4th downs with their %)
+  SPORT.football = {
+    cmp: t => {
+      const total = t.ryds + t.pyds, passes = t.cmp + ' of ' + t.att;
+      return [['First downs', t.fd], ['By rush-pass-penalty', null, null, { t: t.fdr + '-' + t.fdp + '-' + t.fdpen, csv: t.fdr + ' rushing, ' + t.fdp + ' passing, ' + t.fdpen + ' by penalty' }, 'even'],
+        ['Total yards', total, null, { t: total }], ['Plays', t.plays, null, { t: t.plays, s: fbAvg(total, t.plays) + ' a play', csv: t.plays }, 'even'],
+        ['Rushing yards', t.ryds, null, { t: t.ryds, s: plural(t.car, 'rush', 'rushes') }], ['Passing yards', t.pyds, null, { t: t.pyds, s: passes }],
+        ['3rd down', t.c3, t.d3, true], ['4th down', t.c4, t.d4, true],
+        ['Turnovers', t.pint + t.fuml, null, false, true], ['Interceptions thrown', t.pint, null, false, true],
+        ['Fumbles-lost', t.fuml, null, { t: t.fum + '-' + t.fuml, csv: t.fum + ', ' + t.fuml + ' lost' }, true],
+        ['Penalties-yards', t.penyds, null, { t: t.pen + '-' + t.penyds, csv: t.pen + ' for ' + fbYards(t.penyds) }, true],
+        ['Punts-average', null, null, { t: t.pn + '-' + fbAvg(t.pnyds, t.pn), csv: t.pn + ', ' + fbAvg(t.pnyds, t.pn) + ' average' }, 'even'], ['Sacks by', t.sk]];
     }
   };
   // Softball's stats are baseball's (graphics/baseball.js), so it draws with the same table
@@ -802,7 +976,7 @@
       return d;
     };
     const t9 = g.ball && g.ball.sit;
-    const mid = el('div', 'mid'), clk = el('div', 'clk', '–'), per = el('div', 'per', t9 ? null : g.vb ? vbBoard(g).per : PERIOD[g.meta.period] || g.meta.period || '');
+    const mid = el('div', 'mid'), clk = el('div', 'clk', '–'), per = el('div', 'per', t9 ? null : g.vb ? vbBoard(g).per : g.fb ? fbPer(g) : PERIOD[g.meta.period] || g.meta.period || '');
     // Baseball: the count (balls-strikes) and the outs as two dots, as on TV
     if (t9) {
       per.classList.add('bc'); per.setAttribute('aria-label', 'Count ' + t9.b + '-' + t9.s + ', ' + t9.o + (t9.o === 1 ? ' out' : ' outs'));
@@ -816,6 +990,9 @@
       [2, 3, 1].forEach(b => dmd.append(el('i', 'b' + b + (on[b - 1] ? ' on' : ''))));
       mid.append(clk, dmd, per);
     } else mid.append(clk, per);
+    // Football: the down and distance (or Kickoff, Extra point), then the ball's spot
+    const ball = g.fb && fbBall(g);
+    if (ball && ball.dd) { const d = el('div', 'dd'); d.append(el('b', null, ball.dd), ...(ball.at ? [el('small', null, ball.at)] : [])); mid.append(d); }
     // A penalty shootout's tally, under the period (it stays after the final; the score itself never includes it)
     if (g.shootout) mid.append(el('div', 'per pks', pksText(g.shootout)));
     // Away on the left, home on the right, as on TV. FBCA is the stat keeper's home team, so it's on the right.
@@ -827,6 +1004,12 @@
         const srv = g.vb.sit.live && g.vb.sit.serve === side && g.status !== 'final', lab = el('div', 'vsl' + (srv ? ' srv' : ''), 'Sets');
         if (srv) lab.title = g.sides[side].name + ' serving';
         d.append(lab);
+      }
+      // Football: a ball under the score of the team that has it (the other side keeps the space, so the scores line up)
+      if (ball) {
+        const has = ball.side === side, b = el('div', 'fbp' + (has ? ' on' : ''));
+        if (has) { b.title = g.sides[side].name + ' ball'; b.setAttribute('role', 'img'); b.setAttribute('aria-label', b.title); }
+        d.append(b);
       }
       const t = timeoutsLeft(g);
       if (t) {
@@ -843,27 +1026,40 @@
     return top;
   };
 
+  // The middle of football's scoreboard: the quarter from the plays ("End of overtime" between overtimes; after an
+  // overtime final, which one it ended in), and the ball: { side: who has it, dd, at }, null when nobody's about to play
+  const fbPer = g => { const s = g.fb.sit; return g.status === 'final' ? (window.EotaFootball.otNum(s.q) ? s.q : '') : s.phase === 'end' ? 'End of ' + s.q : fbQ(s.q); };
+  const fbBall = g => {
+    const F = window.EotaFootball, s = g.fb.sit;
+    if (g.status || g.pregame || s.phase === 'end') return null;
+    return { side: s.phase === 'ko' ? '' : s.poss, dd: F.ddText(s), at: s.phase === 'scrim' && s.poss ? fbSpot(g, s.poss, s.spot) : '' };
+  };
+
   // Team stats, the classic way (the home page): values on the outside, one split bar per stat
   const cmpCard = g => {
     const S = SPORT[g.sport], H = g.sides.home, A = g.sides.away;
-    const cmp = el('div', 'card cmp'), rowsH = S.cmp(H.tot), bars = barsOf(g);
+    const cmp = el('div', 'card cmp' + (g.fb ? ' fb' : '')), rowsH = S.cmp(H.tot), bars = barsOf(g);
     cmp.style.setProperty('--paper-away', paperAway(g));
     S.cmp(A.tot).forEach(([label, av, aa, isPct, lowGood], i) => {
-      const [, hv, ha] = rowsH[i];
+      const [, hv, ha, hk] = rowsH[i];
       const r = el('div', 'row'), mid2 = el('div'), bar = el('div', 'bar2'), lf = el('i'), rf = el('i');
       const shoot = isPct === true, share = isPct === 'share', hit = isPct === 'hit';
-      const val = (v, a, cls) => {
+      const own = !!isPct && typeof isPct === 'object';
+      const val = (v, a, cls, k) => {
         const d = el('div', 'v ' + cls);
+        if (own) { d.append(String(k.t)); if (k.s) d.append(el('small', null, k.s)); return d; }
         d.append(shoot ? v + '-' + a : share ? (v == null ? '–' : Math.round(100 * v) + '%') : hit ? (window.EotaVolleyball.hitPct(v) || '–') : String(v));
         if (shoot) d.append(el('small', null, pct(v, a)));
         return d;
       };
-      const hs = shoot ? (ha ? hv / ha : 0) : hit ? Math.max(0, hv || 0) : hv || 0, as = shoot ? (aa ? av / aa : 0) : hit ? Math.max(0, av || 0) : av || 0, tot = hs + as;
+      const hs = shoot ? (ha ? hv / ha : 0) : hit ? Math.max(0, hv || 0) : hv || 0, as = shoot ? (aa ? av / aa : 0) : hit ? Math.max(0, av || 0) : av || 0;
+      // (yards can be below zero: no bar for that team, and it still compares as less)
+      const tot = Math.max(0, hs) + Math.max(0, as);
       // Away's share fills from the left, home (FBCA gold) the rest from the right; nothing yet on either side shows an even, dimmed split.
-      lf.style.cssText = `width:${tot ? 100 * as / tot : 50}%;background:${barInk(bars, 'away')}`; rf.style.background = bars.home;
+      lf.style.cssText = `width:${tot ? 100 * Math.max(0, as) / tot : 50}%;background:${barInk(bars, 'away')}`; rf.style.background = bars.home;
       if (!tot) bar.classList.add('none');
-      bar.append(lf, rf); mid2.append(el('div', 'lbl', label), bar);
-      const av2 = val(av, aa, 'L'), hv2 = val(hv, ha, 'R'), better = lowGood ? (a, b) => a < b : (a, b) => a > b;
+      bar.append(lf, rf); mid2.append(el('div', 'lbl', label), ...(own && av == null ? [] : [bar]));
+      const av2 = val(av, aa, 'L', isPct), hv2 = val(hv, ha, 'R', hk), better = lowGood === 'even' ? () => false : lowGood ? (a, b) => a < b : (a, b) => a > b;
       if (better(as, hs)) hv2.classList.add('lo'); if (better(hs, as)) av2.classList.add('lo');
       r.append(av2, mid2, hv2); cmp.append(r);
     });
@@ -1003,6 +1199,100 @@
       card.append(el('h2', 'gh', vbSetName(n)));
       const h = t.hist[n - 1]; if (h) card.append(markRow(g, { label: 'End of set ' + n, score: h }));
       plays.filter(e => setOf(e) === n).reverse().forEach(e => card.append(vbPlayItem(g, bars, e)));
+    }
+    return card;
+  };
+
+  // ---------- Football: score by quarter, the drive going on, the scoring, each team's tables, drives and plays ----------
+  const fbLineCard = g => {
+    const L = fbLine(g), live = !g.status && !g.pregame, card = el('div', 'card'), tbl = el('table', 'qt ls fbq'), hr = el('tr');
+    hr.append(el('th'), ...L.qs.map((q, i) => el('th', live && i === L.now ? 'now' : null, i < 4 ? String(i + 1) : q)), el('th', 'rhe', 'T'));
+    tbl.append(hr);
+    for (const side of ['away', 'home']) {
+      const tr = el('tr'), nm = el('td'), qn = el('div', 'qn'); qn.append(mark(g, side), el('span', null, g.sides[side].name)); nm.append(qn);
+      tr.append(nm, ...L.qs.map((q, i) => el('td', i > L.now ? 'zero' : null, i > L.now ? '–' : (L.pts[q] || {})[side] || 0)), el('td', 'tot', g.sides[side].score));
+      tbl.append(tr);
+    }
+    const w = el('div', 'scroll'); w.append(tbl); card.append(w); return card;
+  };
+  // The team with the ball and its drive so far, while the game is on
+  const fbDriveCard = g => {
+    if (g.status || g.pregame) return null;
+    const d = fbDriveOf(g.fb.plays, g.fb.sit); if (!d || d.ended) return null;
+    const card = el('div', 'card mu'), r = el('div', 'r'), n = el('div', 'n'), v = el('div', 'v');
+    n.append(el('b', null, g.sides[d.side].name), el('small', null, [d.lp ? plural(d.n, 'play') : 'First play coming up', 'started at ' + fbSpot(g, d.side, d.start), d.fd ? plural(d.fd, 'first down') : ''].filter(Boolean).join(' · ')));
+    if (d.lp) v.append(el('b', null, d.yds), el('small', null, Math.abs(d.yds) === 1 ? 'yard' : 'yards'));
+    r.append(el('span', 'k', 'Drive'), mark(g, d.side), n, v); card.append(r);
+    return card;
+  };
+  // One play: the team's mark (the team that scored, on a score) and a bar (a score) or dots, the title, the score after
+  // a score, the down and spot with the clock when the play has one, and what happened. sum: on the scoring summary, with
+  // the quarter and the drive.
+  const fbPlayItem = (g, bars, p, sum) => {
+    const scored = fbScored(p), side = fbSide(p), row = el('div', 'pp' + (scored ? ' score' : ''));
+    row.style.setProperty('--tc', bars[side]);
+    const rail = el('div', 'rail'); rail.append(mark(g, side), el('i', scored ? 'bar' : 'dots')); row.append(rail);
+    const body = el('div', 'pb'), top = el('div', 'pt'); top.append(el('b', null, fbTitle(p)));
+    if (scored) { const nums = el('span', 'ps'), an = el('span', null, p.after.sc.away), hn = el('span', null, p.after.sc.home); (side === 'home' ? an : hn).classList.add('dim'); nums.append(an, hn); top.append(nums); }
+    const drive = sum && fbScoringDrive(g, { ...p, side });
+    const when = [sum ? fbQ(p.before.q) : fbDown(g, p), p.e.min, !sum && p.out.res === 'first' ? 'First down' : '', drive && 'Drive: ' + drive].filter(Boolean).join(' · ');
+    body.append(top, ...(when ? [el('div', 'pw', when)] : []), el('div', 'pd', p.e.type === 'fix' ? 'The stat crew corrected the score' : fbDescribe(g, p)));
+    row.append(body);
+    return row;
+  };
+  const fbScoringCard = g => {
+    const list = fbList(g).filter(fbScored); if (!list.length) return null;
+    const bars = barsOf(g), card = el('div', 'card gc'); list.forEach(p => card.append(fbPlayItem(g, bars, p, true))); return card;
+  };
+  const fbTables = g => {
+    const table = side => {
+      const t = g.sides[side], card = el('div', 'card'), th = paint(el('div', 'team-h slab'), t.color), lg = logoImg(g, side, 'tlogo');
+      th.append(...(lg ? [lg] : []), el('span', null, t.name), el('small', null, t.score)); card.append(th);
+      let any = false;
+      for (const [name, test, cols] of FB_TABLES) {
+        const rows = fbRows(g, side, test); if (!rows.length) continue;
+        any = true;
+        const tbl = el('table', 'fbt'), hr = el('tr'); hr.append(el('th', null, name), ...cols.map(c => el('th', null, c[0]))); tbl.append(hr);
+        for (const p of rows) {
+          const tr = el('tr'), nm = el('td'); if (p.num) nm.append(el('b', null, '#' + p.num)); nm.append(p.name || '');
+          tr.append(nm, ...cols.map(c => { const v = c[1](p); return el('td', v === 0 || v === '0' ? 'zero' : null, v); })); tbl.append(tr);
+        }
+        const sc = el('div', 'scroll'); sc.append(tbl); card.append(sc);
+      }
+      if (!any) card.append(el('div', 'none', t.players.length ? 'No player stats yet.' : 'No roster entered for this team yet.'));
+      return card;
+    };
+    const grid = el('div', 'grid2'); grid.append(table('away'), table('home')); return grid;
+  };
+  // Each team's best (the leaders card is basketball's)
+  const FB_LEADERS = [
+    ['Passing', p => p.pyds, p => [p.cmp + '/' + p.att, p.ptd && p.ptd + ' TD', p.pint && p.pint + ' INT'].filter(Boolean).join(', ')],
+    ['Rushing', p => p.ryds, p => [plural(p.car, 'carry', 'carries'), p.rtd && p.rtd + ' TD'].filter(Boolean).join(', ')],
+    ['Receiving', p => p.cyds, p => [plural(p.rec, 'catch', 'catches'), p.ctd && p.ctd + ' TD'].filter(Boolean).join(', ')],
+    ['Tackles', p => p.tk, p => [p.solo + ' solo', p.sk && fbHalf(p.sk) + (p.sk <= 1 ? ' sack' : ' sacks')].filter(Boolean).join(', ')]];
+  // How each drive ended, newest first
+  const fbDrivesCard = g => {
+    const list = fbDrives(g); if (!list.length) return null;
+    const card = el('div', 'card'), tbl = el('table', 'drv'), hr = el('tr'); hr.append(...['Team', 'Result', 'Plays', 'Yards', 'Start', 'Qtr'].map(x => el('th', null, x))); tbl.append(hr);
+    for (const d of list) {
+      const tr = el('tr'), nm = el('td'), qn = el('div', 'qn'); qn.append(mark(g, d.side), el('span', null, abbr(g.sides[d.side].name))); nm.append(qn);
+      tr.append(nm, el('td', null, d.how), el('td', null, d.n), el('td', null, d.yds), el('td', null, fbSpot(g, d.side, d.start)), el('td', null, window.EotaFootball.qName(d.q))); tbl.append(tr);
+    }
+    const w = el('div', 'scroll'); w.append(tbl); card.append(w); return card;
+  };
+  const fbPlayCard = g => {
+    const plays = fbList(g); if (!plays.length) return null;
+    const F = window.EotaFootball, bars = barsOf(g), card = el('section', 'card gc'), P = g.fb.plays, s = g.fb.sit;
+    const cur = g.fb.half2 && !g.pregame ? '2Q' : s.q, at = F.QUARTERS.indexOf(cur), OF = { '1Q': 'End of 1st', '2Q': 'Halftime', '3Q': 'End of 3rd', '4Q': 'End of regulation' };
+    // The quarters there are plays from (or the crew set), newest first, each with its end marker once it's over
+    const seen = F.QUARTERS.filter(q => P.some(p => p.after.q === q)).reverse();
+    for (const q of seen) {
+      const list = plays.filter(p => p.before.q === q), i = F.QUARTERS.indexOf(q), last = [...P].reverse().find(p => p.before.q === q) || P[P.length - 1];
+      const label = q === s.q && g.status === 'final' ? 'Final' : i < at || (q === s.q && s.phase === 'end') || (q === '2Q' && g.fb.half2) || (q === cur && g.status === 'half') ? OF[q] || 'End of ' + q : '';
+      if (!list.length && label !== 'Final') continue;
+      card.append(el('h2', 'gh', fbQ(q)));
+      if (label) card.append(markRow(g, { label, score: label === 'Final' ? s.sc : last.after.sc }));
+      list.reverse().forEach(p => card.append(fbPlayItem(g, bars, p)));
     }
     return card;
   };
@@ -1235,11 +1525,11 @@
     wrap.append(tbl); return wrap;
   };
   // Game leaders: each team's best in points, rebounds and assists, with a stat line (no photos: a number badge)
-  const leaders = (g, bars) => {
+  const leaders = (g, bars, sportCats) => {
     const box = el('div', 'gl'), head = el('div', 'glh');
     const tag = side => { const d = el('div', 'gls ' + side); d.append(mark(g, side, 'big'), el('b', null, abbr(g.sides[side].name))); return d; };
     head.append(tag('away'), tag('home')); box.append(head);
-    const cats = [
+    const cats = sportCats || [
       ['Points', p => 2 * p.m2 + 3 * p.m3 + p.mft, p => `${p.m2 + p.m3}/${p.m2 + p.m3 + p.x2 + p.x3} FG, ${p.mft}/${p.mft + p.xft} FT`],
       ['Rebounds', p => p.oreb + p.dreb, p => `${p.dreb} DREB, ${p.oreb} OREB`],
       ['Assists', p => p.ast, p => `${p.to} TO` + (p.sec != null ? `, ${Math.round(p.sec / 60)} MIN` : '')]];
@@ -1484,13 +1774,14 @@
   //   tabs: basketball on fbca.tv/boxscore: Gamecast, Box Score, Play-by-Play and Team Stats tabs.
   const renderBox = (root, g, { head = false, collapseTeamStats = false, tabs = false } = {}) => {
     if (tabs && g.sport === 'basketball') return renderTabs(root, g);
+    root.classList.toggle('fball', !!g.fb);
     const parts = [boardCard(g, head)];
     // Latest play (it flashes when a new one arrives)
     const lp = latestText(g);
     if (lp) {
       const play = el('div', 'card play' + (lp.big ? ' big' : '')), txt = el('div', 'txt');
       txt.append(el('small', null, [lp.when, lp.team].filter(Boolean).join(' · ')));
-      const line = el('span'); line.append(el('b', null, lp.who), ' · ', el('span', 'verb', lp.what)); txt.append(line);
+      const line = el('span'); line.append(el('b', null, lp.who), ' · ', el('span', g.fb ? 'say' : 'verb', lp.what)); txt.append(line);
       play.append(el('span', 'ptag', 'Latest'), txt);
       if (root._lastPlay && g.latest.id !== root._lastPlay) play.classList.add('flash');
       root._lastPlay = g.latest.id;
@@ -1501,17 +1792,29 @@
       const s = el('section'); s.append(el('h2', 'h', 'Line score'), ballLineCard(g)); parts.push(s);
     }
     if (VB(g.sport)) { const s = el('section'); s.append(el('h2', 'h', 'Sets'), vbLineCard(g)); parts.push(s); }
+    if (FBALL(g.sport)) {
+      const dr = fbDriveCard(g); if (dr) parts.push(dr);
+      const s = el('section'); s.append(el('h2', 'h', 'Score by quarter'), fbLineCard(g)); parts.push(s);
+      // The scoring summary: behind a toggle where team stats are (the home page)
+      const sum = fbScoringCard(g);
+      if (sum && collapseTeamStats) {
+        const d = el('details', 'sect'), prev = root.querySelector('details.sect[data-k=scoring]'); d.dataset.k = 'scoring'; d.open = prev ? prev.open : false;
+        d.append(el('summary', null, 'Scoring summary'), sum); parts.push(d);
+      } else if (sum) { const x = el('section'); x.append(el('h2', 'h', 'Scoring summary'), sum); parts.push(x); }
+    }
     // Team stats. Away's numbers on the left, home's (FBCA) on the right, like the scoreboard above.
     const cmp = cmpCard(g);
     if (collapseTeamStats) {
       const d = el('details', 'sect'), sum = el('summary', null, 'Team stats');
-      const prev = root.querySelector('details.sect'); d.open = prev ? prev.open : false;
+      const prev = root.querySelector('details.sect:not([data-k])'); d.open = prev ? prev.open : false;
       d.append(sum, cmp); parts.push(d);
     } else { const s = el('section'); s.append(el('h2', 'h', 'Team stats'), cmp); parts.push(s); }
-    const players = el('section'); players.append(el('h2', 'h', 'Players'), BALL(g.sport) ? ballTables(g) : playerTables(g));
+    if (g.fb && !head && g.fb.plays.some(p => p.e.type === 'play')) { const s = el('section'), c = el('div', 'card gc'); c.append(leaders(g, barsOf(g), FB_LEADERS)); s.append(el('h2', 'h', 'Game leaders'), c); parts.push(s); }
+    const players = el('section'); players.append(el('h2', 'h', 'Players'), BALL(g.sport) ? ballTables(g) : g.fb ? fbTables(g) : playerTables(g));
     parts.push(players);
+    const drives = g.fb && !head && fbDrivesCard(g); if (drives) { const s = el('section'); s.append(el('h2', 'h', 'Drives'), drives); parts.push(s); }
     // Soccer on fbca.tv/boxscore (not the home page's compact box score): every play, newest first
-    const pbp = !head && (g.sport === 'soccer' ? soccerPlayCard(g) : BALL(g.sport) ? ballPlayCard(g) : VB(g.sport) ? vbPlayCard(g) : null);
+    const pbp = !head && (g.sport === 'soccer' ? soccerPlayCard(g) : BALL(g.sport) ? ballPlayCard(g) : VB(g.sport) ? vbPlayCard(g) : g.fb ? fbPlayCard(g) : null);
     if (pbp) { const s = el('section'); s.append(el('h2', 'h', 'Play-by-play'), pbp); parts.push(s); }
     // The date, time and venue from the schedule (fbca.tv/boxscore; not the home page's compact box score)
     const info = !head && gameInfo(g); if (info) parts.push(section('Game Information', info));
@@ -1545,7 +1848,7 @@
     const clk = root.querySelector('.board .clk'), per = root.querySelector('.board .per');
     const done = g.status === 'final' ? 'Final' : g.status === 'half' ? 'Half' : g.pregame ? 'Pregame' : '';
     if (clk) { const t = done || clockText(g); clk.textContent = t || '–'; clk.hidden = !t; }
-    if (per) per.hidden = !!done;
+    if (per) per.hidden = !!done && !(g.fb && g.status === 'final' && per.textContent); // (which overtime a football game ended in)
     const dmd = root.querySelector('.board .dmd'); if (dmd) dmd.hidden = g.status === 'final' || !!g.pregame;
     // Timeouts go away when the scorebug stops sharing or the game ends, without waiting for the next play.
     const showTos = !!timeoutsLeft(g);
@@ -1623,9 +1926,34 @@
     const q = csvCell;
     return '\ufeff' + rows.map(r => r.map(q).join(',')).join('\r\n') + '\r\n';
   };
+  const fbCsv = g => {
+    const H = g.sides.home, A = g.sides.away, F = window.EotaFootball, S = SPORT.football, L = fbLine(g), rows = [];
+    const date = gameDate(g).toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+    const score = sc => A.name + ' ' + sc.away + ', ' + H.name + ' ' + sc.home, words = p => p.e.type === 'fix' ? 'The stat crew corrected the score' : fbDescribe(g, p);
+    const when = p => F.qName(p.before.q) + (p.e.min ? ' ' + p.e.min : '');
+    rows.push(['Football box score', date], [A.name, A.score], [H.name, H.score], []);
+    rows.push(['Score by quarter', ...L.qs.map(fbQ), 'Total']);
+    for (const side of ['away', 'home']) rows.push([g.sides[side].name, ...L.qs.map((q, i) => i > L.now ? '' : (L.pts[q] || {})[side] || 0), g.sides[side].score]);
+    rows.push([], ['Scoring summary'], ['When', 'Team', 'Score', 'Details', 'Drive', 'Score after']);
+    for (const p of fbList(g).filter(fbScored)) rows.push([when(p), g.sides[fbScored(p)].name, fbTitle(p), words(p), fbScoringDrive(g, { ...p, side: fbScored(p) }), score(p.after.sc)]);
+    rows.push([], ['Team stats', A.name, H.name]);
+    const cA = S.cmp(A.tot), f = ([, v, a, kind]) => kind === true ? v + ' of ' + a + ' (' + pct(v, a) + ')' : kind ? kind.csv != null ? kind.csv : kind.t + (kind.s ? ' (' + kind.s + ')' : '') : v;
+    S.cmp(H.tot).forEach((row, i) => rows.push([row[0], f(cA[i]), f(row)]));
+    for (const [name, test, cols] of FB_TABLES) {
+      const own = cols.flatMap(c => c[2] || [c]), list = ['away', 'home'].flatMap(side => fbRows(g, side, test).map(p => [g.sides[side].name, p.num, p.name, ...own.map(c => c[1](p))]));
+      if (list.length) rows.push([], [name], ['Team', '#', 'Player', ...own.map(c => c[0])], ...list);
+    }
+    const drives = fbDrives(g).reverse();
+    if (drives.length) rows.push([], ['Drives'], ['Team', 'Quarter', 'Start', 'Plays', 'Yards', 'Result'], ...drives.map(d => [g.sides[d.side].name, F.qName(d.q), fbSpot(g, d.side, d.start), d.n, d.yds, d.how]));
+    rows.push([], ['Play-by-play'], ['When', 'Team', 'Down', 'Play', 'Details', 'Score after']);
+    for (const p of fbList(g)) rows.push([when(p), g.sides[fbSide(p)].name, fbDown(g, p), fbTitle(p), words(p), score(p.after.sc)]);
+    const q = csvCell;
+    return '﻿' + rows.map(r => r.map(q).join(',')).join('\r\n') + '\r\n';
+  };
   const csv = g => {
     if (BALL(g.sport)) return ballCsv(g);
     if (VB(g.sport)) return vbCsv(g);
+    if (FBALL(g.sport)) return fbCsv(g);
     const S = SPORT[g.sport], H = g.sides.home, A = g.sides.away, soccer = g.sport === 'soccer', rows = [];
     const date = gameDate(g).toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
     // Away first, then home (FBCA), as on the page.

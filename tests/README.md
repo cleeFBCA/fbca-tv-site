@@ -11,6 +11,7 @@ site publishes either way, so before a change to the graphics, run them here fir
     node --test home.test.mjs           # one file
 
 - `home`: doubleheader nights on the home page and fbca.tv/boxscore, Central times, tabs left open, pause and mute
+- `football-box`: football on the live box score: the home page and fbca.tv/boxscore, past games and the spreadsheet
 - `pages`: every graphics page opens without an error, as the control page, the bug and the key
 - `scorebug`: baseball's halves and hand corrections on air
 - `announcers`: Mid and End, shootouts, own goals, Final and Halftime
