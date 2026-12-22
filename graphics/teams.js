@@ -13,7 +13,14 @@
   doesn't. The list is kept on this computer too, so it's there offline.
 
     EotaTeams.list()                 the saved teams, by school name
-    EotaTeams.find(...names)         the saved team with that key, school, bug name or short name (case ignored), or null
+    EotaTeams.find(...names)         the saved team with that key, school, bug name or short name (case ignored), or null.
+                                     With more than one, the first is the full school name: a short name after it never
+                                     brings in another school's team (one left in its box while a new team is typed in)
+    EotaTeams.changed(full, short, was, { onNew, onRename })   a full name was typed in: true when it's another school's than
+                                     the saved team that was there (was, or the one with that short name). It then asks
+                                     "new team, or renaming?" and calls the one picked; closing it changes nothing
+    EotaTeams.changedShort(short, full, old, { onNew, onRename })   the same for a short name that can't be that school's
+    EotaTeams.sureNew(name, saved, onAir)   the New team button: asks first when that clears a team on the air or not saved
     EotaTeams.logo(team)             Promise: its logo as a data URL ('' when it has none)
     EotaTeams.saveNow(fields, logo?) the same, right away (the Save team button)
     EotaTeams.status(fields)         { text, cls } for the line under the menu: saved (when), saving, not saved and why
@@ -47,13 +54,27 @@
   // Another fbca.tv page on this computer saved one: pick it up.
   addEventListener('storage', e => { if (e.key === CACHE) { teams = read(CACHE, []); menus.forEach(fn => fn()); notify(); } });
 
+  // The same school, written another way ("Emery Weiner", "The Emery Weiner School"; "St." and "Saint"; "Prep")
+  const SAME = { ST: 'SAINT', PREP: 'PREPARATORY' };
+  const core = v => String(v || '').toUpperCase().replace(/['\u2019.]/g, '').replace(/[^A-Z0-9]+/g, ' ').split(' ')
+    .filter(w => w && !/^(THE|SCHOOL|HIGH|HS|ACADEMY|OF|AND|AT)$/.test(w)).map(w => SAME[w] || w).join(' ');
+  const sameSchool = (a, b) => norm(a) === norm(b) || (!!core(a) && core(a) === core(b));
+  // Could this saved team be the school with that full name?
+  const isSchool = (t, full) => !norm(full) || (t.school ? sameSchool(t.school, full) : fits(t.name, full));
+  // A team saved under one school's name and since renamed keeps its key, so a key counts only while it still fits.
   const find = (...names) => {
-    for (const n of names.map(norm).filter(Boolean)) {
-      const t = teams.find(x => x.key === n) || teams.find(x => norm(x.school) === n) || teams.find(x => norm(x.name) === n) || teams.find(x => norm(x.abbr) === n);
+    const full = names.length > 1 ? names[0] : '';
+    for (const v of names) {
+      const n = norm(v); if (!n) continue;
+      const ok = x => v === full || isSchool(x, full), short = x => norm(x.name) === n || norm(x.abbr) === n;
+      const t = teams.find(x => norm(x.school) === n && ok(x)) || teams.find(x => x.key === n && ok(x) && (!x.school || sameSchool(x.school, n) || short(x)))
+        || teams.find(x => norm(x.name) === n && ok(x)) || teams.find(x => norm(x.abbr) === n && ok(x)) || teams.find(x => x.school && sameSchool(x.school, n) && ok(x));
       if (t) return t;
     }
     return null;
   };
+  const byKey = k => (k && teams.find(x => x.key === k)) || null;
+  const saved = f => byKey(f.key) || find(f.school, f.name);
   const toData = blob => new Promise((ok, fail) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = fail; r.readAsDataURL(blob); });
   const logo = t => {
     if (!t || !t.logoV) return Promise.resolve('');
@@ -84,7 +105,13 @@
   // Saves wait 1.5 s (a color being dragged, a fit being nudged), then go one at a time; a failed one is tried again later.
   const waiting = new Map(); // key -> { fields, logo?, timer }
   const named = f => !!f && !!(String(f.key || '').trim() || String(f.name || '').trim() || String(f.school || '').trim());
-  const keyFor = f => { const t = find(f.key, f.school, f.name); return t ? t.key : norm(f.key || f.school || f.name); };
+  // A new team never takes a key another team already has (one renamed since: Logos Prep saved over Emery Weiner's)
+  const keyFor = f => {
+    const t = saved(f); if (t) return t.key;
+    const base = norm(f.key || f.school || f.name); let key = base;
+    for (let i = 2; byKey(key); i++) key = base + ' ' + i;
+    return key;
+  };
   // How each team's saving is going, for the line under the menu: waiting (about to save), saving, saved, nokey,
   // badkey, error (tries again in 30 s), at (when).
   const state = new Map();
@@ -129,14 +156,14 @@
   const ago = at => new Date(at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
   const status = fields => {
     if (!named(fields)) return { text: "Type the team's name to save it.", cls: '' };
-    const key = keyFor(fields), st = state.get(key), t = find(fields.key, fields.school, fields.name);
+    const key = keyFor(fields), st = state.get(key), t = saved(fields);
     if (st && st.st === 'waiting') return { text: 'Changes not saved yet…', cls: 'wait' };
     if (st && st.st === 'saving') return { text: 'Saving…', cls: 'wait' };
     if (st && st.st === 'nokey') return { text: 'Not saved: add the stat keeper key on this computer (Connections), then Save team.', cls: 'bad' };
     if (st && st.st === 'badkey') return { text: 'Not saved: the stat keeper key on this computer is wrong (Connections).', cls: 'bad' };
     if (st && st.st === 'error') return { text: st.msg || "Not saved yet: couldn't reach the stats server. Trying again…", cls: 'bad' };
     if (t) return { text: 'Saved as ' + label(t) + (t.logoV ? ', with its logo' : ', no logo yet') + ' · ' + ago((st && st.at) || t.savedAt), cls: 'ok' };
-    return { text: 'Not in Saved teams yet.', cls: '' };
+    return { text: 'New team, not saved yet. Click Save team to keep it.', cls: '' };
   };
   const remove = key => {
     const k = statKey(); if (!k) return Promise.resolve({ ok: false, why: 'nokey' });
@@ -173,6 +200,49 @@
     const all = fw.map(w => w[0]).join(''), core = fw.filter(w => !/^(THE|SCHOOL|HIGH|ACADEMY|OF|PREP|CATHOLIC|CHRISTIAN)$/.test(w)).map(w => w[0]).join('');
     return n.length >= 2 && (all.includes(n) || core === n);
   };
+  // ---- A new team, or the same one renamed? ----
+  // A box in the page rather than confirm(): its buttons say what they do, and the clocks keep running behind it.
+  const ask = (title, text, choices) => {
+    const d = document.createElement('dialog'); d.className = 'eota-ask';
+    d.style.cssText = 'margin:auto;max-width:460px;padding:22px 24px;border:1px solid rgba(255,255,255,.2);border-radius:12px;background:#232428;color:#fff;font:16px/1.45 Barlow,system-ui,sans-serif;box-shadow:0 30px 80px rgba(0,0,0,.6)';
+    const h = document.createElement('div'), p = document.createElement('p'), row = document.createElement('div');
+    h.textContent = title; h.style.cssText = 'font-weight:700;font-size:20px;line-height:1.25;margin-bottom:8px'; p.textContent = text; p.style.cssText = 'margin:0 0 18px;color:#cfd1d6';
+    row.style.cssText = 'display:flex;flex-wrap:wrap;gap:10px';
+    for (const [words, act, main] of choices) {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = words;
+      b.style.cssText = 'flex:1 1 auto;min-height:44px;padding:8px 16px;border:0;border-radius:8px;font:700 16px Barlow,system-ui,sans-serif;color:#fff;cursor:pointer;background:' + (main ? '#2F6FDE' : '#4a4c53');
+      b.onclick = () => { d.close(); act(); };
+      row.append(b);
+    }
+    d.append(h, p, row); d.setAttribute('aria-label', title);
+    d.addEventListener('keydown', e => e.stopPropagation()); // not the page's shortcuts
+    d.addEventListener('close', () => d.remove());
+    document.body.append(d); d.showModal();
+  };
+  const changed = (full, short, was, { onNew, onRename }) => {
+    if (!norm(full) || find(full)) return false;
+    const old = (was && byKey(was.key)) || find(short);
+    if (!old || isSchool(old, full)) return false;
+    const name = old.school || old.name;
+    ask('Is ' + full + ' a new team?', name + ' is the saved team here now. A new team starts fresh and leaves ' + name + ' as it is. Pick rename only if it’s the same school with its name corrected.', [
+      ['New team', onNew, true],
+      ['Rename ' + name, () => { const t = byKey(old.key); if (t) t.school = full; onRename(); }] // (the list here first, so the save goes to that team)
+    ]);
+    return true;
+  };
+  const changedShort = (short, full, old, { onNew, onRename }) => {
+    if (!old || !norm(old.abbr) || norm(old.abbr) === norm(short) || fits(short, full || old.school)) return false;
+    const name = old.school || old.name;
+    ask('Is ' + short + ' a new team?', name + ' (' + old.abbr + ') is the saved team here now. A new team starts fresh and leaves ' + name + ' as it is.', [
+      ['New team', onNew, true], ['New short name for ' + name, onRename]
+    ]);
+    return true;
+  };
+  const sureNew = (name, isSaved, onAir) => {
+    if (!name || (isSaved && !onAir)) return true;
+    return confirm('Start a new team? This clears ' + name + ' from this scorebug' + (onAir ? ', on the air too.' : '.') + '\n\n'
+      + (isSaved ? name + ' stays in Saved teams.' : name + ' isn\'t in Saved teams, so its details here will be lost.'));
+  };
   const label = t => t.school && norm(t.school) !== norm(t.name) ? t.school + (t.name ? ' (' + t.name + ')' : '') : t.school || t.name;
   // The menu is rebuilt only when what it lists changes, and never while it's open or has the keyboard (the list is
   // refreshed every 5 minutes and after each save: rebuilding it then closed it under the operator's pointer). A change
@@ -193,5 +263,5 @@
     select.addEventListener('change', () => { const t = teams.find(x => x.key === select.value); select.value = ''; if (t) onPick(t); });
     menus.add(draw); draw();
   };
-  window.EotaTeams = { list: () => teams, find, fits, logo, save, saveNow, status, remove, forget, menu, onChange: fn => subs.add(fn), canSave: () => !!statKey(), refresh };
+  window.EotaTeams = { list: () => teams, find, fits, changed, changedShort, sureNew, logo, save, saveNow, status, remove, forget, menu, onChange: fn => subs.add(fn), canSave: () => !!statKey(), refresh };
 })();

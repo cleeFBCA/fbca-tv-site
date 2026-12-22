@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The version: the date of the change, and a letter for each change that day. It goes up with every change (see version.js). -->
-<meta name="eota-version" content="2026.12.22e">
+<meta name="eota-version" content="2026.12.22f">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EOTA Baseball Scorebug</title>
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAEH0lEQVR42u2WS2xVVRSG/3/tc24vbS99UUoFLgq0xYpIkRSkEA3MfATFCDhgYBz4SoxxqImOjBGZiK+ZJkaQmBBifESDTkRTJTyKwYC1xdsCLdzb1r7u49xz9l4OemlT7MDEMOufNVnJ2uvLztrrz2Zi9RLcSgluseYB84D/L+9mIOEUS6p0a7NL1rmKMpC0VscL+GNQfuo2uWKp5j/KlNVWTvUlIQKn6GhyD6+3VQvUNxDCulJpY7W2Jd3wpAxP0ggIkAABgDc6TKVzAHQqFB1NdluzCyKQ6Enz527vbD8H/pa4j/IyBBHuWe4GRjmS5dSRad2UTotTVnH4mQIFAJbVaCwm352Td7/3MhNsaVRrNTPBsTw3rXRv7S4ao9ZhYJTOsaoCRzrNoU6vMo4De4KldXjtqN/VJyIz9y7NYPtakPAMsgVW1+Lgt8xM8MDeYjFCT9osqrSnU+b8FbQsBUBr9c6lUNXyWnalFMCO1ujJDqXhU+noxb7YHEMey6pn8MInsVRGysq0L8NXHyk+ttG+d9zzPY152Lwq6ur3t78ZE+CdfcG6JF4+5HX1m5GsAth1rw2KyBbcjjW6OOGnJzj9EEoACjyDP69Lb7o0qaFJCUMLxWQe1XEsSiAR1wsDAiAIGY/hUkZ+v0qAd9S7+1td3xDT4+y4Sx5abz8+4U0DSntARWRx+Nngx1fyv71RaFvhLg6yPI7qSkQOJChoWAgReAIhoCjzVAQAdrbZ2gb56qzZ/40vBrs2RiKwOtceVFeoc6iuRNzH0CQLRWxYYeOe5ENGlvUL1Tl4nvqm9GCcQzyGRzdEhTGe6JbTKdOdCjc3YUPSnUrJLIASnsHu98u6r4lvdCzHe1bYyHFNox75RQohayu0GIFEw0Isq9EgpGdI4oEW27qc4xP69t5QEVbEVMjd7dGpVGw2QGEVOhWA78ETNtagL4Mn2m1tpV4dwevHYqpoX+kiC3ej+PGNlsRkASJKIFdkNq/bW11dpQ5PcgZQHgOJz54PcgEaqvHSp7HPT5p9H/r79xYB/NojB4/7l0e4arG7vd6NB0hWIB+iPqEPrrdhxKc/il0cNCIw1CPPBVvu5p5N0Qc/+DND7r2O3uvIjMM3yAa4b7VdlNDOXjnXz/NX5Otz5vII1y53O9uss8gV+dcgR3PY0mRHI/PlGZ5OmWyAiTxGczzc6fVfQ/tKN2uTfQOhOuXWZrut2eWKAHBhQBqqdNNqe/Sktziht9VoEGJBDEdPmb5hRo6eqCpDC2LGhVThC4zRQsgZL3IK6+gUqSEpRkzWqRAVcc0VODQhA6Ncl3ShpVV8ccb0pMU66o0j/5ZTRI6zzI4EWTLFyyO8lJHEAiTi2tKozY1qhPkiLgzIsTNeepwiM8ZGzmVwnHFVzv+L5gHzAPwDMNXxTQ6uySIAAAAASUVORK5CYII=">
@@ -2755,6 +2755,22 @@
     const school = t.school; // still the same team when the logo arrives
     if (x.logoV) EotaTeams.logo(x).then(url => { if (s.teams[side].school !== school) return; s.teams[side].logo = url; save(); }).catch(() => {});
   };
+  // This side starts over as a new team, with its full name when that's known
+  const newTeam = (side, full = '') => {
+    const t = s.teams[side], fresh = defaults().teams.away;
+    Object.assign(t, { school: '', name: '', abbr: '', rec: '', rank: '', logo: '', bg: fresh.bg, fg: fresh.fg });
+    if (full) applySaved(side, { school: full }); // (and its short name)
+    logoCleared[side] = true;
+    save();
+  };
+  const wasTeam = {}; // the saved team here when the full name's box was clicked into
+  const askTeam = side => !!(EotaTeams.changed && EotaTeams.changed(s.teams[side].school, s.teams[side].abbr, wasTeam[side], { onNew: () => newTeam(side, s.teams[side].school), onRename: () => saveTeam(side) }));
+  // A short name that can't be this school's (another team's, typed over it) asks the same
+  const askShort = side => {
+    const t = s.teams[side], abbr = realAbbr(t.abbr), old = savedOf(side);
+    if (!EotaTeams.changedShort || !abbr) return false;
+    return EotaTeams.changedShort(abbr, t.school, old, { onNew: () => { newTeam(side); s.teams[side].abbr = abbr; save(); }, onRename: () => saveTeam(side) });
+  };
   EotaTeams.onChange(() => renderTeams());
   const teamForms = {};
   for (const side of SIDES) {
@@ -2770,6 +2786,8 @@
     const saved = el('select'), forget = el('button', 'sm', 'Forget'); forget.type = 'button'; forget.hidden = true;
     const saveNowBtn = el('button', 'sm', 'Save team'); saveNowBtn.type = 'button';
     const savedRow = el('div', 'logo-row'); savedRow.append(saved, saveNowBtn, forget);
+    const newBtn = el('button', 'sm saved-new', 'New team'); newBtn.type = 'button'; newBtn.title = "Clear these boxes for a team that isn't saved yet. The team here now stays in Saved teams.";
+    if (side === 'away') savedRow.append(newBtn);
     const savedSt = el('p', 'hint'); savedSt.style.marginTop = '4px';
     const logoRow = el('div', 'logo-row'); logoRow.append(thumb, clear);
     const restore = el('button', 'sm', 'Restore FBCA colors'); restore.hidden = side !== 'home';
@@ -2801,10 +2819,15 @@
       if (url && !(old && old.logoV)) EotaTeams.saveNow(f, url); else EotaTeams.saveNow(f);
     };
     forget.onclick = () => EotaTeams.forget(savedOf(side));
+    newBtn.onclick = () => {
+      if (EotaTeams.sureNew && !EotaTeams.sureNew(teamFields(side) && (s.teams[side].school || s.teams[side].abbr), !!savedOf(side), s.visible)) return;
+      newTeam(side); school.value = ''; school.focus();
+    };
+    school.addEventListener('focus', () => { wasTeam[side] = savedOf(side); });
     for (const i of [bg, fg]) i.addEventListener('input', () => saveTeam(side));
     // A full name that can't be the saved team's (another school typed over it) doesn't rename that team.
     for (const i of [school, abbr]) i.addEventListener('change', () => { const t = EotaTeams.find(i.value), x = s.teams[side], old = savedOf(side);
-      if (t) applySaved(side, t); else if (old && (EotaTeams.fits(old.name, x.school) || EotaTeams.fits(x.abbr, x.school))) saveTeam(side); });
+      if (t) applySaved(side, t); else if (i === school ? askTeam(side) : askShort(side)) return; else if (old && (EotaTeams.fits(old.name, x.school) || EotaTeams.fits(x.abbr, x.school))) saveTeam(side); });
     name.addEventListener('change', () => { if (savedOf(side)) saveTeam(side); }); // a new team name (mascot) for a saved team
     file.onchange = async () => { const fl = file.files[0]; if (!fl) return; try { s.teams[side].logo = await shrinkLogo(fl); rememberLogo(s.teams[side].name || s.teams[side].school, s.teams[side].logo); save(); saveTeam(side, s.teams[side].logo); } catch (e) { note("Couldn't read that picture."); } file.value = ''; };
     known.onchange = () => { if (known.value && logoLib[known.value]) { s.teams[side].logo = logoLib[known.value]; save(); } known.value = ''; };

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The version: the date of the change, and a letter for each change that day. It goes up with every change (see version.js). -->
-<meta name="eota-version" content="2026.12.22c">
+<meta name="eota-version" content="2026.12.22d">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EOTA Soccer Scorebug</title>
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAEH0lEQVR42u2WS2xVVRSG/3/tc24vbS99UUoFLgq0xYpIkRSkEA3MfATFCDhgYBz4SoxxqImOjBGZiK+ZJkaQmBBifESDTkRTJTyKwYC1xdsCLdzb1r7u49xz9l4OemlT7MDEMOufNVnJ2uvLztrrz2Zi9RLcSgluseYB84D/L+9mIOEUS6p0a7NL1rmKMpC0VscL+GNQfuo2uWKp5j/KlNVWTvUlIQKn6GhyD6+3VQvUNxDCulJpY7W2Jd3wpAxP0ggIkAABgDc6TKVzAHQqFB1NdluzCyKQ6Enz527vbD8H/pa4j/IyBBHuWe4GRjmS5dSRad2UTotTVnH4mQIFAJbVaCwm352Td7/3MhNsaVRrNTPBsTw3rXRv7S4ao9ZhYJTOsaoCRzrNoU6vMo4De4KldXjtqN/VJyIz9y7NYPtakPAMsgVW1+Lgt8xM8MDeYjFCT9osqrSnU+b8FbQsBUBr9c6lUNXyWnalFMCO1ujJDqXhU+noxb7YHEMey6pn8MInsVRGysq0L8NXHyk+ttG+d9zzPY152Lwq6ur3t78ZE+CdfcG6JF4+5HX1m5GsAth1rw2KyBbcjjW6OOGnJzj9EEoACjyDP69Lb7o0qaFJCUMLxWQe1XEsSiAR1wsDAiAIGY/hUkZ+v0qAd9S7+1td3xDT4+y4Sx5abz8+4U0DSntARWRx+Nngx1fyv71RaFvhLg6yPI7qSkQOJChoWAgReAIhoCjzVAQAdrbZ2gb56qzZ/40vBrs2RiKwOtceVFeoc6iuRNzH0CQLRWxYYeOe5ENGlvUL1Tl4nvqm9GCcQzyGRzdEhTGe6JbTKdOdCjc3YUPSnUrJLIASnsHu98u6r4lvdCzHe1bYyHFNox75RQohayu0GIFEw0Isq9EgpGdI4oEW27qc4xP69t5QEVbEVMjd7dGpVGw2QGEVOhWA78ETNtagL4Mn2m1tpV4dwevHYqpoX+kiC3ej+PGNlsRkASJKIFdkNq/bW11dpQ5PcgZQHgOJz54PcgEaqvHSp7HPT5p9H/r79xYB/NojB4/7l0e4arG7vd6NB0hWIB+iPqEPrrdhxKc/il0cNCIw1CPPBVvu5p5N0Qc/+DND7r2O3uvIjMM3yAa4b7VdlNDOXjnXz/NX5Otz5vII1y53O9uss8gV+dcgR3PY0mRHI/PlGZ5OmWyAiTxGczzc6fVfQ/tKN2uTfQOhOuXWZrut2eWKAHBhQBqqdNNqe/Sktziht9VoEGJBDEdPmb5hRo6eqCpDC2LGhVThC4zRQsgZL3IK6+gUqSEpRkzWqRAVcc0VODQhA6Ncl3ShpVV8ccb0pMU66o0j/5ZTRI6zzI4EWTLFyyO8lJHEAiTi2tKozY1qhPkiLgzIsTNeepwiM8ZGzmVwnHFVzv+L5gHzAPwDMNXxTQ6uySIAAAAASUVORK5CYII=">
@@ -1585,7 +1585,7 @@
     <div class="panel" id="setupAway">
       <div class="pane-h">Away</div>
       <label>Saved teams (names, mascot, colors and logo; shared by every scorebug and computer)</label>
-      <div class="set-row"><select class="saved-pick" data-sside="away" aria-label="Saved away teams"></select><button class="sm saved-now" data-sside="away">Save team</button><button class="sm saved-forget" data-sside="away" hidden>Forget</button></div>
+      <div class="set-row"><select class="saved-pick" data-sside="away" aria-label="Saved away teams"></select><button class="sm saved-now" data-sside="away">Save team</button><button class="sm saved-forget" data-sside="away" hidden>Forget</button><button class="sm saved-new" title="Clear these boxes for a team that isn't saved yet. The team here now stays in Saved teams.">New team</button></div>
       <p class="hint saved-st" data-sside="away" style="margin-top:4px"></p>
       <label for="awayFull">Full team name (the title cards and lineups)</label><input id="awayFull" data-match="awayFull" maxlength="40" placeholder="The Village School">
       <label for="awayMascot">Mascot (the big line on the title card lower third)</label><input id="awayMascot" maxlength="24">
@@ -4809,6 +4809,21 @@
     s[logoKey(side)] = knownLogo(nm); save();
     if (t.logoV) EotaTeams.logo(t).then(url => { if (s[side] !== nm) return; s[logoKey(side)] = url; rememberLogo(nm, url); save(); }).catch(() => {});
   };
+  // This side starts over as a new team, with its full name when that's typed in
+  const newTeam = (side, full = '') => {
+    const fresh = defaults();
+    s[side] = side === 'home' ? 'HOME' : 'AWAY'; s[side + 'Mascot'] = ''; s[side + 'Bg'] = fresh[side + 'Bg']; s[side + 'Fg'] = fresh[side + 'Fg']; s[logoKey(side)] = '';
+    s.match[fullKey(side)] = full; s.match[side + 'Rec'] = s.match[side + 'Rank'] = '';
+    if (full) applySaved(side, { school: full }); // (its short name, and its logo if this computer remembers one)
+    logoCleared[side] = !s[logoKey(side)];
+    save();
+  };
+  const wasTeam = {}; // the saved team here when the full name's box was clicked into
+  const askTeam = side => !!(EotaTeams.changed && EotaTeams.changed(s.match[fullKey(side)], teamName(side), wasTeam[side], { onNew: () => newTeam(side, s.match[fullKey(side)]), onRename: () => saveTeam(side) }));
+  document.querySelector('.saved-new').onclick = () => {
+    if (EotaTeams.sureNew && !EotaTeams.sureNew(teamFields('away') && (s.match.awayFull || s.away), !!savedOf('away'), s.visible)) return;
+    newTeam('away'); $('awayFull').value = ''; $('awayFull').focus();
+  };
   document.querySelectorAll('.saved-pick').forEach(sel => EotaTeams.menu(sel, t => applySaved(sel.dataset.sside, t)));
   // Save team: right away, with the logo if Saved teams doesn't have this one yet.
   document.querySelectorAll('.saved-now').forEach(b => b.onclick = () => {
@@ -4822,8 +4837,10 @@
     $(side + 'Mascot').addEventListener('input', e => { s[side + 'Mascot'] = e.target.value; save(); });
     $(side + 'Mascot').addEventListener('change', () => { if (savedOf(side)) saveTeam(side); });
     // A full name typed in that matches a saved team brings it in; otherwise a saved team (found by its short name) gets it.
+    $(side + 'Full').addEventListener('focus', () => { wasTeam[side] = savedOf(side); });
     $(side + 'Full').addEventListener('change', () => {
       const t = EotaTeams.find(s.match[fullKey(side)]); if (t && t !== EotaTeams.find(teamName(side))) { applySaved(side, t); return; }
+      if (askTeam(side)) return; // another school's name over a saved team
       if (savedOf(side) && EotaTeams.fits(teamName(side), s.match[fullKey(side)])) saveTeam(side);
     });
     // A name typed in that matches a saved team brings its colors and logo.
