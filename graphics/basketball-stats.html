@@ -212,6 +212,14 @@
   .gostart .gs-text { flex: 1 1 220px; font-size: 14px; line-height: 1.35; color: var(--chalk-dim, #b9bcc4); }
   .gostart .gs-text b { color: var(--chalk, #fff); }
   .gostart button.primary { min-height: 44px; }
+  /* A notice slot above the players (Start the game, or a reminder to press Final or New Game). Its space is always kept,
+     so the buttons below never move when one comes or goes. */
+  .notice { min-height: 56px; margin: 0 0 8px; display: flex; flex-wrap: wrap; align-items: center; }
+  .notice .hint { margin: 0; width: 100%; }
+  .notice .gostart { margin: 0; padding: 4px 10px; width: 100%; height: 56px; flex-wrap: nowrap; gap: 8px; }
+  .notice .gostart .gs-text { font-size: 13px; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .notice .gostart button { min-height: 40px; padding: 4px 12px; flex: 0 0 auto; }
+  main .notice .crew { height: 56px; }
 </style>
 </head>
 <body>
@@ -234,8 +242,8 @@
   </div>
 
   <section data-pane="plays">
-    <p class="hint warn" id="playsWarn" hidden></p>
-    <div class="gostart" id="goStart" hidden><span class="gs-text" id="goStartText"></span><button class="primary" id="btnGoStart" type="button">Start the game</button><button class="ghost" id="btnGoUndo" type="button" hidden>Undo</button></div>
+    <div class="notice"><p class="hint warn" id="playsWarn" hidden></p>
+      <div class="gostart" id="goStart" hidden><span class="gs-text" id="goStartText"></span><button class="primary" id="btnGoStart" type="button">Start the game</button><button class="ghost" id="btnGoUndo" type="button" hidden>Undo</button></div></div>
     <div class="switch" id="switch"></div>
     <div class="teams" id="teams"></div>
     <div class="pad" id="pad"></div>
@@ -335,6 +343,7 @@
 <div class="toast" id="toast" hidden><span id="toastText"></span><button id="toastUndo">Undo</button></div>
 
 <script src="/boxscore/live.js"></script>
+<script src="crew-reminders.js"></script>
 <script>
 (() => {
   const qs = new URLSearchParams(location.search);
@@ -749,8 +758,7 @@
   };
   // A double tap counts once: the second tap on the same button within 400 ms is dropped (it used to pick the play
   // again, so the next player tapped got a second basket).
-  // Just after a play is logged, a tap that would only start the next one is the second half of a double tap too (the
-  // first play hides Start the game, so the buttons move up a row under the finger).
+  // Just after a play is logged, a tap that would only start the next one is the second half of a double tap too.
   let loggedAt = 0;
   const justLogged = () => Date.now() - loggedAt < 300;
   const tapPlayer = (side, player) => {
@@ -1262,6 +1270,16 @@
 
   if (!key) tab = 'setup';
   showTab(); connect(); loadLibrary(); loadPast();
+  // Reminders to press Final and New Game (crew-reminders.js)
+  if (window.EotaCrew) EotaCrew.start({
+    live: () => joined && wsOpen,
+    game: () => {
+      const v = view(); if (!v) return null;
+      const t = tally(v);
+      // Final is pressed on the basketball scorebug, not here
+      return { sport: GAME, meta: v.meta, events: v.events, period: v.meta.period, score: { home: pts(t.home.tot), away: pts(t.away.tot) }, finalHere: false };
+    }
+  });
 })();
 </script>
 </body>

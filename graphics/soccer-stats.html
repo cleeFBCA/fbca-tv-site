@@ -372,6 +372,7 @@
 <div class="toast" id="toast" hidden><span id="toastText"></span><button id="toastUndo">Undo</button></div>
 
 <script src="/boxscore/live.js"></script>
+<script src="crew-reminders.js"></script>
 <script>
 (() => {
   const qs = new URLSearchParams(location.search);
@@ -1267,6 +1268,17 @@
 
   if (!key) tab = 'setup';
   showTab(); connect(); loadLibrary(); loadPast();
+  // Reminders to press Final and New Game (crew-reminders.js)
+  if (window.EotaCrew) EotaCrew.start({
+    live: () => wsLive(),
+    game: () => {
+      const v = view(); if (!v) return null;
+      const t = tally(v);
+      // While the soccer scorebug shares its clock, Final is pressed there
+      return { sport: GAME, meta: v.meta, events: v.events, period: v.meta.period, score: { home: score(t, 'home'), away: score(t, 'away') }, finalHere: !synced(v.meta) };
+    },
+    final: finalTap
+  });
 })();
 </script>
 </body>
