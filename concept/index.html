@@ -633,12 +633,14 @@ function renderFaceoff(g){
   if (event || (t && t.logo)){ const i = new Image(); i.alt = ""; i.onerror = () => event || mono(); i.src = event ? "assets/eota.png" : t.logo; mark.append(i); } else mono();
   $("themName").textContent = name; $("themName").classList.toggle("long", name.length > 10);
 }
-/* The scorebugs' current list, at most once a day per viewer (the stat keeper answers only fbca.tv) */
+/* The scorebugs' current list (the stat keeper answers only fbca.tv). Kept for an hour, or 5 minutes while the next
+   opponent isn't in it with a logo, so a team just saved shows up soon. */
 async function loadTeams(){
   if (location.hostname !== "fbca.tv") return;
   const API = "https://eota-stat-keeper.clee-625.workers.dev"; let c = null;
   try{ c = JSON.parse(localStorage.eotaTeams); }catch(e){}
-  if (!c || !(Date.now() - c.at < 864e5)){
+  const here = c && nextGame && c.teams.find(x => x.logoV && normSchool(x.school) === normSchool(nextGame.opponent));
+  if (!c || !(Date.now() - c.at < (here ? 36e5 : 3e5))){
     try{
       const d = await (await fetch(API + "/teams")).json();
       c = { at:Date.now(), teams:d.teams.map(({ key, school, mascot, bg, logoV }) => ({ key, school, mascot, bg, logoV })) };
