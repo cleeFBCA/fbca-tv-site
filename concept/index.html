@@ -1,0 +1,1059 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Eagles on the Air — FBCA.tv | Live Fort Bend Christian Academy Sports</title>
+<meta name="description" content="Watch Fort Bend Christian Academy Eagles sports live. Student-produced broadcasts from Eagles on the Air.">
+<meta name="robots" content="noindex"><!-- concept page: remove if this becomes the homepage -->
+<link rel="icon" type="image/png" href="assets/eota.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Big+Shoulders+Display:wght@600;700;800&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://fbca.tv/boxscore/box.css">
+<style>
+/* The page has two states: house lights up (white) and house lights down (deep green). Registering the colors lets
+   the whole page fade between them together, as one dimmer. */
+@property --bg   { syntax:'<color>'; inherits:true; initial-value:#ffffff }
+@property --ink  { syntax:'<color>'; inherits:true; initial-value:#063E0C }
+@property --soft { syntax:'<color>'; inherits:true; initial-value:#4a6350 }
+@property --rule { syntax:'<color>'; inherits:true; initial-value:#d5dfd6 }
+@property --tint { syntax:'<color>'; inherits:true; initial-value:#f0f5ef }
+@property --band { syntax:'<color>'; inherits:true; initial-value:#063E0C }
+@property --block{ syntax:'<color>'; inherits:true; initial-value:#063E0C }
+:root{
+  --block:#063E0C; --bg:#ffffff; --ink:#063E0C; --soft:#4a6350; --rule:#d5dfd6; --tint:#f0f5ef; --band:#063E0C;
+  --green:#063E0C; --gold:#EAAF0F; --gold-hi:#F2D54C; --red:#E5352B;
+  --pad:clamp(18px,4vw,64px);
+  --head:64px;
+  --ease:cubic-bezier(.2,.75,.2,1);
+  --word:min(calc((100vw - 2*var(--pad)) * .0794), 15svh);
+  --stage:min(calc(100vw - 2*var(--pad)), calc((100svh - var(--head) - var(--word)*.74 - 122px) * 16 / 9));
+  transition:--bg .9s ease,--ink .9s ease,--soft .9s ease,--rule .9s ease,--tint .9s ease,--band .9s ease,--block .9s ease .25s;
+}
+:root.dark{
+  --block:#021606; --bg:#021606; --ink:#ffffff; --soft:#a9bfac; --rule:#1b3d21; --tint:#07260c; --band:#063E0C;
+  --stage:min(calc(100vw - 2*var(--pad)), calc((100svh - var(--head) - 126px) * 16 / 9));
+  color-scheme:dark;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;scroll-padding-top:calc(var(--head) + 24px);background:var(--bg)}
+body{font:400 17px/1.55 Archivo,system-ui,sans-serif;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased;overflow-x:clip}
+main{overflow-x:clip;isolation:isolate}
+img{display:block;max-width:100%;height:auto}
+a{color:inherit}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px;border-radius:4px}
+.wide{font-stretch:125%;font-weight:800;letter-spacing:-.02em;line-height:1.02}
+.wrap{padding-inline:var(--pad);max-width:1560px;margin-inline:auto}
+[hidden],.hidden{display:none!important}
+
+/* ---------- Header ---------- */
+.top{position:sticky;top:0;z-index:40;background:var(--block);color:#fff}
+.top .in{display:flex;align-items:center;gap:26px;height:var(--head);padding-inline:var(--pad)}
+.logo{flex:none}.logo img{height:36px;width:auto}
+.top nav{display:flex;gap:26px;font-weight:600;font-size:15.5px}
+.top nav a,.foot a{text-decoration:none;background:linear-gradient(var(--gold),var(--gold)) 0 100%/0 2px no-repeat;padding:4px 0;transition:background-size .25s var(--ease)}
+.top nav a:hover,.foot a:hover{background-size:100% 2px}
+.tally{margin-left:auto;display:flex;align-items:center;gap:9px;font-weight:700;font-size:14.5px;white-space:nowrap}
+.tally i{width:10px;height:10px;border-radius:50%;background:#8fae94}
+.is-live .tally i{background:var(--red);animation:blink 1.5s ease-in-out infinite}
+.is-soon .tally i{background:var(--gold)}
+@keyframes blink{50%{opacity:.3}}
+.lights{display:flex;align-items:center;gap:10px;font-weight:600;font-size:14.5px;min-height:44px;white-space:nowrap}
+.lights .sw{width:42px;height:24px;border-radius:99px;background:var(--gold);position:relative;transition:background .4s}
+.lights .sw::after{content:"";position:absolute;top:3px;left:21px;width:18px;height:18px;border-radius:50%;background:#fff;transition:left .35s var(--ease)}
+.dark .lights .sw{background:#2c5a34}
+.dark .lights .sw::after{left:3px}
+
+/* ---------- The wordmark stands behind the video. "ON THE AIR" is the tally light. ---------- */
+.hero{position:relative}
+/* A solid block of FBCA green behind the headline; the player hangs over its edge. Lights down: it drops like a curtain. */
+.hero::before{content:"";position:absolute;z-index:-1;inset:0 0 auto;height:calc(var(--word)*.74 + var(--stage)*.5625*.62);background:var(--block);transition:height .9s var(--ease)}
+.dark .hero::before{height:100%}
+.word{position:relative;z-index:1;color:#fff;
+  font-size:var(--word);font-stretch:125%;font-weight:900;letter-spacing:-.035em;line-height:.83;
+  text-align:center;white-space:nowrap;text-transform:uppercase;padding-top:.06em;user-select:none;
+  height:.74em;transition:transform .9s var(--ease),opacity .6s,height .9s var(--ease);
+  animation:open 1.1s var(--ease) both;
+}
+@keyframes open{from{font-stretch:62%;letter-spacing:.04em;opacity:0}}
+.word .air{transition:color .5s,text-shadow .5s}
+.is-soon .word .air{color:var(--gold)}
+.is-live .word .air{color:#ff4336;text-shadow:0 0 .4em rgba(255,67,54,.55)}
+.dark .word{height:0;transform:translateY(.5em);opacity:0}
+
+.slot{position:relative;width:var(--stage);min-width:min(100%,300px);aspect-ratio:16/9;margin-inline:auto;transition:width .9s var(--ease)}
+.dark .slot{margin-top:6px}
+/* Lights down only: the picture's own light in the dark room, from a tiny live copy of the video, blurred and scaled up */
+.glow{
+  position:absolute;left:50%;top:50%;width:12.5%;height:12.5%;margin:-3.515% 0 0 -6.25%;
+  transform:scale(8.6);filter:blur(7px) saturate(1.4);opacity:0;pointer-events:none;will-change:transform;
+  transition:opacity .9s;
+}
+.dark .glow{opacity:.7}
+.stage{position:absolute;inset:0;background:#031a07;border-radius:clamp(8px,1vw,14px);overflow:hidden;z-index:2;box-shadow:0 34px 50px -34px rgba(2,22,6,.6)}
+.stage video{width:100%;height:100%;display:block;object-fit:contain;background:transparent}
+.waiting,.offair{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;text-align:center;gap:14px;padding:24px;color:#fff;background:#031a07}
+.waiting{pointer-events:none;transition:opacity .5s}
+.waiting img{width:clamp(110px,18vw,220px);animation:breathe 1.8s ease-in-out infinite}
+.ready .waiting{opacity:0}
+@keyframes breathe{50%{opacity:.35}}
+.offair h2{font-size:clamp(1.3rem,3vw,2.2rem)}
+.offair p{max-width:44ch;color:#c4d3c6}
+
+/* Scrolled past the video while it plays: it follows along in the corner */
+.stage.docked{position:fixed;inset:auto 20px 20px auto;width:min(400px,46vw);aspect-ratio:16/9;z-index:60;border-radius:10px;box-shadow:0 18px 50px -10px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.14)}
+.dockbar{display:none;position:absolute;top:8px;right:8px;gap:6px}
+.docked .dockbar{display:flex}
+.dockbar button{width:40px;height:40px;border-radius:50%;background:rgba(2,22,6,.78);color:#fff;display:grid;place-items:center}
+.dockbar button:hover{background:var(--green)}
+.dockbar svg{width:18px;height:18px}
+
+/* ---------- What's on ---------- */
+.now{position:relative;z-index:3;width:var(--stage);min-width:min(100%,300px);margin:18px auto 0;display:flex;align-items:center;gap:14px 28px;transition:width .9s var(--ease)}
+.now .txt{min-width:0;flex:1}
+.now .kind{font-weight:600;font-size:15px;color:var(--soft);display:flex;flex-wrap:wrap;gap:0 14px}
+.is-live .now .kind #ltSport{color:var(--red);font-weight:700}
+.dark.is-live .now .kind #ltSport{color:#ff8379}
+.now h1{font-stretch:112%;font-weight:750;font-size:clamp(1.2rem,1.9vw,1.75rem);line-height:1.15;letter-spacing:-.015em;text-wrap:balance}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:50px;padding:0 24px;border-radius:99px;font-weight:700;font-size:16px;text-decoration:none;white-space:nowrap;transition:transform .2s var(--ease),background .2s}
+.btn:active{transform:scale(.97)}
+.btn svg{width:19px;height:19px;flex:none}
+.gold{background:var(--gold);color:#042a08}.gold:hover{background:var(--gold-hi)}
+.line{box-shadow:inset 0 0 0 1.5px var(--rule)}.line:hover{box-shadow:inset 0 0 0 1.5px var(--ink)}
+.acts{display:flex;gap:10px;flex:none}
+.boxwrap{width:var(--stage);max-width:100%;margin:22px auto 0;position:relative;z-index:3}
+.boxsync{margin-top:8px;font-size:14px;color:var(--soft)}
+
+/* ---------- Next broadcast ---------- */
+.next{position:relative;margin-top:clamp(64px,10vh,120px);background:var(--band);color:#fff;overflow:clip;isolation:isolate}
+.next .wrap{padding-block:clamp(56px,9vw,120px)}
+.next .eagle{position:absolute;z-index:-1;right:-15vw;top:50%;max-width:none;width:min(72vw,1400px);translate:0 -50%}
+@supports (animation-timeline:view()){
+  .next .eagle{animation:swoop linear both;animation-timeline:view();animation-range:entry 0% cover 55%}
+  @keyframes swoop{from{transform:translate(26vw,-12vw) scale(1.12)}}
+}
+.next .who{max-width:min(46%,680px)}
+.next .lead{font-weight:600;font-size:18px;color:var(--gold-hi)}
+.next h2{font-size:clamp(2rem,3.9vw,4rem);margin:12px 0 16px;text-wrap:balance;overflow-wrap:break-word}
+.next .where{font-size:18px;color:#d3e0d5}
+.clock{display:flex;gap:clamp(14px,2vw,32px);margin:clamp(28px,4vw,48px) 0}
+.clock div{line-height:1;min-width:1.35em;font-size:clamp(2.5rem,5vw,5rem)}
+.clock b{display:flex;font-stretch:100%;font-weight:800;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:var(--gold)}
+.clock b span{display:block}
+.clock b span.tick{animation:tick .32s var(--ease)}
+@keyframes tick{from{transform:translateY(-.28em);opacity:0}}
+.clock small{display:block;line-height:1.3;margin-top:8px;font-size:15px;font-weight:500;color:#d3e0d5}
+
+/* ---------- Schedule ---------- */
+.sec{padding-block:clamp(64px,9vw,128px)}
+.sec h2.big{font-size:clamp(2.1rem,5vw,4.6rem)}
+.schedhead{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:20px 40px;margin-bottom:clamp(28px,4vw,56px)}
+.schedhead p{color:var(--soft);max-width:44ch}
+.pills{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.pills button{min-height:44px;padding:0 18px;border-radius:99px;font-weight:600;font-size:15px;box-shadow:inset 0 0 0 1.5px var(--rule);transition:background .2s,color .2s}
+.pills button:hover{box-shadow:inset 0 0 0 1.5px var(--ink)}
+.pills button.active{background:var(--ink);color:var(--bg);box-shadow:none}
+.month{display:grid;grid-template-columns:minmax(150px,24%) 1fr;gap:0 32px;padding-top:36px}
+.month>h3{font-size:clamp(1.4rem,2.4vw,2.2rem);position:sticky;top:calc(var(--head) + 20px);align-self:start;padding-top:18px}
+.night{display:grid;grid-template-columns:96px 1fr;border-top:1.5px solid var(--rule)}
+.day{padding:18px 0}
+.day b{display:block;font-size:2.7rem;font-stretch:100%;font-weight:800;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.day span{color:var(--soft);font-size:15px}
+.game{display:grid;grid-template-columns:104px 1fr auto;gap:4px 20px;align-items:center;width:100%;text-align:left;padding:18px 16px;border-radius:10px;transition:background .2s}
+.game+.game{border-top:1.5px solid var(--rule);border-radius:0 0 10px 10px}
+button.game:hover{background:var(--tint)}
+.game .t{font-weight:600;font-variant-numeric:tabular-nums}
+.game .opp{font-weight:700;font-size:clamp(1.08rem,1.5vw,1.35rem);line-height:1.25;display:block}
+.game .meta{color:var(--soft);font-size:15.5px;display:block}
+.game .note{display:inline-block;background:var(--gold);color:#042a08;font-weight:700;font-size:13.5px;border-radius:4px;padding:1px 8px;margin-left:8px;vertical-align:2px;white-space:nowrap}
+.game .add{display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px;color:var(--soft)}
+.game .add em{font-style:normal;opacity:0;transform:translateX(6px);transition:.2s var(--ease)}
+button.game:hover .add em,button.game:focus-visible .add em{opacity:1;transform:none}
+.game .add svg{width:22px;height:22px}
+.game .livenow{color:#fff;background:var(--red);border-radius:4px;padding:2px 9px;font-weight:700;font-size:14px}
+.game.off{opacity:.6}.game.off .t{text-decoration:line-through}
+.empty{padding:28px 0;border-top:1.5px solid var(--rule);font-size:1.15rem}
+
+/* ---------- Watch anywhere ---------- */
+.ways{background:var(--tint)}
+.ways .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(28px,4vw,72px);margin-top:clamp(32px,4vw,60px)}
+.ways h3{font-size:1.45rem;font-stretch:112%;font-weight:750;letter-spacing:-.015em}
+.ways p{color:var(--soft);margin:8px 0 22px;max-width:34ch}
+.store{display:inline-flex;align-items:center;gap:10px;height:52px;padding:0 20px;border-radius:10px;background:#000;color:#fff;text-decoration:none;font-weight:600;transition:transform .2s var(--ease)}
+.store:hover{transform:translateY(-2px)}
+.store svg{width:24px;height:24px;flex:none}
+.store span{line-height:1.12;font-size:18px}.store small{display:block;font-size:11.5px;font-weight:500}
+.roku{padding:0;overflow:hidden;background:#662D91}.roku img{height:52px;width:162px;object-fit:cover}
+.yt svg{color:#ff2f2f;width:28px;height:28px}
+
+/* ---------- Close ---------- */
+.crew h2{font-size:clamp(1.9rem,4.6vw,4.4rem);max-width:19ch;text-wrap:balance}
+.crew p{margin-top:22px;color:var(--soft);font-size:18px;max-width:52ch}
+.foot{display:flex;flex-wrap:wrap;align-items:center;gap:18px 28px;border-top:1.5px solid var(--rule);padding-block:28px 40px;font-size:15.5px;margin-top:clamp(48px,7vw,96px)}
+.foot .social{display:flex;gap:4px;margin-left:-12px}
+.foot .social a{width:46px;height:46px;display:grid;place-items:center;border-radius:50%;background-image:none;transition:background-color .2s,color .2s}
+.foot .social a:hover{background-color:var(--ink);color:var(--bg)}
+.foot .social svg{width:22px;height:22px}
+.foot .links{display:flex;gap:24px}
+
+/* ---------- Calendar dialog ---------- */
+dialog{margin:auto;width:min(460px,calc(100vw - 32px));border:0;border-radius:16px;padding:32px;background:var(--bg);color:var(--ink);box-shadow:0 40px 90px -20px rgba(0,0,0,.6)}
+dialog[open]{animation:rise .35s var(--ease)}
+@keyframes rise{from{transform:translateY(24px);opacity:0}}
+dialog::backdrop{background:rgba(2,22,6,.6)}
+dialog h3{font-size:1.6rem;margin:4px 40px 12px 0;line-height:1.12}
+dialog .s{font-weight:600;color:var(--soft)}
+dialog .btns{display:grid;gap:10px;margin-top:24px}
+dialog .x{position:absolute;top:18px;right:18px;width:44px;height:44px;border-radius:50%;display:grid;place-items:center}
+dialog .x:hover{background:var(--tint)}
+dialog .x svg{width:20px;height:20px}
+
+@media (max-width:1000px){
+  .next .eagle{top:auto;bottom:-5vw;translate:none;right:-12vw;width:88vw}
+  .next .who{max-width:none}
+  .next .wrap{padding-bottom:60vw}
+}
+@media (max-width:760px){
+  :root,:root.dark{--head:56px;--stage:100vw;--word:calc((100vw - 2*var(--pad)) * .131)}
+  .top .in{gap:16px}
+  .logo img{height:28px}
+  .top nav{gap:16px;font-size:14.5px}
+  .top nav .opt,.lights .lbl{display:none}
+  .tally{font-size:0;gap:0}.tally i{display:none}
+  .word{text-align:left;padding:.14em var(--pad) 0;height:1.72em;line-height:.86}
+  .word span{display:block}
+  .hero::before{height:calc(var(--word)*1.72 + 35vw)}
+  .hero .slot,.hero .now{width:100%}
+  .stage:not(.docked){border-radius:0}
+  .now{flex-direction:column;align-items:stretch;padding-inline:var(--pad)}
+  .boxwrap{padding-inline:12px}
+  .acts .btn{flex:1}
+  .stage.docked{width:48vw;inset:auto 12px 12px auto}
+  .clock{gap:18px}
+  .month{display:block}
+  .month>h3{position:static;padding:0 0 14px}
+  .night{grid-template-columns:64px 1fr}
+  .day b{font-size:2.1rem}
+  .game{grid-template-columns:1fr auto;padding:16px 0 16px 8px}
+  .game .t{grid-column:1;grid-row:1}.game .main{grid-column:1}.game .add{grid-column:2;grid-row:1/3}
+  .game .add em{display:none}
+  .ways .grid{grid-template-columns:1fr;gap:40px}
+  .foot{padding-bottom:calc(27vw + 40px)}
+  /* During a live game the video stays pinned under the header while the box score scrolls beneath it */
+  body.watching .slot{position:sticky;top:var(--head);z-index:30}
+}
+@media (max-width:760px) and (min-width:480px){ .tally{font-size:14px;gap:8px}.tally i{display:block} }
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after,:root{animation:none!important;transition:none!important}
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="in">
+    <a class="logo" href="#watch"><img src="assets/eota.png" alt="Eagles on the Air" width="640" height="366"></a>
+    <nav aria-label="Main">
+      <a class="opt" href="#watch">Watch</a>
+      <a href="#schedule">Schedule</a>
+      <a href="https://fbca.tv/boxscore/">Box score</a>
+      <a class="opt" href="https://www.youtube.com/@eaglesontheair" target="_blank" rel="noopener">Replays</a>
+    </nav>
+    <div class="tally" id="tally" role="status"><i></i><span id="tallyText">Off air</span></div>
+    <button class="lights" id="lights" type="button" role="switch" aria-checked="true" aria-label="House lights"><span class="lbl">Lights</span><span class="sw"></span></button>
+  </div>
+</header>
+
+<main>
+<section class="hero" id="watch">
+  <div class="word" aria-hidden="true"><span>Eagles </span><span class="air">on the air</span></div>
+
+  <div class="slot" id="slot">
+    <canvas class="glow" id="glow" width="32" height="18" aria-hidden="true"></canvas>
+    <div class="stage" id="stage">
+      <video id="player" controls playsinline></video>
+      <div class="waiting" aria-hidden="true"><img src="assets/eota.png" alt=""></div>
+      <div class="offair hidden" id="offair">
+        <h2 class="wide" id="offairTitle">Stream unavailable</h2>
+        <p id="offairNext">We're having trouble connecting to the broadcast right now. Try refreshing, or catch a replay on our YouTube channel.</p>
+      </div>
+      <div class="dockbar">
+        <button type="button" id="dockUp" aria-label="Back to the full-size video"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+        <button type="button" id="dockClose" aria-label="Close the small video"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
+    </div>
+  </div>
+
+  <div class="now">
+    <div class="txt">
+      <div class="kind"><span id="ltSport">Eagles on the Air</span><span id="ltWhen"></span></div>
+      <h1 id="ltMatchup">Student-produced live sports from Fort Bend Christian Academy</h1>
+    </div>
+    <div class="acts">
+      <button class="btn gold" id="btnWatch" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path id="btnIcon" d="M11 5L6 9H2v6h4l5 4zM15.5 8.5a5 5 0 010 7M19 5a10 10 0 010 14"/></svg>
+        <span id="btnLabel">Watch with sound</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="boxwrap">
+    <div class="ebx" id="livebox" hidden aria-label="Live box score"></div>
+    <p class="boxsync" id="liveboxSync" hidden>In step with the video. <a href="https://fbca.tv/boxscore/">Open the live box score</a></p>
+  </div>
+</section>
+
+<section class="next" id="next" hidden aria-labelledby="nextTitle">
+  <img class="eagle" src="assets/eagle.png" alt="" width="1500" height="995">
+  <div class="wrap"><div class="who">
+    <p class="lead" id="nextLead"></p>
+    <h2 class="wide" id="nextTitle"></h2>
+    <p class="where" id="nextWhere"></p>
+    <div class="clock" id="clock" aria-hidden="true">
+      <div><b data-u="d"></b><small>days</small></div><div><b data-u="h"></b><small>hours</small></div><div><b data-u="m"></b><small>minutes</small></div><div><b data-u="s"></b><small>seconds</small></div>
+    </div>
+    <button class="btn gold" type="button" id="nextAdd">Add to my calendar</button>
+  </div></div>
+</section>
+
+<section class="sec wrap" id="schedule">
+  <div class="schedhead">
+    <h2 class="wide big">Every game ahead</h2>
+    <p>All times Central. The stream opens about 15 minutes before the start. Schedule subject to change.</p>
+  </div>
+  <div class="pills" id="sportFilter" role="group" aria-label="Filter schedule by sport"></div>
+  <div id="rundown"></div>
+</section>
+
+<section class="sec ways">
+  <div class="wrap">
+    <h2 class="wide big">Watch your way</h2>
+    <div class="grid">
+      <div><h3>On your iPhone</h3><p>The Eagles on the Air app has the live stream and the full schedule.</p>
+        <a class="store" href="https://apps.apple.com/us/app/eagles-on-the-air/id6815358226" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M15.6 12.6c0-2.6 2.1-3.9 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.3-.9-1.7 0-3.3 1-4.1 2.5-1.8 3.1-.5 7.6 1.3 10.1.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8s2 .8 3.3.8c1.4 0 2.2-1.2 3.1-2.5.8-1.1 1.3-2.5 1.6-3.3-.1 0-2.9-1.1-3-4.5z"/><path d="M13.2 5c.7-.8 1.2-2 1-3.2-1 .1-2.2.7-2.9 1.6-.6.7-1.2 1.9-1 3.1 1.2.1 2.3-.6 2.9-1.5z"/></svg><span><small>Download on the</small>App Store</span></a></div>
+      <div><h3>On your TV</h3><p>Add the FBCA.tv channel on Roku and put the game on the big screen.</p>
+        <a class="store roku" href="https://channelstore.roku.com/details/5da79e7732da37a39f508b4ef14630f4/fbcatv" target="_blank" rel="noopener" aria-label="Watch on Roku"><img src="assets/roku.png" alt="Roku"></a></div>
+      <div><h3>After the final whistle</h3><p>Full replays of our broadcasts are on YouTube, ready whenever you are.</p>
+        <a class="store yt" href="https://www.youtube.com/@eaglesontheair" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M22.5 6.4a2.8 2.8 0 0 0-1.9-2C18.9 4 12 4 12 4s-6.9 0-8.6.5a2.8 2.8 0 0 0-1.9 2A29 29 0 0 0 1 11.800a29 29 0 0 0 .5 5.300A2.800 2.800 0 0 0 3.400 19c1.700.5 8.600.5 8.600.5s6.900 0 8.600-.5a2.800 2.800 0 0 0 1.900-2 29 29 0 0 0 .5-5.200 29 29 0 0 0-.5-5.400z"/><path fill="#fff" d="M9.750 15l5.750-3.250L9.750 8.500z"/></svg><span>Watch replays</span></a></div>
+    </div>
+  </div>
+</section>
+
+<section class="sec wrap crew" style="padding-bottom:0">
+  <h2 class="wide">Produced start to finish by students.</h2>
+  <p>Eagles on the Air is the student broadcast team of Fort Bend Christian Academy in Sugar Land, Texas.</p>
+</section>
+</main>
+
+<footer class="wrap"><div class="foot">
+  <div class="social">
+    <a href="https://www.instagram.com/eaglesontheair" target="_blank" rel="noopener" aria-label="Instagram"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5"/><path d="M16 11.370A4 4 0 1 1 12.630 8 4 4 0 0 1 16 11.370zM17.500 6.500h.01"/></svg></a>
+    <a href="https://x.com/eaglesontheair" target="_blank" rel="noopener" aria-label="X"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.900 2H22l-7.600 8.700L23 22h-6.900l-5.400-6.900L4.400 22H1.300l8.100-9.300L1 2h7l4.900 6.300L18.900 2zm-1.200 18h1.900L6.400 4H4.400l13.300 16z"/></svg></a>
+    <a href="https://www.facebook.com/FortBendEOTA" target="_blank" rel="noopener" aria-label="Facebook"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13.500 21v-8.250h2.770l.42-3.220H13.500V7.410c0-.93.26-1.570 1.600-1.570h1.710V2.960c-.83-.1-1.790-.16-2.910-.16-2.500 0-4.210 1.530-4.210 4.340v2.400H7v3.220h2.690V21z"/></svg></a>
+    <a href="https://www.tiktok.com/@eagles.on.the.air" target="_blank" rel="noopener" aria-label="TikTok"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></svg></a>
+  </div>
+  <div class="links"><a href="https://fbca.tv/support.html">Support</a><a href="https://fbca.tv/privacypolicy.html">Privacy</a><a href="https://fbca.tv/crew">Crew</a></div>
+</div></footer>
+
+<dialog id="cal" aria-labelledby="modalTitle">
+  <button class="x" type="button" id="calClose" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="s" id="modalSport"></div>
+  <h3 class="wide" id="modalTitle"></h3>
+  <div id="modalWhen"></div><div class="s" id="modalWhere"></div>
+  <div class="btns"><a class="btn gold" id="modalGoogle" target="_blank" rel="noopener">Google Calendar</a><a class="btn line" id="modalIcs">Apple or Outlook (.ics)</a></div>
+</dialog>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.6.14/hls.min.js"></script>
+<script>
+const $ = id => document.getElementById(id), root = document.documentElement;
+const SCHEDULE_URL = "https://fbca.tv/schedule.json";
+const FALLBACK_STREAM_URL = "https://cdn3.wowza.com/1/dWs2d1hVSlFlQlFH/c2RJVUtM/hls/live/playlist.m3u8";
+const FALLBACK_DATA = { streamUrl: FALLBACK_STREAM_URL, games: [] };
+const LIVE_LEAD_MIN = 5, LIVE_DURATION_HRS = 3, SOON_WINDOW_MIN = 60, GAME_DURATION_HRS = 2.5;   // as on fbca.tv
+/* ?preview=live or ?preview=soon: pretend the next game is on, or about to be, to see how the page looks */
+const PREVIEW = new URLSearchParams(location.search).get("preview"), OPENED = Date.now();
+
+/* Every date and time on the page is Central, wherever the viewer is */
+const ZONE = "America/Chicago";
+const inZone = o => { const f = new Intl.DateTimeFormat("en-US", { timeZone: ZONE, ...o }); return d => f.format(d).replace(/\s/g, " "); };
+const fmtTime = inZone({ hour:"numeric", minute:"2-digit" }), fmtDay = inZone({ day:"numeric" }), fmtWeekday = inZone({ weekday:"short" });
+const fmtMonth = inZone({ month:"long" }), fmtDate = inZone({ weekday:"short", month:"short", day:"numeric" }), fmtLongDate = inZone({ weekday:"long", month:"long", day:"numeric" });
+const fmtKey = inZone({ year:"numeric", month:"numeric", day:"numeric" });
+const zoneNote = d => { const o = { hour:"numeric", minute:"2-digit", day:"numeric" }; return new Intl.DateTimeFormat("en-US", o).format(d).replace(/\s/g, " ") === inZone(o)(d) ? "" : " CT"; };
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+
+const isSpecialEvent = g => (g.sport || "").toLowerCase() === "special event";
+const vsAt = g => g.homeAway === "away" ? "at" : "vs.";
+const matchupText = g => isSpecialEvent(g) ? g.opponent : `FBCA Eagles ${vsAt(g)} ${g.opponent}`;
+const isOff = g => /^(cancell?ed|postponed)$/i.test(g.status || "");
+const isLiveWindow = (d, now) => now >= d - LIVE_LEAD_MIN*60e3 && now <= +d + LIVE_DURATION_HRS*3600e3;
+
+let goodData = null;
+async function loadSchedule(){
+  try{
+    const res = await fetch(SCHEDULE_URL, { cache:"no-cache" });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const data = await res.json();
+    if (PREVIEW === "live" || PREVIEW === "soon"){
+      const g = data.games.filter(g => new Date(g.start) > OPENED && !isOff(g)).sort((a,b) => new Date(a.start) - new Date(b.start))[0];
+      if (g) g.start = new Date(OPENED + (PREVIEW === "live" ? -20 : 25)*60e3).toISOString();
+    }
+    return goodData = data;
+  }catch(err){
+    console.warn("Could not load schedule.json, using the last copy.", err);
+    return goodData || FALLBACK_DATA;
+  }
+}
+
+/* ---- Schedule: games grouped by month, then by night, so a doubleheader reads as one evening ---- */
+let allUpcoming = [], allPast = [], sportFilter = "all", drawnRundown = "", drawnPills = "";
+const SPORT_ORDER = ["football","volleyball","girls basketball","boys basketball","basketball","girls soccer","boys soccer","soccer","baseball","softball","special event"];
+const sportKey = g => (g.sport || "").trim().toLowerCase();
+const CAL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18M12 13v5M9.500 15.500h5"/></svg>';
+
+function gameRow(g){
+  const off = isOff(g), live = !off && isLiveWindow(g.d, new Date());
+  const name = isSpecialEvent(g) ? g.opponent : /^tbd$/i.test(g.opponent || "") ? "Opponent to be announced" : `${vsAt(g)} ${g.opponent}`;
+  const inner = `<span class="t">${fmtTime(g.d)}</span>
+    <span class="main"><span class="opp">${esc(name)}${g.notes ? `<span class="note">${esc(g.notes)}</span>` : ""}</span>
+    <span class="meta">${esc(g.sport)}${g.location ? ", " + esc(g.location) : ""}</span></span>`;
+  return off ? `<div class="game off">${inner}<span class="add">${esc(g.status[0].toUpperCase() + g.status.slice(1).toLowerCase())}</span></div>`
+    : `<button type="button" class="game" data-id="${esc(g.id)}" aria-haspopup="dialog">${inner}<span class="add">${live ? '<span class="livenow">Live now</span>' : "<em>Add to calendar</em>" + CAL}</span></button>`;
+}
+function renderRundown(){
+  const list = allUpcoming.filter(g => sportFilter === "all" || sportKey(g) === sportFilter), months = [];
+  for (const g of list){
+    const m = fmtMonth(g.d), k = fmtKey(g.d);
+    let M = months.at(-1); if (!M || M.m !== m) months.push(M = { m, nights:[] });
+    let N = M.nights.at(-1); if (!N || N.k !== k) M.nights.push(N = { k, d:g.d, games:[] });
+    N.games.push(g);
+  }
+  const html = months.map(M => `<div class="month"><h3 class="wide">${M.m}</h3><div>${M.nights.map(N =>
+    `<div class="night"><div class="day"><b>${fmtDay(N.d)}</b><span>${fmtWeekday(N.d)}</span></div><div>${N.games.map(gameRow).join("")}</div></div>`).join("")}</div></div>`).join("")
+    || '<p class="empty">No broadcasts are scheduled right now. Check back soon.</p>';
+  if (html === drawnRundown) return;
+  const el = $("rundown"), at = el.contains(document.activeElement) && document.activeElement.dataset.id;
+  el.innerHTML = drawnRundown = html;
+  if (at) [...el.querySelectorAll("[data-id]")].find(x => x.dataset.id === at)?.focus({ preventScroll:true });
+}
+function renderPills(){
+  const seen = new Map(); for (const g of allUpcoming) if (sportKey(g)) seen.set(sportKey(g), g.sport.trim());
+  const rank = k => { const i = SPORT_ORDER.indexOf(k); return i < 0 ? 99 : i; };
+  const keys = [...seen.keys()].sort((a,b) => rank(a) - rank(b));
+  if (!seen.has(sportFilter)) sportFilter = "all";
+  const html = keys.length < 2 ? "" : ["all", ...keys].map(k => `<button type="button" data-sport="${esc(k)}">${k === "all" ? "All sports" : k === "special event" ? "Special events" : esc(seen.get(k))}</button>`).join("");
+  if (html !== drawnPills) $("sportFilter").innerHTML = drawnPills = html;
+  for (const b of $("sportFilter").children){ const on = b.dataset.sport === sportFilter; b.classList.toggle("active", on); b.setAttribute("aria-pressed", on); }
+}
+function renderSchedule(data){
+  const over = Date.now() - LIVE_DURATION_HRS*3600e3;
+  const all = (data.games || []).map(g => ({ ...g, d:new Date(g.start) })).filter(g => !isNaN(g.d));
+  allUpcoming = all.filter(g => g.d > over).sort((a,b) => a.d - b.d);
+  allPast = all.filter(g => g.d <= over).sort((a,b) => b.d - a.d);
+  renderPills(); renderRundown();
+}
+$("sportFilter").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  sportFilter = b.dataset.sport; renderPills();
+  if (document.startViewTransition && !matchMedia("(prefers-reduced-motion:reduce)").matches) document.startViewTransition(renderRundown); else renderRundown();
+});
+$("rundown").addEventListener("click", e => { const b = e.target.closest("[data-id]"), g = b && allUpcoming.find(g => g.id === b.dataset.id); if (g) openCalendar(g); });
+
+/* ---- Add to calendar ---- */
+const toUtc = d => d.toISOString().replace(/[-:]/g,"").split(".")[0] + "Z";
+const icsEsc = s => String(s).replace(/\\/g,"\\\\").replace(/,/g,"\\,").replace(/;/g,"\\;").replace(/\n/g,"\\n");
+let icsUrl = null;
+function openCalendar(g){
+  const end = new Date(+g.d + GAME_DURATION_HRS*3600e3), title = `${matchupText(g)} (${g.sport})`, details = "Watch live on Eagles on the Air: https://fbca.tv", where = g.location || "";
+  $("modalSport").textContent = g.sport; $("modalTitle").textContent = matchupText(g);
+  $("modalWhen").textContent = `${fmtLongDate(g.d)}, ${fmtTime(g.d)} Central`; $("modalWhere").textContent = where || "Location to be announced";
+  $("modalGoogle").href = "https://calendar.google.com/calendar/render?" + new URLSearchParams({ action:"TEMPLATE", text:title, dates:`${toUtc(g.d)}/${toUtc(end)}`, details, location:where });
+  const ics = ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Eagles on the Air//Broadcast Schedule//EN","CALSCALE:GREGORIAN","BEGIN:VEVENT",`UID:${g.id}@fbca.tv`,`DTSTAMP:${toUtc(new Date())}`,`DTSTART:${toUtc(g.d)}`,`DTEND:${toUtc(end)}`,`SUMMARY:${icsEsc(title)}`,`DESCRIPTION:${icsEsc(details)}`,`LOCATION:${icsEsc(where)}`,"URL:https://fbca.tv","END:VEVENT","END:VCALENDAR"].join("\r\n");
+  if (icsUrl) URL.revokeObjectURL(icsUrl);
+  $("modalIcs").href = icsUrl = URL.createObjectURL(new Blob([ics], { type:"text/calendar;charset=utf-8" }));
+  $("modalIcs").download = `FBCA-Eagles-${g.id}.ics`;
+  $("cal").showModal();
+}
+$("calClose").onclick = () => $("cal").close();
+$("cal").addEventListener("click", e => { if (e.target === $("cal")) $("cal").close(); });
+
+/* ---- What's on: worked out from the schedule, exactly as on fbca.tv (Wowza keeps playing the last game after it ends) ---- */
+let boxGameId = null, nextGame = null;
+function getBroadcastState(){
+  const now = new Date(), on = allUpcoming.filter(g => !isOff(g)), lives = on.filter(g => isLiveWindow(g.d, now));
+  const live = on.find(g => g.id === boxGameId) || lives.at(-1);
+  if (live) return { type:"live", game:live };
+  if (on[0] && on[0].d > now && on[0].d - now <= SOON_WINDOW_MIN*60e3) return { type:"soon", game:on[0] };
+  const last = allPast.find(g => !isOff(g));
+  if (last) return { type:"replay", game:last };
+  return on[0] ? { type:"upcoming", game:on[0] } : { type:"none", game:null };
+}
+function renderBroadcastStatus(){
+  const { type, game:g } = getBroadcastState();
+  root.classList.toggle("is-live", type === "live"); root.classList.toggle("is-soon", type === "soon");
+  const set = (id, t) => { if ($(id).textContent !== t) $(id).textContent = t; };
+  set("tallyText", { live:"On air", soon:"Starting soon", replay:"Replay" }[type] || "Off air");
+  if (g){
+    set("ltSport", { live:"Live now", soon:"Starting soon", replay:"Last broadcast", upcoming:"Up next" }[type] + ": " + g.sport);
+    set("ltMatchup", matchupText(g));
+    set("ltWhen", type === "live" ? "" : type === "soon" ? "Starts at " + fmtTime(g.d) + zoneNote(g.d) : fmtDate(g.d));
+  }
+  nextGame = allUpcoming.find(x => !isOff(x) && x.d > new Date() && x !== g) || (type === "soon" || type === "upcoming" ? g : null);
+  if (type === "soon") nextGame = g;
+  $("next").hidden = !nextGame;
+  if (nextGame){
+    const n = nextGame;
+    set("nextLead", "Next broadcast: " + n.sport);
+    set("nextTitle", isSpecialEvent(n) ? n.opponent : /^tbd$/i.test(n.opponent || "") ? "Opponent to be announced" : `Eagles ${vsAt(n)} ${n.opponent}`);
+    set("nextWhere", `${fmtLongDate(n.d)} at ${fmtTime(n.d)}${zoneNote(n.d)}${n.location ? ", " + n.location : ""}`);
+  }
+  tickCountdown();
+}
+$("nextAdd").onclick = () => nextGame && openCalendar(nextGame);
+const units = Object.fromEntries([...document.querySelectorAll("#clock b")].map(b => [b.dataset.u, b]));
+function tickCountdown(){
+  if (!nextGame) return;
+  const s = Math.floor((nextGame.d - Date.now()) / 1000);
+  if (s <= 0){ nextGame = null; renderBroadcastStatus(); return; }
+  const v = { d:String(Math.floor(s/86400)), h:String(Math.floor(s/3600)%24).padStart(2,"0"), m:String(Math.floor(s/60)%60).padStart(2,"0"), s:String(s%60).padStart(2,"0") };
+  units.d.parentElement.hidden = v.d === "0";
+  for (const k in v){
+    const b = units[k], t = v[k];
+    if (b.children.length !== t.length) b.innerHTML = "<span></span>".repeat(t.length);
+    [...t].forEach((c, i) => { const el = b.children[i]; if (el.textContent === c) return; const n = el.cloneNode(); n.textContent = c; n.className = el.textContent ? "tick" : ""; el.replaceWith(n); });
+  }
+}
+setInterval(tickCountdown, 1000);
+
+/* =====================================================================
+   PLAYER: carried over from the current fbca.tv homepage, plus one line in preferNativeHls for viewing it from a folder
+   ===================================================================== */
+/* ---- Player: always attempt playback; the overlay below is ONLY for
+   genuine technical failures (bad connection, CDN down, etc.), never
+   for "no game right now", since the schedule status above handles that.
+
+   WHY THE WATCHDOG EXISTS: Wowza's master playlist points at a folder that
+   is specific to one stream instance (.../hls/<instance>/1080/chunklist.m3u8),
+   and that instance changes every time the broadcast is stopped and
+   restarted. hls.js reads the master playlist exactly once, at loadSource(),
+   and from then on only polls the chunklist. So a tab left open across a
+   restart stays pinned to the retired instance and keeps replaying whatever
+   old segments are still sitting on the CDN, while a freshly opened tab (or
+   the iOS app) resolves the new instance and looks perfectly live. The
+   watchdog below detects that case, plus ordinary stalls, and rebuilds the
+   player from the master playlist so it picks up the current instance. ---- */
+const video       = document.getElementById("player");
+const offair      = document.getElementById("offair");
+const offairTitle = document.getElementById("offairTitle");
+const offairMsg   = document.getElementById("offairNext");
+
+const OFFAIR_TITLE_DEFAULT = offairTitle ? offairTitle.textContent : "";
+const OFFAIR_MSG_DEFAULT   = offairMsg ? offairMsg.textContent : "";
+const OFFAIR_TITLE_RETRY   = "Reconnecting";
+const OFFAIR_MSG_RETRY     = "The broadcast restarted. Picking up the new stream, one moment.";
+
+const WATCHDOG_INTERVAL_MS = 10000;  // how often the watchdog looks
+const STALL_STRIKES        = 3;      // consecutive checks with no progress before we rebuild
+const MAX_STALE_S          = 90;     // chunklist not advancing this long means the instance is retired
+const STALE_COOLDOWN_MS    = 60000;  // floor between stale-triggered rebuilds, so a permanently
+                                     // retired playlist cannot become a rebuild loop
+const MASTER_POLL_MS       = 30000;  // how often we re-read the master playlist itself
+const RETRY_DELAYS_MS      = [2000, 4000, 8000, 15000, 30000];
+
+let hls = null;                      // current hls.js instance, if any
+let currentStreamUrl = FALLBACK_STREAM_URL;
+let retryIndex = 0;
+let retryTimer = null;
+let watchdogTimer = null;
+let nativeAbort = null;              // listener cleanup for the Safari native-HLS path
+let nativeProbeTimer = null;
+let lastPlayheadTime = -1;
+let stallStrikes = 0;
+let networkRecoveryTried = false;
+let mediaRecoveryTried = false;
+let hasUnmuted = false;              // viewer has the sound on (Watch, or the player's own control): kept across a rebuild
+let viewerPaused = false;            // viewer paused it: a rebuild stays paused
+let lastStaleReloadAt = 0;           // rate-limits the stale-playlist rebuild path
+let masterFingerprint = null;        // which stream the master playlist named when we last built
+let masterPollTimer = null;
+let lastMasterReloadAt = 0;
+let reloading = false;
+
+function showStreamUnavailable(retrying){
+  if (offairTitle) offairTitle.textContent = retrying ? OFFAIR_TITLE_RETRY : OFFAIR_TITLE_DEFAULT;
+  if (offairMsg)   offairMsg.textContent   = retrying ? OFFAIR_MSG_RETRY   : OFFAIR_MSG_DEFAULT;
+  offair.classList.remove("hidden");
+}
+function hideStreamUnavailable(){
+  offair.classList.add("hidden");
+  if (offairTitle) offairTitle.textContent = OFFAIR_TITLE_DEFAULT;
+  if (offairMsg)   offairMsg.textContent   = OFFAIR_MSG_DEFAULT;
+}
+
+/* The master playlist ships cache-control: max-age=10, so a rebuild could
+   otherwise be handed the pre-restart copy that still names the old instance
+   folder. A throwaway query param sidesteps that. It does not affect how the
+   relative chunklist paths inside the master resolve. */
+function bustCache(url){
+  try{
+    const u = new URL(url, location.href);
+    u.searchParams.set("_", Date.now());
+    return u.toString();
+  }catch(err){
+    return url + (url.indexOf("?") >= 0 ? "&" : "?") + "_=" + Date.now();
+  }
+}
+
+/* Seconds since the chunklist we are polling last gained a new segment.
+   Wowza keeps rewriting the chunklist for as long as the encoder is running,
+   so on a healthy stream this sits at roughly one segment duration, even
+   between games when the stream is looping a replay. It grows without bound
+   only once the chunklist stops being written, which is exactly what a
+   stop/restart does to the outgoing instance. Deliberately measured on the
+   PLAYLIST, not the playhead, so a viewer who scrubs back into the DVR
+   window never looks like a dead stream. Returns null when unknown. */
+function playlistStaleSeconds(){
+  try{
+    if (!hls || !hls.levels || !hls.levels.length) return null;
+    // ABR moves currentLevel around and it sits at -1 before the first switch,
+    // so fall back through loadLevel and then any level whose details we hold.
+    const candidates = [hls.currentLevel, hls.loadLevel, hls.firstLevel];
+    for (const i of candidates){
+      const d = i >= 0 && hls.levels[i] ? hls.levels[i].details : null;
+      if (d && d.live && typeof d.age === "number") return d.age;
+    }
+    for (const lvl of hls.levels){
+      const d = lvl && lvl.details;
+      if (d && d.live && typeof d.age === "number") return d.age;
+    }
+  }catch(err){ /* level details not ready yet */ }
+  return null;   // also the VOD case: a finished recording has no live edge
+}
+
+/* Safari's native HLS exposes no playlist internals, so fall back to the
+   playhead's own program time. Only trust it when we are sitting AT the live
+   edge: that condition is what keeps an intentional DVR scrub from reading as
+   a dead stream, without needing to guess which seeks came from the viewer. */
+function nativeStaleSeconds(){
+  if (hls) return null;
+  if (typeof video.getStartDate !== "function") return null;
+  const start = video.getStartDate();
+  const ms = start && start.getTime();
+  if (!ms || isNaN(ms)) return null;
+  const ranges = video.seekable;
+  const end = ranges.length ? ranges.end(ranges.length - 1) : 0;
+  if (!end || end - video.currentTime > 30) return null;   // viewer is behind on purpose
+  return (Date.now() - (ms + video.currentTime * 1000)) / 1000;
+}
+
+/* Re-read the MASTER playlist and fingerprint the stream it names.
+
+   This is the general form of the whole problem. The older Wowza output names
+   the instance in a relative path (../l349d9fc/1080/chunklist.m3u8); the newer
+   CMAF output puts a session UUID in absolute rendition URLs. Either way those
+   lines change the moment the broadcast is stopped and restarted. They also
+   change when Wowza swaps the URL between a live stream and the finished VOD
+   recording of one, which is a case no playback-health check can see, because
+   a recording plays perfectly well while being entirely the wrong content. */
+async function readMasterFingerprint(){
+  try{
+    const res = await fetch(bustCache(currentStreamUrl), { cache:"no-store" });
+    if (!res.ok) return null;
+    const variants = (await res.text()).split("\n")
+      .map(l => l.trim())
+      .filter(l => l && l.charAt(0) !== "#");   // the rendition URLs
+    return variants.length ? variants.join("|") : null;
+  }catch(err){
+    return null;   // offline or CDN hiccup; try again next tick
+  }
+}
+
+async function checkMaster(){
+  if (reloading) return;
+  const fp = await readMasterFingerprint();
+  if (!fp) return;
+  if (masterFingerprint === null){ masterFingerprint = fp; return; }   // first sighting
+  if (fp === masterFingerprint) return;
+  if (Date.now() - lastMasterReloadAt < STALE_COOLDOWN_MS) return;
+  lastMasterReloadAt = Date.now();
+  masterFingerprint = fp;
+  console.warn("Master playlist now names a different stream, rebuilding.");
+  reloadStream();
+}
+
+function startWatchdog(){
+  stopWatchdog();
+  lastPlayheadTime = -1;
+  stallStrikes = 0;
+  watchdogTimer = setInterval(checkPlayback, WATCHDOG_INTERVAL_MS);
+  masterPollTimer = setInterval(checkMaster, MASTER_POLL_MS);
+  checkMaster();   // baseline straight away rather than waiting a full period
+}
+function stopWatchdog(){
+  if (watchdogTimer){ clearInterval(watchdogTimer); watchdogTimer = null; }
+  if (masterPollTimer){ clearInterval(masterPollTimer); masterPollTimer = null; }
+}
+
+function checkPlayback(){
+  if (reloading) return;
+
+  // 1) The chunklist itself has gone quiet. This is the stop/restart symptom,
+  //    and it is worth acting on even while paused, since the stream the
+  //    viewer would un-pause into no longer exists.
+  const stale = playlistStaleSeconds() ?? nativeStaleSeconds();
+  if (stale !== null && stale > MAX_STALE_S &&
+      Date.now() - lastStaleReloadAt > STALE_COOLDOWN_MS){
+    lastStaleReloadAt = Date.now();
+    console.warn("Playlist has not advanced in " + Math.round(stale) + "s, rebuilding stream.");
+    reloadStream();
+    return;
+  }
+
+  if (video.paused || video.ended){ lastPlayheadTime = -1; return; }  // viewer's call, leave it be
+  if (document.hidden){ lastPlayheadTime = -1; return; }              // background tabs throttle timers
+
+  // 2) Playhead frozen while we believe we are playing.
+  const t = video.currentTime;
+  if (lastPlayheadTime >= 0 && t <= lastPlayheadTime + 0.25){
+    stallStrikes++;
+    if (stallStrikes >= STALL_STRIKES){
+      console.warn("Playback stalled, rebuilding stream.");
+      reloadStream();
+      return;
+    }
+  } else {
+    stallStrikes = 0;
+  }
+  lastPlayheadTime = t;
+}
+
+function teardownPlayer(){
+  stopWatchdog();
+  if (retryTimer){ clearTimeout(retryTimer); retryTimer = null; }
+  if (nativeProbeTimer){ clearTimeout(nativeProbeTimer); nativeProbeTimer = null; }
+  if (nativeAbort){ nativeAbort.abort(); nativeAbort = null; }
+  if (hls){
+    try { hls.destroy(); } catch(err){ /* already gone */ }
+    hls = null;
+  }
+  video.removeAttribute("src");
+  try { video.load(); } catch(err){ /* nothing buffered */ }
+}
+
+/* Full teardown and rebuild. This is the only path that re-reads the MASTER
+   playlist, which is what picks up a new stream instance after a restart. */
+async function reloadStream(){
+  if (reloading) return;
+  reloading = true;
+  teardownPlayer();
+  showStreamUnavailable(true);
+
+  // Re-read schedule.json as well, in case streamUrl was changed on the fly.
+  let url = currentStreamUrl;
+  try{
+    const data = await loadSchedule();
+    if (data && data.streamUrl) url = data.streamUrl;
+  }catch(err){ /* keep the URL we already have */ }
+
+  reloading = false;
+  attachPlayer(url, true);
+}
+
+function scheduleRetry(){
+  if (retryTimer || reloading) return;
+  const delay = RETRY_DELAYS_MS[Math.min(retryIndex, RETRY_DELAYS_MS.length - 1)];
+  retryIndex++;
+  console.warn("Stream unavailable, retrying in " + (delay / 1000) + "s.");
+  retryTimer = setTimeout(() => { retryTimer = null; reloadStream(); }, delay);
+}
+
+function onPlaybackReady(){
+  hideStreamUnavailable();
+  retryIndex = 0;
+  networkRecoveryTried = false;
+  mediaRecoveryTried = false;
+  if (nativeProbeTimer){ clearTimeout(nativeProbeTimer); nativeProbeTimer = null; }
+  video.muted = !hasUnmuted;         // allow autoplay on first load; viewer unmutes
+  if (!viewerPaused) video.play().catch(()=>{});
+  startWatchdog();
+}
+
+/* WHY APPLE MOBILE GETS THE NATIVE PLAYER FIRST:
+
+   iOS and iPadOS play HLS natively through AVFoundation, which is the exact
+   engine the iOS app uses, and it handles this stream without complaint. The
+   page used to land there by default, because Hls.isSupported() was false on
+   an iPhone: WebKit shipped no MediaSource at all.
+
+   iOS 17.1 changed that. The iPhone now exposes ManagedMediaSource, and
+   hls.js treats it as a MediaSource. So Hls.isSupported() quietly began
+   returning true on iPhones and this page moved itself off native playback
+   onto hls.js there, with nothing else having changed. Note that no hls.js
+   release fixes this for us: 1.5.13 and 1.6.14 select a MediaSource with
+   identical code. The routing below is the fix.
+
+   That path does not survive contact with this stream. ManagedMediaSource
+   exists so the browser can tell the player to stop pulling data when it
+   wants to spare the radio or the battery, and iPhone Safari uses that
+   licence far more freely than a desktop does. Playback runs to the end of
+   the first buffered segment, roughly eight seconds here, then starves and
+   the media element errors out. Desktop Safari and Chrome never get told to
+   stop, so they look perfectly healthy, and so does the app.
+
+   Every browser on iOS is WebKit underneath, so Chrome for iOS fails the
+   same way and is fixed the same way. ---- */
+function preferNativeHls(){
+  if (!video.canPlayType("application/vnd.apple.mpegurl")) return false;
+  const ua = navigator.userAgent || "";
+  // Concept page only: Safari refuses hls.js's video source on a page opened from a folder, so use its own player there.
+  if (location.protocol === "file:" && /Safari/.test(ua) && !/Chrom|Edg/.test(ua)) return true;
+  // iPadOS reports itself as a Mac, so touch points are what give it away.
+  const iPadAsMac = /Macintosh/.test(ua) && navigator.maxTouchPoints > 1;
+  // Belt and braces: any WebKit that has ManagedMediaSource but no plain
+  // MediaSource is an iPhone, whatever the user agent claims.
+  const managedOnly = typeof self.ManagedMediaSource !== "undefined" &&
+                      typeof self.MediaSource === "undefined";
+  return /iPhone|iPad|iPod/.test(ua) || iPadAsMac || managedOnly;
+}
+
+function attachNative(src){
+  nativeAbort = new AbortController();
+  const signal = nativeAbort.signal;
+  video.addEventListener("loadedmetadata", onPlaybackReady, { once:true, signal });
+  video.addEventListener("error", () => { showStreamUnavailable(true); scheduleRetry(); }, { signal });
+  video.src = src;
+  nativeProbeTimer = setTimeout(() => {
+    nativeProbeTimer = null;
+    if (video.readyState === 0){ showStreamUnavailable(true); scheduleRetry(); }
+  }, 8000);
+}
+
+function attachHlsJs(src){
+  /* preferManagedMediaSource is on by default, and hls.js reads it as a
+     preference for ManagedMediaSource even where a real MediaSource exists,
+     so macOS Safari was quietly running on the same machinery that starves
+     an iPhone. It survives there only because a desktop is never asked to
+     suspend streaming, which is an accident rather than a guarantee. Turning
+     it off puts every remaining hls.js browser on plain MediaSource, and
+     between that and the native path above nothing here touches
+     ManagedMediaSource at all. */
+  hls = new Hls({ liveDurationInfinity:true, preferManagedMediaSource:false });
+  hls.loadSource(src);
+  hls.attachMedia(video);
+  hls.on(Hls.Events.MANIFEST_PARSED, onPlaybackReady);
+  hls.on(Hls.Events.ERROR, (_, data) => {
+    if (!data.fatal) return;
+    // Give hls.js one shot at its own cheap recovery per error type before
+    // we throw everything away and go back to the master playlist.
+    if (data.type === Hls.ErrorTypes.NETWORK_ERROR && !networkRecoveryTried){
+      networkRecoveryTried = true;
+      try { hls.startLoad(); return; } catch(err){ /* fall through */ }
+    }
+    if (data.type === Hls.ErrorTypes.MEDIA_ERROR && !mediaRecoveryTried){
+      mediaRecoveryTried = true;
+      try { hls.recoverMediaError(); return; } catch(err){ /* fall through */ }
+    }
+    showStreamUnavailable(true);
+    scheduleRetry();
+  });
+}
+
+function attachPlayer(streamUrl, isReload){
+  if (streamUrl !== currentStreamUrl) masterFingerprint = null;
+  currentStreamUrl = streamUrl;
+  networkRecoveryTried = false;
+  mediaRecoveryTried = false;
+  const src = isReload ? bustCache(streamUrl) : streamUrl;
+
+  // Set before the source, so iOS grants the muted autoplay onPlaybackReady asks for.
+  video.muted = !hasUnmuted;
+
+  if (preferNativeHls()){
+    attachNative(src);
+  } else if (window.Hls && Hls.isSupported()){
+    attachHlsJs(src);
+  } else if (video.canPlayType("application/vnd.apple.mpegurl")){
+    attachNative(src);
+  } else {
+    showStreamUnavailable(false);
+  }
+}
+
+/* The viewer's own pause and mute, from the player's controls or the keyboard, so a rebuild keeps them. A pause while the
+   tab is hidden is usually the browser's doing, and one at the end of a recording isn't the viewer's. (Tearing the player
+   down doesn't fire "pause", and the page itself only ever sets muted to match hasUnmuted.) */
+video.addEventListener("pause", () => { if (!document.hidden && !video.ended && !reloading) viewerPaused = true; });
+video.addEventListener("play", () => { viewerPaused = false; });
+video.addEventListener("volumechange", () => { hasUnmuted = !video.muted; });
+
+/* When a VOD recording plays out to its end, go and see whether the master
+   has gone live again rather than sitting on a finished file. */
+video.addEventListener("ended", () => { checkMaster(); });
+
+/* A tab that was hidden across a restart should heal as soon as it is looked
+   at again, without waiting out a full watchdog interval. */
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) return;
+  lastPlayheadTime = -1;
+  stallStrikes = 0;
+  setTimeout(checkPlayback, 1500);
+  checkMaster();
+});
+
+
+/* ---- House lights: down when you turn the sound on, and whenever you flip the switch ---- */
+function setLights(up){ root.classList.toggle("dark", !up); $("lights").setAttribute("aria-checked", up); }
+$("lights").onclick = () => setLights(root.classList.contains("dark"));
+const FULL_ICON = "M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5";
+const SOUND_ICON = $("btnIcon").getAttribute("d");
+function renderButton(){
+  const on = !video.muted && !video.paused;
+  $("btnLabel").textContent = on ? "Full screen" : "Watch with sound";
+  $("btnIcon").setAttribute("d", on ? FULL_ICON : SOUND_ICON);
+}
+$("btnWatch").addEventListener("click", () => {
+  if (!video.muted && !video.paused){
+    if (video.requestFullscreen) video.requestFullscreen().catch(()=>{}); else if (video.webkitEnterFullscreen) video.webkitEnterFullscreen();
+    return;
+  }
+  hasUnmuted = true; video.muted = false; video.play().catch(()=>{});
+  setLights(false);
+  scrollTo({ top:0, behavior:"smooth" });
+});
+for (const e of ["volumechange","play","pause"]) video.addEventListener(e, renderButton);
+for (const e of ["loadeddata","playing"]) video.addEventListener(e, () => $("stage").classList.add("ready"));
+
+/* ---- The picture lights the page: 10 tiny frames a second, only while it can be seen ---- */
+const glow = $("glow"), gctx = glow.getContext("2d");
+let glowSeen = true;
+new IntersectionObserver(([e]) => { glowSeen = e.isIntersecting; }).observe($("slot"));
+setInterval(() => {
+  if (!glowSeen || !root.classList.contains("dark") || document.hidden || video.readyState < 2) return;
+  gctx.globalAlpha = .22;                       // each frame eases into the last, so cuts don't flash
+  try{ gctx.drawImage(video, 0, 0, 32, 18); }catch(err){ /* no frame yet */ }
+}, 100);
+
+/* ---- Scroll on and the game comes with you ---- */
+const slot = $("slot"), stage = $("stage"), still = matchMedia("(prefers-reduced-motion:reduce)");
+let dockClosed = false, slotGone = false;
+function setDock(on){
+  if (stage.classList.contains("docked") === on) return;
+  const a = stage.getBoundingClientRect(); stage.classList.toggle("docked", on); const b = stage.getBoundingClientRect();
+  if (!still.matches && b.width) stage.animate([{ transformOrigin:"0 0", transform:`translate(${a.left-b.left}px,${a.top-b.top}px) scale(${a.width/b.width})` }, { transformOrigin:"0 0", transform:"none" }], { duration:480, easing:"cubic-bezier(.2,.75,.2,1)" });
+}
+function updateDock(){
+  if (!slotGone) dockClosed = false;
+  const pinned = document.body.classList.contains("watching") && innerWidth <= 760;
+  setDock(slotGone && !dockClosed && !video.paused && !pinned && !document.pictureInPictureElement);
+}
+new IntersectionObserver(([e]) => { slotGone = e.intersectionRatio < .2 && e.boundingClientRect.top < 0; updateDock(); }, { threshold:[0,.2,.4] }).observe(slot);
+video.addEventListener("play", updateDock);
+$("dockClose").onclick = () => { dockClosed = true; updateDock(); };
+$("dockUp").onclick = () => scrollTo({ top:0, behavior: still.matches ? "auto" : "smooth" });
+
+/* ---- Start ---- */
+(async () => {
+  const data = await loadSchedule();
+  renderSchedule(data); renderBroadcastStatus();
+  attachPlayer(data.streamUrl || FALLBACK_STREAM_URL, false);
+  let checks = 0;
+  setInterval(async () => {
+    const latest = ++checks % 20 === 0 || !goodData ? await loadSchedule() : goodData;
+    renderSchedule(latest); renderBroadcastStatus();
+  }, 30000);
+})();
+</script>
+
+<!-- Live box score under the player, carried over from the current homepage. The stat keeper only answers fbca.tv, so it
+     stays hidden when this page is opened from a folder. -->
+<script src="https://fbca.tv/graphics/baseball.js"></script>
+<script src="https://fbca.tv/graphics/volleyball.js"></script>
+<script src="https://fbca.tv/graphics/football.js"></script>
+<script src="https://fbca.tv/boxscore/live.js"></script>
+<script>
+(() => {
+  const L = window.EotaLive, box = document.getElementById('livebox'), header = document.querySelector('header');
+  const syncNote = document.getElementById('liveboxSync');
+  if (!L || !box) return;
+  let game = null;
+
+  /* In step with the video: the stream reaches viewers 20 to 40 seconds after the game (the Web Presenter's encoding,
+     Wowza's 8-second chunks, the player's buffer), so a live box score gave plays away before they were seen. It
+     shows the game as it was at the moment of video on screen instead (EotaLive.watch's behindMs); fbca.tv/boxscore
+     stays live. How far behind the video is:
+     - From the stream's own clock times, when Wowza sends them (#EXT-X-PROGRAM-DATE-TIME): hls.js's playingDate, or
+       Safari's getStartDate() plus the playing position on an iPhone or iPad. That's exact, give or take ENCODE_MS.
+     - Without them: how far the player is behind the newest chunk, plus the chunk being made, plus ENCODE_MS.
+     ENCODE_MS covers camera → Web Presenter → Wowza, before the stream has a clock time. schedule.json can fine-tune
+     it ("boxSyncAdjust": seconds, + if the box score is still ahead of the video). Before the video plays, when it
+     can't play, and when the stream isn't live (Wowza serves the last broadcast as a recording until the next one
+     starts), the box score is live; so it is for anything over 10 minutes behind (more than it keeps). */
+  const ENCODE_MS = 3000, MOST_MS = 600000;
+  let adjustMs = 0, smoothed = null;
+  fetch(SCHEDULE_URL, { cache: 'no-cache' }).then(r => r.ok ? r.json() : null)
+    .then(d => { if (d && Number.isFinite(Number(d.boxSyncAdjust))) adjustMs = Number(d.boxSyncAdjust) * 1000; }).catch(() => {});
+  const playlist = () => {
+    try { const lv = hls.levels[hls.currentLevel >= 0 ? hls.currentLevel : hls.loadLevel]; return (lv && lv.details) || null; }
+    catch (e) { return null; }
+  };
+  const videoBehind = () => {
+    const b = rawBehind();
+    return b != null && b >= 0 && b <= MOST_MS ? b : null;
+  };
+  const rawBehind = () => {
+    const v = document.getElementById('player');
+    if (!v || v.readyState < 2 || v.ended || !v.currentTime) return null;
+    const t = Date.now();
+    if (typeof hls !== 'undefined' && hls) {
+      const d = playlist();
+      if (!d || !d.live) return null;               // a recording (the last broadcast) isn't behind the game
+      const pd = hls.playingDate;
+      if (pd && pd.getTime() > 0) return t - pd.getTime() + ENCODE_MS;
+      const lat = hls.latency;                       // seconds behind the newest chunk (and the playlist's age)
+      return Number.isFinite(lat) && lat >= 0 ? (lat + (d.targetduration || 8) / 2) * 1000 + ENCODE_MS : null;
+    }
+    if (v.duration !== Infinity) return null;       // Safari's own player: a live stream has no end
+    if (typeof v.getStartDate === 'function') {     // Safari's own player (iPhone, iPad)
+      const start = v.getStartDate().getTime();
+      if (start > 0) return t - (start + v.currentTime * 1000) + ENCODE_MS;
+    }
+    const sk = v.seekable;
+    if (sk && sk.length) {
+      const edge = sk.end(sk.length - 1) - v.currentTime;
+      if (Number.isFinite(edge) && edge >= 0) return (edge + 8) * 1000 + ENCODE_MS;   // plus a chunk (its length isn't known here)
+    }
+    return null;
+  };
+  // The estimate jumps a little each time a chunk loads: follow it slowly, but at once after a big change (a pause,
+  // a seek, a stall, the stream restarting)
+  const behindMs = () => {
+    const raw = videoBehind();
+    if (raw == null) { smoothed = null; return 0; }
+    const want = Math.max(0, raw + adjustMs);
+    smoothed = smoothed == null || Math.abs(want - smoothed) > 5000 ? want : smoothed + (want - smoothed) * 0.05;
+    return smoothed;
+  };
+  // The pinned video sits right under the header, whatever its height on this screen.
+  const measure = () => document.documentElement.style.setProperty('--hdr', header.offsetHeight + 'px');
+  addEventListener('resize', measure); measure();
+  const render = () => {
+    box.hidden = !game;
+    if (syncNote) syncNote.hidden = !(game && game.behind > 0);
+    document.body.classList.toggle('watching', !!game);
+    if (game) L.renderBox(box, game, { head: true, collapseTeamStats: true });
+  };
+  // Only while a scheduled soccer, basketball, baseball, softball, volleyball or football game is in its live window (no connection otherwise).
+  L.watch(g => {
+    game = g; render();
+    // The lower third names the same game as the box score
+    const id = (g && g.info && g.info.id) || null;
+    if (id !== boxGameId) { boxGameId = id; renderBroadcastStatus(); }
+  }, { scheduledOnly: true, behindMs });
+  setInterval(() => { if (game) L.tickBox(box, game); }, 500);
+})();
+</script>
+</body>
+</html>
