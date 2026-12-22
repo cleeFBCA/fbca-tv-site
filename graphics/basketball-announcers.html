@@ -338,7 +338,7 @@
       plays.push({ ...e, who: p ? (p.num ? '#' + p.num + ' ' : '') + p.name : t.name + ' team', pts, score: { ...score } });
     }
     for (const side of SIDES) { T[side].tot = derive(T[side].tot); T[side].players = T[side].players.map(derive); }
-    return { meta, T, score, plays, run, best, leadChanges, ties, big, period: meta.period, clock, lastAt, lastStamp };
+    return { meta, T, score, plays, run, best, leadChanges, ties, big, period: meta.period, final: meta.status === 'final', half: meta.status === 'half', clock, lastAt, lastStamp };
   };
   // Team fouls that count toward the bonus: this quarter, or the 4th plus overtime.
   const bonusFouls = (t, per) => (/^OT/.test(per) ? ['4Q', ...PERIODS.filter(p => /^OT/.test(p))] : [per]).reduce((a, p) => a + (t.perFouls[p] || 0), 0);
@@ -383,13 +383,13 @@
       const m = el('div', 'meta');
       const n = el('div', 'nm'); n.append(el('span', 'full', t.name), el('span', 'short', t.short)); m.append(n);
       const masc = ((game.meta.mascots || {})[side] || '').trim(); if (masc) m.append(el('div', 'masc', masc)); // the mascot (from the stat keeper's Setup), under the name
-      m.append(html('div', 'sub', `Fouls ${f}${oppF >= BONUS_AT ? ' · <b class="bonus">BONUS</b>' : ''}`));
+      m.append(html('div', 'sub', `Fouls ${f}${oppF >= BONUS_AT && !A.final ? ' · <b class="bonus">BONUS</b>' : ''}`));
       d.append(el('i', 'chip'), m);
       return d;
     };
     const mid = el('div', 'mid');
     mid.append(el('div', 'score', A.score[L] + '–' + A.score[R]));
-    mid.append(html('div', 'per', `<span class="conn${open ? ' ok' : ''}"></span>${PER_SHORT[A.period] || A.period}`));
+    mid.append(html('div', 'per', `<span class="conn${open ? ' ok' : ''}"></span>${A.final ? 'Final' : A.half ? 'Halftime' : PER_SHORT[A.period] || A.period}`));
     $('sb').replaceChildren(team(L, 'L'), mid, team(R, 'R'));
     const lp = A.plays[A.plays.length - 1];
     $('last').innerHTML = lp ? `Last: <b>${esc(lp.who)}</b> (${esc(A.T[lp.side].short)}) ${playWord(lp)}` : 'No plays yet.';
@@ -432,27 +432,28 @@
     const { T, score, period } = A, h = score.home, a = score.away;
     // Right now
     const now = [];
-    now.push(`<span class="big">${h === a ? `Tied at ${h}` : `${tshort(A, h > a ? 'home' : 'away')} leads ${Math.max(h, a)}–${Math.min(h, a)}`}</span>`);
-    if (A.run.pts >= 4) now.push(`<span class="hot">${esc(T[A.run.side].short)} on a ${A.run.pts}–0 run</span>`);
+    now.push(`<span class="big">${h === a ? `Tied at ${h}` : `${tshort(A, h > a ? 'home' : 'away')} ${A.final ? 'won' : 'leads'} ${Math.max(h, a)}–${Math.min(h, a)}`}</span>`);
+    // (a run, a drought, the bonus and a hot hand are about the game going on: not after the final)
+    if (A.run.pts >= 4 && !A.final) now.push(`<span class="hot">${esc(T[A.run.side].short)} on a ${A.run.pts}–0 run</span>`);
     const thisPer = SIDES.map(s => T[s].perPts[period] || 0);
-    if (thisPer[0] + thisPer[1]) now.push(`This ${PER_LABEL[period] || period}: ${esc(T.home.short)} ${thisPer[0]}, ${esc(T.away.short)} ${thisPer[1]}`);
+    if (thisPer[0] + thisPer[1] && !A.final) now.push(`This ${PER_LABEL[period] || period}: ${esc(T.home.short)} ${thisPer[0]}, ${esc(T.away.short)} ${thisPer[1]}`);
     // Time since each team last scored (live: see the timer below)
-    for (const side of SIDES) if (dryLine(A, side)) now.push(`<span data-dry="${side}">${dryLine(A, side)}</span>`);
+    for (const side of SIDES) if (!A.final && dryLine(A, side)) now.push(`<span data-dry="${side}">${dryLine(A, side)}</span>`);
     for (const side of SIDES) {
       const f = bonusFouls(T[other(side)], period);
-      if (f >= BONUS_AT) now.push(`${esc(T[side].short)} is in the bonus <small>${esc(T[other(side)].short)} has ${plural(f, 'team foul')} ${/^OT/.test(period) ? 'in the 4th and OT' : 'this quarter'}</small>`);
+      if (f >= BONUS_AT && !A.final) now.push(`${esc(T[side].short)} is in the bonus <small>${esc(T[other(side)].short)} has ${plural(f, 'team foul')} ${/^OT/.test(period) ? 'in the 4th and OT' : 'this quarter'}</small>`);
     }
     // Hot hand this period
     for (const side of SIDES) {
       const tp = T[side].perPts[period] || 0, top = T[side].players.map(p => [p, p.byPer[period] || 0]).sort((x, y) => y[1] - x[1])[0];
-      if (top && top[1] >= 5) now.push(`<span class="hot">${esc(lastName(top[0].name))}</span> has ${top[1]} of ${esc(T[side].short)}'s ${tp} this ${PER_LABEL[period] || 'period'}`);
+      if (top && top[1] >= 5 && !A.final) now.push(`<span class="hot">${esc(lastName(top[0].name))}</span> has ${top[1]} of ${esc(T[side].short)}'s ${tp} this ${PER_LABEL[period] || 'period'}`);
     }
     // Game flow
     const flow = [];
     if (A.best.pts >= 5) flow.push(`Biggest run: ${esc(T[A.best.side].short)} ${A.best.pts}–0 <small>${PER_LABEL[A.best.period] || ''}</small>`);
     for (const side of SIDES) if (A.big[side].by) flow.push(`${esc(T[side].short)}'s biggest lead: ${A.big[side].by} <small>${A.big[side].score.home}–${A.big[side].score.away} (${esc(T.home.short)}–${esc(T.away.short)}), ${PER_LABEL[A.big[side].period] || ''}</small>`);
     flow.push(`${plural(A.leadChanges, 'lead change')}, ${plural(A.ties, 'tie')}`);
-    PERIODS.filter(p => p !== period && PERIODS.indexOf(p) < PERIODS.indexOf(period)).forEach(p => {
+    PERIODS.filter(p => PERIODS.indexOf(p) < PERIODS.indexOf(period) || (p === period && (A.final || A.half))).forEach(p => {
       const x = T.home.perPts[p] || 0, y = T.away.perPts[p] || 0;
       if (x !== y) flow.push(`${esc(T[x > y ? 'home' : 'away'].short)} won the ${PER_LABEL[p]} ${Math.max(x, y)}–${Math.min(x, y)}`);
       else if (x) flow.push(`The ${PER_LABEL[p]} was even, ${x}–${y}`);

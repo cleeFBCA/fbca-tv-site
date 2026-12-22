@@ -167,15 +167,18 @@
   const GAME = 'soccer';
   const SIDES = ['home', 'away'];
   const PERIODS = ['1H', '2H', 'OT1', 'OT2'];
-  const PER_LABEL = { '1H': '1st half', '2H': '2nd half', OT1: '1st overtime', OT2: '2nd overtime' };
-  const PER_SHORT = { '1H': '1st half', '2H': '2nd half', OT1: 'OT', OT2: '2OT' };
+  const PER_LABEL = { '1H': '1st half', '2H': '2nd half', OT1: '1st overtime', OT2: '2nd overtime', SO: 'shootout' };
+  const PER_SHORT = { '1H': '1st half', '2H': '2nd half', OT1: 'OT', OT2: '2OT', SO: 'Shootout' };
   const KEYS = ['goal', 'ast', 'sog', 'shot', 'save', 'corner', 'foul', 'offside', 'yc', 'rc'];
   const PLAY = { goal: 'scored', ast: 'assist', sog: 'shot on target', shot: 'shot off target', save: 'save', corner: 'corner kick',
                  foul: 'foul', offside: 'offside', yc: 'yellow card', rc: 'red card', og: 'own goal',
                  throw: 'throw-in', fk: 'free kick', goalkick: 'goal kick', hand: 'handball', pkm: 'missed a penalty kick' };
   // In the plays list but not the stats: an own goal (it scores for the other team) and the play-by-play-only plays.
   const PLAY_ONLY = ['og', 'throw', 'fk', 'goalkick', 'hand', 'pkm'];
-  const playWords = p => p.type === 'goal' && p.note === 'PK' ? 'scored a penalty kick' : PLAY[p.type];
+  // A penalty shootout (period SO): each kick is a 'pkm' with note 'SO goal' or 'SO miss' (soccer-stats.html, boxscore/live.js).
+  // Its kicks never count in the score or in anyone's goals; the tally shows under the score.
+  const soKick = p => p.type === 'pkm' && (p.note === 'SO goal' || p.note === 'SO miss');
+  const playWords = p => soKick(p) ? (p.note === 'SO goal' ? 'scored in the shootout' : 'missed in the shootout') : p.type === 'goal' && p.note === 'PK' ? 'scored a penalty kick' : PLAY[p.type];
   const $ = id => document.getElementById(id);
   const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
   const html = (tag, cls, h) => { const n = el(tag, cls); n.innerHTML = h; return n; };
@@ -292,6 +295,7 @@
       T[side] = { side, name: names[side], short: initials(names[side]), color: side === 'home' ? '#F2C14E' : colors[side], players, byId: new Map(players.map(p => [p.id, p])),
                   tot: blank(), perGoals: {}, perShots: {} };
     }
+    let so = null; // the shootout so far
     const score = { home: 0, away: 0 }, plays = [], goals = [], cards = [];
     let streak = { side: '', n: 0 }, lastLeader = '', leadChanges = 0, ties = 0;
     const evs = g.events;
@@ -310,7 +314,8 @@
           if (!leader) ties++;
           if (leader) lastLeader = leader;
         }
-        plays.push({ ...e, who, goal: e.type === 'og', score: { ...score } });
+        if (soKick(e)) { so = so || { home: 0, away: 0 }; if (e.note === 'SO goal') so[e.side]++; }
+        plays.push({ ...e, who, goal: e.type === 'og', score: { ...score }, so: soKick(e) ? { ...so } : null });
         return;
       }
       t.tot[e.type]++;
@@ -337,15 +342,15 @@
       if (e.type === 'yc' || e.type === 'rc') cards.push({ side: e.side, type: e.type, min: e.min || '', period: e.period, player: p, who });
       plays.push({ ...e, who, goal: e.type === 'goal', score: { ...score } });
     });
-    for (const side of SIDES) { T[side].tot = derive(T[side].tot); T[side].players = T[side].players.map(derive); }
-    return { meta, T, score, plays, goals, cards, streak, leadChanges, ties, period: meta.period };
+    for (const side of SIDES) { T[side].tot = { ...derive(T[side].tot), all: score[side] }; /* all: with the other team's own goals */ T[side].players = T[side].players.map(derive); }
+    return { meta, T, score, plays, goals, cards, streak, leadChanges, ties, period: meta.period, so, final: meta.status === 'final', half: meta.status === 'half' };
   };
   const other = side => side === 'home' ? 'away' : 'home';
   // The match clock the stat keeper runs (shared through the game), as a minute like 23' or 40+2'.
   const minuteNow = m => {
-    const c = m.clock || {}; if (!c.run && !c.base) return '';
-    const ms = (c.base || 0) + (c.run ? Date.now() - (c.startedAt || Date.now()) : 0), h = m.halfMin || 40;
-    const into = Math.floor(ms / 60000) + 1, start = { '1H': 0, '2H': h, OT1: 2 * h, OT2: 2 * h + 10 }[m.period] || 0, len = /^OT/.test(m.period) ? 10 : h;
+    const c = m.clock || {}; if ((!c.run && !c.base) || m.period === 'SO' || m.status === 'final' || m.status === 'half') return '';
+    const ms = (c.base || 0) + (c.run ? Date.now() - (c.startedAt || Date.now()) : 0), h = m.halfMin || 40, ot = m.otMin || 10;
+    const into = Math.floor(ms / 60000) + 1, start = { '1H': 0, '2H': h, OT1: 2 * h, OT2: 2 * h + ot }[m.period] || 0, len = /^OT/.test(m.period) ? ot : h;
     return (into > len ? `${start + len}+${into - len}` : String(start + into)) + "'";
   };
 
@@ -394,7 +399,7 @@
     const mid = el('div', 'mid');
     mid.append(el('div', 'score', A.score[L] + '–' + A.score[R]));
     const min = minuteNow(A.meta);
-    mid.append(html('div', 'per', `<span class="conn${open ? ' ok' : ''}"></span>${PER_SHORT[A.period] || A.period}${min ? ' · ' + min : ''}`));
+    mid.append(html('div', 'per', `<span class="conn${open ? ' ok' : ''}"></span>${A.final ? 'Final' : A.half ? 'Halftime' : PER_SHORT[A.period] || A.period}${min ? ' · ' + min : ''}${A.so ? ` · PKs ${A.so[L]}–${A.so[R]}` : ''}`));
     $('sb').replaceChildren(team(L, 'L'), mid, team(R, 'R'));
     const lp = A.plays[A.plays.length - 1];
     $('last').innerHTML = lp ? `Last: <b>${esc(lp.who)}</b> (${esc(A.T[lp.side].short)}) ${playWords(lp)}${lp.min ? ' · ' + esc(lp.min) + "'" : ''}` : 'No plays yet.';
@@ -423,12 +428,13 @@
     const { T, score, period, goals, cards } = A, h = score.home, a = score.away;
     // Right now
     const now = [];
-    now.push(`<span class="big">${h === a ? (h ? `Tied ${h}–${a}` : 'Scoreless, 0–0') : `${tshort(A, h > a ? 'home' : 'away')} leads ${Math.max(h, a)}–${Math.min(h, a)}`}</span>`);
+    now.push(`<span class="big">${h === a ? (h ? `Tied ${h}–${a}` : 'Scoreless, 0–0') : `${tshort(A, h > a ? 'home' : 'away')} ${A.final ? 'won' : 'leads'} ${Math.max(h, a)}–${Math.min(h, a)}`}</span>`);
+    if (A.so) { const x = A.so.home, y = A.so.away; now.push(`<span class="hot">${x === y ? `Shootout tied ${x}–${y}` : `${tshort(A, x > y ? 'home' : 'away')} ${A.final ? 'won' : 'leads'} the shootout ${Math.max(x, y)}–${Math.min(x, y)}`}</span>`); }
     const lg = goals[goals.length - 1];
     if (lg) now.push(`Last goal: ${tshort(A, lg.side)} ${goalLine(A, lg)}`);
-    if (A.streak.n >= 2) now.push(`<span class="hot">${esc(T[A.streak.side].short)} has scored ${A.streak.n} straight</span>`);
+    if (A.streak.n >= 2 && !A.final) now.push(`<span class="hot">${esc(T[A.streak.side].short)} has scored ${A.streak.n} straight</span>`);
     const perG = SIDES.map(s => T[s].perGoals[period] || 0), perS = SIDES.map(s => T[s].perShots[period] || 0);
-    if (perS[0] + perS[1]) now.push(`This ${PER_LABEL[period] || 'period'}: shots ${esc(T.home.short)} ${perS[0]}, ${esc(T.away.short)} ${perS[1]}` + (perG[0] + perG[1] ? ` · goals ${perG[0]}–${perG[1]}` : ''));
+    if (perS[0] + perS[1] && !A.final) now.push(`This ${PER_LABEL[period] || 'period'}: shots ${esc(T.home.short)} ${perS[0]}, ${esc(T.away.short)} ${perS[1]}` + (perG[0] + perG[1] ? ` · goals ${perG[0]}–${perG[1]}` : ''));
     if (period !== '1H') {
       const x = T.home.perGoals['1H'] || 0, y = T.away.perGoals['1H'] || 0;
       now.push(`Halftime score was ${esc(T.home.short)} ${x}, ${esc(T.away.short)} ${y}`);
@@ -478,7 +484,7 @@
     const pane = document.querySelector('[data-pane=players]'), two = el('div', 'grid2');
     for (const side of ['home', 'away']) {
       const t = A.T[side], c = el('div', 'card');
-      c.append(html('h2', null, `${tname(A, side)} · ${t.tot.goal}`));
+      c.append(html('h2', null, `${tname(A, side)} · ${t.tot.all}`));
       const list = [...t.players].sort((x, y) => y.goal - x.goal || y.ast - x.ast || y.shots - x.shots || y.save - x.save);
       for (const p of list) {
         const played = KEYS.some(k => p[k]);
@@ -498,7 +504,7 @@
     pane.replaceChildren(two);
   };
 
-  const ROWS = [['Goals', t => [t.goal, '', t.goal]], ['Shots', t => [t.shots, '', t.shots]], ['On target', t => [t.onT, pct(t.onT, t.shots), t.onT]],
+  const ROWS = [['Goals', t => [t.all, '', t.all]], ['Shots', t => [t.shots, '', t.shots]], ['On target', t => [t.onT, pct(t.onT, t.shots), t.onT]],
                 ['Saves', t => [t.save, '', t.save]], ['Corners', t => [t.corner, '', t.corner]], ['Fouls', t => [t.foul, '', t.foul]],
                 ['Offsides', t => [t.offside, '', t.offside]], ['Yellow cards', t => [t.yc, '', t.yc]], ['Red cards', t => [t.rc, '', t.rc]]];
   // Very dark team colors are lightened for the bars so they show on the green card.
@@ -517,14 +523,14 @@
     }
     c.append(tbl);
     // Goals and shots by half
-    const used = PERIODS.filter(p => p === A.period || L.perShots[p] || R.perShots[p] || PERIODS.indexOf(p) <= Math.max(1, PERIODS.indexOf(A.period)));
+    const used = PERIODS.filter(p => p === A.period || L.perShots[p] || R.perShots[p] || PERIODS.indexOf(p) <= Math.max(1, PERIODS.indexOf(A.period)) || A.plays.some(x => x.period === p));
     const q = el('div', 'card'); q.append(el('h2', null, 'Goals by half (shots)'));
     const qt = el('table', 'qs'), head = el('tr');
     head.append(el('th', null, ''), ...used.map(p => el('th', null, PER_SHORT[p])), el('th', null, 'T'));
     qt.append(head);
     for (const t of [L, R]) {
       const tr = el('tr'); tr.append(html('td', null, `<span class="dot" style="--c:${esc(t.color)}"></span>${esc(t.short)}`),
-        ...used.map(p => html('td', null, `${t.perGoals[p] || 0} <small>(${t.perShots[p] || 0})</small>`)), el('td', 't', t.tot.goal));
+        ...used.map(p => html('td', null, `${t.perGoals[p] || 0} <small>(${t.perShots[p] || 0})</small>`)), el('td', 't', t.tot.all));
       qt.append(tr);
     }
     q.append(qt);
@@ -541,7 +547,7 @@
     for (const p of [...A.plays].reverse().slice(0, 150)) {
       const li = el('li', p.goal ? 'sc' : '');
       li.append(el('span', 'p', p.min ? p.min + "'" : p.period), html('span', null, `<span class="dot" style="--c:${esc(A.T[p.side].color)}"></span>${esc(p.who)} ${playWords(p)}`),
-                el('span', 's', p.goal ? `${A.T.home.short} ${p.score.home}–${p.score.away} ${A.T.away.short}` : ''));
+                el('span', 's', p.goal ? `${A.T.home.short} ${p.score.home}–${p.score.away} ${A.T.away.short}` : p.so ? `PKs ${p.so.home}–${p.so.away}` : ''));
       li.dataset.k = p.id; rows.push(li);
     }
     keepRows(ul, rows, 'No plays yet.');

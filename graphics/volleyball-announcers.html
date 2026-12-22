@@ -341,7 +341,7 @@
   // What the score line over everything says
   const status = A => {
     const s = A.sit;
-    if (s.over) return 'Final';
+    if (s.over || A.meta.status === 'final') return 'Final';
     if (!s.set) return 'Before the match';
     if (!s.live) return 'End of set ' + s.set;
     return 'Set ' + s.set + (VB.target(A.meta, s.set) === 15 ? ' · first to 15' : '');
@@ -438,21 +438,23 @@
       now.push(`<span class="big">${tshort(A, w)} wins set ${s.set}, ${scoreOf(A, h)}</span>`);
       now.push(s.sets.home === s.sets.away ? `The match is tied at ${s.sets.home} set${s.sets.home === 1 ? '' : 's'} apiece` : `${tshort(A, s.sets.home > s.sets.away ? 'home' : 'away')} leads the match ${Math.max(s.sets.home, s.sets.away)}-${Math.min(s.sets.home, s.sets.away)} in sets`);
       const nf = VB.nextFirst(meta, s);
-      now.push(`Set ${n} is next${VB.target(meta, n) === 15 ? ', the deciding set, to 15' : ''}` + (nf ? ` <small>${esc(T[nf].short)} serves first (the team that received first in set ${s.set})</small>` : VB.deciding(meta, n) ? ' <small>First serve goes by a coin toss</small>' : ''));
+      if (A.meta.status !== 'final') now.push(`Set ${n} is next${VB.target(meta, n) === 15 ? ', the deciding set, to 15' : ''}` + (nf ? ` <small>${esc(T[nf].short)} serves first (the team that received first in set ${s.set})</small>` : VB.deciding(meta, n) ? ' <small>First serve goes by a coin toss</small>' : ''));
     } else {
       now.push(`<span class="big">${sc.home === sc.away ? `Tied at ${sc.home}` : `${tshort(A, sc.home > sc.away ? 'home' : 'away')} leads ${Math.max(sc.home, sc.away)}-${Math.min(sc.home, sc.away)}`} in set ${s.set}</span>`);
       now.push(s.sets.home === s.sets.away ? `Sets tied ${s.sets.home}-${s.sets.away}` : `${esc(T[s.sets.home > s.sets.away ? 'home' : 'away'].short)} leads ${Math.max(s.sets.home, s.sets.away)}-${Math.min(s.sets.home, s.sets.away)} in sets`);
       if (A.sp) now.push(`<span class="hot">${A.sp.match ? 'Match point' : 'Set point'}, ${esc(T[A.sp.side].short)}</span>` + (A.sp.side !== s.serve ? ' <small>on the other team\'s serve</small>' : ''));
       if (tgt === 15) now.push('The deciding set: first to 15, win by 2');
-      // The server, and how many straight points they've served (the run's first point was the side-out)
-      const srv = VB.server(s), streak = s.run.side === s.serve ? s.run.n - 1 : 0;
+      // The server, and how many straight points they've served (a run that began with a side-out: that first point
+      // was on the other team's serve; one from the first rally of a set wasn't)
+      const srv = VB.server(s); let streak = 0;
+      if (s.serve && s.run.side === s.serve) for (const r of [...A.plays].reverse().filter(r => r.pt).slice(0, s.run.n)) { if (r.set !== s.set || r.e.side !== s.serve || r.srvSide !== s.serve) break; streak++; }
       if (s.serve) now.push(`${tshort(A, s.serve)} serving${srv ? ': ' + esc(who(A, s.serve, srv)) : ''}` + (streak >= 2 ? ` <span class="hot">${streak} straight points on serve</span>` : ''));
       if (s.run.n >= 3) now.push(`<span class="hot">${esc(T[s.run.side].short)} on a ${s.run.n}-0 run</span>`);
       const tl = SIDES.map(side => `${esc(T[side].short)} ${Math.max(0, VB.MAX_TO - s.to[side])}`).join(', ');
       now.push(`Timeouts left: ${tl}` + (s.subs.home + s.subs.away ? ` <small>Subs this set: ${SIDES.map(side => `${esc(T[side].short)} ${s.subs[side]} of ${VB.MAX_SUBS}`).join(', ')}</small>` : ''));
       // Who's hot this set
       for (const side of SIDES) {
-        const top = Object.entries(T[side].kSet).map(([id, by]) => [id, by[s.set] || 0]).sort((x, y) => y[1] - x[1])[0];
+        const top = Object.entries(T[side].kSet).filter(([id]) => T[side].byId.has(id)).map(([id, by]) => [id, by[s.set] || 0]).sort((x, y) => y[1] - x[1])[0];
         if (top && top[1] >= 4) now.push(`<span class="hot">${esc(whoShort(A, side, top[0]))}</span> has ${top[1]} kills for ${esc(T[side].short)} this set`);
       }
     }

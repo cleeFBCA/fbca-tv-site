@@ -230,7 +230,7 @@
   const connect = () => {
     clearTimeout(retry); drop(); dialedAt = Date.now(); probeAt = 0;
     let w; try { w = ws = new WebSocket(API.replace(/^http/, 'ws') + '/ws?game=' + GAME); } catch (e) { ws = null; lost(); return; }
-    w.onopen = () => { open = true; lastPong = lastPing = Date.now(); render(); if (downSince) loadSeasons(); }; // a season change may have been missed
+    w.onopen = () => { open = true; lastPong = lastPing = Date.now(); render(); if (downSince || (!seasons && !seasonBusy)) loadSeasons(); }; // a season change may have been missed, or the first load failed
     w.onclose = w.onerror = () => lost();
     w.onmessage = e => {
       lastPong = Date.now(); probeAt = 0; fails = 0;
@@ -295,8 +295,16 @@
     held = { k: hit[0], y: hit[1], sy: scrollY };
   };
 
+  // One read at a time; one that fails is tried again in 30 seconds (and as soon as the live connection opens, if the
+  // season stats have never loaded), so opening the page before the Wi-Fi is up doesn't leave them out all game.
+  let seasonBusy = false, seasonAgain = false, seasonRetry = 0;
   const loadSeasons = async () => {
-    try { const r = await fetch(API + '/season?game=' + GAME, { cache: 'no-store' }); const d = await r.json(); if (r.ok) seasons = d.teams || []; } catch (e) {}
+    if (seasonBusy) { seasonAgain = true; return; }
+    seasonBusy = true; clearTimeout(seasonRetry);
+    let ok = false;
+    try { const r = await fetch(API + '/season?game=' + GAME, { cache: 'no-store' }); const d = await r.json(); if (r.ok) { seasons = d.teams || []; ok = true; } } catch (e) {}
+    seasonBusy = false;
+    if (seasonAgain) { seasonAgain = false; loadSeasons(); } else if (!ok) seasonRetry = setTimeout(loadSeasons, 30000);
     render();
   };
 
@@ -335,8 +343,12 @@
       run[p.side] += p.runs; const now = run.home > run.away ? 'home' : run.away > run.home ? 'away' : '';
       if (now && lead && now !== lead) leadChanges++; if (!now) ties++; if (now) lead = now;
     }
-    const last = g.events[g.events.length - 1], between = !!last && last.period !== BB.period(sit);
-    return { meta, st, sit, T, who, seaOf, plays, leadChanges, ties, final: meta.status === 'final', between, innings: meta.innings || 7 };
+    // Between innings: the last play made the third out (it has lob, the runners left on). Not just a play stamped with
+    // another half: the stat keeper's hand correction of the inning is stamped with the half before it.
+    const last = g.events[g.events.length - 1], between = !!last && ['pa', 'br'].includes(last.type) && (BB.dataOf(last) || {}).lob != null && last.period !== BB.period(sit);
+    // The inning the game ended in: after a third out the situation is already on the next half
+    const endP = meta.status === 'final' && between ? /^[TB](\d+)$/.exec(last.period || '') : null, endInn = endP ? +endP[1] : sit.inn;
+    return { meta, st, sit, T, who, seaOf, plays, leadChanges, ties, final: meta.status === 'final', endInn, between, innings: meta.innings || 7 };
   };
 
   // A batter's game as one sentence an announcer can read on air: "2 for 3 with a home run and 2 RBI."
@@ -378,7 +390,8 @@
     };
     const mid = el('div', 'mid');
     mid.append(el('div', 'score', sit.score.home + '–' + sit.score.away));
-    const when = A.final ? 'Final' + (sit.inn > A.innings ? ' · ' + sit.inn + ' inn' : '') : A.between ? (sit.top ? 'Mid ' + ordinal(sit.inn - 1) : 'End ' + ordinal(sit.inn)) : (sit.top ? 'Top ' : 'Bot ') + ordinal(sit.inn);
+    // Between innings, sit is the half coming up: a top half next means the inning before it ended (as on the scorebug)
+    const when = A.final ? 'Final' + (A.endInn > A.innings ? ' · ' + A.endInn + ' inn' : '') : A.between ? (sit.top ? 'End ' + ordinal(sit.inn - 1) : 'Mid ' + ordinal(sit.inn)) : (sit.top ? 'Top ' : 'Bot ') + ordinal(sit.inn);
     mid.append(html('div', 'per', `<span class="conn${open ? ' ok' : ''}"></span>${esc(when)}`));
     $('sb').replaceChildren(team('home', 'L'), mid, team('away', 'R'));
     // The situation: bases, count, outs
@@ -442,6 +455,7 @@
     for (const side of SIDES) {
       const t = T[side], opp = T[BB.other(side)];
       for (const id in t.bat) {
+        if (!t.byId.has(id)) continue; // 'team' (no lineup entered): several batters' plays together, not one player's
         const b = t.bat[id], who = nm(A, side, id) + ` (${esc(t.name)})`;
         if (b.HR >= 2) watch.push(`<span class="hot">${who} has ${b.HR} home runs</span>`);
         if (b.H >= 3) watch.push(`<span class="hot">${who} is ${b.H} for ${b.AB}</span>`);
@@ -452,6 +466,7 @@
         if (b.SB >= 2) watch.push(`${who} has ${b.SB} stolen bases`);
       }
       for (const id in t.pit) {
+        if (!t.byId.has(id)) continue;
         const q = t.pit[id], who = nm(A, side, id) + ` (${esc(t.name)})`;
         if (q.SO >= 6) watch.push(`${who} has ${q.SO} strikeouts`);
         if (q.NP >= 90 && !A.final) watch.push(`${who} is at ${q.NP} pitches`);
@@ -466,7 +481,7 @@
     for (const side of SIDES) {
       const t = T[side], parts = [];
       for (const [k, one, many] of [['H', 'hit', 'hits'], ['RBI', 'RBI', 'RBI'], ['HR', 'HR', 'HR'], ['SB', 'SB', 'SB']]) {
-        const ids = Object.keys(t.bat), top = Math.max(0, ...ids.map(id => t.bat[id][k])); if (!top) continue;
+        const ids = Object.keys(t.bat).filter(id => t.byId.has(id)), top = Math.max(0, ...ids.map(id => t.bat[id][k])); if (!top) continue;
         const who = ids.filter(id => t.bat[id][k] === top);
         parts.push(`${who.length > 2 ? who.length + ' tied at' : who.map(id => esc(lastName((t.byId.get(id) || {}).name))).join('/')} ${top} ${top === 1 ? one : many}`);
       }
@@ -518,6 +533,7 @@
 
   const renderTeam = A => {
     const pane = document.querySelector('[data-pane=team]'), { T, st, sit } = A;
+    const was = pane.querySelector('.scroll'), across = was ? was.scrollLeft : 0; // how far the line score was swiped
     // Line score
     const n = Math.max(A.innings, st.line.away.length, st.line.home.length), lc = el('div', 'card'), wrap = el('div', 'scroll'), tbl = el('table', 'ls'), hr = el('tr');
     lc.append(el('h2', null, 'Line score'));
@@ -542,6 +558,7 @@
     for (const [label, fn] of ROWS) { const tr = el('tr'); tr.append(el('td', null, String(fn(T.home))), el('td', 'lbl', label), el('td', null, String(fn(T.away)))); cmp.append(tr); }
     c.append(cmp);
     pane.replaceChildren(lc, c);
+    if (across) wrap.scrollLeft = across;
   };
 
   // New plays go in at the top of the list already there (a line that didn't change keeps its element), so
