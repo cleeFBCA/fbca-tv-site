@@ -65,6 +65,9 @@ test('the page on the air is reloaded: it still shares, even when its last chang
   await click('#btnRun'); await until('running', m => m.clock.run); await bug.route('**/meta?game=football', r => r.abort()); await click('#btnRun'); await sleep(500); await bug.unroute('**/meta?game=football'); assert.equal((await get()).meta.clock.run, true);
   await bug.reload(); await until('stopped', m => !m.clock.run); await sleep(400); await set(bug, '3:07'); await until('3:07', m => left(m) === 187);
 });
+test('a stopped clock set a few hundredths off is shared exactly', async () => {
+  await bug.evaluate(() => { const b = document.querySelector('[data-adj="1000"]'), was = b.dataset.adj; b.dataset.adj = '-30'; b.click(); b.dataset.adj = was; }); await until('186.97', m => left(m) === 186.97); await sleep(300); await set(bug, '3:07'); await until('3:07', m => left(m) === 187);
+});
 test('a long run of failed sends: the page on the air still knows the clock is its own', async () => {
   let n = 0; await bug.route('**/meta?game=football', r => { n++; return r.fulfill({ status: 503, body: '{}' }); }); await click('#btnRun'); for (let i = 0; i < 150 && n < 10; i++) await sleep(250); assert.ok(n >= 10, n + ' tries');
   assert.match(await status(), /Couldn't share/); await bug.unroute('**/meta?game=football'); await until('it runs', m => m.clock.run); await click('#btnRun'); await until('stopped', m => !m.clock.run); await set(bug, '3:07'); await until('3:07', m => left(m) === 187);
