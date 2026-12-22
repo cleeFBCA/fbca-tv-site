@@ -460,7 +460,7 @@
     return p ? (p.num ? '#' + p.num + (p.name ? ' ' : '') : '') + lastName(p.name) : 'Removed player';
   };
   const full = (v, side, id) => { const p = player(v, side, id); return p ? (p.num ? '#' + p.num + ' ' : '') + (p.name || '') : ''; };
-  const byNumber = list => list.slice().sort((a, b) => (parseInt(a.num, 10) || 999) - (parseInt(b.num, 10) || 999));
+  const byNumber = list => list.slice().sort((a, b) => (/\d/.test(a.num) ? parseInt(a.num, 10) : 999) - (/\d/.test(b.num) ? parseInt(b.num, 10) : 999));
   const waitingCount = () => pending.reduce((a, p) => a + (p.kind === 'events' ? p.body.events.length : 1), 0);
   const describe = (v, e, before, after) => F.describe(e, before, after, (side, id) => short(v, side, id), v.meta.names);
   // A play's words from the game as it stands (for Undo and the toast)

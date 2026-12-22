@@ -37,6 +37,18 @@ test('starting, setting and stopping the clock', async () => {
   const revs = (await get()).rev; await sleep(2000); assert.equal((await get()).rev, revs, 'a running clock isn\'t sent over and over');
   await click('#btnRun'); await until('stopped', m => !m.clock.run); await bug.evaluate(() => { document.getElementById('setClk').value = '3:07'; document.getElementById('btnSet').click(); }); await until('set', m => left(m) === 187);
 });
+test('one second either way goes out at once', async () => {
+  await sleep(600); await click('[data-adj="-1000"]'); await until('3:06', m => left(m) === 186); await sleep(400); await click('[data-adj="1000"]'); await until('3:07', m => left(m) === 187);
+});
+test('a backup scorebug on another computer leaves the clock and halftime alone, until something is changed there', async () => {
+  const o = await real('/graphics/football-scorebug.html?api=' + encodeURIComponent(w.base)); await o.p.addInitScript(k => { localStorage.setItem('eota-football-follow', '1'); localStorage.setItem('eota-stats-key', JSON.stringify(k)); }, KEY); await o.go(); await sleep(2500);
+  const b2 = sel => o.p.evaluate(sel => document.querySelector(sel).click(), sel), seen = async ms => { const all = []; for (let i = 0; i < ms / 200; i++) { const m = (await get()).meta; all.push([left(m), m.status || '']); await sleep(200); } return new Set(all.map(String)); };
+  assert.deepEqual([...await seen(1600)], ['187,'], 'just opened, at 12:00'); await b2('[data-q="3"]'); assert.deepEqual([...await seen(1600)], ['187,'], 'on another quarter');
+  await click('#btnRun'); await until('the on-air one still shares', m => m.clock.run); await click('#btnRun'); await until('stopped', m => !m.clock.run); await bug.evaluate(() => { document.getElementById('setClk').value = '3:07'; document.getElementById('btnSet').click(); }); await until('back', m => left(m) === 187);
+  await b2('[data-q="1"]'); await o.p.evaluate(() => { document.getElementById('setClk').value = '2:00'; document.getElementById('btnSet').click(); }); await until('taking over', m => left(m) === 120); await o.p.context().close();
+  await bug.evaluate(() => { document.getElementById('setClk').value = '3:07'; document.getElementById('btnSet').click(); }); await click('[data-adj="-1000"]'); await click('[data-adj="1000"]'); await sleep(300); await click('#btnRun'); await until('running again', m => m.clock.run); await click('#btnRun'); await until('stopped', m => !m.clock.run);
+  await bug.evaluate(() => { document.getElementById('setClk').value = '3:07'; document.getElementById('btnSet').click(); }); await until('3:07 again', m => left(m) === 187); assert.deepEqual(o.p.errors, []);
+});
 test('the announcer page shows it', async () => {
   const o = await real('/graphics/football-announcers.html?api=' + encodeURIComponent(w.base)); await o.go(); await sleep(1200);
   assert.match(await text(o.p, '#sb'), /1st.*3:07/i); await o.p.context().close();
@@ -58,7 +70,7 @@ test('Final is the stat keeper\'s, and the scorebug leaves it alone', async () =
   await click('#btnRun'); await until('running', m => m.clock.run); await post('/meta', { gameId: id, meta: { status: 'final', score: { home: 0, away: 0 } } }); await sleep(700); const rev = (await get()).rev;
   await click('#btnRun'); await click('[data-q="FINAL"]'); await sleep(1200); const s = await get(); assert.equal(s.meta.status, 'final'); assert.equal(s.rev, rev); assert.deepEqual(bug.errors, []);
 });
-test('not following: nothing is shared', async () => {
-  await post('/meta', { gameId: id, meta: { status: '' } }); await sleep(400); await bug.evaluate(() => { const f = document.getElementById('follow'); f.checked = false; f.onchange({ target: f }); }); await sleep(400);
+test('Follow turned off: the clock comes down, and nothing more is shared', async () => {
+  await post('/meta', { gameId: id, meta: { status: '' } }); await sleep(400); await click('[data-q="3"]'); await click('#btnRun'); await until('running', m => m.clock.run && left(m) !== null); await bug.evaluate(() => { const f = document.getElementById('follow'); f.checked = false; f.onchange({ target: f }); }); await until('down', m => left(m) === null); await sleep(400);
   const rev = (await get()).rev; await click('[data-q="3"]'); await click('#btnRun'); await sleep(1500); assert.equal((await get()).rev, rev);
 });

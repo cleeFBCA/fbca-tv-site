@@ -52,7 +52,11 @@
     if (!today.length) return null;
     const first = startOf(today[0]) - LEAD_MS;
     const started = Math.max(...[g.meta.startedAt, g.meta.liveAt].filter(t => t >= first), 0);
-    const at = started || Math.min(...g.events.map(e => e.at || 0).filter(t => t >= first));
+    const plays = Math.min(...g.events.map(e => e.at || 0).filter(t => t >= first));
+    // New Game can be pressed early: with no "Start the game", a first play after a later game's start says it's that one
+    const late = !(g.meta.liveAt >= first) && isFinite(plays) ? today.filter(x => startOf(x) <= plays).pop() : null;
+    if (late && late !== today[0]) return late;
+    const at = started || plays;
     if (!isFinite(at)) return null;
     return today.reduce((a, b) => Math.abs(startOf(b) - at) < Math.abs(startOf(a) - at) ? b : a);
   };

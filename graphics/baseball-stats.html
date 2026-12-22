@@ -1032,7 +1032,7 @@
   };
   // A sub in one spot of the batting order (a pinch hitter, a pinch runner, a defensive change), saved to the lineup
   const openSub = (v, side, r) => {
-    const roster = (v.meta.rosters[side] || []).slice().sort((a, b) => (parseInt(a.num, 10) || 999) - (parseInt(b.num, 10) || 999));
+    const roster = (v.meta.rosters[side] || []).slice().sort((a, b) => (/\d/.test(a.num) ? parseInt(a.num, 10) : 999) - (/\d/.test(b.num) ? parseInt(b.num, 10) : 999));
     const inOrder = new Set(BB.orderOf(v.meta, side).map(o => o.id));
     const who = el('select'), pos = el('select');
     who.append(new Option('Pick the player coming in', ''), ...roster.filter(p => !inOrder.has(p.id)).map(p => new Option((p.num ? '#' + p.num + ' ' : '') + p.name, p.id)));
@@ -1084,7 +1084,7 @@
   const openPitch = (v, side, cur) => {
     if ((view() || v).meta.status === 'final') { toast('This game is final. Tap "Final" again to reopen it first.'); return; }
     const stats = BB.compute(v.meta, v.events), pitched = stats.pit[side] || {};
-    const roster = (v.meta.rosters[side] || []).slice().sort((a, b) => (!!pitched[b.id] - !!pitched[a.id]) || (parseInt(a.num, 10) || 999) - (parseInt(b.num, 10) || 999));
+    const roster = (v.meta.rosters[side] || []).slice().sort((a, b) => (!!pitched[b.id] - !!pitched[a.id]) || (/\d/.test(a.num) ? parseInt(a.num, 10) : 999) - (/\d/.test(b.num) ? parseInt(b.num, 10) : 999));
     if (!roster.length) { toast('No roster for ' + v.meta.names[side] + ' yet. Add one in Setup.'); return; }
     const who = el('select');
     who.append(new Option('Pick the new pitcher', ''), ...roster.filter(p => p.id !== cur).map(p => new Option((p.num ? '#' + p.num + ' ' : '') + p.name + (pitched[p.id] ? ' (pitched today, ' + BB.ip(pitched[p.id].outs) + ' IP)' : ''), p.id)));
@@ -1103,7 +1103,7 @@
     if (!orderDraft) { orderDraft = { home: (v.meta.order.home || []).map(o => ({ ...o })), away: (v.meta.order.away || []).map(o => ({ ...o })), sp: { home: '', away: '', ...(v.meta.sp || {}) } }; draftGen++; }
     // The menus are drawn again only for a new draft or new rosters, never under a finger or an open menu
     redraw($('lineups'), JSON.stringify([draftGen, v.meta.rosters, v.meta.names, v.meta.colors]), () => $('lineups').replaceChildren(...SHOW.map(side => {
-      const card = el('div', 'card'), roster = (v.meta.rosters[side] || []).slice().sort((a, b) => (parseInt(a.num, 10) || 999) - (parseInt(b.num, 10) || 999));
+      const card = el('div', 'card'), roster = (v.meta.rosters[side] || []).slice().sort((a, b) => (/\d/.test(a.num) ? parseInt(a.num, 10) : 999) - (/\d/.test(b.num) ? parseInt(b.num, 10) : 999));
       const h = el('h3', 'tc', v.meta.names[side] + (side === 'away' ? ' (bats first)' : '')); h.style.setProperty('--tc', colorOf(v, side));
       const add = el('button', null, 'Add a spot'); add.onclick = () => { if (orderDraft[side].length < 12) orderDraft[side].push({ id: '', pos: '' }); draftGen++; renderLineups(view() || v); };
       h.append(add); card.append(h);
@@ -1240,7 +1240,7 @@
     const side = SIDES.find(s => seasonName(v, s) === seaPick);
     const st = BB.compute(v.meta, v.events);
     const tot = BB.seasonTotals(rec, side && v.meta.status !== 'final' ? { id: v.meta.gameId, players: BB.gamePlayers(v.meta, st, side) } : null);
-    const list = [...tot.values()].sort((a, b) => (parseInt(a.num, 10) || 999) - (parseInt(b.num, 10) || 999));
+    const list = [...tot.values()].sort((a, b) => (/\d/.test(a.num) ? parseInt(a.num, 10) : 999) - (/\d/.test(b.num) ? parseInt(b.num, 10) : 999));
     $('seaNow').replaceChildren(table(['#', 'Player', 'AVG', 'OBP', 'SLG', 'H', 'HR', 'RBI', 'R', 'SB', 'IP', 'ERA', 'K', 'BB', 'BAA'],
       list.map(p => [p.num, p.name, BB.avg(p.bat), BB.obp(p.bat), BB.slg(p.bat), p.bat.H, p.bat.HR, p.bat.RBI, p.bat.R, p.bat.SB,
         p.pitched ? BB.ip(p.pit.outs) : '', p.pitched ? BB.era(p.pit, v.meta.innings || 7) : '', p.pitched ? p.pit.SO : '', p.pitched ? p.pit.BB : '', p.pitched ? BB.baa(p.pit) : ''])));

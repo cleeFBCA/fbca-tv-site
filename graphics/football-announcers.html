@@ -272,7 +272,7 @@
   const clockText = m => {
     const c = m.clock;
     if (!open || !c || m.clockSrc !== 'scorebug' || Date.now() - (m.clockAt || 0) >= 150000) return '';
-    const t = Math.ceil(Math.max(0, (c.base || 0) - (c.run ? Date.now() - (c.startedAt || Date.now()) : 0)) / 1000);
+    const t = Math.ceil(Math.max(0, (c.base || 0) - (c.run ? Math.max(0, Date.now() - (c.startedAt || Date.now())) : 0)) / 1000);
     return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0');
   };
 
@@ -314,7 +314,7 @@
     const drive = first < 0 ? [] : P.slice(first).filter(p => inDrive(p, side));
     const ended = !(sit.phase === 'scrim' && sit.poss === side), lp = drive[drive.length - 1];
     const start = drive.length ? drive[0].before.spot : sit.spot;
-    const end = !ended ? sit.spot : !lp ? start : lp.after.phase === 'try' && lp.after.poss === side ? 100 : lp.after.phase === 'scrim' && lp.after.poss === side ? lp.after.spot : lp.before.spot;
+    const end = !ended ? sit.spot : !lp ? start : lp.after.phase === 'try' && lp.after.poss === side ? 100 : lp.after.phase === 'scrim' && lp.after.poss === side ? lp.after.spot : lp.out.res === 'downs' ? 100 - lp.after.spot : lp.before.spot;
     return { at, side, ended, start, lp, n: drive.filter(p => SCRIM.includes(kindOf(p))).length, yds: end - start, fd: drive.filter(p => p.out.res === 'first').length };
   };
   // How a drive that's over ended, from its last play
@@ -364,7 +364,7 @@
         run = run.side === s ? { side: s, pts: run.pts + pts, n: run.n + fresh } : { side: s, pts, n: fresh };
         if (run.pts > best.pts) best = { ...run };
       }
-      if (p.after.phase === 'try' && i < P.length - 1) return;
+      if (p.after.phase === 'try' && (i < P.length - 1 || meta.status !== 'final')) return;   // (wait for the try, unless the game ended on it)
       const m = p.after.sc.home - p.after.sc.away; if (m === was) return;
       const now = m > 0 ? 'home' : m < 0 ? 'away' : '';
       if (now && leader && now !== leader) lc++;
@@ -587,7 +587,7 @@
     if (any('pen')) nums.push(`Penalties: ${both(A, t => `${t.pen} for ${yd(t.penyds)}`)}`);
     if (any('sk')) nums.push(`Sacks: ${both(A, t => t.sk)}`);
     // Game flow
-    const flow = [], order = A.ls.qs, at = order.indexOf(s.q);
+    const flow = [], order = A.ls.qs, at = order.includes(s.q) ? order.indexOf(s.q) : order.length;   // (an overtime with nothing in it yet isn't listed)
     if (A.best.n >= 2 && A.best.pts >= 9) flow.push(`Longest scoring run: ${esc(T[A.best.side].short)} ${A.best.pts}-0`);
     for (const side of SHOW) if (A.big[side].by) flow.push(`${esc(T[side].short)}'s biggest lead: ${A.big[side].by} <small>at ${A.big[side].sc[side]}-${A.big[side].sc[other(side)]}, ${qWords(A.big[side].q)}</small>`);
     if (h + a) flow.push(`${plural(A.lc, 'lead change')}, ${plural(A.ties, 'tie')}`);
@@ -620,7 +620,7 @@
         c.append(d);
       }
       // The rest of the roster by number, to put a name to a jersey
-      const rest = t.players.filter(p => !p.has).sort((x, y) => (parseInt(x.num, 10) || 999) - (parseInt(y.num, 10) || 999));
+      const rest = t.players.filter(p => !p.has).sort((x, y) => (/\d/.test(x.num) ? parseInt(x.num, 10) : 999) - (/\d/.test(y.num) ? parseInt(y.num, 10) : 999));
       if (!t.byId.size) c.append(el('p', 'foot', 'No roster entered on the stat keeper page.'));
       else if (rest.length) {
         const r = el('div', 'rest');

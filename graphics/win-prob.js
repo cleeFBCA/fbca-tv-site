@@ -208,7 +208,8 @@
       const end = Math.max(3, cur); endT = start(end + 1);
       for (let i = 0; i <= end; i++) marks.push([start(i), start(i + 1), i < 4 ? ['1st', '2nd', '3rd', '4th'][i] : i === 4 ? 'OT' : (i - 3) + 'OT']);
       nowT = Math.max(last().t, final ? (cur > 3 ? endT : full) : cur > 3 ? 0 : start(cur) + Q - left);
-      pNow = football(sit, cur > 3 ? 0 : full - start(cur) - Q + left, full); lead = sit.sc.home - sit.sc.away;
+      // (at halftime the 2nd quarter's last drive is dead: nobody has the ball)
+      pNow = football(status === 'half' && sit.q === '2Q' ? { ...sit, poss: '', phase: 'ko' } : sit, cur > 3 ? 0 : full - start(cur) - Q + left, full); lead = sit.sc.home - sit.sc.away;
     } else return null;
     if (final) pNow = sure(lead);
     pts.push({ t: nowT, h: last().h, a: last().a, p: pNow });

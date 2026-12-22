@@ -132,7 +132,9 @@ export const finishedBeforeNext = (games, game, st, now = Date.now()) => {
   if (today.length < 2) return false;
   const since = Math.min(...today) - 2 * 3600e3, started = Math.max(0, ...[m.startedAt, m.liveAt].filter(t => t >= since));
   const at = started || Math.min(...plays.filter(t => t >= since), lastAt);
-  const mine = [...today].sort((a, b) => Math.abs(a - at) - Math.abs(b - at))[0];
+  // (New Game can be pressed early: with no "Start the game", a first play after the later game's start says it's that one)
+  const firstPlay = Math.min(...plays.filter(t => t >= since)), late = !(m.liveAt >= since) && isFinite(firstPlay) ? Math.max(...today.filter(t => t <= firstPlay)) : 0;
+  const mine = late > Math.min(...today) ? late : [...today].sort((a, b) => Math.abs(a - at) - Math.abs(b - at))[0];
   return today.some(t => t > mine && now >= t - 5 * 60000 && now <= t + 3 * 3600e3);
 };
 

@@ -471,7 +471,7 @@
     if (m.status === 'final' || m.status === 'half') return clock.end(m.period);
     const c = m.clock;
     if (!c || m.clockSrc !== 'scorebug' || Date.now() - (m.clockAt || 0) >= 150000) return null;
-    return clock.at(m.period, Math.max(0, (c.base || 0) - (c.run ? Date.now() - (c.startedAt || Date.now()) : 0)) / 1000);
+    return clock.at(m.period, Math.max(0, (c.base || 0) - (c.run ? Math.max(0, Date.now() - (c.startedAt || Date.now())) : 0)) / 1000);
   };
   // → { floor: five slots of player ids (null = open; a sub takes the slot of the player going out),
   //     secs: { id: seconds played } or null when untimed }
@@ -668,7 +668,7 @@
   // ---- Game clock, shared by the basketball scorebug (time left in the quarter, counting down) ----
   // Shown while the scorebug keeps checking in (about once a minute); each play is stamped with it.
   const clockSynced = m => m && m.clockSrc === 'scorebug' && m.clock && Date.now() - (m.clockAt || 0) < 150000;
-  const clockLeft = m => { const c = m.clock || {}; return Math.max(0, (c.base || 0) - (c.run ? Date.now() - (c.startedAt || Date.now()) : 0)); };
+  const clockLeft = m => { const c = m.clock || {}; return Math.max(0, (c.base || 0) - (c.run ? Math.max(0, Date.now() - (c.startedAt || Date.now())) : 0)); };
   const clockText = ms => { const sec = Math.ceil(ms / 1000); return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); };
   const gameTime = m => clockSynced(m) ? clockText(clockLeft(m)) : '';
   setInterval(() => {

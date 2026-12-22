@@ -138,7 +138,8 @@
     const was = { poss: sit.poss || e.side, phase: sit.phase };
     applyPlay(sit, e, d, o);
     const n = otNum(sit.q);
-    if (n && d.k !== 'pen') {
+    // (a penalty only when it ends the possession: a loss of down on 4th)
+    if (n && (d.k !== 'pen' || (sit.phase === 'scrim' && was.phase === 'scrim' && sit.poss !== was.poss))) {
       // Overtime: no kickoffs. A possession ends with a score (and its try), a turnover or a stop; then the other team
       // starts from the 25, or the period is over once both have had the ball. From the 3rd: one two-point play each.
       // (an interception ends it even when the passing team gets the ball back on the return)

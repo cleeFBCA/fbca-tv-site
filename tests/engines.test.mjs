@@ -14,6 +14,10 @@ test('volleyball: a corrected score ends a set, and reopens one', () => {
   const won = [...start, play('fix', 'home', 'team', '', { data: { sc: { home: 25, away: 23 } } })]; assert.deepEqual(V.replay({}, won).sets, { home: 1, away: 0 });
   const back = [...won, play('fix', 'home', 'team', '', { data: { sc: { home: 24, away: 23 } } })]; const s = V.replay({}, back); assert.deepEqual(s.sets, { home: 0, away: 0 }); assert.ok(s.live);
 });
+test('football: overtime, a loss of down on 4th ends the possession', () => {
+  const F = engine('football'), q = v => play('per', 'home', 'team', '', { data: { q: v } }), evs = [q('2Q'), q('3Q'), q('4Q'), q('OT'), play('fix', 'home', 'team', '', { data: { poss: 'home', phase: 'scrim', down: 4, dist: 10, spot: 75 } }), play('play', 'home', 'team', '', { data: { k: 'pen', pen: 'home', yds: 5, lod: true } })], s = F.replay(META, evs).sit;
+  assert.equal(s.poss, 'away'); assert.equal(s.spot, 75); assert.equal(s.down, 1); assert.equal(s.otn, 1);
+});
 test('football: the score comes from the plays that are left', () => {
   const F = engine('football');
   const td = side => [play('fix', side, 'team', '1Q', { data: { poss: side, phase: 'scrim', down: 1, dist: 10, spot: 90 } }), play('play', side, 'team', '1Q', { data: { k: 'run', yds: 10 } })];

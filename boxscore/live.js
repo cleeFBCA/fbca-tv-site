@@ -44,8 +44,10 @@
   };
   // The schedule entry for a game: same sport, same day (local time) as `when` (ms, when the stat crew started it). On a
   // doubleheader day (girls at 5, boys at 7), the one whose start is closest to `when`.
+  // (days are Central, wherever the viewer is: a 7:00 game is the next day in London)
+  const DAY = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Chicago', year: 'numeric', month: '2-digit', day: '2-digit' }), dayOf = d => { const x = new Date(d); return isNaN(x) ? '' : DAY.format(x); };
   const scheduleFor = (games, sport, when) => {
-    const day = d => { const x = new Date(d); return x.getFullYear() + '-' + x.getMonth() + '-' + x.getDate(); }, want = day(when);
+    const day = dayOf, want = day(when);
     const same = (games || []).filter(g => sportOfScheduled(g) === sport && !isOff(g) && day(Date.parse(g.start)) === want);
     return same.sort((a, b) => Math.abs(Date.parse(a.start) - when) - Math.abs(Date.parse(b.start) - when))[0] || null;
   };
@@ -339,7 +341,7 @@
     const drive = first < 0 ? [] : P.slice(first).filter(p => inDrive(p, side));
     const ended = !(sit.phase === 'scrim' && sit.poss === side), lp = drive[drive.length - 1];
     const start = drive.length ? drive[0].before.spot : sit.spot;
-    const end = !ended ? sit.spot : !lp ? start : lp.after.phase === 'try' && lp.after.poss === side ? 100 : lp.after.phase === 'scrim' && lp.after.poss === side ? lp.after.spot : lp.before.spot;
+    const end = !ended ? sit.spot : !lp ? start : lp.after.phase === 'try' && lp.after.poss === side ? 100 : lp.after.phase === 'scrim' && lp.after.poss === side ? lp.after.spot : lp.out.res === 'downs' ? 100 - lp.after.spot : lp.before.spot;
     return { at, side, ended, start, lp, q: drive.length ? drive[0].before.q : sit.q, n: drive.filter(p => FB_SCRIM.includes(fbKind(p))).length, yds: end - start, fd: drive.filter(p => p.out.res === 'first').length };
   };
   // How a drive that's over ended, from its last play
@@ -697,12 +699,16 @@
     const LULL_MS = 30 * 60000;
     const owner = s => {
       if (!sched || !s) return null;
-      const day = d => new Date(d).toDateString(), want = day(sched.start);
+      const day = dayOf, want = day(sched.start);
       const today = (schedule || []).filter(g => sportOfScheduled(g) === sched.sport && !isOff(g) && day(Date.parse(g.start)) === want);
       if (today.length < 2) return sched.game;
       const first = Math.min(...today.map(g => Date.parse(g.start))) - STATS_LEAD_MS, m = s.meta || {};
       const started = Math.max(...[m.startedAt, m.liveAt].filter(t => t >= first), 0);
-      const at = started || Math.min(...(s.events || []).map(e => e.at || 0).filter(t => t >= first));
+      const plays = Math.min(...(s.events || []).map(e => e.at || 0).filter(t => t >= first));
+      // New Game can be pressed early (right after the first game): with no "Start the game", the first play says which
+      const late = !(m.liveAt >= first) && isFinite(plays) && today.filter(g => Date.parse(g.start) <= plays).sort((a, b) => Date.parse(b.start) - Date.parse(a.start))[0];
+      if (late && late !== today.reduce((a, b) => Date.parse(b.start) < Date.parse(a.start) ? b : a)) return late;
+      const at = started || plays;
       return isFinite(at) ? scheduleFor(schedule, sched.sport, at) || sched.game : sched.game;
     };
     // The other game of the doubleheader shows only while it's being played: the girls' game running long stays up past the

@@ -350,7 +350,7 @@
   // The match clock the stat keeper runs (shared through the game), as a minute like 23' or 40+2'.
   const minuteNow = m => {
     const c = m.clock || {}; if ((!c.run && !c.base) || m.period === 'SO' || m.status === 'final' || m.status === 'half') return '';
-    const ms = (c.base || 0) + (c.run ? Date.now() - (c.startedAt || Date.now()) : 0), h = m.halfMin || 40, ot = m.otMin || 10;
+    const ms = (c.base || 0) + (c.run ? Math.max(0, Date.now() - (c.startedAt || Date.now())) : 0), h = m.halfMin || 40, ot = m.otMin || 10;
     const into = Math.floor(ms / 60000) + 1, start = { '1H': 0, '2H': h, OT1: 2 * h, OT2: 2 * h + ot }[m.period] || 0, len = /^OT/.test(m.period) ? ot : h;
     return (into > len ? `${start + len}+${into - len}` : String(start + into)) + "'";
   };

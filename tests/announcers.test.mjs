@@ -40,3 +40,12 @@ test('volleyball: a run from a set\'s first serve', async () => {
   await p.show({}, [...start, pt('away', 'a1'), ...Array.from({ length: 5 }, () => pt('home', 'h1'))]); assert.match(await p.pane('talk'), /4 straight points/);
   assert.deepEqual(p.errors, []); await p.context().close();
 });
+test('football: a new overtime, a touchdown before its try, a drive that ends on downs, and #0', async () => {
+  const p = await page('football'), P = (s, data) => play('play', s, 'team', '', { data }), Q = q => play('per', 'home', 'team', '', { data: { q } }), at = (s, spot, more = {}) => play('fix', s, 'team', '', { data: { poss: s, phase: 'scrim', down: 1, dist: 10, spot, ...more } });
+  const td = s => [at(s, 90), P(s, { k: 'run', by: s[0] + '3', yds: 10 })], xp = s => P(s, { k: 'xp', by: s[0] + '9', res: 'good' });
+  await p.show({}, [...td('away'), P('away', { k: 'xp', by: 'a9', res: 'miss' }), ...td('home')]); assert.match(await p.pane('talk'), /0 lead changes, 0 ties/);
+  await p.show({}, [...td('away'), P('away', { k: 'xp', by: 'a9', res: 'miss' }), ...td('home'), xp('home')]); assert.match(await p.pane('talk'), /1 lead change, 0 ties/);
+  await p.show({}, [...td('home'), xp('home'), Q('2Q'), ...td('away'), xp('away'), Q('3Q'), Q('4Q'), Q('OT')]); assert.match(await p.pane('talk'), /won the 1st quarter 7-0/);
+  await p.show({}, [at('home', 20), P('home', { k: 'pass', qb: 'h1', to: 'h7', yds: 50 }), at('home', 70, { down: 4, dist: 5 }), P('home', { k: 'run', by: 'h3', yds: 3 })]); assert.match(await p.pane('talk'), /turnover on downs/); 
+  await p.show({ rosters: { home: [{ id: 'x1', num: '1', name: 'One' }, { id: 'x0', num: '0', name: 'Zero' }, { id: 'x9', num: '', name: 'None' }], away: [] } }, []); await p.tab('players'); assert.match(await p.pane('players'), /#0.*Zero.*#1.*One.*None/); assert.deepEqual(p.errors, []); await p.context().close();
+});

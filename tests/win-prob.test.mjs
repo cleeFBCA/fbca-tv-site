@@ -55,6 +55,10 @@ test('football: going for two', () => {
 });
 test('the run tables are the ones worked out', async () => { const { tables, runsAnInning } = await import('./tools/run-tables.mjs'); tables().forEach((t, i) => { const r = W.restOf(i % 8, Math.floor(i / 8)); t.forEach((v, k) => assert.ok(Math.abs(v / 1e7 - r[k]) < 3e-7)); }); near(runsAnInning(), .79, .02); });
 test('volleyball: a new set with no points yet has its own label', () => { const t = W.track('volleyball', engine('volleyball'), META, [...VOLLEY, lineup('home'), lineup('away'), play('set', 'away', 'team', '', { data: { n: 2 } })]); assert.deepEqual(t.marks, [[0, 25, 'Set 1'], [25, 65, 'Set 2']]); });
+test('football: at halftime the last drive is over', () => {
+  const evs = [P('away', { k: 'ko', yds: 60, res: 'tb' }), Q('2Q'), play('fix', 'home', 'team', '', { data: { poss: 'home', phase: 'scrim', down: 1, dist: 1, spot: 98 } }), P('home', { k: 'run', by: 'h3', yds: 1 })], T = s => W.track('football', engine('football'), { ...META, ...CLOCK(0) }, evs, { status: s, now: NOW });
+  near(T('half').pNow, .5, 1e-9); assert.ok(T('').pNow > .5);
+});
 test('football: overtime goes by possessions', () => {
   const ot = (d, o = {}) => fb(d, 0, { q: 'OT', spot: 75, ...o }); near(ot(0), .5, .05); assert.ok(ot(-7, { otn: 1 }) < .35); assert.ok(ot(0, { otn: 1 }) > .8); assert.equal(ot(3, { phase: 'end', poss: '', otn: 2 }), 1); near(ot(0, { poss: '' }), .5, 1e-9); near(ot(0, { q: '3OT', phase: 'try', spot: 97 }), .5, .05);
 });

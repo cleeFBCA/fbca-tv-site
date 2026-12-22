@@ -530,7 +530,7 @@
     const p = player(v, side, id);
     return p ? (p.num ? '#' + p.num + ' ' : '') + lastName(p.name) : 'Removed player';
   };
-  const byNumber = list => list.slice().sort((a, b) => (parseInt(a.num, 10) || 999) - (parseInt(b.num, 10) || 999));
+  const byNumber = list => list.slice().sort((a, b) => (/\d/.test(a.num) ? parseInt(a.num, 10) : 999) - (/\d/.test(b.num) ? parseInt(b.num, 10) : 999));
   const canLog = (v, side) => v.meta.keepers !== 2 || side === mySide;
   // The team a play is logged for: the point's winner for a point, else the player's own team
   const logSide = (act, side) => ACTS[act] && ACTS[act].kind === 'err' ? other(side) : side;

@@ -287,7 +287,7 @@
     if (m.status === 'final' || m.status === 'half') return clock.end(m.period);
     const c = m.clock;
     if (!c || m.clockSrc !== 'scorebug' || Date.now() - (m.clockAt || 0) >= 150000) return null;
-    return clock.at(m.period, Math.max(0, (c.base || 0) - (c.run ? Date.now() - (c.startedAt || Date.now()) : 0)) / 1000);
+    return clock.at(m.period, Math.max(0, (c.base || 0) - (c.run ? Math.max(0, Date.now() - (c.startedAt || Date.now())) : 0)) / 1000);
   };
   const fmtSpan = sec => { sec = Math.floor(sec); return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); };
   const DRY = 120; // two minutes of game clock without a point reads as a drought

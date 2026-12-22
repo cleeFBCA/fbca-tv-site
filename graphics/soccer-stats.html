@@ -660,7 +660,7 @@
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && wake === null && server) keepAwake(); });
 
   // ---- Match clock (shared through the game's meta) ----
-  const clockMs = m => { const c = m.clock || {}; return (c.base || 0) + (c.run ? Date.now() - (c.startedAt || Date.now()) : 0); };
+  const clockMs = m => { const c = m.clock || {}; return (c.base || 0) + (c.run ? Math.max(0, Date.now() - (c.startedAt || Date.now())) : 0); };
   const halfMin = m => m.halfMin || 40;
   const otMin = m => m.otMin || 10;
   const halfStart = m => ({ '1H': 0, '2H': halfMin(m), OT1: 2 * halfMin(m), OT2: 2 * halfMin(m) + otMin(m) }[m.period] || 0);

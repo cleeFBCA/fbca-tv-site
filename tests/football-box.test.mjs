@@ -2,7 +2,7 @@
 // played through graphics/football.js. The numbers are held against the stat keeper page's own box score.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { serve, browser, open, json, engine, sleep } from './lib.mjs';
+import { serve, browser, open, json, engine, sleep, play, ROOT } from './lib.mjs';
 
 const F = engine('football');
 let site, b;
@@ -194,4 +194,10 @@ test('a phone: no sideways scroll, at the live and final looks', async () => {
       await pg.addStyleTag({ content: '* { font-family: Verdana, "DejaVu Sans", sans-serif !important; }' }); assert.ok(await fits() >= 0, 'drives in a wide font: ' + await fits()); }
     await pg.done();
   }
+});
+test('a drive that ends on downs counts its last play', async () => {
+  const F = engine('football'), at = (side, spot, more = {}) => play('fix', side, 'team', '', { data: { poss: side, phase: 'scrim', down: 1, dist: 10, spot, ...more } }), P = (side, data) => play('play', side, 'team', '', { data });
+  const evs = [at('home', 20), P('home', { k: 'run', by: 'h3', yds: 9 }), P('home', { k: 'run', by: 'h3', yds: 0 }), P('home', { k: 'run', by: 'h3', yds: 0 }), P('home', { k: 'run', by: 'h3', yds: -4 })]; assert.equal(F.replay({}, evs).sit.poss, 'away');
+  const { tvView } = await import('../workers/stat-keeper/tv.js'); assert.ok(tvView('football', { meta: { gameId: 'g', startedAt: 1, liveAt: 1, names: { home: 'FBCA', away: 'TCS' } }, events: evs }, Date.now()).ok);
+  const { readFileSync } = await import('node:fs'); for (const f of ['boxscore/live.js', 'graphics/football-announcers.html', 'graphics/football-scorebug.html']) assert.ok(readFileSync(ROOT + f, 'utf8').includes("lp.out.res === 'downs' ? 100 - lp.after.spot"), f);
 });
