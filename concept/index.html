@@ -206,7 +206,8 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .sec{padding-block:clamp(64px,9vw,128px)}
 .sec h2.big{font-size:clamp(2.1rem,5vw,4.6rem)}
 .schedhead{display:grid;gap:clamp(16px,2vw,28px);margin-bottom:clamp(28px,4vw,56px)}
-.schedhead p{color:var(--soft);max-width:36ch}
+.schedhead p{color:var(--soft)}
+.schedhead p span{display:block}
 /* The eagle dives off the title card, behind the countdown, and lands by the heading, beak to the games */
 .sched{position:relative;overflow:clip;isolation:isolate}
 .sched h2.big{font-size:clamp(2.6rem,7.4vw,7.6rem);line-height:.94}
@@ -251,7 +252,7 @@ button.game:hover .add em,button.game:focus-visible .add em{opacity:1;transform:
 
 /* ---------- Close ---------- */
 .crew h2{font-size:clamp(1.9rem,4.6vw,4.4rem);max-width:19ch;text-wrap:balance}
-.crew p{margin-top:22px;color:var(--soft);font-size:18px;max-width:52ch}
+.crew p{margin-top:22px;color:var(--soft);font-size:min(18px,2.05vw)}
 .foot{display:flex;flex-wrap:wrap;align-items:center;gap:18px 28px;border-top:1.5px solid var(--rule);padding-block:28px 40px;font-size:15.5px;margin-top:clamp(48px,7vw,96px)}
 .foot .social{display:flex;gap:4px;margin-left:-12px}
 .foot .social a{width:46px;height:46px;display:grid;place-items:center;border-radius:50%;background-image:none;transition:background-color .2s,color .2s}
@@ -273,6 +274,7 @@ dialog .x svg{width:20px;height:20px}
 
 @media (max-width:1100px){.sched .eagle{width:49vw}}
 @media (max-width:760px){
+  .crew p{font-size:18px}
   :root,:root.dark{--head:56px;--stage:100vw;--word:calc((100vw - 2*var(--pad)) * .131)}
   .top .in{gap:16px}
   .logo img{height:28px}
@@ -297,6 +299,7 @@ dialog .x svg{width:20px;height:20px}
   .when .wrap{display:block}.clock{gap:18px;margin:24px 0}.when .btn{width:100%}
   .sched{padding-top:67vw}
   .sched h2.big{font-size:12.6vw}
+  .schedhead p{font-size:min(17px,3.7vw)}
   @keyframes swoop{from{transform:translate(20vw,-74vw) rotate(-9deg) scale(.72)}72%{transform:translate(-1.6vw,1.2vw) rotate(-2.5deg) scale(1.03)}to{transform:none}}
   @keyframes dive{25%{transform:translate(3%,-7%) rotate(5deg)}to{transform:translate(-14%,340%) rotate(-7deg) scale(1.2)}}
   .sched .eagle{top:5vw;right:-9vw;width:88vw}
@@ -330,7 +333,7 @@ dialog .x svg{width:20px;height:20px}
       <a class="opt" href="#watch">Watch</a>
       <a href="#schedule">Schedule</a>
       <a href="https://fbca.tv/boxscore/">Box score</a>
-      <a class="opt" href="https://www.youtube.com/@eaglesontheair" target="_blank" rel="noopener">Replays</a>
+      <a class="opt" href="https://www.youtube.com/@eaglesontheair" target="_blank" rel="noopener">Archives</a>
     </nav>
     <div class="tally" id="tally" role="status"><i></i><span id="tallyText">Off air</span></div>
     <button class="lights" id="lights" type="button" role="switch" aria-checked="true" aria-label="House lights"><span class="lbl">Lights</span><span class="sw"></span></button>
@@ -396,7 +399,7 @@ dialog .x svg{width:20px;height:20px}
   <div class="wrap">
   <div class="schedhead">
     <h2 class="wide big"><span>Broadcast </span><span>Schedule</span></h2>
-    <p>All times Central. The stream opens about 15 minutes before the start. Schedule subject to change.</p>
+    <p><span>All times Central. </span><span>The stream opens about 15 minutes before the start. </span><span>Schedule subject to change.</span></p>
   </div>
   <div class="pills" id="sportFilter" role="group" aria-label="Filter schedule by sport"></div>
   <div id="rundown"></div>
@@ -405,13 +408,13 @@ dialog .x svg{width:20px;height:20px}
 
 <section class="sec ways">
   <div class="wrap">
-    <h2 class="wide big">Watch your way</h2>
+    <h2 class="wide big">Ways to Watch</h2>
     <div class="grid">
       <div><h3>On your iPhone</h3><p>The Eagles on the Air app has the live stream and the full schedule.</p>
         <a class="store" href="https://apps.apple.com/us/app/eagles-on-the-air/id6815358226" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M15.6 12.6c0-2.6 2.1-3.9 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.3-.9-1.7 0-3.3 1-4.1 2.5-1.8 3.1-.5 7.6 1.3 10.1.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8s2 .8 3.3.8c1.4 0 2.2-1.2 3.1-2.5.8-1.1 1.3-2.5 1.6-3.3-.1 0-2.9-1.1-3-4.5z"/><path d="M13.2 5c.7-.8 1.2-2 1-3.2-1 .1-2.2.7-2.9 1.6-.6.7-1.2 1.9-1 3.1 1.2.1 2.3-.6 2.9-1.5z"/></svg><span><small>Download on the</small>App Store</span></a></div>
       <div><h3>On your TV</h3><p>Add the FBCA.tv channel on Roku and put the game on the big screen.</p>
         <a class="store roku" href="https://channelstore.roku.com/details/5da79e7732da37a39f508b4ef14630f4/fbcatv" target="_blank" rel="noopener" aria-label="Watch on Roku"><img src="assets/roku.png" alt="Roku"></a></div>
-      <div><h3>After the final whistle</h3><p>Full replays of our broadcasts are on YouTube, ready whenever you are.</p>
+      <div><h3>Archives</h3><p>Full replays of our broadcasts are on YouTube, ready whenever you are.</p>
         <a class="store yt" href="https://www.youtube.com/@eaglesontheair" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M22.5 6.4a2.8 2.8 0 0 0-1.9-2C18.9 4 12 4 12 4s-6.9 0-8.6.5a2.8 2.8 0 0 0-1.9 2A29 29 0 0 0 1 11.800a29 29 0 0 0 .5 5.300A2.800 2.800 0 0 0 3.400 19c1.700.5 8.600.5 8.600.5s6.900 0 8.600-.5a2.800 2.800 0 0 0 1.900-2 29 29 0 0 0 .5-5.200 29 29 0 0 0-.5-5.400z"/><path fill="#fff" d="M9.750 15l5.750-3.250L9.750 8.500z"/></svg><span>Watch replays</span></a></div>
     </div>
   </div>
