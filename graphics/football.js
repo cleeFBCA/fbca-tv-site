@@ -429,8 +429,10 @@
     };
     const tk = () => d.tk ? ' (tackle by ' + both(def, d.tk, d.ast) + ')' : '';
     const rtk = () => d.rtk ? ' (tackle by ' + both(off, d.rtk, d.rast) + ')' : '';
+    // "the FBCA 12", but "The Woodlands 12" for a team whose name has its own The
+    const the = name => /^the\s/i.test(name || '') ? name : 'the ' + name;
     // Where a kick came down: "the FBCA 12", "the 50", "the end zone" (at: the receiving team's yard line)
-    const kickAt = () => d.at == null ? '' : ' to ' + (num(d.at) <= 0 ? 'the end zone' : num(d.at) === 50 ? 'the 50' : num(d.at) < 50 ? 'the ' + names[def] + ' ' + num(d.at) : 'the ' + names[off] + ' ' + (100 - num(d.at)));
+    const kickAt = () => d.at == null ? '' : ' to ' + (num(d.at) <= 0 ? 'the end zone' : num(d.at) === 50 ? 'the 50' : num(d.at) < 50 ? the(names[def]) + ' ' + num(d.at) : the(names[off]) + ' ' + (100 - num(d.at)));
     const blocked = () => 'BLOCKED' + (d.blkBy ? ' by ' + W(def, d.blkBy) : '') + (d.rec === 'off' ? ', recovered by ' + names[off] : d.rec === 'def' ? ', recovered by ' + (W(def, d.ret) || names[def]) + (num(d.ryds) ? ' and returned ' + y(d.ryds) : '') : '');
     const dret = () => d.dret ? ', returned' + (d.dby ? ' by ' + W(def, d.dby) : '') + ' for 2 points ' + names[def] : '';
     const kickFum = () => {

@@ -89,6 +89,13 @@
 .ebx table.qt.ls th.now { color: var(--gold-on, #EAAF0F); }
 .ebx .pd.vm { font-weight: 700; color: var(--gold-on, #EAAF0F); }
 
+/* Football: a ball for the team that has it (its space kept on the other side), and the down, distance and ball spot */
+.ebx .board .fbp { width: 15px; height: 9px; border-radius: 50%; visibility: hidden; background: linear-gradient(#fff, #fff) center / 6px 1.5px no-repeat #8a4b20; }
+.ebx .board .fbp.on { visibility: visible; }
+.ebx .board .dd { margin-top: 3px; text-align: center; }
+.ebx .board .dd b { display: block; font: 800 16px/1.05 var(--font-display); letter-spacing: .03em; white-space: nowrap; }
+.ebx .board .dd small { display: block; margin-top: 2px; font: 700 13px/1 var(--font-display); letter-spacing: .05em; white-space: nowrap; color: rgba(255,255,255,.7); }
+
 /* The latest play */
 .ebx .play { display: flex; align-items: center; gap: 12px; padding: 12px 14px; }
 .ebx .play .ptag { flex: none; padding: 4px 10px 3px; border-radius: 4px; background: var(--gold-on); color: #17181b; font: 800 13px var(--font-display); letter-spacing: .16em; text-transform: uppercase; }
@@ -222,6 +229,22 @@
 .ebx table.qt.ls th:first-child { width: 30%; }
 .ebx table.qt.ls th.rhe { color: #fff; }
 .ebx table.qt.ls td.tot { box-shadow: inset 1px 0 0 rgba(255,255,255,.1); }
+/* Football: room for the name in the score by quarter; team stats with small print under the number; player tables and
+   drives with narrow columns, where a long name or result wraps instead of pushing the numbers off a phone */
+.ebx table.qt.fbq th:first-child { width: 40%; }
+.ebx .cmp.fb .bar2.none { padding: 0; }
+.ebx .cmp.fb .v small { display: block; margin: 3px 0 0; white-space: nowrap; }
+.ebx table.fbt th, .ebx table.fbt td, .ebx table.drv th, .ebx table.drv td { padding-left: 6px; padding-right: 6px; }
+.ebx table.fbt th:first-child, .ebx table.fbt td:first-child, .ebx table.drv th:first-child, .ebx table.drv td:first-child { padding-left: 14px; }
+.ebx table.fbt th:first-child { width: 42%; }
+.ebx table.fbt td:first-child { white-space: normal; min-width: 128px; }
+.ebx table.drv .qn { display: flex; align-items: center; gap: 8px; }
+.ebx table.drv td:nth-child(2) { white-space: normal; min-width: 92px; line-height: 1.25; }
+@media (max-width: 540px) {
+  .ebx table.drv .mk { display: none; }
+  .ebx table.drv th, .ebx table.drv td { padding-left: 3px; padding-right: 3px; font-size: 15px; }
+  .ebx table.drv th { font-size: 12px; letter-spacing: .04em; }
+}
 /* Baseball: who's at bat and who's pitching now */
 .ebx .mu { padding: 2px 16px; }
 .ebx .mu .r { display: grid; grid-template-columns: 70px auto 1fr auto; align-items: center; gap: 12px; padding: 12px 0; }
@@ -387,4 +410,13 @@
   .ebx .grid2 { grid-template-columns: 1fr; }
   .ebx .h { break-after: avoid; }
   .ebx section { break-inside: auto; }
+  /* Football: the plays' small print, the scores and the ball's spot dark enough to read on white */
+  .ebx.fball .pw, .ebx.fball .gll, .ebx.fball .gln small, .ebx.fball .gir small, .ebx.fball .board .dd small, .ebx.fball .glk { color: #444; }
+  .ebx.fball .pd, .ebx.fball .pmark span, .ebx.fball table.qt th.rhe { color: #000; }
+  .ebx.fball .ps .dim, .ebx.fball table.qt td.zero { color: #888; }
+  .ebx.fball .pmark b, .ebx.fball table.qt th.now { color: #6b5208; }
+  .ebx.fball .gii { color: #444; }
+  .ebx.fball .pp { break-inside: avoid; padding: 7px 0; box-shadow: inset 0 -1px 0 #e3e4e6; }
+  .ebx.fball .mk.ini, .ebx.fball .badge, .ebx.fball .rail i, .ebx.fball .fbp { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .ebx.fball .gc { break-inside: auto; }
 }

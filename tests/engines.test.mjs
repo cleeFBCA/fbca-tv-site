@@ -20,3 +20,10 @@ test('football: the score comes from the plays that are left', () => {
   const a = td('home'), wrong = td('home'), b = td('away');
   assert.deepEqual(F.replay(META, [...a, ...wrong, ...b]).sit.sc, { home: 12, away: 6 }); assert.deepEqual(F.replay(META, [...a, ...b]).sit.sc, { home: 6, away: 6 });
 });
+test('football: a kick to a team whose name starts with The', () => {
+  const F = engine('football'), names = { home: 'FBCA', away: 'The Woodlands' };
+  const say = (side, at) => { const r = F.replay(META, [play('fix', side, 'team', '1Q', { data: { poss: side, phase: 'scrim', down: 4, dist: 10, spot: 40 } }), play('play', side, 'team', '1Q', { data: { k: 'punt', at, res: 'fc' } })]).plays[1];
+    return F.describe(r.e, r.before, r.after, () => '', names); };
+  assert.equal(say('home', 20), 'FBCA punt 40 yards to The Woodlands 20, fair catch'); assert.equal(say('away', 20), 'The Woodlands punt 40 yards to the FBCA 20, fair catch');
+  assert.equal(say('away', 55), 'The Woodlands punt 5 yards to The Woodlands 45, fair catch'); assert.equal(say('home', 50), 'FBCA punt 10 yards to the 50, fair catch');
+});
