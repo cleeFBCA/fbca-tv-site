@@ -40,6 +40,7 @@ const NIGHTS = [
   ['New Game pressed early for the boys, with no Start', bb, at(22, '20:30'), game(bb, 'Boys', at(22, '18:40'), every(at(22, '19:33'), at(22, '20:05')), 'final'), 'Boys', 'BOYS BASKETBALL'],
   ['the boys, New Game pressed early, starting 2 minutes early', bb, at(22, '20:30'), game(bb, 'Boys', at(22, '18:20'), every(at(22, '19:28'), at(22, '20:05')), 'final'), 'Boys', 'BOYS BASKETBALL'],
   ['the girls delayed past the boys\' start, with no Start', bb, at(22, '20:30'), game(bb, 'Girls', at(22, '17:30'), every(at(22, '19:40'), at(22, '20:20')), 'final'), null, 'BOYS BASKETBALL'],
+  ['the boys, New Game pressed before the girls\' start', bb, at(22, '20:30'), game(bb, 'Boys', at(22, '17:30'), every(at(22, '19:33'), at(22, '20:05')), 'final'), 'Boys', 'BOYS BASKETBALL'],
   ['a single game set up the day before', bb, at(26, '18:30'), game(bb, 'Boys', at(25, '18:00'), every(at(26, '18:02'), at(26, '18:29'))), 'Boys', 'BOYS BASKETBALL'],
 ];
 for (const [what, sport, now, state, shows, named] of NIGHTS) test('doubleheaders: ' + what, async () => {

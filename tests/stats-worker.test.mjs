@@ -56,6 +56,9 @@ for (const [what, now, up, live, plays, status, want] of [
   ['Final forgotten', '19:06', T('16:15'), T('17:00'), ['18:35'], '', true], ['the boys before their first play', '18:56', T('18:20'), undefined, [], '', false],
   ['the boys final', '20:50', T('18:30'), T('19:02'), ['20:45'], 'final', false], ['set up the day before', '18:56', T('20:00', 17), T('17:01'), ['18:20'], 'final', true],
 ]) test('Roku on a doubleheader night: ' + what, () => assert.equal(finishedBeforeNext(NIGHT, 'soccer', { meta: { startedAt: up, liveAt: live, status }, events: plays.map(t => ({ at: T(t) })) }, T(now)), want));
+for (const [what, up, meta, mine] of [['New Game at 16:30, no label: the first game, late', '16:30', {}, 'girls'], ['labelled FBCA Boys', '16:30', { saved: { home: 'FBCA Boys', away: '' } }, 'boys'], ['labelled FBCA Girls', '18:10', { saved: { home: 'FBCA Girls' } }, 'girls'],
+  ['New Game at 18:10, no label: the second', '18:10', {}, 'boys'], ['both words say nothing', '16:30', { names: { home: 'Girls', away: 'Boys' } }, 'girls']])
+  test('Roku, a first play at 19:03 and no Start the game: ' + what, () => assert.equal(finishedBeforeNext(NIGHT, 'soccer', { meta: { startedAt: T(up), status: 'final', ...meta }, events: [{ at: T('19:03') }, { at: T('20:30') }] }, T('20:40')), mine === 'girls'));
 test('Roku feed: the finished first game gives way, and a single game\'s Final stays', async () => {
   const g = 'volleyball', id = await gameId(g), now = Date.now(); await post(g, '/events', { gameId: id, events: [{ id: 'vbset0001', side: 'home', player: 'team', type: 'set', period: '1', at: now, data: { n: 1 } }] }); await post(g, '/meta', { gameId: id, meta: { status: 'final' } });
   games = [S('Volleyball', now - 60000)]; const feed = async () => (await fetch(`${w.base}/tv?game=${g}`)).json();

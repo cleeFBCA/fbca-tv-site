@@ -128,14 +128,17 @@ export const finishedBeforeNext = (games, game, st, now = Date.now()) => {
   const day = ms => new Date(ms).toLocaleDateString('en-CA', { timeZone: 'America/Chicago' });
   const m = st.meta, plays = (st.events || []).map(e => e.at || 0), lastAt = Math.max(m.startedAt || 0, m.liveAt || 0, ...plays);
   if (m.status !== 'final' && now - lastAt < 30 * 60000) return false;
-  const today = (games || []).filter(g => String(g.sport || '').toLowerCase().includes(game) && !isOff(g) && day(Date.parse(g.start)) === day(lastAt)).map(g => Date.parse(g.start));
+  const those = (games || []).filter(g => String(g.sport || '').toLowerCase().includes(game) && !isOff(g) && day(Date.parse(g.start)) === day(lastAt)), today = those.map(g => Date.parse(g.start));
   if (today.length < 2) return false;
   const since = Math.min(...today) - 2 * 3600e3, started = Math.max(0, ...[m.startedAt, m.liveAt].filter(t => t >= since));
   const at = started || Math.min(...plays.filter(t => t >= since), lastAt);
   // (New Game can be pressed early, after the first game: with no "Start the game", a first play from 10 minutes before
-  // the later game's start says it's that one)
-  const firstPlay = Math.min(...plays.filter(t => t >= since)), late = !(m.liveAt >= since) && m.startedAt > Math.min(...today) && isFinite(firstPlay) ? Math.max(0, ...today.filter(t => t - 10 * 60000 <= firstPlay)) : 0;
-  const mine = late > Math.min(...today) ? late : [...today].sort((a, b) => Math.abs(a - at) - Math.abs(b - at))[0];
+  // the later game's start says it's that one. Or it's the first game starting late: the team's saved label says, else New
+  // Game pressed before the first game's start does)
+  const firstPlay = Math.min(...plays.filter(t => t >= since)), found = !(m.liveAt >= since) && isFinite(firstPlay) ? Math.max(0, ...today.filter(t => t - 10 * 60000 <= firstPlay)) : 0;
+  const said = [...new Set((JSON.stringify([m.saved, m.names]).match(/\b(girls|boys)\b/gi) || []).map(x => x.toLowerCase()))], its = said.length === 1 ? those.filter(g => String(g.sport).toLowerCase().includes(said[0])) : [];
+  const late = found <= Math.min(...today) ? 0 : its.length === 1 ? Date.parse(its[0].start) : m.startedAt > Math.min(...today) ? found : 0;
+  const mine = late || [...today].sort((a, b) => Math.abs(a - at) - Math.abs(b - at))[0];
   return today.some(t => t > mine && now >= t - 5 * 60000 && now <= t + 3 * 3600e3);
 };
 

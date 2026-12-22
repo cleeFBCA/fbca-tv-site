@@ -65,6 +65,15 @@ test('the page on the air is reloaded: it still shares, even when its last chang
   await click('#btnRun'); await until('running', m => m.clock.run); await bug.route('**/meta?game=football', r => r.abort()); await click('#btnRun'); await sleep(500); await bug.unroute('**/meta?game=football'); assert.equal((await get()).meta.clock.run, true);
   await bug.reload(); await until('stopped', m => !m.clock.run); await sleep(400); await set(bug, '3:07'); await until('3:07', m => left(m) === 187);
 });
+test('a long run of failed sends: the page on the air still knows the clock is its own', async () => {
+  let n = 0; await bug.route('**/meta?game=football', r => { n++; return r.fulfill({ status: 503, body: '{}' }); }); await click('#btnRun'); for (let i = 0; i < 150 && n < 10; i++) await sleep(250); assert.ok(n >= 10, n + ' tries');
+  assert.match(await status(), /Couldn't share/); await bug.unroute('**/meta?game=football'); await until('it runs', m => m.clock.run); await click('#btnRun'); await until('stopped', m => !m.clock.run); await set(bug, '3:07'); await until('3:07', m => left(m) === 187);
+});
+test('a scorebug that isn\'t the one sharing says so only while another one is', async () => {
+  const o = await real('/graphics/football-scorebug.html?api=' + encodeURIComponent(w.base)); await o.p.addInitScript(k => { localStorage.setItem('eota-football-follow', '1'); localStorage.setItem('eota-stats-key', JSON.stringify(k)); }, KEY); await o.go(); await sleep(1500);
+  const says = () => o.p.evaluate(() => document.getElementById('clockShareStatus').textContent); assert.match(await says(), /Another computer/); await post('/meta', { gameId: id, meta: { clockSrc: '' } }); await sleep(700); assert.match(await says(), /isn't being shared/); await o.p.context().close();
+  await set(bug, '3:08'); await until('back', m => left(m) === 188); await sleep(300); await set(bug, '3:07'); await until('3:07', m => left(m) === 187);
+});
 test('the announcer page shows it', async () => {
   const o = await real('/graphics/football-announcers.html?api=' + encodeURIComponent(w.base)); await o.go(); await sleep(1200);
   assert.match(await text(o.p, '#sb'), /1st.*3:07/i); await o.p.context().close();

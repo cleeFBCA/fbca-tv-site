@@ -55,8 +55,13 @@
     const plays = Math.min(...g.events.map(e => e.at || 0).filter(t => t >= first));
     // New Game can be pressed early, after the first game: with no "Start the game", a first play from 10 minutes before a
     // later game's start says it's that one (as boxscore/live.js owner)
-    const late = !(g.meta.liveAt >= first) && g.meta.startedAt > startOf(today[0]) && isFinite(plays) ? today.filter(x => startOf(x) - 10 * 60000 <= plays).pop() : null;
-    if (late && late !== today[0]) return late;
+    const late = !(g.meta.liveAt >= first) && isFinite(plays) ? today.filter(x => startOf(x) - 10 * 60000 <= plays).pop() : null;
+    // (or the first game starting late: the team's saved label says, else New Game pressed before the first game's start does)
+    if (late && late !== today[0]) {
+      const said = [...new Set((JSON.stringify([g.meta.saved, g.meta.names]).match(/\b(girls|boys)\b/gi) || []).map(x => x.toLowerCase()))], its = said.length === 1 ? today.filter(x => String(x.sport).toLowerCase().includes(said[0])) : [];
+      if (its.length === 1) return its[0];
+      if (g.meta.startedAt > startOf(today[0])) return late;
+    }
     const at = started || plays;
     if (!isFinite(at)) return null;
     return today.reduce((a, b) => Math.abs(startOf(b) - at) < Math.abs(startOf(a) - at) ? b : a);

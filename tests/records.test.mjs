@@ -48,3 +48,21 @@ test('something changed while another tab is open: the preview fits its text as 
     assert.deepEqual(live, [true, true, 'hidden'], sport); await p.show({ names: { home: 'Fort Bend Christian Academy of Sugar Land', away: 'Logos Preparatory Academy of Texas' }, mascots: { home: 'Mighty Mountain Eagles', away: 'Lions' } }); await sleep(500);
     await press('live'); await sleep(500); assert.deepEqual(await fits(f), await fits(p.o), sport); assert.equal(await p.c.evaluate(() => getComputedStyle(document.querySelector('#vLive, .view[data-view="live"]')).visibility), 'visible'); await p.done(); }
 });
+test('disconnected: a typed record stays when the stat keeper had none, and the title card keeps the district record', async () => {
+  for (const sport of ['football', 'basketball', 'soccer', 'baseball', 'volleyball']) {
+    const p = await pair(sport, typed(sport, '9-9', '9-2')); await p.show({ records: { home: { overall: '16-5', district: '1-0' }, away: { overall: '', district: '' } } }); await off(p, sport); await sleep(500);
+    assert.deepEqual((await box(p, sport)).map(x => x[1]).sort(), ['16-5', '9-2'], sport); assert.deepEqual([...p.c.errors, ...p.o.errors], []); await p.done(); }
+  const p = await pair('basketball'); await p.show({}); await p.c.evaluate(() => { const t = document.querySelector('#tiles button'); t.click(); t.ondblclick(); }); await sleep(900); await off(p, 'basketball'); await sleep(500);
+  assert.deepEqual((await recs(p, '.pg-team .rc')).sort(), ['16-5 · 1-0 District', '3-7 · 0-0 District']); await p.done();
+});
+const title = (p, lower) => p.c.evaluate(lower => { const t = [...document.querySelectorAll('button.tile')].find(x => /^title/i.test(x.textContent.trim())); t.click(); if (lower) document.querySelector('[data-tcs="lower"]').click(); t.ondblclick(); }, lower);
+test('volleyball: a title card that\'s up takes the final\'s records in both styles, and keeps each record with its team when the sides are swapped', async () => {
+  for (const lower of [false, true]) { const p = await pair('volleyball', typed('volleyball', '', '')); await p.show({}); await title(p, lower); await sleep(1500);
+    const seen = () => p.o.evaluate(lower => (lower ? ['.tcl .tx.L', '.tcl .tx.R'] : ['#pgL', '#pgR']).map(q => document.querySelector(q).textContent.replace(/.*(Eagles|Lions)/i, '$1 ')), lower);
+    assert.deepEqual(await seen(), ['Lions 3-7 · 0-0 District', 'Eagles 16-5 · 1-0 District']); await p.show({ status: 'final', recordsAfter: AFTER }); assert.deepEqual(await seen(), ['Lions 3-8 · 0-1 District', 'Eagles 17-5 · 2-0 District']);
+    await p.c.evaluate(() => [...document.querySelectorAll('button')].find(x => /swap/i.test(x.textContent)).click()); await sleep(700); assert.deepEqual(await seen(), ['Eagles 17-5 · 2-0 District', 'Lions 3-8 · 0-1 District']); assert.deepEqual([...p.c.errors, ...p.o.errors], []); await p.done(); }
+});
+test('baseball: a record entered, or cleared, while the title card is up', async () => {
+  const p = await pair('baseball', typed('baseball', '', '')), R = (h, a) => ({ records: { home: { overall: h, district: '' }, away: { overall: a, district: '' } } }); await p.show(R('16-5', '')); await title(p, false); await sleep(1500);
+  const seen = () => p.o.evaluate(() => ['mtL', 'mtR'].map(i => { const n = document.querySelector('#' + i + ' .rc'); return getComputedStyle(n).visibility === 'hidden' ? '' : n.textContent; })); assert.deepEqual(await seen(), ['', '16-5']); await p.show(R('16-5', '3-7')); assert.deepEqual(await seen(), ['3-7', '16-5']); await p.show(R('', '3-7')); assert.deepEqual(await seen(), ['3-7', '']); assert.deepEqual([...p.c.errors, ...p.o.errors], []); await p.done();
+});

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The version: the date of the change, and a letter for each change that day. It goes up with every change (see version.js). -->
-<meta name="eota-version" content="2026.12.22d">
+<meta name="eota-version" content="2026.12.22e">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EOTA Baseball Scorebug</title>
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAEH0lEQVR42u2WS2xVVRSG/3/tc24vbS99UUoFLgq0xYpIkRSkEA3MfATFCDhgYBz4SoxxqImOjBGZiK+ZJkaQmBBifESDTkRTJTyKwYC1xdsCLdzb1r7u49xz9l4OemlT7MDEMOufNVnJ2uvLztrrz2Zi9RLcSgluseYB84D/L+9mIOEUS6p0a7NL1rmKMpC0VscL+GNQfuo2uWKp5j/KlNVWTvUlIQKn6GhyD6+3VQvUNxDCulJpY7W2Jd3wpAxP0ggIkAABgDc6TKVzAHQqFB1NdluzCyKQ6Enz527vbD8H/pa4j/IyBBHuWe4GRjmS5dSRad2UTotTVnH4mQIFAJbVaCwm352Td7/3MhNsaVRrNTPBsTw3rXRv7S4ao9ZhYJTOsaoCRzrNoU6vMo4De4KldXjtqN/VJyIz9y7NYPtakPAMsgVW1+Lgt8xM8MDeYjFCT9osqrSnU+b8FbQsBUBr9c6lUNXyWnalFMCO1ujJDqXhU+noxb7YHEMey6pn8MInsVRGysq0L8NXHyk+ttG+d9zzPY152Lwq6ur3t78ZE+CdfcG6JF4+5HX1m5GsAth1rw2KyBbcjjW6OOGnJzj9EEoACjyDP69Lb7o0qaFJCUMLxWQe1XEsSiAR1wsDAiAIGY/hUkZ+v0qAd9S7+1td3xDT4+y4Sx5abz8+4U0DSntARWRx+Nngx1fyv71RaFvhLg6yPI7qSkQOJChoWAgReAIhoCjzVAQAdrbZ2gb56qzZ/40vBrs2RiKwOtceVFeoc6iuRNzH0CQLRWxYYeOe5ENGlvUL1Tl4nvqm9GCcQzyGRzdEhTGe6JbTKdOdCjc3YUPSnUrJLIASnsHu98u6r4lvdCzHe1bYyHFNox75RQohayu0GIFEw0Isq9EgpGdI4oEW27qc4xP69t5QEVbEVMjd7dGpVGw2QGEVOhWA78ETNtagL4Mn2m1tpV4dwevHYqpoX+kiC3ej+PGNlsRkASJKIFdkNq/bW11dpQ5PcgZQHgOJz54PcgEaqvHSp7HPT5p9H/r79xYB/NojB4/7l0e4arG7vd6NB0hWIB+iPqEPrrdhxKc/il0cNCIw1CPPBVvu5p5N0Qc/+DND7r2O3uvIjMM3yAa4b7VdlNDOXjnXz/NX5Otz5vII1y53O9uss8gV+dcgR3PY0mRHI/PlGZ5OmWyAiTxGczzc6fVfQ/tKN2uTfQOhOuXWZrut2eWKAHBhQBqqdNNqe/Sktziht9VoEGJBDEdPmb5hRo6eqCpDC2LGhVThC4zRQsgZL3IK6+gUqSEpRkzWqRAVcc0VODQhA6Ncl3ShpVV8ccb0pMU66o0j/5ZTRI6zzI4EWTLFyyO8lJHEAiTi2tKozY1qhPkiLgzIsTNeepwiM8ZGzmVwnHFVzv+L5gHzAPwDMNXxTQ6uySIAAAAASUVORK5CYII=">
@@ -1273,7 +1273,7 @@
   const isMatte = location.hash === '#key', isBug = location.hash === '#bug' || isMatte;
   const $ = id => document.getElementById(id);
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-  const Recs = window.EotaRecords || { from: m => (m.status === 'final' && m.recordsAfter) || m.records || {}, long: (on, r, k, t) => on ? ((r || {})[k] || {}).overall || '' : t || '', short: (on, r, k, t) => on ? ((r || {})[k] || {}).overall || '' : t || '', field() {} }; // each team's record (team-records.js)
+  const Recs = window.EotaRecords || { from: m => (m.status === 'final' && m.recordsAfter) || m.records || {}, long: (on, r, k, t) => on ? ((r || {})[k] || {}).overall || '' : t || '', short: (on, r, k, t) => on ? ((r || {})[k] || {}).overall || '' : t || '', keep: (r, k, t) => ((r || {})[k] || {}).overall || t || '', field() {} }; // each team's record (team-records.js)
   const hex = (v, fb) => /^#[0-9a-f]{6}$/i.test(v || '') ? v : fb;
   const SIDES = ['away', 'home'];
   const FBCA = { bg: '#063E0C', fg: '#EAAF0F' };
@@ -1635,7 +1635,9 @@
     // A title card that's up takes a record that changed (the final), in place
     const recsLive = () => {
       if (shownGfx !== 'match' && shownGfx !== 'title') return;
-      for (const [side, P] of [['away', 'L'], ['home', 'R']]) { const n = $((shownGfx === 'match' ? 'mt' : 'tcTx') + P).querySelector(shownGfx === 'match' ? '.rc' : '.s3'), t = recLong(side); if (n && t && n.textContent !== t) n.textContent = t; }
+      for (const [side, P] of [['away', 'L'], ['home', 'R']]) { const n = $((shownGfx === 'match' ? 'mt' : 'tcTx') + P).querySelector(shownGfx === 'match' ? '.rc' : '.s3'), t = recLong(side); if (!n) continue;
+        // (on the full-screen card a team with no record keeps the line's room when the other has one, unseen)
+        const ph = shownGfx === 'match' && !t && SIDES.some(sd => recLong(sd)), show = t || (ph ? '\u00a0' : ''); n.classList.toggle('ph', ph); if (n.textContent !== show) n.textContent = show; }
     };
     let shownNode = '';
     const enter = name => {
@@ -2888,7 +2890,7 @@
       manUndo = [];
     }
     // By hand from now on: the records showing go in Game setup's boxes, so they stay up
-    if (b.dataset.src === 'hand' && s.src === 'keeper' && s.skRecords) for (const sd of SIDES) s.teams[sd].rec = Recs.short(true, s.skRecords, sd);
+    if (b.dataset.src === 'hand' && s.src === 'keeper') for (const sd of SIDES) s.teams[sd].rec = Recs.keep(s.skRecords, sd, s.teams[sd].rec);
     s.src = b.dataset.src;
     // The stat keeper stays connected by hand too: the batting order panel and the stats graphics still use it,
     // only the score, inning, count, outs and runners on the bug come from the buttons

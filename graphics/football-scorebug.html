@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The version: the date of the change, and a letter for each change that day. It goes up with every change (see version.js). -->
-<meta name="eota-version" content="2026.12.22d">
+<meta name="eota-version" content="2026.12.22e">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EOTA Football Scorebug</title>
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAEH0lEQVR42u2WS2xVVRSG/3/tc24vbS99UUoFLgq0xYpIkRSkEA3MfATFCDhgYBz4SoxxqImOjBGZiK+ZJkaQmBBifESDTkRTJTyKwYC1xdsCLdzb1r7u49xz9l4OemlT7MDEMOufNVnJ2uvLztrrz2Zi9RLcSgluseYB84D/L+9mIOEUS6p0a7NL1rmKMpC0VscL+GNQfuo2uWKp5j/KlNVWTvUlIQKn6GhyD6+3VQvUNxDCulJpY7W2Jd3wpAxP0ggIkAABgDc6TKVzAHQqFB1NdluzCyKQ6Enz527vbD8H/pa4j/IyBBHuWe4GRjmS5dSRad2UTotTVnH4mQIFAJbVaCwm352Td7/3MhNsaVRrNTPBsTw3rXRv7S4ao9ZhYJTOsaoCRzrNoU6vMo4De4KldXjtqN/VJyIz9y7NYPtakPAMsgVW1+Lgt8xM8MDeYjFCT9osqrSnU+b8FbQsBUBr9c6lUNXyWnalFMCO1ujJDqXhU+noxb7YHEMey6pn8MInsVRGysq0L8NXHyk+ttG+d9zzPY152Lwq6ur3t78ZE+CdfcG6JF4+5HX1m5GsAth1rw2KyBbcjjW6OOGnJzj9EEoACjyDP69Lb7o0qaFJCUMLxWQe1XEsSiAR1wsDAiAIGY/hUkZ+v0qAd9S7+1td3xDT4+y4Sx5abz8+4U0DSntARWRx+Nngx1fyv71RaFvhLg6yPI7qSkQOJChoWAgReAIhoCjzVAQAdrbZ2gb56qzZ/40vBrs2RiKwOtceVFeoc6iuRNzH0CQLRWxYYeOe5ENGlvUL1Tl4nvqm9GCcQzyGRzdEhTGe6JbTKdOdCjc3YUPSnUrJLIASnsHu98u6r4lvdCzHe1bYyHFNox75RQohayu0GIFEw0Isq9EgpGdI4oEW27qc4xP69t5QEVbEVMjd7dGpVGw2QGEVOhWA78ETNtagL4Mn2m1tpV4dwevHYqpoX+kiC3ej+PGNlsRkASJKIFdkNq/bW11dpQ5PcgZQHgOJz54PcgEaqvHSp7HPT5p9H/r79xYB/NojB4/7l0e4arG7vd6NB0hWIB+iPqEPrrdhxKc/il0cNCIw1CPPBVvu5p5N0Qc/+DND7r2O3uvIjMM3yAa4b7VdlNDOXjnXz/NX5Otz5vII1y53O9uss8gV+dcgR3PY0mRHI/PlGZ5OmWyAiTxGczzc6fVfQ/tKN2uTfQOhOuXWZrut2eWKAHBhQBqqdNNqe/Sktziht9VoEGJBDEdPmb5hRo6eqCpDC2LGhVThC4zRQsgZL3IK6+gUqSEpRkzWqRAVcc0VODQhA6Ncl3ShpVV8ccb0pMU66o0j/5ZTRI6zzI4EWTLFyyO8lJHEAiTi2tKozY1qhPkiLgzIsTNeepwiM8ZGzmVwnHFVzv+L5gHzAPwDMNXxTQ6uySIAAAAASUVORK5CYII=">
@@ -2001,7 +2001,7 @@
   let s = read();
   // Each team's record: the stat keeper's when connected to it, else the one typed in Game setup (team-records.js). Long
   // for the title cards ("12-3 \u00b7 4-1 District"), short for the bug.
-  const Recs = window.EotaRecords || { from: m => (m.status === 'final' && m.recordsAfter) || m.records || {}, long: (on, r, k, t) => on ? ((r || {})[k] || {}).overall || '' : t || '', short: (on, r, k, t) => on ? ((r || {})[k] || {}).overall || '' : t || '', field() {} };
+  const Recs = window.EotaRecords || { from: m => (m.status === 'final' && m.recordsAfter) || m.records || {}, long: (on, r, k, t) => on ? ((r || {})[k] || {}).overall || '' : t || '', short: (on, r, k, t) => on ? ((r || {})[k] || {}).overall || '' : t || '', keep: (r, k, t) => ((r || {})[k] || {}).overall || t || '', field() {} };
   const recLong = side => Recs.long(!!s.recSk, s.skRecords, side, s[side].rec);
   const recShort = side => Recs.short(!!s.recSk, s.skRecords, side, s[side].rec);
   let bc = null; try { bc = new BroadcastChannel(STORE); } catch (e) {}
@@ -3932,7 +3932,7 @@
   // Records come from the stat keeper while following it. Follow turned off: the one showing goes in the box
   const recFollow = () => {
     if (!!s.recSk === follow) return;
-    if (follow) s.skRecords = null; else for (const k of ['home', 'away']) if (s.skRecords) s[k].rec = recShort(k);
+    if (follow) s.skRecords = null; else for (const k of ['home', 'away']) s[k].rec = Recs.keep(s.skRecords, k, s[k].rec);
     s.recSk = follow; save();
   };
   setTimeout(recFollow, 0);
@@ -3962,6 +3962,8 @@
   try { const m = JSON.parse(localStorage.getItem(SHARE_LS) || '{}'); if (Array.isArray(m.sent)) Object.assign(shareMem, m); } catch (e) { /* starts fresh */ }
   const shareKeep = o => { if (Object.keys(o).every(k => shareMem[k] === o[k])) return; Object.assign(shareMem, o); try { localStorage.setItem(SHARE_LS, JSON.stringify(shareMem)); } catch (e) {} };
   const shareOwner = g => { const c = g.meta.clock; if (c && c.startedAt) shareKeep({ own: shareMem.sent.includes(c.startedAt) ? 'mine' : 'theirs' }); return shareMem.own; };
+  // The last few sends, always with the one shared now (sends that fail for a while would push it off the list)
+  const shareSent = (g, now) => { const at = (g.meta.clock || {}).startedAt, sent = shareMem.sent; return [...(sent.includes(at) ? [at] : []), ...[...sent.filter(t => t !== at), now].slice(-7)]; };
   let shareSig = '', shareAnchor = null, shareAt = 0, shareBusy = false, shareMsg = '', shareWait = 0, shareOn = false, qtrSeen = null;
   const sharePost = (g, key, meta) => fetch(STAT_API + '/meta?game=football', { method: 'POST', signal: AbortSignal.timeout(8000), headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key }, body: JSON.stringify({ gameId: g.meta.gameId, meta }) });
   const shareClock = async () => {
@@ -3993,23 +3995,24 @@
       if (q !== '2Q' || (shareMem.half === gid && s.qtr !== 'HALF')) meta.status = '';
     } else if (shareMem.due === gid && q === '2Q' && g.events.some(e => e.type === 'play')) meta.status = 'half';
     if (!Object.keys(meta).length) {
-      shareMsg = sameQ ? own === 'theirs' ? 'other' : 'ok' : s.qtr === 'HALF' || s.qtr === 'FINAL' || bugQ === 'OT' && !s.otLen ? '' : 'quarter'; return;
+      const c = g.meta.clock, on = !!(c && g.meta.clockSrc && now - (g.meta.clockAt || 0) < 150000); // another computer's is really being shared now
+      shareMsg = sameQ ? own !== 'theirs' ? 'ok' : on ? 'other' : 'start' : s.qtr === 'HALF' || s.qtr === 'FINAL' || bugQ === 'OT' && !s.otLen ? '' : 'quarter'; return;
     }
     shareBusy = true;
     try {
-      if (meta.clock) shareKeep({ sent: [...shareMem.sent, now].slice(-8) }); // (before it goes: the answer can be lost)
+      if (meta.clock) shareKeep({ sent: shareSent(g, now) }); // (before it goes: the answer can be lost)
       const r = await sharePost(g, key, meta);
       if (r.ok) {
         shareWait = Date.now() + 250;
         if (meta.clock) { shareSig = sig; shareAnchor = anchor; shareAt = now; shareOn = true; shareMsg = 'ok'; if (clockPressed <= now) clockPressed = 0; }
         else if (meta.clockSrc === '') { shareSig = ''; shareOn = false; shareMsg = ''; }
         if (meta.status === 'half') shareKeep({ due: '', half: gid }); else if (meta.status === '') shareKeep({ half: '' });
-      } else { shareMsg = r.status === 401 ? 'badkey' : 'down'; shareWait = now + (r.status === 401 ? 15000 : 3000); } // (a new game: the connection brings it)
+      } else { shareKeep({ sent: shareMem.sent.filter(t => t !== now) }); shareMsg = r.status === 401 ? 'badkey' : 'down'; shareWait = now + (r.status === 401 ? 15000 : 3000); } // (a new game: the connection brings it)
     } catch (e) { shareMsg = 'down'; shareWait = Date.now() + 3000; }
     finally { shareBusy = false; }
   };
   const SHARE_TEXT = { ok: 'Game clock shared with the stat keeper.', key: 'Enter the stat keeper key once on this computer to share the game clock.', badkey: "That stat keeper key was turned down. Check it with Mr. Lee.",
-    down: "Couldn't share the game clock. Trying again.", other: 'Another computer\'s scorebug is sharing the game clock. Start, stop or set the clock here to share this one instead.', quarter: 'The game clock is shared once this page and the stat keeper are on the same quarter.' };
+    down: "Couldn't share the game clock. Trying again.", other: 'Another computer\'s scorebug is sharing the game clock. Start, stop or set the clock here to share this one instead.', start: 'The game clock isn\'t being shared. Start, stop or set it here to share it from this computer.', quarter: 'The game clock is shared once this page and the stat keeper are on the same quarter.' };
   const shareTick = () => {
     shareClock().catch(e => console.error(e));
     const t = SHARE_TEXT[shareMsg] || ''; if ($('clockShareStatus').textContent !== t) $('clockShareStatus').textContent = t;

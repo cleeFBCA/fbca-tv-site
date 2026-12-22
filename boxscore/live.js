@@ -705,11 +705,15 @@
       const first = Math.min(...today.map(g => Date.parse(g.start))) - STATS_LEAD_MS, m = s.meta || {};
       const started = Math.max(...[m.startedAt, m.liveAt].filter(t => t >= first), 0);
       const plays = Math.min(...(s.events || []).map(e => e.at || 0).filter(t => t >= first));
-      // New Game can be pressed early (right after the first game): with no "Start the game", and New Game pressed after the
-      // first game's start (not before it: that's the first game, starting late), the first play says which. It can come a
-      // few minutes before the scheduled time.
-      const late = !(m.liveAt >= first) && m.startedAt > first + STATS_LEAD_MS && isFinite(plays) && today.filter(g => Date.parse(g.start) - 10 * 60000 <= plays).sort((a, b) => Date.parse(b.start) - Date.parse(a.start))[0];
-      if (late && late !== today.reduce((a, b) => Date.parse(b.start) < Date.parse(a.start) ? b : a)) return late;
+      // New Game can be pressed early (right after the first game): with no "Start the game", the first play says which. It
+      // can come a few minutes before the scheduled time. Is it that, or the first game starting late? The team's saved
+      // label says ("FBCA Girls"); with none, New Game pressed before the first game's start means the first game.
+      const late = !(m.liveAt >= first) && isFinite(plays) && today.filter(g => Date.parse(g.start) - 10 * 60000 <= plays).sort((a, b) => Date.parse(b.start) - Date.parse(a.start))[0];
+      if (late && late !== today.reduce((a, b) => Date.parse(b.start) < Date.parse(a.start) ? b : a)) {
+        const said = [...new Set((JSON.stringify([m.saved, m.names]).match(/\b(girls|boys)\b/gi) || []).map(x => x.toLowerCase()))], its = said.length === 1 ? today.filter(g => String(g.sport).toLowerCase().includes(said[0])) : [];
+        if (its.length === 1) return its[0];
+        if (m.startedAt > first + STATS_LEAD_MS) return late;
+      }
       const at = started || plays;
       return isFinite(at) ? scheduleFor(schedule, sched.sport, at) || sched.game : sched.game;
     };
