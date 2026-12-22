@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The version: the date of the change, and a letter for each change that day. It goes up with every change (see version.js). -->
-<meta name="eota-version" content="2026.12.22c">
+<meta name="eota-version" content="2026.12.22d">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EOTA Baseball Scorebug</title>
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAEH0lEQVR42u2WS2xVVRSG/3/tc24vbS99UUoFLgq0xYpIkRSkEA3MfATFCDhgYBz4SoxxqImOjBGZiK+ZJkaQmBBifESDTkRTJTyKwYC1xdsCLdzb1r7u49xz9l4OemlT7MDEMOufNVnJ2uvLztrrz2Zi9RLcSgluseYB84D/L+9mIOEUS6p0a7NL1rmKMpC0VscL+GNQfuo2uWKp5j/KlNVWTvUlIQKn6GhyD6+3VQvUNxDCulJpY7W2Jd3wpAxP0ggIkAABgDc6TKVzAHQqFB1NdluzCyKQ6Enz527vbD8H/pa4j/IyBBHuWe4GRjmS5dSRad2UTotTVnH4mQIFAJbVaCwm352Td7/3MhNsaVRrNTPBsTw3rXRv7S4ao9ZhYJTOsaoCRzrNoU6vMo4De4KldXjtqN/VJyIz9y7NYPtakPAMsgVW1+Lgt8xM8MDeYjFCT9osqrSnU+b8FbQsBUBr9c6lUNXyWnalFMCO1ujJDqXhU+noxb7YHEMey6pn8MInsVRGysq0L8NXHyk+ttG+d9zzPY152Lwq6ur3t78ZE+CdfcG6JF4+5HX1m5GsAth1rw2KyBbcjjW6OOGnJzj9EEoACjyDP69Lb7o0qaFJCUMLxWQe1XEsSiAR1wsDAiAIGY/hUkZ+v0qAd9S7+1td3xDT4+y4Sx5abz8+4U0DSntARWRx+Nngx1fyv71RaFvhLg6yPI7qSkQOJChoWAgReAIhoCjzVAQAdrbZ2gb56qzZ/40vBrs2RiKwOtceVFeoc6iuRNzH0CQLRWxYYeOe5ENGlvUL1Tl4nvqm9GCcQzyGRzdEhTGe6JbTKdOdCjc3YUPSnUrJLIASnsHu98u6r4lvdCzHe1bYyHFNox75RQohayu0GIFEw0Isq9EgpGdI4oEW27qc4xP69t5QEVbEVMjd7dGpVGw2QGEVOhWA78ETNtagL4Mn2m1tpV4dwevHYqpoX+kiC3ej+PGNlsRkASJKIFdkNq/bW11dpQ5PcgZQHgOJz54PcgEaqvHSp7HPT5p9H/r79xYB/NojB4/7l0e4arG7vd6NB0hWIB+iPqEPrrdhxKc/il0cNCIw1CPPBVvu5p5N0Qc/+DND7r2O3uvIjMM3yAa4b7VdlNDOXjnXz/NX5Otz5vII1y53O9uss8gV+dcgR3PY0mRHI/PlGZ5OmWyAiTxGczzc6fVfQ/tKN2uTfQOhOuXWZrut2eWKAHBhQBqqdNNqe/Sktziht9VoEGJBDEdPmb5hRo6eqCpDC2LGhVThC4zRQsgZL3IK6+gUqSEpRkzWqRAVcc0VODQhA6Ncl3ShpVV8ccb0pMU66o0j/5ZTRI6zzI4EWTLFyyO8lJHEAiTi2tKozY1qhPkiLgzIsTNeepwiM8ZGzmVwnHFVzv+L5gHzAPwDMNXxTQ6uySIAAAAASUVORK5CYII=">
@@ -22,6 +22,7 @@
 <script src="teams.js"></script>
 <link rel="stylesheet" href="defense.css">
 <script src="defense.js"></script>
+<script src="team-records.js"></script>
 <!--
   Baseball / softball scorebug for Eagles on the Air. Same page, three ways:
     baseball-scorebug.html        the control page (laptop screen)
@@ -1272,6 +1273,7 @@
   const isMatte = location.hash === '#key', isBug = location.hash === '#bug' || isMatte;
   const $ = id => document.getElementById(id);
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const Recs = window.EotaRecords || { from: m => (m.status === 'final' && m.recordsAfter) || m.records || {}, long: (on, r, k, t) => on ? ((r || {})[k] || {}).overall || '' : t || '', short: (on, r, k, t) => on ? ((r || {})[k] || {}).overall || '' : t || '', field() {} }; // each team's record (team-records.js)
   const hex = (v, fb) => /^#[0-9a-f]{6}$/i.test(v || '') ? v : fb;
   const SIDES = ['away', 'home'];
   const FBCA = { bg: '#063E0C', fg: '#EAAF0F' };
@@ -1387,13 +1389,8 @@
     };
     // A team's ranking ("5"), small and raised before its name on the title cards; none, nothing
     const rankTag = t => { const rk = String(t.rank || '').replace(/\D/g, '').replace(/^0+/, '').slice(0, 3); return rk ? [el('b', 'rk', rk)] : []; };
-    // Each team's record: the one typed for the team here, else the stat keeper's (s.skRecords; after the final, with
-    // this game in it): "12-3 \u00b7 4-1 District". A typed one that's the record going in goes up at the final too.
-    function recLong(side) {
-      const r = (s.skRecords || {})[side] || {}, typed = String(s.teams[side].rec || '').trim();
-      if (typed) return typed === r.was && r.overall ? r.overall : typed;
-      return [r.overall, r.district && r.district + ' District'].filter(Boolean).join(' \u00b7 ');
-    }
+    // Each team's record, for the title cards: "12-3 \u00b7 4-1 District"
+    function recLong(side) { return Recs.long(s.src === 'keeper', s.skRecords, side, s.teams[side].rec); }
     const fillTc = g => {
       for (const [side, L] of [['away', 'L'], ['home', 'R']]) {
         const t = s.teams[side];
@@ -2013,11 +2010,8 @@
     try { onKeeperIn(added); kErr = ''; }
     catch (e) { console.error(e); kErr = e.message || 'error'; renderCtl(); }
   };
-  // The stat keeper's records as they are now (was: the overall record going in, once the game is final)
-  const keeperRecs = m => { const fin = m.status === 'final' && m.recordsAfter, r = fin || m.records || {};
-    return Object.fromEntries(['home', 'away'].map(k => [k, { ...(r[k] || {}), ...(fin ? { was: ((m.records || {})[k] || {}).overall || '' } : {}) }])); };
   const onKeeperIn = added => {
-    const recs = keeperRecs(kg.meta); if (JSON.stringify(recs) !== JSON.stringify(s.skRecords || {})) { s.skRecords = recs; save(); }
+    const recs = Recs.from(kg.meta); if (JSON.stringify(recs) !== JSON.stringify(s.skRecords || {})) { s.skRecords = recs; save(); }
     stats = BB.compute(kg.meta, kg.events);
     const now = Date.now();
     // Only a play that just happened flashes (or brings the pitch speed up again). That used to be judged by the time on
@@ -2767,7 +2761,7 @@
     const school = f('school'), name = f('name'), abbr = f('abbr'), rec = f('rec'), rank = f('rank'), bg = f('bg'), fg = f('fg');
     rank.maxLength = 3; rank.inputMode = 'numeric'; rank.placeholder = 'None';
     bg.type = fg.type = 'color'; abbr.maxLength = 5; school.maxLength = 40; name.maxLength = 24;
-    school.placeholder = side === 'home' ? 'Fort Bend Christian Academy' : 'The Kinkaid School'; name.placeholder = side === 'home' ? 'Eagles' : 'Falcons'; abbr.placeholder = 'FBCA'; rec.placeholder = '12-4';
+    school.placeholder = side === 'home' ? 'Fort Bend Christian Academy' : 'The Kinkaid School'; name.placeholder = side === 'home' ? 'Eagles' : 'Falcons'; abbr.placeholder = 'FBCA'; rec.placeholder = 'Optional, e.g. 12-4';
     const lab = (t, i) => { const l = el('label', null, t); i.setAttribute('aria-label', (side === 'home' ? 'Home ' : 'Away ') + t.replace(/\s*\(.*\)\s*$/, '')); return [l, i]; };
     const file = el('input'); file.type = 'file'; file.accept = 'image/*';
     const known = el('select'), thumb = el('div', 'thumb'), clear = el('button', 'sm', 'No logo');
@@ -2789,7 +2783,7 @@
     const two = (a, b) => { const d = el('div', 'two'); const x = el('div'), y = el('div'); x.append(...a); y.append(...b); d.append(x, y); return d; };
     box.append(el('label', null, 'Saved teams (names, mascot, colors and logo; shared by every scorebug and computer)'), savedRow, savedSt,
       ...lab('Full team name (the title cards and lineups)', school), ...lab('Mascot (the big line on the title cards)', name),
-      two(lab('Short name (on the scorebug)', abbr), lab('Record (optional, e.g. 12-4)', rec)),
+      two(lab('Short name (on the scorebug)', abbr), lab('Record', rec)),
       two(lab('Ranking (optional, e.g. 5)', rank), [Object.assign(el('p', 'hint', 'Shows as a small 5 on the corner of the team\'s logo on the bug. Leave it empty for no ranking.'), { style: 'margin:22px 0 0' })]),
       two(lab('Team color', bg), lab('Text color', fg)), restore,
       el('label', null, 'Logo'), file, known, logoRow, ...(side === 'home' ? [fbcaRow] : []),
@@ -2840,6 +2834,7 @@
     for (const side of SIDES) {
       const t = s.teams[side], F = teamForms[side];
       for (const k of ['school', 'name', 'abbr', 'rec', 'rank']) setField(F[k], t[k] || '');
+      Recs.field(F.rec, s.src === 'keeper', s.skRecords, side);
       setField(F.bg, hex(t.bg, '#333333').toLowerCase()); setField(F.fg, hex(t.fg, '#ffffff').toLowerCase());
       F.thumb.style.backgroundImage = t.logo ? `url("${t.logo}")` : 'none';
       F.fbcaBtns.forEach(b => b.classList.toggle('active', !!t.logo && t.logo === fbcaUrl[b.dataset.fbl]));
@@ -2892,6 +2887,8 @@
                 bat: (L.bat && L.bat.name) || '', pit: (L.pit && L.pit.name) || '', np: (L.pit && L.pit.np) || 0, pits: {}, ended: null };
       manUndo = [];
     }
+    // By hand from now on: the records showing go in Game setup's boxes, so they stay up
+    if (b.dataset.src === 'hand' && s.src === 'keeper' && s.skRecords) for (const sd of SIDES) s.teams[sd].rec = Recs.short(true, s.skRecords, sd);
     s.src = b.dataset.src;
     // The stat keeper stays connected by hand too: the batting order panel and the stats graphics still use it,
     // only the score, inning, count, outs and runners on the bug come from the buttons

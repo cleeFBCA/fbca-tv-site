@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The version: the date of the change, and a letter for each change that day. It goes up with every change (see version.js). -->
-<meta name="eota-version" content="2026.12.22c">
+<meta name="eota-version" content="2026.12.22d">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EOTA Football Scorebug</title>
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAEH0lEQVR42u2WS2xVVRSG/3/tc24vbS99UUoFLgq0xYpIkRSkEA3MfATFCDhgYBz4SoxxqImOjBGZiK+ZJkaQmBBifESDTkRTJTyKwYC1xdsCLdzb1r7u49xz9l4OemlT7MDEMOufNVnJ2uvLztrrz2Zi9RLcSgluseYB84D/L+9mIOEUS6p0a7NL1rmKMpC0VscL+GNQfuo2uWKp5j/KlNVWTvUlIQKn6GhyD6+3VQvUNxDCulJpY7W2Jd3wpAxP0ggIkAABgDc6TKVzAHQqFB1NdluzCyKQ6Enz527vbD8H/pa4j/IyBBHuWe4GRjmS5dSRad2UTotTVnH4mQIFAJbVaCwm352Td7/3MhNsaVRrNTPBsTw3rXRv7S4ao9ZhYJTOsaoCRzrNoU6vMo4De4KldXjtqN/VJyIz9y7NYPtakPAMsgVW1+Lgt8xM8MDeYjFCT9osqrSnU+b8FbQsBUBr9c6lUNXyWnalFMCO1ujJDqXhU+noxb7YHEMey6pn8MInsVRGysq0L8NXHyk+ttG+d9zzPY152Lwq6ur3t78ZE+CdfcG6JF4+5HX1m5GsAth1rw2KyBbcjjW6OOGnJzj9EEoACjyDP69Lb7o0qaFJCUMLxWQe1XEsSiAR1wsDAiAIGY/hUkZ+v0qAd9S7+1td3xDT4+y4Sx5abz8+4U0DSntARWRx+Nngx1fyv71RaFvhLg6yPI7qSkQOJChoWAgReAIhoCjzVAQAdrbZ2gb56qzZ/40vBrs2RiKwOtceVFeoc6iuRNzH0CQLRWxYYeOe5ENGlvUL1Tl4nvqm9GCcQzyGRzdEhTGe6JbTKdOdCjc3YUPSnUrJLIASnsHu98u6r4lvdCzHe1bYyHFNox75RQohayu0GIFEw0Isq9EgpGdI4oEW27qc4xP69t5QEVbEVMjd7dGpVGw2QGEVOhWA78ETNtagL4Mn2m1tpV4dwevHYqpoX+kiC3ej+PGNlsRkASJKIFdkNq/bW11dpQ5PcgZQHgOJz54PcgEaqvHSp7HPT5p9H/r79xYB/NojB4/7l0e4arG7vd6NB0hWIB+iPqEPrrdhxKc/il0cNCIw1CPPBVvu5p5N0Qc/+DND7r2O3uvIjMM3yAa4b7VdlNDOXjnXz/NX5Otz5vII1y53O9uss8gV+dcgR3PY0mRHI/PlGZ5OmWyAiTxGczzc6fVfQ/tKN2uTfQOhOuXWZrut2eWKAHBhQBqqdNNqe/Sktziht9VoEGJBDEdPmb5hRo6eqCpDC2LGhVThC4zRQsgZL3IK6+gUqSEpRkzWqRAVcc0VODQhA6Ncl3ShpVV8ccb0pMU66o0j/5ZTRI6zzI4EWTLFyyO8lJHEAiTi2tKozY1qhPkiLgzIsTNeepwiM8ZGzmVwnHFVzv+L5gHzAPwDMNXxTQ6uySIAAAAASUVORK5CYII=">
@@ -20,6 +20,7 @@
 <script src="teams.js"></script>
 <link rel="stylesheet" href="titlebar.css">
 <script src="titlebar.js"></script>
+<script src="team-records.js"></script>
 <script src="fan-vote.js"></script>
 <script src="football.js"></script>
 <!--
@@ -1998,16 +1999,11 @@
 
   const read = () => { try { const v = JSON.parse(localStorage.getItem(STORE)); return v && v.v === 1 ? Object.assign(defaults(), v) : defaults(); } catch (e) { return defaults(); } };
   let s = read();
-  // The stat keeper's records as they are now: after the final, with this game in them. was: the overall record going in,
-  // so one typed here that's the same goes up at the final too (any other typed record stays as typed)
-  const keeperRecs = m => { const fin = m.status === 'final' && m.recordsAfter, r = fin || m.records || {};
-    return Object.fromEntries(['home', 'away'].map(k => [k, { ...(r[k] || {}), ...(fin ? { was: ((m.records || {})[k] || {}).overall || '' } : {}) }])); };
-  const typedRec = (typed, r) => { const t = String(typed || '').trim(); return t && t === (r || {}).was ? r.overall || t : t; };
-  // Each team's record: the one typed in Game setup, else the stat keeper's (s.skRecords). Long, for the title cards:
-  // "8-2 \u00b7 4-1 District". Short, for the bug: the overall record.
-  const recOf = side => (s.skRecords || {})[side] || {};
-  const recLong = side => typedRec(s[side].rec, recOf(side)) || [recOf(side).overall, recOf(side).district && recOf(side).district + ' District'].filter(Boolean).join(' \u00b7 ');
-  const recShort = side => typedRec(s[side].rec, recOf(side)) || recOf(side).overall || '';
+  // Each team's record: the stat keeper's when connected to it, else the one typed in Game setup (team-records.js). Long
+  // for the title cards ("12-3 \u00b7 4-1 District"), short for the bug.
+  const Recs = window.EotaRecords || { from: m => (m.status === 'final' && m.recordsAfter) || m.records || {}, long: (on, r, k, t) => on ? ((r || {})[k] || {}).overall || '' : t || '', short: (on, r, k, t) => on ? ((r || {})[k] || {}).overall || '' : t || '', field() {} };
+  const recLong = side => Recs.long(!!s.recSk, s.skRecords, side, s[side].rec);
+  const recShort = side => Recs.short(!!s.recSk, s.skRecords, side, s[side].rec);
   let bc = null; try { bc = new BroadcastChannel(STORE); } catch (e) {}
 
   // ---------- Clock math ----------
@@ -3896,8 +3892,8 @@
     $(box).checked = false;
     $(fKind + 'Line').textContent = 'The stat keeper has moved on, and its score is on the bug: this panel now plays the animation without adding points.';
   };
-  // Each team's record, for the bug and the title cards (one typed in Game setup goes first)
-  const fRecs = () => { const r = keeperRecs(fGame.meta || {}); if (JSON.stringify(r) !== JSON.stringify(s.skRecords || {})) { s.skRecords = r; save(); } };
+  // Each team's record, for the bug and the title cards 
+  const fRecs = () => { const r = Recs.from(fGame.meta); if (JSON.stringify(r) !== JSON.stringify(s.skRecords || {})) { s.skRecords = r; save(); } };
   const fApply = fresh => {
     if (!follow || !fGame) return;
     // Nothing logged yet (or a new game): the bug is left as it is
@@ -3933,10 +3929,17 @@
     if (toNow) { s.note = { kind: 'to', side: lastE.side }; s.toCall = { side: lastE.side, at: Date.now() }; if (s.clock.run) setClock(clockMs(s.clock), false, true); s.play.on = false; } else clearTO();
     save();
   };
+  // Records come from the stat keeper while following it. Follow turned off: the one showing goes in the box
+  const recFollow = () => {
+    if (!!s.recSk === follow) return;
+    if (follow) s.skRecords = null; else for (const k of ['home', 'away']) if (s.skRecords) s[k].rec = recShort(k);
+    s.recSk = follow; save();
+  };
+  setTimeout(recFollow, 0);
   $('follow').checked = follow;
   $('follow').onchange = e => {
     follow = e.target.checked; localStorage.setItem(FOLLOW_KEY, follow ? '1' : '0');
-    fLast = ''; fHeld = ''; fFired = ''; fFilled = ''; fHeldNow = false; fHoldSave();
+    fLast = ''; fHeld = ''; fFired = ''; fFilled = ''; fHeldNow = false; fHoldSave(); recFollow();
     if (follow) fLine('Connecting to the stat keeper…');
     else fLine('The score, down and distance, possession and timeouts come from the football stat keeper\'s plays. A button here still changes them until the next play.');
     fConnect();
@@ -4069,7 +4072,7 @@
       <label class="f">Full team name (kept with the saved team)<input data-k="full" maxlength="40" placeholder="${side === 'home' ? 'Fort Bend Christian Academy' : 'The Village School'}"></label>
       <label class="f">Mascot (kept with the saved team)<input data-k="mascot" maxlength="24" placeholder="${side === 'home' ? 'Eagles' : 'Vikings'}"></label>
       <div class="f2"><div><label class="f">Short name (on the scorebug)<input data-k="name" maxlength="18"></label><p class="note fitnote" style="margin-top:4px"></p></div>
-        <label class="f">Record (optional, e.g. 8-2)<input data-k="rec" maxlength="8"></label></div>
+        <label class="f">Record<input data-k="rec" maxlength="8" placeholder="Optional, e.g. 8-2"></label></div>
       <div class="f2"><label class="f">Ranking (optional, e.g. 5)<input data-k="rank" maxlength="3" inputmode="numeric" placeholder="None"></label>
         <p class="note" style="align-self:end;margin:0 0 4px">Shows as a small number before the team name on the bug. Leave it empty for no ranking.</p></div>
       <div class="f2"><label class="f">Team color<input data-k="bg" type="color" class="wide"></label><label class="f">Text color<input data-k="fg" type="color" class="wide"></label></div>
@@ -4128,6 +4131,7 @@
     for (const side of ['away', 'home']) {
       const d = setupBox[side], t = s[side], q = c => d.querySelector(c);
       d.querySelectorAll('[data-k]').forEach(inp => setVal(inp, String(t[inp.dataset.k] || (inp.type === 'color' ? '#555555' : ''))));
+      Recs.field(d.querySelector('[data-k="rec"]'), !!s.recSk, s.skRecords, side);
       q('.fitnote').textContent = fitNote(t);
       const thumb = q('.thumb'); thumb.style.background = t.bg;
       const lgKey = t.logo || '';
@@ -4149,7 +4153,7 @@
   $('btnNewGame').onclick = () => {
     if (!confirm(`Reset the game? Both scores go to 0, the clock to the start of the 1st, and timeouts to ${s.toHalf}. The teams stay.`)) return;
     ['away', 'home'].forEach(k => { s[k].score = 0; s[k].to = s.toHalf; });
-    if (!follow) s.skRecords = {}; s.qtr = '1'; setClock(qtrLen('1'), false, true); s.down = 1; s.dist = 10; s.poss = ''; s.note = null; s.td = null; s.play.on = false;
+    s.qtr = '1'; setClock(qtrLen('1'), false, true); s.down = 1; s.dist = 10; s.poss = ''; s.note = null; s.td = null; s.play.on = false;
     save();
   };
   // Load from schedule: the football games; picking one fills in the opponent and puts the home team on the right.

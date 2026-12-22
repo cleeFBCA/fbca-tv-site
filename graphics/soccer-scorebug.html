@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The version: the date of the change, and a letter for each change that day. It goes up with every change (see version.js). -->
-<meta name="eota-version" content="2026.12.22a">
+<meta name="eota-version" content="2026.12.22b">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EOTA Soccer Scorebug</title>
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAEH0lEQVR42u2WS2xVVRSG/3/tc24vbS99UUoFLgq0xYpIkRSkEA3MfATFCDhgYBz4SoxxqImOjBGZiK+ZJkaQmBBifESDTkRTJTyKwYC1xdsCLdzb1r7u49xz9l4OemlT7MDEMOufNVnJ2uvLztrrz2Zi9RLcSgluseYB84D/L+9mIOEUS6p0a7NL1rmKMpC0VscL+GNQfuo2uWKp5j/KlNVWTvUlIQKn6GhyD6+3VQvUNxDCulJpY7W2Jd3wpAxP0ggIkAABgDc6TKVzAHQqFB1NdluzCyKQ6Enz527vbD8H/pa4j/IyBBHuWe4GRjmS5dSRad2UTotTVnH4mQIFAJbVaCwm352Td7/3MhNsaVRrNTPBsTw3rXRv7S4ao9ZhYJTOsaoCRzrNoU6vMo4De4KldXjtqN/VJyIz9y7NYPtakPAMsgVW1+Lgt8xM8MDeYjFCT9osqrSnU+b8FbQsBUBr9c6lUNXyWnalFMCO1ujJDqXhU+noxb7YHEMey6pn8MInsVRGysq0L8NXHyk+ttG+d9zzPY152Lwq6ur3t78ZE+CdfcG6JF4+5HX1m5GsAth1rw2KyBbcjjW6OOGnJzj9EEoACjyDP69Lb7o0qaFJCUMLxWQe1XEsSiAR1wsDAiAIGY/hUkZ+v0qAd9S7+1td3xDT4+y4Sx5abz8+4U0DSntARWRx+Nngx1fyv71RaFvhLg6yPI7qSkQOJChoWAgReAIhoCjzVAQAdrbZ2gb56qzZ/40vBrs2RiKwOtceVFeoc6iuRNzH0CQLRWxYYeOe5ENGlvUL1Tl4nvqm9GCcQzyGRzdEhTGe6JbTKdOdCjc3YUPSnUrJLIASnsHu98u6r4lvdCzHe1bYyHFNox75RQohayu0GIFEw0Isq9EgpGdI4oEW27qc4xP69t5QEVbEVMjd7dGpVGw2QGEVOhWA78ETNtagL4Mn2m1tpV4dwevHYqpoX+kiC3ej+PGNlsRkASJKIFdkNq/bW11dpQ5PcgZQHgOJz54PcgEaqvHSp7HPT5p9H/r79xYB/NojB4/7l0e4arG7vd6NB0hWIB+iPqEPrrdhxKc/il0cNCIw1CPPBVvu5p5N0Qc/+DND7r2O3uvIjMM3yAa4b7VdlNDOXjnXz/NX5Otz5vII1y53O9uss8gV+dcgR3PY0mRHI/PlGZ5OmWyAiTxGczzc6fVfQ/tKN2uTfQOhOuXWZrut2eWKAHBhQBqqdNNqe/Sktziht9VoEGJBDEdPmb5hRo6eqCpDC2LGhVThC4zRQsgZL3IK6+gUqSEpRkzWqRAVcc0VODQhA6Ncl3ShpVV8ccb0pMU66o0j/5ZTRI6zzI4EWTLFyyO8lJHEAiTi2tKozY1qhPkiLgzIsTNeepwiM8ZGzmVwnHFVzv+L5gHzAPwDMNXxTQ6uySIAAAAASUVORK5CYII=">
@@ -22,6 +22,7 @@
 <script src="teams.js"></script>
 <link rel="stylesheet" href="titlebar.css">
 <script src="titlebar.js"></script>
+<script src="team-records.js"></script>
 <script src="fan-vote.js"></script>
 <!--
   Soccer graphics for Eagles on the Air.
@@ -1589,7 +1590,7 @@
       <label for="awayFull">Full team name (the title cards and lineups)</label><input id="awayFull" data-match="awayFull" maxlength="40" placeholder="The Village School">
       <label for="awayMascot">Mascot (the big line on the title card lower third)</label><input id="awayMascot" maxlength="24">
       <div class="two"><div><label for="awayName">Short name (on the scorebug)</label><input id="awayName" maxlength="10"></div>
-        <div><label for="mAwayRec" id="mAwayRecL">Record (optional, e.g. 8-2-1)</label><input id="mAwayRec" data-match="awayRec" maxlength="10"></div></div>
+        <div><label for="mAwayRec" id="mAwayRecL">Record</label><input id="mAwayRec" data-match="awayRec" maxlength="10" placeholder="Optional, e.g. 8-2-1"></div></div>
       <div class="two"><div><label for="mAwayRank">Ranking (optional, e.g. 5)</label><input id="mAwayRank" data-match="awayRank" maxlength="3" inputmode="numeric" placeholder="None"></div>
         <p class="hint" style="align-self:end;margin:0 0 10px">Shows as a small raised 5 before the team name on the bug. Leave it empty for no ranking.</p></div>
       <div class="two"><div><label for="awayBg">Team color</label><input id="awayBg" type="color"></div>
@@ -1612,7 +1613,7 @@
       <label for="homeFull">Full team name (the title cards and lineups)</label><input id="homeFull" data-match="homeFull" maxlength="40" placeholder="Fort Bend Christian Academy">
       <label for="homeMascot">Mascot (the big line on the title card lower third)</label><input id="homeMascot" maxlength="24">
       <div class="two"><div><label for="homeName">Short name (on the scorebug)</label><input id="homeName" maxlength="10"></div>
-        <div><label for="mHomeRec" id="mHomeRecL">Record (optional, e.g. 8-2-1)</label><input id="mHomeRec" data-match="homeRec" maxlength="10"></div></div>
+        <div><label for="mHomeRec" id="mHomeRecL">Record</label><input id="mHomeRec" data-match="homeRec" maxlength="10" placeholder="Optional, e.g. 8-2-1"></div></div>
       <div class="two"><div><label for="mHomeRank">Ranking (optional, e.g. 5)</label><input id="mHomeRank" data-match="homeRank" maxlength="3" inputmode="numeric" placeholder="None"></div>
         <p class="hint" style="align-self:end;margin:0 0 10px">Shows as a small raised 5 before the team name on the bug. Leave it empty for no ranking.</p></div>
       <div class="two"><div><label for="homeBg">Team color</label><input id="homeBg" type="color"></div>
@@ -1869,15 +1870,11 @@
   };
 
   let s = load();
-  // Each team's record: the one typed in Game setup (homeRec / awayRec), else the stat keeper's (s.skRecords; after
-  // the final, with this game in it): "8-2-1 · 3-1 District".
-  // The stat keeper's records as they are now: after the final, with this game in them. was: the overall record going in,
-  // so one typed here that's the same goes up at the final too (any other typed record stays as typed)
-  const keeperRecs = m => { const fin = m.status === 'final' && m.recordsAfter, r = fin || m.records || {};
-    return Object.fromEntries(['home', 'away'].map(k => [k, { ...(r[k] || {}), ...(fin ? { was: ((m.records || {})[k] || {}).overall || '' } : {}) }])); };
-  const typedRec = (typed, r) => { const t = String(typed || '').trim(); return t && t === (r || {}).was ? r.overall || t : t; };
-  const recLong = side => { const r = (s.skRecords || {})[side] || {}, typed = typedRec(s.match[side + 'Rec'], r);
-    return typed || [r.overall, r.district && r.district + ' District'].filter(Boolean).join(' \u00b7 '); };
+  // Each team's record: the stat keeper's when connected to it, else the one typed in Game setup (team-records.js). Long
+  // for the title cards ("12-3 \u00b7 4-1 District"), short for the bug.
+  const Recs = window.EotaRecords || { from: m => (m.status === 'final' && m.recordsAfter) || m.records || {}, long: (on, r, k, t) => on ? ((r || {})[k] || {}).overall || '' : t || '', short: (on, r, k, t) => on ? ((r || {})[k] || {}).overall || '' : t || '', field() {} };
+  const recSk = () => s.sheetOn && s.statFrom === 'keeper';
+  const recLong = side => Recs.long(recSk(), s.skRecords, side, s.match[side + 'Rec']);
   let picsHook = null; // redraws once the saved photos are read back (set for each mode)
   let picsRead = null; // [[reference, photo], ...] once read, for the control page's cleanup
   mediaEntries('spot').then(entries => {
@@ -2407,7 +2404,7 @@
     };
     const renderMatchPanel = () => {
       const m = s.match;
-      const sig = JSON.stringify([m, s.swap, s.home, s.away, s.homeMascot, s.awayMascot, s.skMascots, s.skRecords, s.awayBg, s.awayFg, s.homeLogo.length, s.awayLogo.length, s.homeLogo.slice(-40), s.awayLogo.slice(-40)]);
+      const sig = JSON.stringify([m, s.swap, s.home, s.away, s.homeMascot, s.awayMascot, s.skMascots, recLong('home'), recLong('away'), s.awayBg, s.awayFg, s.homeLogo.length, s.awayLogo.length, s.homeLogo.slice(-40), s.awayLogo.slice(-40)]);
       if (sig === pgSig) return;
       pgSig = sig;
       $('pgTitle').textContent = m.title || 'Soccer'; $('pgSub').textContent = m.sub;
@@ -3037,6 +3034,7 @@
 
     // Pregame + up next
     document.querySelectorAll('[data-match]').forEach(inp => setField(inp.id, s.match[inp.dataset.match] || ''));
+    for (const [sd, S] of [['home', 'Home'], ['away', 'Away']]) Recs.field($('m' + S + 'Rec'), recSk(), s.skRecords, sd);
     setField('oTitle', s.others.title); setField('oRaw', s.others.raw);
     $('nextPreview').replaceChildren(...s.next.map(g => el('li', null,
       fmtGame(g.start, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' · ' + g.sport + (g.homeAway === 'away' ? ' at ' : g.homeAway === 'home' ? ' vs ' : ': ') + g.opponent)));
@@ -3738,7 +3736,8 @@
   };
   // The stat keeper's game goes with the connection: kept, it froze the player menus, lower third stats and goal picks
   // where they were (the minute read, which fills them in without the connection, skipped while it was there).
-  const stopSheet = () => { s.sheetOn = false; sheetGen++; sheetFails = 0; sheetTimes = []; keeperStop(); skGame = null; rosterRead(); };
+  // (disconnected: the records showing go in Game setup's boxes, so they stay up)
+  const stopSheet = () => { if (recSk() && s.skRecords) for (const sd of ['home', 'away']) s.match[sd + 'Rec'] = Recs.short(true, s.skRecords, sd); s.sheetOn = false; sheetGen++; sheetFails = 0; sheetTimes = []; keeperStop(); skGame = null; rosterRead(); };
 
   // ---- Soccer stat keeper page: plays arrive over a WebSocket from the eota-stat-keeper worker (game "soccer") ----
   // They're turned into the same team stats, cards and goal list the Excel sheet gives.
@@ -4227,8 +4226,8 @@
   const keeperApply = () => {
     const km = skGame.meta.mascots || {};
     if (JSON.stringify(km) !== JSON.stringify(s.skMascots || {})) { s.skMascots = km; save(); skMascotSave(); }
-    // The stat keeper's records (Game setup's Record, when typed, still goes first)
-    const kr = keeperRecs(skGame.meta);
+    // The stat keeper's records
+    const kr = Recs.from(skGame.meta);
     if (JSON.stringify(kr) !== JSON.stringify(s.skRecords || {})) { s.skRecords = kr; save(); }
     const data = keeperData(skGame), { at, err, ...prev } = s.sheet;
     if (!at || err || JSON.stringify(data) !== JSON.stringify(prev)) {
@@ -4239,7 +4238,7 @@
   const STATS_OFF = 'Disconnect the stats during the game? The stats panel, goal list and player stats will stop updating, and the bug\'s score and cards will stop following them.';
   $('btnKeeper').onclick = () => {
     if (s.sheetOn) { if (!okToDisconnect(STATS_OFF)) return; stopSheet(); save(); return; }
-    s.sheetOn = true; s.sheet = { at: 0, err: '', home: {}, away: {}, goals: [] }; s.sheetPrev = {}; skGame = null;
+    s.sheetOn = true; s.sheet = { at: 0, err: '', home: {}, away: {}, goals: [] }; s.sheetPrev = {}; skGame = null; s.skRecords = null;
     save(); startSheet();
   };
   $('statFrom').addEventListener('change', e => {

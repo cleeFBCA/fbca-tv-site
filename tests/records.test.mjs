@@ -17,9 +17,23 @@ for (const [sport, sel] of [['football', '.pan .rec'], ['basketball', '.info .rc
   const p = await pair(sport); await p.show({}); assert.deepEqual(await recs(p, sel), ['3-7', '16-5']); await p.show({ status: 'final', recordsAfter: AFTER }); assert.deepEqual(await recs(p, sel), ['3-8', '17-5']);
   await p.show({ status: '' }); assert.deepEqual(await recs(p, sel), ['3-7', '16-5']); assert.deepEqual([...p.c.errors, ...p.o.errors], []); await p.done();
 });
-test('a record typed on the scorebug: the one going in goes up too, any other stays as typed', async () => {
-  const t = (name, rec) => ({ name, rec, bg: '#063E0C', fg: '#FFFFFF', score: 0, to: 3, fouls: 0, full: '', mascot: '', logo: '' });
-  for (const [sport, sel] of [['football', '.pan .rec'], ['basketball', '.info .rc']]) { const p = await pair(sport, { home: t('FBCA', '16-5'), away: t('TCS', '4-7') }); await p.show({}); assert.deepEqual(await recs(p, sel), ['4-7', '16-5'], sport); await p.show({ status: 'final', recordsAfter: AFTER }); assert.deepEqual(await recs(p, sel), ['4-7', '17-5'], sport); await p.done(); }
+const BUG = { football: '.pan .rec', basketball: '.info .rc', volleyball: '.info .rc' };
+const typed = (sport, h, a) => ['baseball', 'volleyball'].includes(sport) ? { teams: { home: { name: 'Eagles', school: 'FBCA', rec: h, bg: '#063E0C', fg: '#FFFFFF' }, away: { name: 'Lions', school: 'TCS', rec: a, bg: '#1F3A93', fg: '#FFFFFF' } } }
+  : sport === 'soccer' ? { match: { homeRec: h, awayRec: a } } : { home: { name: 'FBCA', rec: h, bg: '#063E0C', fg: '#FFFFFF', score: 0, to: 3, fouls: 0, full: '', mascot: '', logo: '' }, away: { name: 'TCS', rec: a, bg: '#1F3A93', fg: '#FFFFFF', score: 0, to: 3, fouls: 0, full: '', mascot: '', logo: '' } };
+const box = (p, sport) => p.c.evaluate(sport => ['home', 'away'].map(sd => { const i = sport === 'soccer' ? document.getElementById(sd === 'home' ? 'mHomeRec' : 'mAwayRec') : ['baseball', 'volleyball'].includes(sport) ? document.querySelector(`[data-team="${sd}"] [data-f="rec"]`)
+  : [...document.querySelectorAll('[data-k="rec"]')].find(x => (x.closest('[data-side]') || x.closest('.panel') || document).textContent.includes(sd === 'home' ? 'Home' : 'Away') && x.dataset.k) && [...document.querySelectorAll('[data-k="rec"]')][sd === 'home' ? 1 : 0]; return [i.style.display !== 'none', i.style.display === 'none' ? i._rec.textContent : i.value]; }), sport);
+const off = (p, sport) => p.c.evaluate(sport => { window.confirm = () => true; if (sport === 'football') { const f = document.getElementById('follow'); f.checked = false; f.onchange({ target: f }); } else if (['baseball', 'volleyball'].includes(sport)) document.querySelector('[data-src="hand"]').click(); else document.getElementById('btnKeeper').click(); }, sport);
+const on = (p, sport) => p.c.evaluate(sport => { if (sport === 'football') { const f = document.getElementById('follow'); f.checked = true; f.onchange({ target: f }); } else if (['baseball', 'volleyball'].includes(sport)) document.querySelector('[data-src="keeper"]').click(); else document.getElementById('btnKeeper').click(); }, sport);
+for (const sport of ['football', 'basketball', 'soccer', 'baseball', 'volleyball']) test(sport + ': connected, the records are the stat keeper\'s and there is nothing to type; not connected, they are typed', async () => {
+  const p = await pair(sport, typed(sport, '9-9', '8-8')), bug = async () => BUG[sport] ? (await recs(p, BUG[sport])).sort() : null; await p.show({});
+  if (BUG[sport]) assert.deepEqual(await bug(), ['16-5', '3-7'], 'an old typed record is ignored');
+  assert.deepEqual((await box(p, sport)).sort(), [[false, '16-5 · 1-0 District (from the stat keeper)'], [false, '3-7 · 0-0 District (from the stat keeper)']]);
+  await p.show({ records: { home: { overall: '16-5', district: '' }, away: { overall: '', district: '' } } }); if (BUG[sport]) assert.deepEqual(await bug(), ['', '16-5']); assert.ok((await box(p, sport)).some(([, t]) => /^None\. Enter it/.test(t)));
+  await p.show({}); await off(p, sport); await sleep(600); assert.deepEqual((await box(p, sport)).sort(), [[true, '16-5'], [true, '3-7']], 'the records showing went in the boxes'); if (BUG[sport]) assert.deepEqual(await bug(), ['16-5', '3-7'], 'and stay up');
+  await on(p, sport); await sleep(900); assert.ok((await box(p, sport)).every(([typing]) => !typing)); assert.deepEqual([...p.c.errors, ...p.o.errors], []); await p.done();
+});
+test('without team-records.js the scorebugs still work', async () => {
+  for (const sport of ['football', 'basketball', 'soccer', 'baseball', 'volleyball']) { const p = await open(b, site, `/graphics/${sport}-scorebug.html`, { answer: async (r, u) => { if (!u.includes('team-records.js')) return false; await r.abort(); return true; } }); await sleep(700); assert.deepEqual(p.errors, [], sport); await p.context().close(); }
 });
 test('the title card on the air: the records change at the final', async () => {
   for (const [sport, up] of [['basketball', { panel: 'match' }], ['soccer', { panel: 'match' }], ['football', { panel: 'match' }], ['baseball', { gfx: 'match' }], ['volleyball', { gfx: 'match' }]]) {
