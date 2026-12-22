@@ -483,6 +483,9 @@
   // game is then shown as it was at that moment (see "In step with the video" above).
   const watch = (onUpdate, { only, scheduledOnly = false, behindMs = null } = {}) => {
     let sport = null, st = null, ws = null, ping = 0, retry = 0, fails = 0, poll = 0, hiddenTimer = 0, stopped = false;
+    // wantLive: start() decided this page needs a live connection (coming back to the tab only reconnects then).
+    // starting: start() is still working out which game (nothing connects meanwhile). picked: a game was read.
+    let wantLive = false, starting = false, picked = false;
     // The keep-alive: a ping every 25 s; nothing heard (a pong, a play) for 60 s means the connection has stalled.
     const PING_MS = 25000, STALL_MS = 60000, PROBE_MS = 5000, DIAL_MS = 15000;
     let heard = 0, pinged = 0, dial = 0;
@@ -514,7 +517,19 @@
     // from before that are an earlier game's, left behind if the stat crew didn't start a new game, and are left out.
     const since = () => sched.start - STATS_LEAD_MS;
     const recorded = s => Math.max((s.meta && s.meta.startedAt) || 0, (s.meta && s.meta.liveAt) || 0, ...(s.events || []).map(e => e.at || 0));
-    const isScheduled = () => !!(sched && st && sched.sport === sport && recorded(st) >= since());
+    // On a doubleheader day (girls at 5, boys at 7), the game must also belong to this start and not the earlier one: when
+    // it was started (New Game, or "Start the game" if later; else its first play) is closest to this start. Otherwise
+    // the girls' finished game, still on the stat keeper, would show as the boys' game until the crew starts a new one.
+    const startOf = s => Math.max((s.meta && s.meta.startedAt) || 0, (s.meta && s.meta.liveAt) || 0) ||
+      Math.min(...(s.events || []).map(e => e.at || Infinity));
+    const ownStart = s => {
+      const day = d => new Date(d).toDateString(), want = day(sched.start);
+      const twin = (schedule || []).some(g => sportOfScheduled(g) === sched.sport && !isOff(g) && g !== sched.game && day(Date.parse(g.start)) === want);
+      if (!twin) return true;
+      const at = startOf(s);
+      return !isFinite(at) || scheduleFor(schedule, sched.sport, at) === sched.game;
+    };
+    const isScheduled = () => !!(sched && st && sched.sport === sport && recorded(st) >= since() && ownStart(st));
     const thisGame = () => isScheduled() ? { ...st, events: (st.events || []).filter(e => (e.at || 0) >= since()) } : st;
     // A scheduled game that's on but has no stats yet: { waiting: <schedule entry> } for fbca.tv/boxscore to say so.
     const waiting = () => sched && (!st || sport !== sched.sport || !isScheduled()) ? { waiting: sched.game } : null;
@@ -575,8 +590,9 @@
       fails++; scheduleRetry();
     };
     const connect = () => {
-      if (stopped || ws || document.visibilityState === 'hidden') return;
+      if (stopped || ws || starting || !wantLive || !sport || document.visibilityState === 'hidden') return;
       clearTimeout(retry);
+      const forSport = sport;
       try { ws = new WebSocket(WS + '/ws?game=' + sport); } catch (e) { ws = null; return scheduleRetry(); }
       const w = ws;
       clearTimeout(dial); dial = setTimeout(() => { if (ws === w && w.readyState === 0) stalled(); }, DIAL_MS);
@@ -591,6 +607,7 @@
         }, 5000);
       };
       ws.onmessage = e => {
+        if (ws !== w || sport !== forSport) return;   // an old connection's news, for a game no longer shown
         heard = Date.now();
         if (e.data === 'pong') return;
         let msg; try { msg = JSON.parse(e.data); } catch (err) { return; }
@@ -616,7 +633,7 @@
     document.addEventListener('visibilitychange', () => {
       clearTimeout(hiddenTimer);
       if (document.visibilityState === 'hidden') hiddenTimer = setTimeout(() => { if (ws) { const w = ws; ws = null; w.onclose = null; clearInterval(ping); w.close(); } }, 30000);
-      else if (sport && !ws) { fails = 0; connect(); }
+      else if (wantLive && sport && !ws) { fails = 0; connect(); }
       else if (ws && ws.readyState === 1) {
         // Back before the connection was closed: make sure it still answers (a laptop waking, a phone back on Wi-Fi).
         const w = ws, asked = Date.now();
@@ -625,19 +642,27 @@
         setTimeout(() => { if (ws === w && heard < asked) stalled(); }, PROBE_MS);
       }
     });
-    const disconnect = () => { clearTimeout(retry); clearInterval(poll); poll = 0; drop(); };
+    const disconnect = () => { wantLive = false; clearTimeout(retry); clearInterval(poll); poll = 0; drop(); };
     // (Re)start from the schedule: which game, and whether it needs a live connection at all.
     const start = async () => {
-      const games = await loadSchedule();
-      if (games) schedule = games;
-      sched = liveScheduled(schedule);
-      schedKey = sched ? sched.sport + sched.start : '';
-      if (scheduledOnly && !sched) { disconnect(); st = null; return onUpdate(null); }
-      if (!await pickGame()) { disconnect(); return emit(); }
-      emit();
-      // Connected for the scheduled game even before its first play (the first play then shows at once), or for a
-      // recent game on fbca.tv/boxscore; an old game needs no live connection.
-      if (sched || (!scheduledOnly && (only || Date.now() - latestAt(st) < SHOW_MS))) connect(); else disconnect();
+      if (starting) return;
+      starting = true; disconnect();
+      try {
+        const games = await loadSchedule();
+        if (games) schedule = games;
+        sched = liveScheduled(schedule);
+        schedKey = sched ? sched.sport + sched.start : '';
+        picked = true;
+        if (scheduledOnly && !sched) { st = null; return onUpdate(null); }
+        // Nothing read (a network blip, or only a practice game): the minute check tries again
+        picked = await pickGame();
+        if (!picked) return emit();
+        emit();
+        // Connected for the scheduled game even before its first play (the first play then shows at once), or for a
+        // recent game on fbca.tv/boxscore; an old game needs no live connection.
+        wantLive = !!(sched || (!scheduledOnly && (only || Date.now() - latestAt(st) < SHOW_MS)));
+      } finally { starting = false; }
+      if (wantLive) connect();
     };
     // Every minute: has a scheduled game come into (or gone out of) its live window? The schedule file is re-read
     // every 10 minutes in case it changed.
@@ -645,7 +670,7 @@
     setInterval(async () => {
       if (++checks % 10 === 0) { const games = await loadSchedule(); if (games) schedule = games; }
       const next = liveScheduled(schedule), key = next ? next.sport + next.start : '';
-      if (key !== schedKey) { disconnect(); fails = 0; start(); }
+      if (key !== schedKey || !picked) { fails = 0; start(); }
       else if (st) emit();
     }, 60000);
     start();
@@ -718,6 +743,8 @@
       row: p => [p.goal, p.ast, p.goal + p.sog + p.shot, p.goal + p.sog, p.save, p.yc, p.rc]
     }
   };
+  // Softball's stats are baseball's (graphics/baseball.js), so it draws with the same table
+  SPORT.softball = SPORT.baseball;
   // A team's logo, as the scorebug shared it through the stat keeper (meta.logos), fetched by version. Not on past
   // games: the stat keeper keeps only each side's current logo. With none, FBCA gets its eagle; another team, its initials.
   // FBCA without a shared logo gets its eagle (as the app does): "FBCA", "FBCA Varsity", "Fort Bend Christian Academy"...
@@ -1531,6 +1558,13 @@
              ['YC', p => p.yc], ['RC', p => p.rc]]
   };
   const gameDate = g => new Date((g.meta && g.meta.startedAt) || Date.now());
+  // One CSV cell: quoted when it has a quote, comma or line break. A name that starts with = + - @ (or a tab) gets a ' in
+  // front, so Excel shows it as text instead of running it as a formula; numbers like -3 stay numbers.
+  const csvCell = v => {
+    let t = v == null ? '' : String(v);
+    if (/^[=+\-@\t\r]/.test(t) && !/^[-+]?\d+(\.\d+)?%?$/.test(t)) t = "'" + t;
+    return /[",\r\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t;
+  };
   const ballCsv = g => {
     const BB = window.EotaBaseball, H = g.sides.home, A = g.sides.away, S = g.ball, rows = [];
     const date = gameDate(g).toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
@@ -1552,7 +1586,7 @@
       const w = ballWords(g, e), sc = w.d.sit && w.d.sit.score;
       rows.push([halfName(e.period), g.sides[e.side].name, e.player === 'team' ? 'Team' : playerName(g, e.side, e.player), w.title, w.runs || '', w.rbi || '', sc ? A.name + ' ' + sc.away + ', ' + H.name + ' ' + sc.home : '']);
     }
-    const q = v => { const t = v == null ? '' : String(v); return /[",\r\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
+    const q = csvCell;
     return '\ufeff' + rows.map(r => r.map(q).join(',')).join('\r\n') + '\r\n';
   };
   const vbCsv = g => {
@@ -1576,7 +1610,7 @@
       const w = vbWords(g, e);
       rows.push([vbSetName(w.set || 1), e.type === 'pt' ? A.name + ' ' + w.score.split('-')[0] + ', ' + H.name + ' ' + w.score.split('-')[1] : '', g.sides[e.side].name, w.title, w.desc + (w.mark ? ' (' + w.mark + ')' : '')]);
     }
-    const q = v => { const x = v == null ? '' : String(v); return /[",\r\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; };
+    const q = csvCell;
     return '\ufeff' + rows.map(r => r.map(q).join(',')).join('\r\n') + '\r\n';
   };
   const csv = g => {
@@ -1614,7 +1648,7 @@
                  e.player === 'team' ? 'Team' : playerName(g, e.side, e.player),
                  soccer && (soKick(e) || e.note === '2Y' || e.note === 'PK') ? soccerWords(e) : (WORDS[e.type] || e.type) + (e.note ? ' (' + e.note + ')' : '')]);
     }
-    const q = v => { const t = v == null ? '' : String(v); return /[",\r\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
+    const q = csvCell;
     // The byte-order mark tells Excel the file is UTF-8 (names with accents, the dash).
     return '\ufeff' + rows.map(r => r.map(q).join(',')).join('\r\n') + '\r\n';
   };
@@ -1637,9 +1671,15 @@
   };
   const pastGame = async (sport, id) => {
     if (!GAMES.includes(sport)) return null;
-    const r = await fetch(API + '/archive?game=' + sport + '&id=' + encodeURIComponent(id), { cache: 'no-store' });
-    if (!r.ok) return null;
-    const d = await r.json(), meta = { ...d.meta, status: 'final' }, games = await loadSchedule();
+    // A network error or an answer that isn't the game: null, so the page says the game isn't there
+    let d;
+    try {
+      const r = await fetch(API + '/archive?game=' + sport + '&id=' + encodeURIComponent(id), { cache: 'no-store' });
+      if (!r.ok) return null;
+      d = await r.json();
+    } catch (e) { return null; }
+    if (!d || typeof d !== 'object') return null;
+    const meta = { ...d.meta, status: 'final' }, games = await loadSchedule();
     const info = scheduleFor(games, sport, meta.startedAt || d.lastAt || d.savedAt);
     return { ...compute(sport, { meta, events: d.events || [] }), at: d.savedAt, scheduled: false, status: 'final', past: true, info };
   };
