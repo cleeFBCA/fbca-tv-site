@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The version: the date of the change, and a letter for each change that day. It goes up with every change (see version.js). -->
-<meta name="eota-version" content="2026.12.21b">
+<meta name="eota-version" content="2026.12.21c">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EOTA Football Scorebug</title>
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAEH0lEQVR42u2WS2xVVRSG/3/tc24vbS99UUoFLgq0xYpIkRSkEA3MfATFCDhgYBz4SoxxqImOjBGZiK+ZJkaQmBBifESDTkRTJTyKwYC1xdsCLdzb1r7u49xz9l4OemlT7MDEMOufNVnJ2uvLztrrz2Zi9RLcSgluseYB84D/L+9mIOEUS6p0a7NL1rmKMpC0VscL+GNQfuo2uWKp5j/KlNVWTvUlIQKn6GhyD6+3VQvUNxDCulJpY7W2Jd3wpAxP0ggIkAABgDc6TKVzAHQqFB1NdluzCyKQ6Enz527vbD8H/pa4j/IyBBHuWe4GRjmS5dSRad2UTotTVnH4mQIFAJbVaCwm352Td7/3MhNsaVRrNTPBsTw3rXRv7S4ao9ZhYJTOsaoCRzrNoU6vMo4De4KldXjtqN/VJyIz9y7NYPtakPAMsgVW1+Lgt8xM8MDeYjFCT9osqrSnU+b8FbQsBUBr9c6lUNXyWnalFMCO1ujJDqXhU+noxb7YHEMey6pn8MInsVRGysq0L8NXHyk+ttG+d9zzPY152Lwq6ur3t78ZE+CdfcG6JF4+5HX1m5GsAth1rw2KyBbcjjW6OOGnJzj9EEoACjyDP69Lb7o0qaFJCUMLxWQe1XEsSiAR1wsDAiAIGY/hUkZ+v0qAd9S7+1td3xDT4+y4Sx5abz8+4U0DSntARWRx+Nngx1fyv71RaFvhLg6yPI7qSkQOJChoWAgReAIhoCjzVAQAdrbZ2gb56qzZ/40vBrs2RiKwOtceVFeoc6iuRNzH0CQLRWxYYeOe5ENGlvUL1Tl4nvqm9GCcQzyGRzdEhTGe6JbTKdOdCjc3YUPSnUrJLIASnsHu98u6r4lvdCzHe1bYyHFNox75RQohayu0GIFEw0Isq9EgpGdI4oEW27qc4xP69t5QEVbEVMjd7dGpVGw2QGEVOhWA78ETNtagL4Mn2m1tpV4dwevHYqpoX+kiC3ej+PGNlsRkASJKIFdkNq/bW11dpQ5PcgZQHgOJz54PcgEaqvHSp7HPT5p9H/r79xYB/NojB4/7l0e4arG7vd6NB0hWIB+iPqEPrrdhxKc/il0cNCIw1CPPBVvu5p5N0Qc/+DND7r2O3uvIjMM3yAa4b7VdlNDOXjnXz/NX5Otz5vII1y53O9uss8gV+dcgR3PY0mRHI/PlGZ5OmWyAiTxGczzc6fVfQ/tKN2uTfQOhOuXWZrut2eWKAHBhQBqqdNNqe/Sktziht9VoEGJBDEdPmb5hRo6eqCpDC2LGhVThC4zRQsgZL3IK6+gUqSEpRkzWqRAVcc0VODQhA6Ncl3ShpVV8ccb0pMU66o0j/5ZTRI6zzI4EWTLFyyO8lJHEAiTi2tKozY1qhPkiLgzIsTNeepwiM8ZGzmVwnHFVzv+L5gHzAPwDMNXxTQ6uySIAAAAASUVORK5CYII=">
@@ -4341,10 +4341,13 @@
   };
   // The tally kept fresh while there's a vote
   setInterval(() => { if (s.fv.poll) fvRefresh(); }, 4000);
-  const formNominees = () => s.fv.form.filter(n => String(n.name || '').trim()).map(n => ({ num: String(n.num || '').trim(), name: n.name.trim(), pos: String(n.pos || '').trim(), side: n.side === 'away' ? 'away' : 'home' }));
+  // As the vote server stores them (its clean()): one space at a time, cut to length. Otherwise a long name never matches
+  // the server's copy, and Reopen starts a new vote with an empty tally. (full: for finding the photo)
+  const fvClean = (v, max) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, max).trim();
+  const formNominees = () => s.fv.form.filter(n => String(n.name || '').trim()).map(n => ({ num: fvClean(n.num, 3), name: fvClean(n.name, 30), pos: fvClean(n.pos, 20), side: n.side === 'away' ? 'away' : 'home', full: n.name.trim() }));
   const sameNominees = (a, b) => JSON.stringify(a.map(n => [n.num, n.name, n.pos, n.side])) === JSON.stringify((b || []).map(n => [n.num || '', n.name, n.pos || '', n.side]));
   // A nominee's line tonight from the stat keeper ("12/18 · 184 YDS · 2 TD"), shown on fbca.tv/vote
-  const fvStat = n => { const tal = fTal(); if (!tal) return ''; const p = fPlayer(n.side, n.num, n.name); return p ? statLine(pLine(tal, n.side, p.id), fmtFor(n.pos || p.pos)) : ''; };
+  const fvStat = n => { const tal = fTal(); if (!tal) return ''; const p = fPlayer(n.side, n.num, n.name) || (fRosters()[n.side] || []).find(x => fvClean(x.name, 30).toLowerCase() === fvClean(n.name, 30).toLowerCase()); return p ? statLine(pLine(tal, n.side, p.id), fmtFor(n.pos || p.pos)) : ''; };
   // A small copy of a picture, so phones download little (once per vote). Photos keep the top (the head).
   const fvThumb = (src, w, h, contain) => new Promise(ok => {
     if (!src) return ok('');
@@ -4365,7 +4368,7 @@
   // Sent with Open voting: the teams (names, colors, logos) and each nominee with a photo and tonight's line
   const fvPayload = async noms => ({
     teams: Object.fromEntries(await Promise.all(['home', 'away'].map(async side => [side, { bg: fvHex(s[side].bg, '#063E0C'), fg: fvHex(s[side].fg, '#FFFFFF'), name: nameOf(side), logo: await fvThumb(s[side].logo || '', 240, 240, true) }]))),
-    nominees: await Promise.all(noms.map(async n => ({ ...n, stat: fvStat(n), photo: await fvThumb(findPhoto(s[n.side].name, n.num, n.name), 220, 264) })))
+    nominees: await Promise.all(noms.map(async n => ({ ...n, stat: fvStat(n), photo: await fvThumb(findPhoto(s[n.side].name, n.num, n.full || n.name), 220, 264) })))
   });
   // While voting is open, the lines on fbca.tv/vote keep up with the stat keeper (checked every 20 s, sent when they change)
   let fvStatsSent = '';
@@ -4487,7 +4490,7 @@
   // Between games: fbca.tv/vote goes back to "no vote right now". The nominees stay in the form.
   $('fvClear').onclick = async () => {
     if (!confirm("Clear the vote? fbca.tv/vote will show that no vote is running, and this vote's results are deleted.")) return;
-    if (!await fvAdmin({ action: 'clear' })) return;
+    if (!await fvAdmin({ action: 'clear', poll: s.fv.poll })) return;
     if (s.qr.on || s.pv.on) takeInserts();
     save(); fvSay('Vote cleared. fbca.tv/vote shows that no vote is running.');
   };

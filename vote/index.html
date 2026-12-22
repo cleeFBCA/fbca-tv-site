@@ -201,6 +201,8 @@
   })();
 
   let data = null, sending = false, note = '';
+  // Weak Wi-Fi can leave a request hanging for minutes: give up after this long, so the page can say so and try again
+  const giveUp = ms => { if (window.AbortSignal && AbortSignal.timeout) return AbortSignal.timeout(ms); const c = new AbortController(); setTimeout(() => c.abort(), ms); return c.signal; };
   // This vote's photos and logos: fetched once per vote (they don't change), then reused.
   let media = { poll: '', photos: [], logos: {} };
   const loadMedia = async id => {
@@ -209,9 +211,14 @@
     const p = data.poll;
     if (!p.nominees.some(n => n.photo) && !(p.logos && (p.logos.home || p.logos.away))) return;
     try {
-      const r = await fetch(API + '/media?poll=' + encodeURIComponent(id));
-      if (r.ok) { const m = await r.json(); if (media.poll === id) { media = { poll: id, photos: m.photos || [], logos: m.logos || {} }; render(); } }
-    } catch (e) { /* the numbers stand in */ }
+      const r = await fetch(API + '/media?poll=' + encodeURIComponent(id), { signal: giveUp(30000) });
+      if (!r.ok) throw new Error(r.status);
+      const m = await r.json();
+      if (media.poll === id) { media = { poll: id, photos: m.photos || [], logos: m.logos || {} }; render(); }
+    } catch (e) {
+      // The numbers stand in, and the next refresh asks again
+      if (media.poll === id) media = { poll: '', photos: [], logos: {} };
+    }
   };
 
   // The server sends each player's share and who leads, never the vote counts.
@@ -263,62 +270,89 @@
     box.replaceChildren(side('away', 'L'), el('div', 'vs', 'VS'), side('home', 'R'));
   };
 
+  // The page is built once and then updated in place, so a refresh never takes a button away mid-tap or moves a
+  // keyboard or screen reader's place. It's built again only when what's on it changes (another vote, opened or closed,
+  // voted, or the pictures arriving).
+  let builtSig = '', built = null;
+  const put = (node, text) => { if (node.textContent !== text) node.textContent = text; };
+  const show = (...parts) => { builtSig = ''; built = null; $('body').replaceChildren(...parts); };
+
+  const buildBallot = p => {
+    const list = el('div', 'noms'), rows = p.nominees.map((n, i) => {
+      const b = el('button', 'nom'); b.type = 'button';
+      const who = el('div', 'who'), stat = el('div', 'st');
+      who.append(nameLine('nm', n), el('div', 'pos', [n.pos, teamOf(n.side).name].filter(Boolean).join(' · ')), stat);
+      stat.style.setProperty('--a', paint(el('i'), n.side).style.getPropertyValue('--a'));
+      b.append(picFor(n, i), who, el('span', 'go', 'Vote'));
+      b.setAttribute('aria-label', 'Vote for ' + (n.num ? '#' + n.num + ' ' : '') + n.name);
+      b.onclick = () => castVote(i);
+      list.append(b);
+      return { b, stat };
+    });
+    return { nodes: [el('p', 'note', 'Pick one player. One vote per device.'), list],
+             update: () => rows.forEach((r, i) => { r.b.disabled = sending; put(r.stat, data.poll.nominees[i].stat || ''); }) };
+  };
+  const buildResults = p => {
+    const res = el('div', 'res'), thanks = el('p', 'thanks');
+    res.append(thanks);
+    const rows = p.nominees.map((n, i) => {
+      const r = el('div', 'row'), b = el('div', 'body');
+      const name = nameLine('nm', n); name.className = '';
+      if (i === data.mine) name.append(el('span', 'you', ' · your vote'));
+      const share = el('span'), top = el('div', 'top'); top.append(name, share);
+      const tr = el('div', 'track'), f = el('div', 'fill'); f.style.width = pct(i) + '%'; tr.append(f);
+      b.append(top, tr); r.append(picFor(n, i), b); res.append(r);
+      return { r, share, f };
+    });
+    if (p.open) res.append(el('p', 'count', 'Voting is LIVE!'));
+    return { nodes: [res], update: () => {
+      const won = (data.leaders || []).map(i => p.nominees[i].name);
+      put(thanks, p.open ? 'Thanks for voting!'
+        : won.length === 1 ? 'Winner: ' + won[0] : won.length ? 'Co-Players of the Game: ' + won.join(' & ') : 'Voting is closed');
+      rows.forEach((x, i) => { x.r.classList.toggle('lead', leads(i)); put(x.share, pct(i) + '%'); x.f.style.width = pct(i) + '%'; });
+    } };
+  };
+
   const render = () => {
-    const body = $('body'), live = $('live');
+    const live = $('live');
     if (!data || !data.poll) {
-      live.className = 'live'; live.lastChild.textContent = 'No vote now';
+      live.className = 'live'; put(live.lastChild, 'No vote now');
       $('match').textContent = ''; $('matchup').hidden = true;
-      body.replaceChildren(el('p', 'msg', 'There’s no vote right now. During a broadcast, the announcers will tell you when voting opens.'));
+      show(el('p', 'msg', 'There’s no vote right now. During a broadcast, the announcers will tell you when voting opens.'));
       return;
     }
     const p = data.poll;
     loadMedia(p.id);
-    live.className = 'live' + (p.open ? ' on' : ''); live.lastChild.textContent = p.open ? 'Voting open' : 'Voting closed';
-    $('match').textContent = p.match;
+    live.className = 'live' + (p.open ? ' on' : ''); put(live.lastChild, p.open ? 'Voting open' : 'Voting closed');
+    put($('match'), p.match);
     renderMatchup();
-    const parts = [];
-    if (note) parts.push(el('p', 'msg warn', note));
-
-    if (p.open && data.mine == null) {
-      parts.push(el('p', 'note', 'Pick one player. One vote per device.'));
-      const list = el('div', 'noms');
-      p.nominees.forEach((n, i) => {
-        const b = el('button', 'nom'); b.type = 'button'; b.disabled = sending;
-        const who = el('div', 'who');
-        who.append(nameLine('nm', n), el('div', 'pos', [n.pos, teamOf(n.side).name].filter(Boolean).join(' · ')), el('div', 'st', n.stat || ''));
-        who.lastChild.style.setProperty('--a', paint(el('i'), n.side).style.getPropertyValue('--a'));
-        b.append(picFor(n, i), who, el('span', 'go', 'Vote'));
-        b.setAttribute('aria-label', 'Vote for ' + (n.num ? '#' + n.num + ' ' : '') + n.name);
-        b.onclick = () => castVote(i);
-        list.append(b);
-      });
-      parts.push(list);
-    } else {
-      const res = el('div', 'res');
-      const won = (data.leaders || []).map(i => p.nominees[i].name);
-      res.append(el('p', 'thanks', p.open ? 'Thanks for voting!'
-        : won.length === 1 ? 'Winner: ' + won[0] : won.length ? 'Co-Players of the Game: ' + won.join(' & ') : 'Voting is closed'));
-      p.nominees.forEach((n, i) => {
-        const r = el('div', 'row' + (leads(i) ? ' lead' : '')), b = el('div', 'body');
-        const name = nameLine('nm', n); name.className = '';
-        if (i === data.mine) name.append(el('span', 'you', ' · your vote'));
-        const top = el('div', 'top'); top.append(name, el('span', null, pct(i) + '%'));
-        const tr = el('div', 'track'), f = el('div', 'fill'); f.style.width = pct(i) + '%'; tr.append(f);
-        b.append(top, tr); r.append(picFor(n, i), b); res.append(r);
-      });
-      if (p.open) res.append(el('p', 'count', 'Voting is LIVE!'));
-      parts.push(res);
+    const sig = JSON.stringify([p.id, p.open, data.mine, p.teams, p.nominees.map(n => [n.num, n.name, n.pos, n.side]),
+      media.photos.map(x => (x || '').length), (media.logos.home || '').length, (media.logos.away || '').length]);
+    if (sig !== builtSig) {
+      built = p.open && data.mine == null ? buildBallot(p) : buildResults(p);
+      built.note = el('p', 'msg warn'); built.note.setAttribute('role', 'status');
+      $('body').replaceChildren(built.note, ...built.nodes);
+      builtSig = sig;
     }
-    body.replaceChildren(...parts);
+    built.note.hidden = !note; put(built.note, note);
+    built.update();
   };
 
+  // Answers can arrive out of order. A refresh asked for before the latest vote (or before a newer refresh) is dropped:
+  // it would bring the Vote buttons back, as if the vote was lost.
+  let asked = 0;
   const load = async () => {
+    if (sending) return;
+    const me = ++asked;
     try {
-      const r = await fetch(API + '/poll?voter=' + deviceId, { cache: 'no-store' });
+      const r = await fetch(API + '/poll?voter=' + deviceId, { cache: 'no-store', signal: giveUp(10000) });
       if (!r.ok) throw new Error(r.status);
-      data = await r.json(); note = '';
+      const d = await r.json();
+      if (me !== asked) return;
+      data = d; note = '';
     } catch (e) {
-      if (!data) { $('body').replaceChildren(el('p', 'msg warn', 'Can’t reach the vote right now. Check your connection; this page tries again on its own.')); return; }
+      if (me !== asked) return;
+      if (!data) { show(el('p', 'msg warn', 'Can’t reach the vote right now. Check your connection; this page tries again on its own.')); return; }
       note = 'Can’t refresh the results right now. Trying again…';
     }
     render();
@@ -326,21 +360,24 @@
 
   const castVote = async i => {
     if (sending) return;
-    sending = true; note = ''; render();
+    sending = true; asked++; note = ''; render();
+    let lost = false;
     try {
-      const r = await fetch(API + '/vote', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      const r = await fetch(API + '/vote', { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: giveUp(10000),
         body: JSON.stringify({ poll: data.poll.id, choice: i, voter: deviceId }) });
       const d = await r.json();
       if (d.poll !== undefined) data = d;
       note = r.ok ? '' : (d.error || 'That vote didn’t go through.');
     } catch (e) {
-      note = 'That vote didn’t go through. Check your connection and try again.';
+      note = 'That vote didn’t go through. Check your connection and try again.'; lost = true;
     }
     sending = false; render();
+    // No answer doesn't always mean no vote: it may have been counted, so ask
+    if (lost) setTimeout(load, 3000);
   };
 
   load();
-  setInterval(() => { if (document.visibilityState === 'visible' && !sending) load(); }, REFRESH);
+  setInterval(() => { if (document.visibilityState === 'visible') load(); }, REFRESH);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') load(); });
 })();
 </script>

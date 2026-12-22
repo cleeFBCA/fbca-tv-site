@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The version: the date of the change, and a letter for each change that day. It goes up with every change (see version.js). -->
-<meta name="eota-version" content="2026.12.21b">
+<meta name="eota-version" content="2026.12.21c">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EOTA Basketball Scorebug</title>
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAEH0lEQVR42u2WS2xVVRSG/3/tc24vbS99UUoFLgq0xYpIkRSkEA3MfATFCDhgYBz4SoxxqImOjBGZiK+ZJkaQmBBifESDTkRTJTyKwYC1xdsCLdzb1r7u49xz9l4OemlT7MDEMOufNVnJ2uvLztrrz2Zi9RLcSgluseYB84D/L+9mIOEUS6p0a7NL1rmKMpC0VscL+GNQfuo2uWKp5j/KlNVWTvUlIQKn6GhyD6+3VQvUNxDCulJpY7W2Jd3wpAxP0ggIkAABgDc6TKVzAHQqFB1NdluzCyKQ6Enz527vbD8H/pa4j/IyBBHuWe4GRjmS5dSRad2UTotTVnH4mQIFAJbVaCwm352Td7/3MhNsaVRrNTPBsTw3rXRv7S4ao9ZhYJTOsaoCRzrNoU6vMo4De4KldXjtqN/VJyIz9y7NYPtakPAMsgVW1+Lgt8xM8MDeYjFCT9osqrSnU+b8FbQsBUBr9c6lUNXyWnalFMCO1ujJDqXhU+noxb7YHEMey6pn8MInsVRGysq0L8NXHyk+ttG+d9zzPY152Lwq6ur3t78ZE+CdfcG6JF4+5HX1m5GsAth1rw2KyBbcjjW6OOGnJzj9EEoACjyDP69Lb7o0qaFJCUMLxWQe1XEsSiAR1wsDAiAIGY/hUkZ+v0qAd9S7+1td3xDT4+y4Sx5abz8+4U0DSntARWRx+Nngx1fyv71RaFvhLg6yPI7qSkQOJChoWAgReAIhoCjzVAQAdrbZ2gb56qzZ/40vBrs2RiKwOtceVFeoc6iuRNzH0CQLRWxYYeOe5ENGlvUL1Tl4nvqm9GCcQzyGRzdEhTGe6JbTKdOdCjc3YUPSnUrJLIASnsHu98u6r4lvdCzHe1bYyHFNox75RQohayu0GIFEw0Isq9EgpGdI4oEW27qc4xP69t5QEVbEVMjd7dGpVGw2QGEVOhWA78ETNtagL4Mn2m1tpV4dwevHYqpoX+kiC3ej+PGNlsRkASJKIFdkNq/bW11dpQ5PcgZQHgOJz54PcgEaqvHSp7HPT5p9H/r79xYB/NojB4/7l0e4arG7vd6NB0hWIB+iPqEPrrdhxKc/il0cNCIw1CPPBVvu5p5N0Qc/+DND7r2O3uvIjMM3yAa4b7VdlNDOXjnXz/NX5Otz5vII1y53O9uss8gV+dcgR3PY0mRHI/PlGZ5OmWyAiTxGczzc6fVfQ/tKN2uTfQOhOuXWZrut2eWKAHBhQBqqdNNqe/Sktziht9VoEGJBDEdPmb5hRo6eqCpDC2LGhVThC4zRQsgZL3IK6+gUqSEpRkzWqRAVcc0VODQhA6Ncl3ShpVV8ccb0pMU66o0j/5ZTRI6zzI4EWTLFyyO8lJHEAiTi2tKozY1qhPkiLgzIsTNeepwiM8ZGzmVwnHFVzv+L5gHzAPwDMNXxTQ6uySIAAAAASUVORK5CYII=">
@@ -4519,8 +4519,11 @@
   setInterval(() => { if (s.fv.poll) fvRefresh(); }, 4000);
   fvRefresh();
 
+  // As the vote server stores them (its clean()): one space at a time, cut to length. Otherwise a long name never matches
+  // the server's copy, and Reopen starts a new vote with an empty tally. (full: for finding the photo)
+  const fvClean = (v, max) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, max).trim();
   const formNominees = () => s.fv.form.filter(n => n.name.trim())
-    .map(n => ({ num: n.num.trim(), name: n.name.trim(), pos: n.pos.trim(), side: n.side }));
+    .map(n => ({ num: fvClean(n.num, 3), name: fvClean(n.name, 30), pos: fvClean(n.pos, 20), full: n.name.trim(), side: n.side }));
   const FV_TEAM = side => s[side].name, FV_COLORS = side => ({ bg: hex(s[side].bg, '#063E0C'), fg: hex(s[side].fg, '#FFFFFF') }), FV_LOGO = side => s[side].logo || '';
   // From the stats: "18 PTS · 6 REB · 4 AST".
   const fvStat = n => { if (!sheetLive() || !s.sheet[n.side]) return ''; const p = (s.sheet[n.side].players || []).find(x => fvSame({ num: x.num || '', name: x.name || '' }, n)); return p ? statLine(p) : ''; };
@@ -4541,9 +4544,9 @@
     img.onerror = () => ok('');
     img.src = src;
   });
-  const fvSame = (a, b) => a.name.trim().toLowerCase() === b.name.trim().toLowerCase() && (!a.num || !b.num || String(a.num).trim() === String(b.num).trim());
+  const fvSame = (a, b) => fvClean(a.name, 30).toLowerCase() === fvClean(b.name, 30).toLowerCase() && (!a.num || !b.num || String(a.num).trim() === String(b.num).trim());
   // The nominee's headshot: added in this tab, or else from Player photos.
-  const fvPhotoOf = n => ((s.fv.form.find(f => f.photo && typeof f.photo === 'string' && f.side === n.side && fvSame(f, n)) || {}).photo) || findPhoto(FV_TEAM(n.side), n.num, n.name) || '';
+  const fvPhotoOf = n => ((s.fv.form.find(f => f.photo && typeof f.photo === 'string' && f.side === n.side && fvSame(f, n)) || {}).photo) || findPhoto(FV_TEAM(n.side), n.num, n.full || n.name) || '';
   // Sent with Open voting: the teams (names, colors, logos) and each nominee with a photo and stat line.
   const fvPayload = async noms => ({
     teams: Object.fromEntries(await Promise.all(['home', 'away'].map(async side => [side, { ...FV_COLORS(side), name: FV_TEAM(side), logo: await fvThumb(FV_LOGO(side), 240, 240, true) }]))),
@@ -4711,7 +4714,7 @@
   // Between games: fbca.tv/vote goes back to "no vote right now". The nominee names stay in the form.
   $('fvClear').onclick = async () => {
     if (!confirm('Clear the vote? fbca.tv/vote will show that no vote is running, and this vote\'s results are deleted.')) return;
-    if (!await fvAdmin({ action: 'clear' })) return;
+    if (!await fvAdmin({ action: 'clear', poll: s.fv.poll })) return;
     s.fv.l3 = false;
     if (s.panel === 'vote') setPanel(''); else save();
     fvSay('Vote cleared. fbca.tv/vote shows that no vote is running.');

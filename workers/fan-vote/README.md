@@ -12,7 +12,8 @@ Address: `https://eota-fan-vote.clee-625.workers.dev`
 - Fans see only percentages; the vote counts go only to the control page (with
   the admin key).
 - One vote per device (a random id kept in the browser), and at most 150 votes
-  per internet connection per vote, so a crowd on the school Wi-Fi still works.
+  per internet connection per vote, so a crowd on the school Wi-Fi still works
+  (for IPv6, a connection is the address's first half, its /64).
 - Only fbca.tv may read and vote. Creating, opening and closing a vote needs the
   admin key, which the control page sends.
 
@@ -32,8 +33,13 @@ Address: `https://eota-fan-vote.clee-625.workers.dev`
    winner shows on the results panel.
 
 Changing the nominees and pressing Open starts a new vote with a fresh tally.
-**Clear vote** (between games) deletes the vote and its votes, and fbca.tv/vote
-says there's no vote right now.
+**Clear vote** (between games) deletes that vote's votes, and fbca.tv/vote says
+there's no vote right now. Earlier votes keep their results in the database, but
+their players' photos are deleted.
+
+Phones refresh every 15 seconds. To keep that cheap, the database keeps a running
+count per nominee (the `tally` table, filled by a trigger as votes go in), so a
+refresh reads a few rows however many votes there are.
 
 ## Set up (once) and deploy
 
