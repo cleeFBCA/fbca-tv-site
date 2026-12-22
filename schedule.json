@@ -5,7 +5,7 @@
   "timezone": "America/Chicago",
   "streamUrl": "https://cdn3.wowza.com/1/dWs2d1hVSlFlQlFH/c2RJVUtM/hls/live/playlist.m3u8",
   "archiveUrl": "https://www.youtube.com/@eaglesontheair",
-  "updated": "2026-10-15T12:00:00-05:00",
+  "updated": "2026-12-22T12:00:00-06:00",
   "games": [
      
     {
@@ -276,6 +276,87 @@
       "opponent": "TBD",
       "homeAway": "home",
       "location": "Eagle Stadium",
+      "notes": null
+    },
+    {
+      "id": "2027-02-09-base-john-cooper",
+      "start": "2027-02-09T19:00:00-06:00",
+      "sport": "Baseball",
+      "opponent": "The John Cooper School",
+      "homeAway": "home",
+      "location": "FBCA Baseball Field",
+      "notes": null
+    },
+    {
+      "id": "2027-02-22-base-st-pius-x",
+      "start": "2027-02-22T18:00:00-06:00",
+      "sport": "Baseball",
+      "opponent": "St. Pius X High School",
+      "homeAway": "home",
+      "location": "FBCA Baseball Field",
+      "notes": null
+    },
+    {
+      "id": "2027-02-25-base-cypress-lakes",
+      "start": "2027-02-25T16:30:00-06:00",
+      "sport": "Baseball",
+      "opponent": "Cypress Lakes High School",
+      "homeAway": "away",
+      "location": "Constellation Field",
+      "notes": null
+    },
+    {
+      "id": "2027-03-16-base-texas-twelve",
+      "start": "2027-03-16T19:00:00-05:00",
+      "sport": "Baseball",
+      "opponent": "Texas Twelve Homeschool",
+      "homeAway": "home",
+      "location": "FBCA Baseball Field",
+      "notes": null
+    },
+    {
+      "id": "2027-03-23-base-cypress-christian",
+      "start": "2027-03-23T19:00:00-05:00",
+      "sport": "Baseball",
+      "opponent": "Cypress Christian School",
+      "homeAway": "home",
+      "location": "FBCA Baseball Field",
+      "notes": null
+    },
+    {
+      "id": "2027-03-30-base-logos-prep",
+      "start": "2027-03-30T19:00:00-05:00",
+      "sport": "Baseball",
+      "opponent": "Logos Preparatory Academy",
+      "homeAway": "home",
+      "location": "FBCA Baseball Field",
+      "notes": null
+    },
+    {
+      "id": "2027-04-06-base-second-baptist",
+      "start": "2027-04-06T19:00:00-05:00",
+      "sport": "Baseball",
+      "opponent": "Second Baptist School",
+      "homeAway": "home",
+      "location": "FBCA Baseball Field",
+      "notes": null
+    },
+    {
+      "id": "2027-04-15-base-st-josephs-victoria",
+      "start": "2027-04-15T18:00:00-05:00",
+      "sport": "Baseball",
+      "opponent": "St. Joseph High School",
+      "homeAway": "home",
+      "location": "FBCA Baseball Field",
+      "notes": null
+    },
+    {
+      "id": "2027-04-20-base-emery-weiner",
+      "start": "2027-04-20T19:00:00-05:00",
+      "sport": "Baseball",
+      "opponent": "The Emery Weiner School",
+      "homeAway": "home",
+      "location": "FBCA Baseball Field",
       "notes": null
     }
   ]
