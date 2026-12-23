@@ -37,6 +37,21 @@ test('a vote that gets no answer says so', async () => {
   await q.click('.nom'); await sleep(10800); assert.ok(await q.locator('.nom').first().isEnabled()); assert.match((await q.locator('.warn').allInnerTexts()).join(), /didn.t go through/); await q.context().close();
 });
 
+// Logos arrive as small copies, as the scorebugs send them (224 px at most)
+test('logos show sharp, and only one that blends into its color gets an outline', async () => {
+  const p = await open(b, site, '/vote/', { answer: async (r, u) => { if (!u.includes('eota-fan-vote.')) return false; await json(r, { poll: null }); return true; } });
+  const small = await p.evaluate(async () => { const im = new Image(); im.src = '/graphics/fbca-eagle.png'; await im.decode();
+    const cv = f => { const c = document.createElement('canvas'); c.width = 224; c.height = 164; f(c.getContext('2d')); return c.toDataURL('image/webp', .8); };
+    return { eagle: cv(x => x.drawImage(im, 10, 14, 204, 204 * im.height / im.width)), rings: cv(x => { x.strokeStyle = '#fff'; x.lineWidth = 3; for (const r of [70, 60, 50]) { x.beginPath(); x.arc(112, 82, r, 0, 7); x.stroke(); } }), blue: cv(x => { x.fillStyle = '#13244a'; x.fillRect(40, 20, 140, 120); }) }; });
+  await p.context().close();
+  const look = async away => { const d = poll(); d.poll.logos = { home: true, away: true }; d.poll.nominees.forEach(n => n.photo = false);
+    const q = await open(b, site, '/vote/', { answer: async (r, u) => { if (!u.includes('eota-fan-vote.')) return false; await json(r, u.includes('/media') ? { photos: ['', ''], logos: { home: small.eagle, away } } : d); return true; } });
+    await q.waitForSelector('.tm.R img'); await sleep(200);
+    const out = await q.evaluate(() => Object.fromEntries(['L', 'R'].map(s => { const i = document.querySelector('.tm.' + s + ' img'); return [s, { w: i.naturalWidth, edge: getComputedStyle(i).filter !== 'none' }]; }))); out.ballot = await q.locator('.nom img.lg').count(); await q.context().close(); return out; };
+  const a = await look(small.rings); assert.ok(a.R.w > 900, 'the full-size eagle, not the small copy: ' + a.R.w); assert.ok(a.L.w > 400); assert.deepEqual([a.L.edge, a.R.edge, a.ballot], [false, false, 2]);
+  assert.equal((await look(small.blue)).L.edge, true);
+});
+
 // The vote server as the control pages see it, cleaning names as the real one does
 const server = () => { const S = { sent: [], d: { poll: null } }, cut = (v, m) => String(v || '').replace(/\s+/g, ' ').trim().slice(0, m).trim();
   S.answer = async (r, u) => {

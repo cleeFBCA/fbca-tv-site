@@ -112,7 +112,7 @@ h3.cap{font-size:2.05rem;margin:32px 0 12px}h3.cap:first-child{margin-top:0}.fra
 .k{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.live{display:inline-flex;align-items:center;gap:8px;border-radius:4px;padding:2px 11px;font-weight:700;background:rgba(255,255,255,.16)}.live b{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.5)}
 .live.on{background:var(--red)}.live.on b{background:#fff;animation:blink 1.4s ease-in-out infinite}@keyframes blink{50%{opacity:.25}}#match{font-weight:700;font-size:clamp(16px,1.3vw,20px)}
 .matchup{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;position:relative}.matchup .vs{position:absolute;left:50%;top:50%;translate:-50% -50%;width:74px;height:74px;border-radius:50%;display:grid;place-items:center;background:#fff;color:var(--ink);font:800 32px/1 var(--big)}
-.tm{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;min-width:0;padding:18px}.tm img{flex:0 1 auto;min-height:0;height:min(26vh,230px);max-width:76%;object-fit:contain;filter:drop-shadow(3px 0 #fff) drop-shadow(-3px 0 #fff) drop-shadow(0 3px #fff) drop-shadow(0 -3px #fff)}
+.tm{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;min-width:0;padding:18px}.tm img{flex:0 1 auto;min-height:0;height:min(26vh,230px);max-width:76%;object-fit:contain}.edge{filter:drop-shadow(1.5px 0 #fff) drop-shadow(-1.5px 0 #fff) drop-shadow(0 1.5px #fff) drop-shadow(0 -1.5px #fff)}
 .tm span{font:800 clamp(1.8rem,3.4vw,3.800rem)/.92 var(--big);text-transform:uppercase;text-align:center;max-width:100%;overflow-wrap:anywhere;text-wrap:balance}
 .idle{display:none;margin:auto;width:min(62%,460px);height:auto}.matchup[hidden]+.idle{display:block}
 .slab{background:repeating-linear-gradient(115deg,rgba(255,255,255,.075) 0 2px,transparent 2px 13px) var(--c,#333);color:var(--f,#fff)}
@@ -130,7 +130,7 @@ h3.cap{font-size:2.05rem;margin:32px 0 12px}h3.cap:first-child{margin-top:0}.fra
 .count{padding:16px 28px;font-weight:700}.rules{padding:14px 28px 18px;color:var(--mute);font-size:15.500px;background:var(--paper)}.rules a{text-decoration:underline;text-underline-offset:3px;font-weight:600}a.now:hover b{color:var(--gold-hi)}
 @media (max-width:820px) and (orientation:portrait){
   .cover{flex:none}.head{padding:10px 16px 10px}.head h1{font-size:min(12.400vw,5.500rem);margin-top:5px;white-space:nowrap}#match{font-size:15.500px}.live{font-size:15px;padding:1px 9px}
-  .matchup{height:min(11vh,110px);flex:none}.tm{flex-direction:row;padding:8px 26px 8px 12px;gap:10px;justify-content:start}.tm.R{flex-direction:row-reverse;padding:8px 12px 8px 26px}.tm img{height:100%;max-width:38%;filter:drop-shadow(2px 0 #fff) drop-shadow(-2px 0 #fff) drop-shadow(0 2px #fff) drop-shadow(0 -2px #fff)}.tm span{font-size:min(6.400vw,2.600rem);text-align:left}.tm.R span{text-align:right}.matchup .vs{width:38px;height:38px;font-size:18px}
+  .matchup{height:min(11vh,110px);flex:none}.tm{flex-direction:row;padding:8px 26px 8px 12px;gap:10px;justify-content:start}.tm.R{flex-direction:row-reverse;padding:8px 12px 8px 26px}.tm img{height:100%;max-width:38%}.tm span{font-size:min(6.400vw,2.600rem);text-align:left}.tm.R span{text-align:right}.matchup .vs{width:38px;height:38px;font-size:18px}
   .matchup[hidden]+.idle{display:none}
   .note{padding:10px 16px 8px}.msg,.thanks,.rules,.count{padding-inline:16px}.msg.warn{padding-inline:16px}.noms{grid-auto-rows:minmax(92px,auto)}.thanks{padding-block:16px 13px}
 }
@@ -188,6 +188,61 @@ h3.cap{font-size:2.05rem;margin:32px 0 12px}h3.cap:first-child{margin-top:0}.fra
   const giveUp = ms => { if (window.AbortSignal && AbortSignal.timeout) return AbortSignal.timeout(ms); const c = new AbortController(); setTimeout(() => c.abort(), ms); return c.signal; };
   // This vote's photos and logos: fetched once per vote (they don't change), then reused.
   let media = { poll: '', photos: [], logos: {} };
+
+  // A vote's logos are small copies. Each is made ready to show large: the sharper copy of the same picture when the site
+  // or the saved teams have one, empty space trimmed, a small one enlarged smoothly, and a thin white outline only when
+  // its outside nearly matches the color behind it (an outline fills in a logo made of fine lines).
+  const picture = async src => { const r = await fetch(src, { signal: giveUp(6000) }); if (!r.ok) throw new Error(r.status); return createImageBitmap(await r.blob()); };
+  const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingQuality = 'high'; return [c, x]; };
+  const trimmed = im => {
+    const W = im.width, H = im.height, [c, x] = canvas(W, H); x.drawImage(im, 0, 0);
+    const d = x.getImageData(0, 0, W, H).data; let l = W, t = H, r = -1, b = -1;
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) if (d[(j * W + i) * 4 + 3] > 24) { if (i < l) l = i; if (i > r) r = i; if (j < t) t = j; if (j > b) b = j; }
+    if (r < 0) return null;
+    const [o, y] = canvas(r - l + 1, b - t + 1); y.drawImage(c, -l, -t); return o;
+  };
+  // The same picture at two sizes: nearly the same shape, and nearly the same when both are shrunk
+  const samePicture = (a, b) => {
+    if (Math.abs(a.width / a.height / (b.width / b.height) - 1) > .08) return false;
+    const tiny = im => { let c = im; while (c.width > 96) { const [n, x] = canvas(Math.ceil(c.width / 2), Math.ceil(c.height / 2)); x.drawImage(c, 0, 0, n.width, n.height); c = n; }
+      const [o, x] = canvas(24, 24); x.fillStyle = '#808080'; x.fillRect(0, 0, 24, 24); x.drawImage(c, 0, 0, 24, 24); return x.getImageData(0, 0, 24, 24).data; };
+    const p = tiny(a), q = tiny(b); let sum = 0; for (let i = 0; i < p.length; i++) sum += Math.abs(p[i] - q[i]);
+    return sum / (24 * 24 * 3) < 22;
+  };
+  const enlarged = im => {
+    if (Math.max(im.width, im.height) >= 400) return im;
+    const [c, x] = canvas(im.width * 4, im.height * 4); x.drawImage(im, 0, 0, c.width, c.height);
+    const d = x.getImageData(0, 0, c.width, c.height); for (let i = 3; i < d.data.length; i += 4) d.data[i] = (d.data[i] - 128) * 2.6 + 128;
+    x.putImageData(d, 0, 0); return c;
+  };
+  const blends = (im, bg) => {
+    const W = im.width, H = im.height, d = im.getContext('2d').getImageData(0, 0, W, H).data, A = (i, j) => i < 0 || j < 0 || i >= W || j >= H ? 0 : d[(j * W + i) * 4 + 3];
+    const n = Math.max(1, Math.round(Math.max(W, H) * .006)), c = parseInt(bg.slice(1), 16); let all = 0, near = 0;
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) if (A(i, j) > 200 && [[n, 0], [-n, 0], [0, n], [0, -n]].some(([p, q]) => A(i + p, j + q) < 24)) {
+      const o = (j * W + i) * 4; all++; if (Math.hypot(d[o] - (c >> 16), d[o + 1] - (c >> 8 & 255), d[o + 2] - (c & 255)) < 75) near++; }
+    return near > all * .4;
+  };
+  let savedTeams = null; // (the stat keeper answers only fbca.tv)
+  const copies = async team => {
+    const own = ['/graphics/fbca-eagle.png', '/graphics/fbca-fb.png'];
+    if (/^(fbca|fort bend christian)/i.test(team.name)) return own;
+    if (location.hostname !== 'fbca.tv') return [];
+    const S = 'https://eota-stat-keeper.clee-625.workers.dev/teams';
+    savedTeams = savedTeams || fetch(S, { signal: giveUp(4000) }).then(r => r.json()).then(d => d.teams).catch(() => { savedTeams = null; return []; });
+    return (await savedTeams).filter(t => t.logoV && t.name === team.name).map(t => S + '/logo?k=' + encodeURIComponent(t.key) + '&v=' + t.logoV);
+  };
+  const ready = async (src, team) => {
+    if (!src) return null;
+    try {
+      const sent = trimmed(await picture(src)); if (!sent) return null;
+      let best = sent;
+      const look = (async () => { for (const u of await copies(team)) try { const im = trimmed(await picture(u)); if (im && im.width > best.width && samePicture(sent, im)) best = im; } catch (e) { /* the copy sent will do */ } })();
+      await Promise.race([look, new Promise(f => setTimeout(f, 3000))]);
+      const out = enlarged(best);
+      return { src: URL.createObjectURL(await new Promise(f => out.toBlob(f))), edge: blends(best, team.bg || '#063E0C') };
+    } catch (e) { return { src, edge: false }; }
+  };
+  const logoImg = (cls, logo) => Object.assign(el('img', (cls + (logo.edge ? ' edge' : '')).trim() || null), { src: logo.src, alt: '' });
   const loadMedia = async id => {
     if (media.poll === id) return;
     media = { poll: id, photos: [], logos: {} };
@@ -197,7 +252,9 @@ h3.cap{font-size:2.05rem;margin:32px 0 12px}h3.cap:first-child{margin-top:0}.fra
       const r = await fetch(API + '/media?poll=' + encodeURIComponent(id), { signal: giveUp(30000) });
       if (!r.ok) throw new Error(r.status);
       const m = await r.json();
-      if (media.poll === id) { media = { poll: id, photos: m.photos || [], logos: m.logos || {} }; render(); }
+      const sent = m.logos || {}, t = p.teams || {}, none = { name: '', bg: '' };
+      const [home, away] = await Promise.all([ready(sent.home, t.home || none), ready(sent.away, t.away || none)]);
+      if (media.poll === id) { media = { poll: id, photos: m.photos || [], logos: { home, away } }; render(); }
     } catch (e) {
       // The numbers stand in, and the next refresh asks again
       if (media.poll === id) media = { poll: '', photos: [], logos: {} };
@@ -213,8 +270,6 @@ h3.cap{font-size:2.05rem;margin:32px 0 12px}h3.cap:first-child{margin-top:0}.fra
   const paint = (node, side) => {
     const t = teamOf(side), bg = t.bg || (side === 'home' ? '#063E0C' : '#3a3b40'), fg = t.fg || (side === 'home' ? '#EAAF0F' : '#FFFFFF');
     node.style.setProperty('--c', bg); node.style.setProperty('--f', fg);
-    const logo = media.logos[side];
-    node.style.setProperty('--wm', logo ? `url("${logo}")` : 'none');
     node.style.setProperty('--a', [bg, fg].find(x => lum(x) >= .22 && lum(x) < .92) || '#EAAF0F');
     // Animations keep time with the clock, so a slab rebuilt by a refresh carries on where the old one was
     // (stripes: a 5 s loop; logo drift: 12 s out and 12 s back).
@@ -227,7 +282,7 @@ h3.cap{font-size:2.05rem;margin:32px 0 12px}h3.cap:first-child{margin-top:0}.fra
   const picFor = (n, i) => {
     const box = paint(el('div', 'pic slab'), n.side), photo = media.photos[i], logo = media.logos[n.side];
     if (photo) box.append(Object.assign(el('img', 'ph'), { src: photo, alt: '' }));
-    else if (logo) box.append(Object.assign(el('img', 'lg'), { src: logo, alt: '' }));
+    else if (logo) box.append(logoImg('lg', logo));
     else box.append(el('div', 'no', n.num ? '#' + n.num : '–'));
     return box;
   };
@@ -240,12 +295,12 @@ h3.cap{font-size:2.05rem;margin:32px 0 12px}h3.cap:first-child{margin-top:0}.fra
     const box = $('matchup'), t = data && data.poll && data.poll.teams;
     box.hidden = !(t && t.home && t.home.name && t.away && t.away.name);
     if (box.hidden) { matchupSig = ''; return; }
-    const sig = JSON.stringify([t, (media.logos.home || '').length, (media.logos.away || '').length]);
+    const sig = JSON.stringify([t, media.logos.home, media.logos.away]);
     if (sig === matchupSig) return;
     matchupSig = sig;
     const side = (s, cls) => {
       const d = paint(el('div', 'tm slab ' + cls), s), logo = media.logos[s];
-      if (logo) d.append(Object.assign(el('img'), { src: logo, alt: '' }));
+      if (logo) d.append(logoImg('', logo));
       d.append(el('span', null, teamOf(s).name));
       return d;
     };
@@ -310,7 +365,7 @@ h3.cap{font-size:2.05rem;margin:32px 0 12px}h3.cap:first-child{margin-top:0}.fra
     put($('match'), p.match);
     renderMatchup();
     const sig = JSON.stringify([p.id, p.open, data.mine, p.teams, p.nominees.map(n => [n.num, n.name, n.pos, n.side]),
-      media.photos.map(x => (x || '').length), (media.logos.home || '').length, (media.logos.away || '').length]);
+      media.photos.map(x => (x || '').length), media.logos.home, media.logos.away]);
     if (sig !== builtSig) {
       built = p.open && data.mine == null ? buildBallot(p) : buildResults(p);
       built.note = el('p', 'msg warn'); built.note.setAttribute('role', 'status');
