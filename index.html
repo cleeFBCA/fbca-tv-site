@@ -69,7 +69,8 @@ a{color:inherit;text-decoration:none} img{display:block;max-width:100%}
 /* ---- The bar: what's on, and four doors ---- */
 .hbar{position:fixed;z-index:20;inset:auto 0 0 0;height:var(--bar);background:var(--green);display:flex;align-items:stretch;padding-inline:var(--sl) var(--sr)}
 .hbar::before{content:"";position:absolute;inset:0 0 auto;height:4px;background:linear-gradient(90deg,var(--gold),var(--gold-hi) 40%,var(--gold))}
-.logo{display:grid;place-items:center;padding:4px 22px 0 26px}.logo img{height:44px;width:auto}
+.logo{display:grid;place-items:center;padding:4px 22px 0 26px}.logo img{height:44px;width:auto}.logo .eg{display:none;height:34px}
+@media (min-width:1380px){ .logo{display:flex;align-items:center;gap:13px}.logo .eg{display:block}.logo::before{content:"";order:1;width:2px;height:32px;background:var(--gold)}.logo .eg{order:2} }
 .hnow{flex:1;min-width:0;display:flex;align-items:center;gap:16px;padding-top:4px;text-align:left}
 .htag{flex:none;font:800 19px/1 var(--big);text-transform:uppercase;letter-spacing:.05em;padding:8px 11px 7px;border-radius:4px;background:rgba(255,255,255,.13)}
 .is-live .htag{background:var(--red)}.is-soon .htag{background:var(--gold);color:#042a08}
@@ -141,6 +142,21 @@ nav a.w{display:none}
 /* Every logo covers the same area (--k is the square root of its shape), centered in one column */
 .gslab .mark{--s:84px;position:absolute;right:70px;top:50%;translate:50% -50%;width:calc(var(--s)*var(--k,1));height:calc(var(--s)/var(--k,1));object-fit:contain;filter:drop-shadow(0 5px 10px rgba(0,0,0,.3))}
 .gslab .mark.edge{filter:drop-shadow(1.5px 0 #fff) drop-shadow(-1.5px 0 #fff) drop-shadow(0 1.5px #fff) drop-shadow(0 -1.5px #fff) drop-shadow(0 4px 8px rgba(0,0,0,.25))}
+/* The game panel: a matchup like the on-air title card, the other school in its color and FBCA with the eagle. The rows are
+   shared, so both names, scores and records are level, and each logo is centered in the room above them. */
+.poster.vsp{padding:0;display:flex;flex-direction:column;color:#fff}.poster.vsp::before{content:none}
+.mu{--s:clamp(70px,calc(var(--w,600px)*.17),124px);flex:1;position:relative;isolation:isolate;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:minmax(calc(var(--s) + 14px),1fr) auto auto auto;gap:0 44px;padding:12px 16px 14px;text-align:center;justify-items:center;
+  background:repeating-linear-gradient(115deg,rgba(255,255,255,.075) 0 2px,transparent 2px 13px),linear-gradient(106.7deg,var(--c) calc(50% - 1.5px),var(--gold) 0 calc(50% + 1.5px),#063e0c 0)}
+.mu>*{grid-column:2}.mu>.op{grid-column:1}.mu>.op:not(img){color:var(--on,#fff)}
+.mu img{grid-row:1;align-self:center;width:calc(var(--s)*var(--k,1));height:calc(var(--s)/var(--k,1));max-width:100%;object-fit:contain;filter:drop-shadow(0 5px 10px rgba(0,0,0,.3))}
+.mu img.edge{filter:drop-shadow(1.5px 0 #fff) drop-shadow(-1.5px 0 #fff) drop-shadow(0 1.5px #fff) drop-shadow(0 -1.5px #fff)}
+.mu .nm{grid-row:2;font-size:clamp(1.35rem,calc(var(--w,600px)*.05),2.3rem);text-wrap:balance;overflow-wrap:anywhere}.mu .nm.lone{grid-row:1;align-self:center;font-size:1.9rem}
+.mu .sc{grid-row:3;margin-top:7px;min-width:62px;padding:5px 10px;border-radius:5px;background:#fff;color:#17181b!important;font:800 2.6rem/1 var(--big);font-variant-numeric:tabular-nums}.mu .sc.bump{animation:bump 2s var(--ease)}
+.mu .rc{grid-row:4;margin-top:6px;font-weight:600;font-size:14px;line-height:1.2;min-height:1.2em;opacity:.9}
+.mu .vs{grid-column:1/-1;position:absolute;left:50%;top:50%;translate:-50% -50%;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:#fff;color:var(--ink);font-size:20px}
+.lo{--on:#fff;--c:#04240a;background:var(--deep);padding:12px 28px 14px}.lo .k{color:var(--gold-hi)}.lo .rw{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;margin-top:8px}
+.lo .cd,#v-watch .lo .cd{margin:0;gap:10px}.lo .cd div,#v-watch .lo .cd div{font-size:36px}.lo .cd small{margin-top:2px;font-size:13.5px}.lo .pbtn{padding:0 14px;gap:8px;font-size:16px;flex:none}.lo .rw.on{flex-wrap:nowrap;margin:0}.lo .rw.on>div{min-width:0}
+.sig{display:flex;align-items:center;gap:18px;margin:16px 28px 0;padding:20px 0 26px;border-top:3px solid var(--gold);color:var(--ink)}.sig img{height:84px;width:auto}.sig .cap{font-size:1.75rem}.sig p{font-weight:600;color:#3c5a42;margin-top:3px}
 .poster .mark.edge{filter:drop-shadow(3px 0 #fff) drop-shadow(-3px 0 #fff) drop-shadow(0 3px #fff) drop-shadow(0 -3px #fff)}
 .ggl{display:flex;align-items:center;gap:12px;width:calc(100% + 16px);margin:0 -8px;padding:5px 8px;min-height:44px;border-radius:8px}
 button.ggl:hover{background:color-mix(in srgb,var(--on,#fff) 14%,transparent)}
@@ -234,8 +250,10 @@ dialog .x{position:absolute;top:18px;right:18px}
   .vh{padding:20px 16px 12px}.vh h2{font-size:3rem}.vh .x{display:none}
   .lede,.chips,.poster,.fin,.foot-act,.about,.links,.empty{padding-left:16px;padding-right:16px}.boxpad{padding:0 10px}
   .chips{flex-wrap:nowrap;overflow:auto;scrollbar-width:none}.chips button{flex:none}
-  .poster{padding-top:18px;padding-bottom:18px}.poster .mark{opacity:.42;width:64%;height:74%;right:-9%}
+  .lo{padding-left:16px;padding-right:16px}.sig{margin-left:16px;margin-right:16px}.mu{--s:clamp(58px,10.5dvh,104px);padding-inline:10px;gap:0 34px}
+  .poster:not(.vsp){padding-top:18px;padding-bottom:18px}.poster .mark{opacity:.42;width:64%;height:74%;right:-9%}
   #v-watch .poster{min-height:calc(100dvh - var(--top) - 56.25vw - var(--now) - var(--bar) - 58px);display:flex;flex-direction:column;justify-content:center}
+  #v-watch .poster.vsp{justify-content:stretch}#v-watch .lo .pbtn{align-self:center}
   #v-watch .poster h3{font-size:min(14.5vw,6dvh);margin:6px 0 8px}#v-watch .cd{margin:min(20px,2dvh) 0}#v-watch .cd div{font-size:min(14vw,6.2dvh)}#v-watch .pbtn{align-self:flex-start}
   .rep .m{padding:10px 14px 13px}.rep .cap{font-size:1.25rem}.rep:first-child .cap{font-size:2rem}.rep small{font-size:13.5px}
   .way{padding:20px 16px;grid-template-columns:60px 1fr auto;gap:4px 14px}.way .ic{width:52px}.way .ic svg{width:46px;height:46px}
@@ -284,7 +302,7 @@ dialog .x{position:absolute;top:18px;right:18px}
 </main>
 
 <header class="hbar">
-  <a class="logo" href="#watch" aria-label="Eagles on the Air: watch"><img src="/assets/eota.png" alt="" width="640" height="366"></a>
+  <a class="logo" href="#watch" aria-label="Eagles on the Air: watch"><img src="/assets/eota.png" alt="" width="640" height="366"><img class="eg" src="/assets/fbca-eagle.webp" alt="" width="500" height="332"></a>
   <div class="arch" id="arch" hidden>
     <button class="back" id="back" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span id="backText">Back to the channel</span></button>
     <span class="t cap" id="archT"></span>
@@ -339,8 +357,9 @@ dialog .x{position:absolute;top:18px;right:18px}
     <a class="way" style="background:#662D91" href="https://channelstore.roku.com/details/5da79e7732da37a39f508b4ef14630f4/fbcatv" target="_blank" rel="noopener"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8"/></svg></span><span><span class="cap">Roku</span><p>Add the FBCA.tv channel and watch on your TV.</p></span><svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></a>
     <a class="way" style="background:#17181b" href="https://apps.apple.com/us/app/eagles-on-the-air/id6815358226" target="_blank" rel="noopener"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18.500h2"/></svg></span><span><span class="cap">iPhone app</span><p>The live stream and the full schedule.</p></span><svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></a>
     <a class="way" style="background:#b3140c" href="https://www.youtube.com/@eaglesontheair" target="_blank" rel="noopener"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="4"/><path d="M10 9v6l5-3z" fill="currentColor"/></svg></span><span><span class="cap">YouTube</span><p>Full replays of our broadcasts.</p></span><svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></a>
-    <div class="about"><div class="cap">Produced start to finish by students.</div><p>Eagles on the Air is the student broadcast team of Fort Bend Christian Academy in Sugar Land, Texas.</p></div>
+    <div class="about"><div class="cap">Produced start to finish by students.</div><p>Eagles on the Air is the student broadcast team of Fort Bend Christian Academy.</p></div>
     <div class="links"><a href="https://www.instagram.com/eaglesontheair" target="_blank" rel="noopener">Instagram</a><a href="https://x.com/eaglesontheair" target="_blank" rel="noopener">X</a><a href="https://www.facebook.com/FortBendEOTA" target="_blank" rel="noopener">Facebook</a><a href="https://www.tiktok.com/@eagles.on.the.air" target="_blank" rel="noopener">TikTok</a><a href="https://fbca.tv/support.html">Support</a><a href="https://fbca.tv/privacypolicy.html">Privacy</a><a href="https://fbca.tv/crew">Crew</a></div>
+    <div class="sig"><img src="/assets/fbca-fb.webp" alt="" width="320" height="284" loading="lazy"><div><div class="cap">Fort Bend Christian Academy</div><p>Sugar Land, Texas</p></div></div>
   </section>
 </aside>
 
@@ -408,11 +427,34 @@ function nights(list){
   for (const g of list){ const k = fmtKey(g.d) + normSchool(g.opponent), last = out.at(-1); if (last && last.k === k) last.games.push(g); else out.push({ k, d:g.d, games:[g] }); }
   return out;
 }
+const EAGLE = "/assets/fbca-eagle.webp";
+/* The matchup: g is the game on the schedule; live is its game from the box score, when there is one */
+function matchupHtml(g, live, lower){
+  const { t, logo, k, edge } = look(g), c = t && /^#[0-9a-f]{6}$/i.test(t.bg) ? t.bg : "#2e2f33", us = live && ourSide(live), them = us === "home" ? "away" : "home";
+  const recs = live && ((live.meta.status === "final" && live.meta.recordsAfter) || live.meta.records) || {}, rec = s => { const r = recs[s] || {}; return [r.overall, r.district && r.district + " District"].filter(Boolean).join(" \u00b7 "); };
+  const side = (cls, name, s) => `<div class="nm cap ${cls}">${esc(name)}</div>` + (live ? `<b class="sc ${cls}" data-s="${s}"></b>` + (rec(us) || rec(them) ? `<div class="rc ${cls}">${esc(rec(s))}</div>` : "") : "");
+  return `<div class="poster vsp"><div class="mu" style="--c:${c};--on:${isLight(c) ? "#04240a" : "#fff"}">${logo ? `<img class="op${edge}" style="--k:${k}" src="${esc(logo)}" alt="">` : ""}${side("op", live ? live.sides[them].name : oppName(g), them)}
+    <img style="--k:1.227" src="${EAGLE}" alt="">${side("us", live ? live.sides[us].name : "FBCA Eagles", us)}<span class="vs cap">${/at/i.test(vsAt(g)) ? "at" : "vs"}</span></div><div class="lo">${lower}</div></div>`;
+}
+const ourSide = x => /fbca|fort bend|eagles/i.test(x.sides.home.name || "") || !/fbca|fort bend|eagles/i.test(x.sides.away.name || "") ? "home" : "away";
+/* Watch on a phone: the game that's on, with its score, or the next one */
+function renderWatch(){
+  const g = liveGame, x = barGame && barGame.sides && !barGame.waiting ? barGame : null;
+  if (g && !isSpecialEvent(g) && !isTbd(g)){
+    draw("poster1", matchupHtml(g, x, `<div class="rw on"><div><div class="k">${esc(g.sport)}</div><div class="ln">${esc(`${vsAt(g)} ${g.opponent}`)}</div></div>${x ? '<a class="pbtn" href="#boxscore">Box score</a>' : ""}</div>`));
+    if (x) for (const el of $("poster1").querySelectorAll(".sc")){ const t = String(x.sides[el.dataset.s].score ?? ""); if (el.textContent !== t){ const was = el.textContent; el.textContent = t; if (was){ el.classList.remove("bump"); void el.offsetWidth; el.classList.add("bump"); } } }
+    return;
+  }
+  draw("poster1", nextGame ? posterHtml(nextGame) : '<p class="empty" style="padding-top:24px">No broadcasts are scheduled right now. Open Archives to watch a past game.</p>');
+}
 function posterHtml(g){
-  const { css, logo, edge } = look(g), sp = isSpecialEvent(g);
+  const sp = isSpecialEvent(g), when = `${fmtLongDate(g.d)}, ${fmtTime(g.d)}${zoneNote(g.d)}${g.location ? ", " + esc(g.location) : ""}`;
+  if (!sp && !isTbd(g)) return matchupHtml(g, null, `<div class="k">Next live: ${esc(g.sport)}</div><div class="ln">${when}</div>
+    <div class="rw"><div class="cd" aria-hidden="true"><div data-u="d"></div><div data-u="h"></div><div data-u="m"></div><div data-u="s"></div></div><button class="pbtn" type="button" data-id="${esc(g.id)}">${CAL}Add to calendar</button></div>`);
+  const css = "--c:#063e0c;--on:#fff", logo = EAGLE, edge = "";      // an event, or an opponent to be announced: FBCA's own
   return `<div class="poster${logo ? " has" : ""}" style="${css}">${logo ? `<img class="mark${edge}" src="${esc(logo)}" alt="">` : ""}
     <div class="k">Next live: ${esc(g.sport)}</div><h3 class="cap">${sp || isTbd(g) ? "" : vsAt(g) + " "}${esc(oppName(g))}</h3>
-    <div class="ln">${fmtLongDate(g.d)}, ${fmtTime(g.d)}${zoneNote(g.d)}${g.location ? ", " + esc(g.location) : ""}</div>
+    <div class="ln">${when}</div>
     <div class="cd" aria-hidden="true"><div data-u="d"></div><div data-u="h"></div><div data-u="m"></div><div data-u="s"></div></div>
     <button class="pbtn" type="button" data-id="${esc(g.id)}">${CAL}Add to my calendar</button></div>`;
 }
@@ -430,7 +472,7 @@ function renderGames(){
   const list = allUpcoming.filter(g => sportFilter === "all" || family(g.sport) === sportFilter);
   const first = sportFilter === "all" && nextGame && list.includes(nextGame) ? nextGame : null;
   draw("games", (first ? posterHtml(first) : "") + nights(list.filter(g => g !== first)).map(slabHtml).join("") || '<p class="empty">No broadcasts are scheduled right now. Check back soon.</p>');
-  draw("poster1", nextGame ? posterHtml(nextGame) : '<p class="empty" style="padding-top:24px">No broadcasts are scheduled right now. Open Archives to watch a past game.</p>');
+  renderWatch();
   tickCountdown();
 }
 function renderSchedule(data){
@@ -482,6 +524,7 @@ function renderBroadcastStatus(){
   root.classList.toggle("is-live", type === "live"); root.classList.toggle("is-soon", type === "soon");
   nextGame = allUpcoming.find(x => !isOff(x) && x.d > new Date() && x !== g) || (type === "soon" || type === "upcoming" ? g : null);
   if (type === "soon") nextGame = g;
+  liveGame = type === "live" ? g : null;
   const until = nextGame ? `Next live: ${fmtDate(nextGame.d)}, ${fmtTime(nextGame.d).replace(":00", "")}${zoneNote(nextGame.d)}` : "";
   set("tag", { live:"Live", soon:"Soon", replay:"Replay" }[type] || "Off air");
   if (g){
@@ -1044,6 +1087,7 @@ let barGame = null, lastScore = null, partyUntil = 0;
 function renderBar(){
   const g = barGame, L = window.EotaLive, on = !!(g && g.sides && !g.waiting);
   $("score").hidden = $("clk2").hidden = !on; $("what").hidden = on; $("nolive").hidden = !!g;
+  if (liveGame) renderWatch();
   if (!on) return;
   const side = s => g.sides[s], per = g.fb ? g.fb.sit.q : g.meta.period, ot = g.fb && window.EotaFootball.otNum(per);   // football's quarter comes from its plays
   const clk = [ot ? (ot > 1 ? ot : "") + "OT" : L.PER_SHORT[per] || per || "", L.clockText(g)].filter(Boolean).join(" ");

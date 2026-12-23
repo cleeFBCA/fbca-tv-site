@@ -148,6 +148,13 @@ test('FBCA is never cut short in the bar, and both names show on the scoreboard'
     await p.context().close();
   }
 });
+test('Watch on a phone: both sides of the game panel are level, and it goes back to the next game after', async () => {
+  const p = await show(named(girls(at(22, '18:02'), at(22, '18:29')), 'FBCA', 'SECOND BAPTIST SCHOOL'), bb, { width: 390, height: 844 }, '/');
+  const r = await p.evaluate(() => ['.nm', '.sc'].map(s => [...document.querySelectorAll('#poster1 ' + s)].map(e => [Math.round(e.getBoundingClientRect().top), e.textContent])));
+  assert.equal(r[0].length, 2); assert.equal(r[1].length, 2); assert.equal(r[0][0][0], r[0][1][0], 'names'); assert.equal(r[1][0][0], r[1][1][0], 'scores');
+  assert.deepEqual(r[1].map(x => x[1]), ['0', '12']); assert.match(r[0][1][1], /FBCA/); assert.equal(await p.locator('#poster1 .cd').count(), 0);
+  await p.evaluate(() => { liveGame = null; barGame = null; renderWatch(); }); assert.equal(await p.locator('#poster1 .cd').count(), 1); assert.deepEqual(p.errors, []); await p.context().close();
+});
 test('the bar says Pregame before the game, and the note before the first play can be read', async () => {
   const p = await show(named(game(bb, 'Girls', at(22, '18:20'), []), 'FBCA', 'TCS'), bb, { width: 1280, height: 800 });
   const s = await p.evaluate(() => { const n = document.querySelector('#livebox .note'); return [document.querySelector('#score .clk').textContent, n && getComputedStyle(n).color]; });
