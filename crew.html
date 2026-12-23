@@ -104,10 +104,10 @@ h3.cap{font-size:2.05rem;margin:32px 0 12px}h3.cap:first-child{margin-top:0}.fra
 .num.elevated{background:var(--gold)}.num.ground{background:var(--deep);color:var(--gold-hi);border-color:var(--gold)}.num.handheld{background:#fff}.num.mounted{background:#5B6B62;color:#fff}
 
 /* Your call: the biggest thing on the page */
-.pick{display:flex;gap:8px;padding:18px 28px 14px;align-items:center;overflow-x:auto;scrollbar-width:none}
+.pickrow{display:flex;align-items:flex-start}.pick{flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:8px;padding:18px 12px 14px 28px;align-items:center}.pickrow .x{margin:22px 28px 0 0}
 .pick .p{flex:none;width:54px;height:54px;border-radius:50%;font:800 28px/1 var(--big);display:grid;place-items:center;background:#dbe5d9}
 .pick .p:hover{background:#cbd9c8}.pick .p[aria-pressed=true]{background:var(--gold);box-shadow:inset 0 0 0 4px var(--ink)}
-.pick .p.all{width:auto;border-radius:99px;padding:0 18px;font:700 16px/1 Barlow,sans-serif}.pick .x{margin-left:auto;position:sticky;right:0;background:#c9d8c7;box-shadow:0 0 0 7px var(--paper)}
+.pick .p.all{width:auto;border-radius:99px;padding:0 18px;font:700 16px/1 Barlow,sans-serif}
 .call{background:var(--gold);color:#042a08;padding:20px 28px 24px;position:relative;overflow:hidden}
 .call .sit{font-weight:700}
 .call .tagline{font:800 clamp(3.1rem,15cqw,6.6rem)/.86 var(--big);text-transform:uppercase;margin:8px 0 14px;text-wrap:balance;overflow-wrap:break-word;position:relative}
@@ -168,8 +168,8 @@ ul.tips{list-style:none}ul.tips li{padding:11px 0 11px 26px;border-top:1.5px sol
   .panel,:root[data-view=field] .panel{position:relative;inset:auto;flex:1;min-height:0;width:100%;transform:none;visibility:visible;transition:none}
   .bar{padding:0 4px var(--sb)}.logo,.now{display:none}nav{flex:1;padding:4px 0 0;margin:0}
   nav a{flex:1;flex-direction:column;justify-content:center;gap:4px;padding:0;font:600 12.500px/1 Barlow,sans-serif;text-transform:none;letter-spacing:0}nav a svg{display:block}nav a[aria-current]{background:none;color:var(--gold-hi)}
-  .vh{padding:16px 16px 10px}.vh .x,.pick .x{display:none}.vh h2{font-size:2.6rem}
-  .pad,.quiz,.pagesrow{padding-inline:16px}.pick{padding:10px 12px;gap:6px}.pick .p{width:44px;height:44px;font-size:25px}.pick .p.all{padding:0 10px;font-size:14.5px}.call{padding:12px 16px 18px}.call .tagline{font-size:min(16cqw,4.8rem);margin:4px 0 8px}
+  .vh{padding:16px 16px 10px}.vh .x,.pickrow .x{display:none}.vh h2{font-size:2.6rem}
+  .pad,.quiz,.pagesrow{padding-inline:16px}.pick{padding:10px 12px;gap:6px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.pick .p{width:44px;height:44px;font-size:25px}.pick .p.all{padding:0 10px;font-size:14.5px}.call{padding:12px 16px 18px}.call .tagline{font-size:min(16cqw,4.8rem);margin:4px 0 8px}
   .who,.frame,.pattern,.ask,.game,.mineg,.slab,.jobs button,.crewlist button,.shots li,.sits>div{padding-inline:16px}
 }
 /* ---- A phone on its side ---- */
@@ -179,7 +179,7 @@ ul.tips{list-style:none}ul.tips li{padding:11px 0 11px 26px;border-top:1.5px sol
   nav{flex:1;flex-direction:column;padding:0;margin:0}nav a{flex:1;flex-direction:column;justify-content:center;gap:3px;padding:0;font:600 12px/1 Barlow,sans-serif;text-transform:none;letter-spacing:0}nav a svg{display:block;width:21px;height:21px}
   .sports{padding:4px 8px 0}.sports button{font-size:17px;min-height:38px;padding:0 11px}#fig svg{inset:2px 6px;width:calc(100% - 12px);height:calc(100% - 4px)}.row2 .ctl{flex:none}.row2 .wide{flex:0 0 260px}.who,.pad,.quiz,.frame{padding-inline:16px}
   .ctls{padding:0 8px 6px;gap:4px}.ctl .seg{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.seg button{min-height:38px;font-size:14.500px;padding:0 12px}.row2{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:10px}.hint,.legend{display:none}
-  .panel{padding-right:var(--sr)}.pick{padding:8px 12px;gap:5px}.pick .p{width:40px;height:40px;font-size:23px}.pick .p.all{padding:0 9px;font-size:13.5px}.pick .x{width:40px;height:40px}.call,.vh,.jobs button{padding-inline:16px}.vh h2{font-size:2.2rem}.strip{padding:6px 14px}.strip b{font-size:24px}.strip span{font-size:14px;line-height:1.2}
+  .panel{padding-right:var(--sr)}.pick{padding:8px 12px;gap:5px}.pick .p{width:40px;height:40px;font-size:23px}.pick .p.all{padding:0 9px;font-size:13.5px}.pickrow .x{width:40px;height:40px;margin:8px 12px 0 0}.call,.vh,.jobs button{padding-inline:16px}.vh h2{font-size:2.2rem}.strip{padding:6px 14px}.strip b{font-size:24px}.strip span{font-size:14px;line-height:1.2}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -1409,7 +1409,7 @@ ul.tips{list-style:none}ul.tips li{padding:11px 0 11px 26px;border-top:1.5px sol
   // Your camera, remembered for each sport on this device
   var ME = {};
   ORDER.forEach(function (k) { var v = +store.get('eota-crew-cam-' + k); ME[k] = v >= 1 && v <= SPORTS[k].cams.length ? v - 1 : null; });
-  function setMe(i, keep) { ME[sport] = i; if (!keep) store.set('eota-crew-cam-' + sport, i == null ? null : i + 1); address(); draw(true); fill(); }
+  function setMe(i, keep) { chosen = true; ME[sport] = i; if (!keep) store.set('eota-crew-cam-' + sport, i == null ? null : i + 1); address(); draw(true); fill(); }
 
   // ---- The field. When the situation changes, the cameras swing to their new shots ----
   var swing = null;
@@ -1452,12 +1452,12 @@ ul.tips{list-style:none}ul.tips li{padding:11px 0 11px 26px;border-top:1.5px sol
   });
   $('ctls').addEventListener('input', function (e) { if (e.target.type === 'range') { sim().state[e.target.dataset.key] = +e.target.value; moved(false); } });
   // Something on the field changed: a practice question no longer fits it
-  function moved(animate) { if (quiz && view === 'practice') { quiz = null; go(sport, 'camera'); return; } draw(animate); if (view === 'camera') now(); }
+  function moved(animate) { chosen = true; if (quiz && view === 'practice') { quiz = null; go(sport, 'camera'); return; } draw(animate); if (view === 'camera') now(); }
 
   (function () {
     var fig = $('fig'), on = false;
     function at(e) { var svg = fig.querySelector('svg'), p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; return p.matrixTransform(svg.getScreenCTM().inverse()); }
-    function move(e) { var p = at(e); sim().drag(sim().state, p.x, p.y); draw(false); if (view === 'camera') now(); }
+    function move(e) { chosen = true; var p = at(e); sim().drag(sim().state, p.x, p.y); draw(false); if (view === 'camera') now(); }
     fig.addEventListener('pointerdown', function (e) {
       if (quiz && view === 'practice') return;
       var cam = e.target.closest('[data-cam]'); if (cam) { var i = +cam.dataset.cam; setMe(ME[sport] === i ? null : i); return; }
@@ -1490,7 +1490,7 @@ ul.tips{list-style:none}ul.tips li{padding:11px 0 11px 26px;border-top:1.5px sol
   function list(a) { return '<ul class="tips">' + a.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>'; }
   function camera() {
     var i = ME[sport], cams = sp().cams;
-    var h = '<div class="pick" role="group" aria-label="Your camera">' + cams.map(function (c, n) { return '<button class="p" type="button" data-me="' + n + '" aria-pressed="' + (n === i) + '" aria-label="Camera ' + (n + 1) + ': ' + c.role + '">' + (n + 1) + '</button>'; }).join('') + '<button class="p all" type="button" data-me="all" aria-pressed="' + (i == null) + '">Everyone</button>' + X + '</div>';
+    var h = '<div class="pickrow"><div class="pick" role="group" aria-label="Your camera">' + cams.map(function (c, n) { return '<button class="p" type="button" data-me="' + n + '" aria-pressed="' + (n === i) + '" aria-label="Camera ' + (n + 1) + ': ' + c.role + '">' + (n + 1) + '</button>'; }).join('') + '<button class="p all" type="button" data-me="all" aria-pressed="' + (i == null) + '">Everyone</button></div>' + X + '</div>';
     if (i == null) return h + '<div class="ask"><div class="cap">Which camera are you on?</div><p>Tap your number, here or on the field. This device will remember it.</p></div><div class="vh"><h3 class="cap" style="margin:0" id="sitnow"></h3></div><div id="now"></div>';
     var c = cams[i];
     h += '<div id="now"></div><div class="who"><div class="cap">' + c.role + '</div><p>' + c.where + '. ' + TYPE_LABEL[c.type] + '.</p></div>';
@@ -1611,6 +1611,7 @@ ul.tips{list-style:none}ul.tips li{padding:11px 0 11px 26px;border-top:1.5px sol
   function fill() { if (VIEW[view]) { $('v').innerHTML = VIEW[view](); if (view === 'camera') now(); if (view === 'shots' && sim().after) sim().after(sim().state); } }
   function address() { var h = '#' + sport + (view === 'camera' ? (ME[sport] == null ? '' : '/camera/' + (ME[sport] + 1)) : '/' + view); if (location.hash !== h) try { history.replaceState(null, '', h); } catch (e) {} }
   function go(k, v, auto) {
+    if (v === 'field' && phone.matches) v = lastView;   // a phone shows both at once: there's nothing to close
     var newSport = k !== sport; if (!auto) chosen = true; if (newSport || v !== 'practice') quiz = null; if (newSport) score = { right: 0, all: 0, run: 0 };
     sport = k; view = v; if (v !== 'field') lastView = v; root.dataset.view = v; root.dataset.sport = k;
     document.querySelectorAll('.sports button').forEach(function (b) { var on = b.dataset.sport === k; b.setAttribute('aria-pressed', on); if (on && b.parentNode.scrollWidth > b.parentNode.clientWidth) b.parentNode.scrollLeft = b.offsetLeft - 60; });
@@ -1634,14 +1635,14 @@ ul.tips{list-style:none}ul.tips li{padding:11px 0 11px 26px;border-top:1.5px sol
     var t = e.target.closest('button,a'); if (!t) return;
     if (t.hasAttribute('data-close')) { e.preventDefault(); go(sport, 'field'); }
     else if (t.dataset.me) { setMe(t.dataset.me === 'all' ? null : +t.dataset.me); $('panel').scrollTop = 0; }
-    else if (t.dataset.sit) { var s = sim(), st = s.state; st.m = t.dataset.sit; if (s.onChange) s.onChange(st, 'm'); if (sport === 'baseball' && st.m === 'steal' && !(st.run[1] || st.run[2] || st.run[3])) st.run[1] = true; if (sport === 'baseball' && st.m === 'score' && !st.run[2] && !st.run[3]) st.run[2] = true; draw(true); now(); $('panel').scrollTo({ top: 0, behavior: still.matches ? 'auto' : 'smooth' }); }
+    else if (t.dataset.sit) { chosen = true; var s = sim(), st = s.state; st.m = t.dataset.sit; if (s.onChange) s.onChange(st, 'm'); if (sport === 'baseball' && st.m === 'steal' && !(st.run[1] || st.run[2] || st.run[3])) st.run[1] = true; if (sport === 'baseball' && st.m === 'score' && !st.run[2] && !st.run[3]) st.run[2] = true; draw(true); now(); $('panel').scrollTo({ top: 0, behavior: still.matches ? 'auto' : 'smooth' }); }
     else if (t.dataset.go) go(sport, t.dataset.go);
     else if (t.dataset.opt) { quiz.pick = +t.dataset.opt; quiz.done = true; score.all++; if (quiz.opts[quiz.pick].ok) { score.right++; score.run++; } else score.run = 0; draw(false); fill(); var a = $('again'); a.focus({ preventScroll: true }); a.scrollIntoView({ block: 'nearest' }); }
     else if (t.id === 'again') { quiz = null; ask(); draw(false); fill(); $('panel').scrollTop = 0; }
     else if (t.id === 'mycam') { sport = mine.key; ME[mine.key] = mine.cam; root.dataset.sport = ''; controls(); go(mine.key, 'camera'); }
     else if (t.id === 'wake') { wantWake = !wantWake; if (wantWake) keepOn(); else { if (wake) wake.release(); t.setAttribute('aria-pressed', false); } }
   };
-  addEventListener('keydown', function (e) { if (e.key === 'Escape') go(sport, view === 'field' ? lastView : 'field'); });
+  addEventListener('keydown', function (e) { if (e.key === 'Escape' && !phone.matches) go(sport, view === 'field' ? lastView : 'field'); });
   addEventListener('hashchange', read); phone.addEventListener('change', function () { go(sport, phone.matches && view === 'field' ? lastView : view, true); });
   if (window.ResizeObserver) new ResizeObserver(function () { draw(false); }).observe($('fig'));
   read(); loadGames(); loadMine();
