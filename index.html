@@ -224,11 +224,10 @@ dialog .x{position:absolute;top:18px;right:18px}
   .heard .sound .l{display:none}
   .heard .hnow{padding-right:76px}
   nav{position:fixed;z-index:20;inset:auto 0 0 0;height:var(--bar);padding:0 4px var(--sb);background:var(--green);box-shadow:0 -10px 30px rgba(2,22,6,.25)}
-  /* More doors than fit: they slide, and the one cut off at the edge says so */
-  nav{overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}nav::-webkit-scrollbar{display:none}
-  nav a,nav a.w{flex:1 0 18.2vw;min-width:max-content;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:0 6px;font:600 clamp(10.500px,3.050vw,12.5px)/1 Barlow,sans-serif;text-transform:none;letter-spacing:0}
+  nav a,nav a.w{flex:1 1 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:0 2px;font:600 clamp(10.500px,3.050vw,12.5px)/1 Barlow,sans-serif;text-transform:none;letter-spacing:0}
   nav a svg{display:block}
   nav a[aria-current]{background:none;color:var(--gold-hi)}
+  nav a[href="#ways"]{display:none}          /* it's the lower half of Watch here */
   .panel,:root:not([data-view=watch]) .panel{top:calc(var(--top) + 56.25vw + var(--now));width:100%;transform:none;visibility:visible;transition:none}
   .call{inset:calc(var(--top) + 56.25vw) 0 auto 0;height:var(--now);font-size:62px}
   .disc{display:none}.hit{cursor:pointer}
@@ -236,7 +235,7 @@ dialog .x{position:absolute;top:18px;right:18px}
   .lede,.chips,.poster,.fin,.foot-act,.about,.links,.empty{padding-left:16px;padding-right:16px}.boxpad{padding:0 10px}
   .chips{flex-wrap:nowrap;overflow:auto;scrollbar-width:none}.chips button{flex:none}
   .poster{padding-top:18px;padding-bottom:18px}.poster .mark{opacity:.42;width:64%;height:74%;right:-9%}
-  #v-watch .poster{min-height:calc(100dvh - var(--top) - 56.25vw - var(--now) - var(--bar));display:flex;flex-direction:column;justify-content:center}
+  #v-watch .poster{min-height:calc(100dvh - var(--top) - 56.25vw - var(--now) - var(--bar) - 58px);display:flex;flex-direction:column;justify-content:center}
   #v-watch .poster h3{font-size:min(14.5vw,6dvh);margin:6px 0 8px}#v-watch .cd{margin:min(20px,2dvh) 0}#v-watch .cd div{font-size:min(14vw,6.2dvh)}#v-watch .pbtn{align-self:flex-start}
   .rep .m{padding:10px 14px 13px}.rep .cap{font-size:1.25rem}.rep:first-child .cap{font-size:2rem}.rep small{font-size:13.5px}
   .way{padding:20px 16px;grid-template-columns:60px 1fr auto;gap:4px 14px}.way .ic{width:52px}.way .ic svg{width:46px;height:46px}
@@ -965,10 +964,8 @@ const VIEWS = ["watch","schedule","boxscore","archives","ways"], phone = matchMe
 function show(){
   const v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "watch";
   root.dataset.view = v;
-  for (const s of document.querySelectorAll(".view")) s.classList.toggle("on", s.id === "v-" + v);
-  for (const a of $("nav").children) if (a.getAttribute("href") === "#" + v) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
-  const door = $("nav").querySelector("[aria-current]"), nav = $("nav");      // slide the open door into view on a phone
-  if (door && nav.scrollWidth > nav.clientWidth) nav.scrollTo({ left: door.offsetLeft - (nav.clientWidth - door.offsetWidth)/2, behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" });
+  for (const s of document.querySelectorAll(".view")) s.classList.toggle("on", s.id === "v-" + v || (s.id === "v-ways" && v === "watch" && phone.matches));      // on an upright phone, Ways to Watch follows the game
+  for (const a of $("nav").children) if (a.getAttribute("href") === "#" + (v === "ways" && phone.matches ? "watch" : v)) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
   $("panel").scrollTop = 0; $("panel").inert = v === "watch" && !phone.matches;
   if (v === "boxscore") loadFinals();
   if (v === "archives") renderWall();          // the thumbnails wait until they are asked for, so they never slow the video
