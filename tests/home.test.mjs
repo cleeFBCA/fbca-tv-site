@@ -66,7 +66,7 @@ for (const [zone, note] of [['America/Chicago', ''], ['America/Denver', ' CT'], 
   const p = await open(b, site, '/#schedule', { clock: at(22, '17:20'), zone, answer: answers() });
   await p.clock.runFor(1500); await sleep(200);
   assert.match(await text(p, '#games .poster .ln'), new RegExp('^Friday, January 22, 6:00 PM' + note + '$'));
-  assert.equal(await text(p, '#games .slab .d'), 'JAN 22 FRI'.replace(/^JAN/, 'Jan').replace(/FRI$/, 'Fri')); assert.equal(await text(p, '#games .gl .tm'), '7:30 PM');
+  assert.equal(await text(p, '#games .gslab .d'), 'JAN 22 FRI'.replace(/^JAN/, 'Jan').replace(/FRI$/, 'Fri')); assert.equal(await text(p, '#games .ggl .tm'), '7:30 PM');
   assert.equal(await text(p, '#nowS'), 'Girls Basketball, starts at 6:00 PM' + note);
   await p.locator(GAMES).first().click(); assert.equal(await text(p, '#modalWhen'), 'Friday, January 22, 6:00 PM Central');
   await p.context().close();
@@ -129,4 +129,56 @@ test('the archive wall has no hole at the end, for any sport', async () => {
     }
     assert.deepEqual(p.errors, []); await p.context().close();
   }
+});
+
+// ---- The bar, the box score and the archives during a game ----
+const LIVE = at(22, '18:30'), show = async (state, sport, size, url = '/#boxscore', o = {}) => { const p = await open(b, site, url, { size, clock: LIVE, answer: answers(state, sport), ...o }); await p.clock.runFor(2500); await sleep(500); return p; };
+const named = (g, home, away) => { g.meta.names = { home, away }; return g; };
+test('the page keeps going through the start of the second game', async () => {
+  const p = await open(b, site, '/', { clock: Date.parse('2027-01-22T19:29:57-06:00'), answer: answers(girls(at(22, '18:02'), at(22, '19:28')), bb) });
+  await p.clock.runFor(8000); await sleep(200); assert.deepEqual(p.errors, []); assert.match(await onAir(p), /LIVE/); await p.context().close();
+});
+test('FBCA is never cut short in the bar, and both names show on the scoreboard', async () => {
+  for (const [width, height] of [[1024, 768], [1280, 800], [1440, 900], [1920, 1080], [390, 844], [844, 390]]) {
+    const p = await show(named(girls(at(22, '18:02'), at(22, '18:29')), 'FBCA', 'SECOND BAPTIST'), bb, { width, height });
+    const r = await p.evaluate(() => { const cut = e => e.scrollWidth > e.clientWidth + 1, q = s => [...document.querySelectorAll(s)];
+      return { bar: q('#score .n').filter(e => e.offsetParent && (e.textContent === 'FBCA' ? cut(e) : e.clientWidth < e.scrollWidth * .7)).length, slabs: q('#livebox .board .tm').map(e => Math.round(e.getBoundingClientRect().width)), names: q('#livebox .board .tm .tn > span').map(e => [e.textContent, e.clientWidth, cut(e)]),
+        over: q('#livebox .board').some(e => e.scrollWidth > e.clientWidth + 1) }; });
+    assert.equal(r.bar, 0, 'bar at ' + width); assert.equal(r.over, false, 'board at ' + width); assert.ok(r.slabs.every(w => w > 60), width + ': ' + r.slabs); assert.ok(r.names.every(([, w, c]) => w > 30 && !c), width + ': ' + JSON.stringify(r.names));
+    await p.context().close();
+  }
+});
+test('the bar says Pregame before the game, and the note before the first play can be read', async () => {
+  const p = await show(named(game(bb, 'Girls', at(22, '18:20'), []), 'FBCA', 'TCS'), bb, { width: 1280, height: 800 });
+  const s = await p.evaluate(() => { const n = document.querySelector('#livebox .note'); return [document.querySelector('#score .clk').textContent, n && getComputedStyle(n).color]; });
+  assert.equal(s[0], 'Pregame'); assert.equal(s[1], 'rgb(60, 90, 66)'); await p.context().close();
+});
+test('football: the bar has the quarter the plays are in', async () => {
+  const p = await open(b, site, '/', { answer: answers() }); await sleep(300);
+  const clk = q => p.evaluate(q => { barGame = { sport: 'football', meta: { period: '1Q', gameId: 'f' }, status: '', fb: { sit: { q, to: {} } }, sides: { home: { name: 'FBCA', score: 7 }, away: { name: 'TCS', score: 0 } } }; renderBar(); return document.querySelector('#score .clk').textContent; }, q);
+  assert.match(await clk('4Q'), /^4Q/); assert.match(await clk('1Q'), /^1Q/); await p.context().close();
+});
+test("the box score keeps its own look on the homepage", async () => {
+  const p = await show(named(girls(at(22, '18:02'), at(22, '18:29')), 'FBCA', 'TCS'), bb, { width: 1280, height: 800 });
+  const h = await p.evaluate(() => [...document.querySelectorAll('#livebox .team-h')].map(e => e.getBoundingClientRect().height)); assert.ok(h.length && h.every(x => x < 70), 'team headers: ' + h);
+  assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll('#livebox .bar, #livebox th.now, #livebox .slab')].filter(e => getComputedStyle(e).position === 'fixed' || (e.matches('th') && getComputedStyle(e).display !== 'table-cell')).length), 0); await p.context().close();
+});
+test('Finals wait for the video, leave practices out, and open the game that was picked', async () => {
+  const p = await open(b, site, '/', { answer: answers() }); await sleep(300);
+  await p.evaluate(() => { finals = [{ id: 'now', sport: 'basketball', names: { home: 'FBCA', away: 'TCS' }, score: { home: 50, away: 40 }, savedAt: 2 }, { id: 'old', sport: 'volleyball', names: { home: 'FBCA', away: 'KIN' }, score: { home: 3, away: 1 }, savedAt: 1 }];
+    boxSeen = true; barGame = { meta: { gameId: 'now' }, status: '' }; renderFinals(); });
+  assert.deepEqual(await p.locator('#finals .fin').evaluateAll(a => a.map(e => e.dataset.f)), ['old']);
+  await p.evaluate(() => { barGame.status = 'final'; renderFinals(); }); assert.equal(await p.locator('#finals .fin').count(), 2);
+  await p.evaluate(() => { location.hash = 'boxscore'; EotaLive.pastGame = async (sport, id) => ({ ...EotaLive.compute('basketball', { meta: { gameId: id, names: { home: 'FBCA', away: 'KIN' }, rosters: { home: [], away: [] }, status: 'final' }, events: [] }), status: 'final', past: true }); });
+  await p.locator('[data-f=old]').click(); await sleep(300); assert.equal(await p.locator('#pastbox .ehead a').getAttribute('href'), '/boxscore/?past=volleyball:old');
+  await p.route('**/archive?game=*', r => json(r, { games: [{ id: 'p', practice: true, savedAt: 1 }, { id: 'r', savedAt: 2 }] })); assert.ok((await p.evaluate(() => EotaLive.pastGames())).every(g => g.id === 'r'));
+  assert.deepEqual(p.errors, []); await p.context().close();
+});
+test('an archive video: the live channel stays quiet when it reconnects, and Back goes to the live moment', async () => {
+  const p = await open(b, site, '/', { answer: answers() }); await sleep(600); await p.evaluate('soundOn()'); await sleep(200);
+  await p.evaluate(() => { video.pause(); viewerPaused = false; playReplay({ id: 'abc', sport: 'Football', opp: 'TCS', date: '2026-10-01' }); reloadStream(); }); await sleep(900);
+  assert.equal(await p.evaluate('video.paused'), true); assert.equal(await p.locator('#airplay').isHidden(), true); assert.equal(await p.locator('#btnWatch').isHidden(), false);
+  await p.evaluate(() => { document.getElementById('stage').requestFullscreen = undefined; renderButton(); }); assert.equal(await p.locator('#btnWatch').isHidden(), true);
+  await p.evaluate(() => { hls.latestLevelDetails = { live: true }; hls.liveSyncPosition = 40; document.getElementById('back').click(); }); await sleep(300);
+  assert.ok(await p.evaluate('video.currentTime') >= 40); assert.equal(await p.evaluate('video.paused'), false); assert.equal(await p.locator('#btnWatch').isHidden(), false); await p.context().close();
 });

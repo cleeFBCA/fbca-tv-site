@@ -67,17 +67,17 @@ a{color:inherit;text-decoration:none} img{display:block;max-width:100%}
 .back svg{width:18px;height:18px}
 
 /* ---- The bar: what's on, and four doors ---- */
-.bar{position:fixed;z-index:20;inset:auto 0 0 0;height:var(--bar);background:var(--green);display:flex;align-items:stretch;padding-inline:var(--sl) var(--sr)}
-.bar::before{content:"";position:absolute;inset:0 0 auto;height:4px;background:linear-gradient(90deg,var(--gold),var(--gold-hi) 40%,var(--gold))}
+.hbar{position:fixed;z-index:20;inset:auto 0 0 0;height:var(--bar);background:var(--green);display:flex;align-items:stretch;padding-inline:var(--sl) var(--sr)}
+.hbar::before{content:"";position:absolute;inset:0 0 auto;height:4px;background:linear-gradient(90deg,var(--gold),var(--gold-hi) 40%,var(--gold))}
 .logo{display:grid;place-items:center;padding:4px 22px 0 26px}.logo img{height:44px;width:auto}
-.now{flex:1;min-width:0;display:flex;align-items:center;gap:16px;padding-top:4px;text-align:left}
-.tag{flex:none;font:800 19px/1 var(--big);text-transform:uppercase;letter-spacing:.05em;padding:8px 11px 7px;border-radius:4px;background:rgba(255,255,255,.13)}
-.is-live .tag{background:var(--red)}.is-soon .tag{background:var(--gold);color:#042a08}
-.now .what{min-width:0}
-.now .t{font-size:clamp(1.25rem,1.9vw,1.75rem);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.05}
-.now .s{font-size:15px;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hnow{flex:1;min-width:0;display:flex;align-items:center;gap:16px;padding-top:4px;text-align:left}
+.htag{flex:none;font:800 19px/1 var(--big);text-transform:uppercase;letter-spacing:.05em;padding:8px 11px 7px;border-radius:4px;background:rgba(255,255,255,.13)}
+.is-live .htag{background:var(--red)}.is-soon .htag{background:var(--gold);color:#042a08}
+.hnow .what{min-width:0}
+.hnow .t{font-size:clamp(1.25rem,1.9vw,1.75rem);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.05}
+.hnow .s{font-size:15px;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .score{display:flex;align-items:center;gap:10px;font:800 27px/1 var(--big);text-transform:uppercase;white-space:nowrap;min-width:0}
-.score .n{overflow:hidden;text-overflow:ellipsis;font-size:23px}
+.score .n{overflow:hidden;text-overflow:ellipsis;font-size:23px}.score .n.sh{flex:none!important}
 .score b{background:#fff;color:#17181b;font-weight:800;padding:6px 9px 4px;border-radius:4px;font-size:34px;min-width:1.5em;text-align:center;font-variant-numeric:tabular-nums}
 .score b.bump{animation:bump .6s var(--ease)}@keyframes bump{30%{background:var(--gold-hi);transform:scale(1.25)}}
 #clk2{display:none}
@@ -98,8 +98,8 @@ nav a.w{display:none}
 .call span{padding-top:.06em}.call.go span{animation:shove 3.4s cubic-bezier(.2,.8,.2,1) both}
 @keyframes sweep{0%{clip-path:polygon(0 0,0 0,-10% 100%,-10% 100%)}16%,82%{clip-path:polygon(0 0,112% 0,100% 100%,-10% 100%)}100%{clip-path:polygon(112% 0,112% 0,100% 100%,100% 100%)}}
 @keyframes shove{0%{transform:translateX(-22vw)}20%{transform:none}80%{transform:none}100%{transform:translateX(16vw)}}
-.flash{position:absolute;inset:0;background:radial-gradient(circle at 50% 100%,rgba(242,213,76,.85),rgba(234,175,15,.25) 45%,transparent 70%);opacity:0;pointer-events:none}
-.flash.go{animation:flash 2.4s ease-out}@keyframes flash{12%{opacity:1}}
+.hflash{position:absolute;inset:0;background:radial-gradient(circle at 50% 100%,rgba(242,213,76,.85),rgba(234,175,15,.25) 45%,transparent 70%);opacity:0;pointer-events:none}
+.hflash.go{animation:flash 2.4s ease-out}@keyframes flash{12%{opacity:1}}
 
 /* ---- The panel ---- */
 .panel{container:panel/inline-size;position:fixed;z-index:10;top:0;right:0;bottom:var(--bar);width:var(--open);background:var(--paper);color:var(--ink);transform:translateX(102%);visibility:hidden;transition:transform .6s var(--ease),visibility 0s .6s;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#9db3a0 transparent}
@@ -120,8 +120,8 @@ nav a.w{display:none}
 .big-link{display:inline-flex;align-items:center;gap:10px;min-height:50px;padding:0 22px;border-radius:99px;background:var(--green);color:#fff;font-weight:700}
 
 /* Every game is a slab in the other team's color */
-.poster,.slab{position:relative;overflow:hidden;isolation:isolate;background:var(--c,#0b4a15);color:var(--on,#fff)}
-.poster::before,.slab::before{content:"";position:absolute;inset:0;z-index:-1;background:repeating-linear-gradient(115deg,color-mix(in srgb,var(--on,#fff) 6%,transparent) 0 2px,transparent 2px 13px)}
+.poster,.gslab{position:relative;overflow:hidden;isolation:isolate;background:var(--c,#0b4a15);color:var(--on,#fff)}
+.poster::before,.gslab::before{content:"";position:absolute;inset:0;z-index:-1;background:repeating-linear-gradient(115deg,color-mix(in srgb,var(--on,#fff) 6%,transparent) 0 2px,transparent 2px 13px)}
 .poster{padding:26px 28px 24px}
 .poster .mark{position:absolute;z-index:-1;right:-7%;top:50%;height:88%;width:50%;translate:0 -50%;object-fit:contain;object-position:right;filter:drop-shadow(0 16px 30px rgba(0,0,0,.35))}
 .poster.has .cap,.poster.has .cd{text-shadow:0 2px 18px var(--c)}
@@ -133,25 +133,25 @@ nav a.w{display:none}
 .cd small{display:block;font:600 14px/1.2 Barlow,sans-serif;margin-top:5px;opacity:.85}
 .pbtn{display:inline-flex;align-items:center;gap:10px;min-height:48px;padding:0 20px;border-radius:99px;background:var(--on,#fff);color:var(--c,#0b4a15);font-weight:700}
 .pbtn svg{width:20px;height:20px}
-.slab{display:grid;grid-template-columns:104px 1fr;margin-top:3px;min-height:118px}
-.slab .d{display:flex;flex-direction:column;justify-content:center;align-items:center;background:color-mix(in srgb,var(--c,#0b4a15) 78%,#000);color:#fff}
-.slab .d b{font:900 58px/.86 var(--big)}.slab .d span{font:700 15px/1.2 Barlow,sans-serif}
-.slab .m{padding:15px 132px 11px 20px;min-width:0;align-self:center}
-.slab h3{font-size:clamp(1.6rem,2.3vw,2.15rem);text-wrap:balance;margin-bottom:5px}
+.gslab{display:grid;grid-template-columns:104px 1fr;margin-top:3px;min-height:118px}
+.gslab .d{display:flex;flex-direction:column;justify-content:center;align-items:center;background:color-mix(in srgb,var(--c,#0b4a15) 78%,#000);color:#fff}
+.gslab .d b{font:900 58px/.86 var(--big)}.gslab .d span{font:700 15px/1.2 Barlow,sans-serif}
+.gslab .m{padding:15px 132px 11px 20px;min-width:0;align-self:center}
+.gslab h3{font-size:clamp(1.6rem,2.3vw,2.15rem);text-wrap:balance;margin-bottom:5px}
 /* Every logo covers the same area (--k is the square root of its shape), centered in one column */
-.slab .mark{--s:84px;position:absolute;right:70px;top:50%;translate:50% -50%;width:calc(var(--s)*var(--k,1));height:calc(var(--s)/var(--k,1));object-fit:contain;filter:drop-shadow(0 5px 10px rgba(0,0,0,.3))}
-.slab .mark.edge{filter:drop-shadow(1.5px 0 #fff) drop-shadow(-1.5px 0 #fff) drop-shadow(0 1.5px #fff) drop-shadow(0 -1.5px #fff) drop-shadow(0 4px 8px rgba(0,0,0,.25))}
+.gslab .mark{--s:84px;position:absolute;right:70px;top:50%;translate:50% -50%;width:calc(var(--s)*var(--k,1));height:calc(var(--s)/var(--k,1));object-fit:contain;filter:drop-shadow(0 5px 10px rgba(0,0,0,.3))}
+.gslab .mark.edge{filter:drop-shadow(1.5px 0 #fff) drop-shadow(-1.5px 0 #fff) drop-shadow(0 1.5px #fff) drop-shadow(0 -1.5px #fff) drop-shadow(0 4px 8px rgba(0,0,0,.25))}
 .poster .mark.edge{filter:drop-shadow(3px 0 #fff) drop-shadow(-3px 0 #fff) drop-shadow(0 3px #fff) drop-shadow(0 -3px #fff)}
-.gl{display:flex;align-items:center;gap:12px;width:calc(100% + 16px);margin:0 -8px;padding:5px 8px;min-height:44px;border-radius:8px}
-button.gl:hover{background:color-mix(in srgb,var(--on,#fff) 14%,transparent)}
-.gl .tm{font-weight:700;width:5em;flex:none;font-variant-numeric:tabular-nums}.gl .sp{flex:1;min-width:0;line-height:1.25}
-.gl .sp i{font-style:normal;background:var(--gold);color:#042a08;font-weight:700;font-size:13px;border-radius:4px;padding:1px 7px;margin-left:7px;white-space:nowrap}
-.gl svg{width:22px;height:22px;flex:none}.gl .lv{background:var(--red);color:#fff;font-weight:700;border-radius:4px;padding:2px 8px}
-.gl.off{opacity:.65}.gl.off .tm{text-decoration:line-through}
+.ggl{display:flex;align-items:center;gap:12px;width:calc(100% + 16px);margin:0 -8px;padding:5px 8px;min-height:44px;border-radius:8px}
+button.ggl:hover{background:color-mix(in srgb,var(--on,#fff) 14%,transparent)}
+.ggl .tm{font-weight:700;width:5em;flex:none;font-variant-numeric:tabular-nums}.ggl .sp{flex:1;min-width:0;line-height:1.25}
+.ggl .sp i{font-style:normal;background:var(--gold);color:#042a08;font-weight:700;font-size:13px;border-radius:4px;padding:1px 7px;margin-left:7px;white-space:nowrap}
+.ggl svg{width:22px;height:22px;flex:none}.ggl .lv{background:var(--red);color:#fff;font-weight:700;border-radius:4px;padding:2px 8px}
+.ggl.off{opacity:.65}.ggl.off .tm{text-decoration:line-through}
 .empty{padding:10px 28px 28px;font-size:18px}
 
 @container panel (max-width:480px){
-  .slab{grid-template-columns:74px 1fr}.slab .d b{font-size:46px}.slab .m{padding:12px 14px 9px 14px}.slab h3{padding-right:74px;font-size:1.6rem;min-height:46px;display:flex;align-items:center}.slab .mark{--s:50px;top:38px;right:44px}.gl .tm{width:4.5em}
+  .gslab{grid-template-columns:74px 1fr}.gslab .d b{font-size:46px}.gslab .m{padding:12px 14px 9px 14px}.gslab h3{padding-right:74px;font-size:1.6rem;min-height:46px;display:flex;align-items:center}.gslab .mark{--s:50px;top:38px;right:44px}.ggl .tm{width:4.5em}
 }
 
 /* Archives: a wall of games that play right here */
@@ -178,6 +178,7 @@ button.gl:hover{background:color-mix(in srgb,var(--on,#fff) 14%,transparent)}
 .fin b{font:800 25px/1 var(--big);text-transform:uppercase}.fin small{color:#3c5a42;font-size:15px}
 .fin .sc{grid-row:1/3;grid-column:2;font:900 34px/1 var(--big);font-variant-numeric:tabular-nums}
 .ebx h2.h{color:var(--ink)}
+.boxpad .ebx .note{color:#3c5a42}.boxpad .ebx .card .note{color:rgba(255,255,255,.6)}
 .boxpad .ebx .grid2{grid-template-columns:1fr}
 .boxsync{padding:10px 28px 0;font-size:15px;color:#3c5a42}
 
@@ -199,11 +200,11 @@ dialog .x{position:absolute;top:18px;right:18px}
 /* The open: the EOTA logo, then through its circle into the game */
 #open{position:fixed;inset:0;width:100%;height:100%;z-index:100;cursor:pointer}
 .opened #open{display:none}
-.opening .bar{transform:translateY(110%)}.bar{transition:transform .7s var(--ease)}
+.opening .hbar{transform:translateY(110%)}.hbar{transition:transform .7s var(--ease)}
 .opening .disc{opacity:0}
 
 @media (max-width:1240px){ nav a{padding-inline:11px} .logo{padding:4px 14px 0 18px} .sound .l{display:none}.sound{padding:0 15px;margin:4px 16px 0 8px} }
-@media (max-width:1020px){ .logo{display:none}.now,.arch{padding-left:20px} nav a{font-size:19px;padding-inline:10px} }
+@media (max-width:1020px){ .logo{display:none}.hnow,.arch{padding-left:20px} nav a{font-size:19px;padding-inline:10px} }
 
 /* ---- A phone upright: video on top, everything else under it, the doors by your thumb ---- */
 @media (max-width:820px) and (orientation:portrait){
@@ -211,18 +212,18 @@ dialog .x{position:absolute;top:18px;right:18px}
   .room{inset:var(--top) 0 auto 0;height:56.25vw;z-index:5}
   .stage,:root:not([data-view=watch]) .stage{width:100%;translate:none}
   .caption{display:none}
-  .bar{display:contents}.bar::before,.logo{display:none}
-  .now{position:fixed;z-index:6;top:calc(var(--top) + 56.25vw);left:0;right:0;height:var(--now);background:var(--green);padding:0 146px 0 16px;display:grid;grid-template-columns:auto 1fr;align-content:center;align-items:center;gap:5px 9px}
-  .now .what{display:contents}.now .what[hidden]{display:none!important}.now .t,.now .score{grid-column:1/-1;grid-row:1}
+  .hbar{display:contents}.hbar::before,.logo{display:none}
+  .hnow{position:fixed;z-index:6;top:calc(var(--top) + 56.25vw);left:0;right:0;height:var(--now);background:var(--green);padding:0 146px 0 16px;display:grid;grid-template-columns:auto 1fr;align-content:center;align-items:center;gap:5px 9px}
+  .hnow .what{display:contents}.hnow .what[hidden]{display:none!important}.hnow .t,.hnow .score{grid-column:1/-1;grid-row:1}
   .arch{position:fixed;z-index:6;top:calc(var(--top) + 56.25vw);left:0;right:0;height:var(--now);background:var(--green);padding:0 76px 0 14px}.arch .t{display:none}
-  .opening .now,.opening nav{opacity:0}
-  .now .t{font-size:1.42rem}.now .s{font-size:14px}
-  .tag{font-size:14px;padding:4px 6px 3px;grid-row:2;justify-self:start}
-  .score{font-size:20px;gap:6px}.score .n{font-size:19px;flex:0 1 auto}.score b{font-size:25px;padding:4px 6px 2px;flex:none}.score .clk{display:none}#clk2:not([hidden]){display:block;grid-row:2;font:800 18px/1 var(--big);color:var(--gold-hi)}
+  .opening .hnow,.opening nav{opacity:0}
+  .hnow .t{font-size:1.42rem}.hnow .s{font-size:14px}
+  .htag{font-size:14px;padding:4px 6px 3px;grid-row:2;justify-self:start}
+  .score{font-size:20px;gap:6px;padding-right:8px}.score .n{font-size:19px;flex:0 1 auto}.score b{font-size:25px;padding:4px 6px 2px;flex:none}.score .clk{display:none}#clk2:not([hidden]){display:block;grid-row:2;font:800 18px/1 var(--big);color:var(--gold-hi)}
   .sound{position:fixed;z-index:7;right:14px;top:calc(var(--top) + 56.25vw + (var(--now) - 48px)/2);margin:0;min-height:48px;padding:0 15px}
   .sound .l{display:inline;font-size:16px}.sound svg{width:19px;height:19px}
   .heard .sound .l{display:none}
-  .heard .now{padding-right:76px}
+  .heard .hnow{padding-right:76px}
   nav{position:fixed;z-index:20;inset:auto 0 0 0;height:var(--bar);padding:0 4px var(--sb);background:var(--green);box-shadow:0 -10px 30px rgba(2,22,6,.25)}
   nav a,nav a.w{flex:1 1 auto;display:flex;flex-direction:column;justify-content:center;gap:4px;padding:0 2px;font:600 clamp(10.500px,3.050vw,12.5px)/1 Barlow,sans-serif;text-transform:none;letter-spacing:0}
   nav a svg{display:block}
@@ -245,10 +246,10 @@ dialog .x{position:absolute;top:18px;right:18px}
 @media (orientation:landscape) and (max-height:520px){
   :root,:root[data-view]{--bar:0px;--rail:calc(82px + var(--sl))}
   :root[data-view]:not([data-view=watch]){--open:min(46vw,440px)}
-  .bar{inset:0 auto 0 0;width:var(--rail);height:auto;padding:4px 0 4px var(--sl);flex-direction:column}
-  .bar::before{inset:0 0 0 auto;width:3px;height:auto}
-  .opening .bar{transform:translateX(-110%)}
-  .logo,.now,.arch .t,#backText{display:none}.arch{flex:none;order:-2;justify-content:center;padding:4px 0 0}.back{padding:0;width:50px;min-height:44px;justify-content:center}.replaying .sound{display:none}
+  .hbar{inset:0 auto 0 0;width:var(--rail);height:auto;padding:4px 0 4px var(--sl);flex-direction:column}
+  .hbar::before{inset:0 0 0 auto;width:3px;height:auto}
+  .opening .hbar{transform:translateX(-110%)}
+  .logo,.hnow,.arch .t,#backText{display:none}.arch{flex:none;order:-2;justify-content:center;padding:4px 0 0}.back{padding:0;width:50px;min-height:44px;justify-content:center}.replaying .sound{display:none}
   nav{flex:1;flex-direction:column;padding:0}
   nav a,nav a.w{flex:1;display:flex;flex-direction:column;justify-content:center;gap:2px;padding:0;font:600 11.5px/1 Barlow,sans-serif;text-transform:none;letter-spacing:0}
   nav a svg{display:block;width:21px;height:21px}
@@ -271,7 +272,7 @@ dialog .x{position:absolute;top:18px;right:18px}
 
 <main class="room" id="room">
   <canvas class="glow" id="glow" width="32" height="18" aria-hidden="true"></canvas>
-  <div class="flash" id="flash"></div>
+  <div class="hflash" id="flash"></div>
   <div class="stage" id="stage">
     <video id="player" controls playsinline></video>
     <div class="waiting" aria-hidden="true"><img src="/assets/eota.png" alt=""></div>
@@ -282,14 +283,14 @@ dialog .x{position:absolute;top:18px;right:18px}
   </div>
 </main>
 
-<header class="bar">
+<header class="hbar">
   <a class="logo" href="#watch" aria-label="Eagles on the Air: watch"><img src="/assets/eota.png" alt="" width="640" height="366"></a>
   <div class="arch" id="arch" hidden>
     <button class="back" id="back" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span id="backText">Back to the channel</span></button>
     <span class="t cap" id="archT"></span>
   </div>
-  <button class="now" id="now" type="button">
-    <span class="tag" id="tag">Off air</span>
+  <button class="hnow" id="now" type="button">
+    <span class="htag" id="tag">Off air</span>
     <span class="what" id="what"><span class="t cap" id="nowT" style="display:block">Eagles on the Air</span><span class="s" id="nowS" style="display:block"></span></span>
     <span class="score" id="score" hidden></span><span class="s" id="clk2" hidden></span>
   </button>
@@ -417,10 +418,10 @@ function posterHtml(g){
 }
 function slabHtml(N){
   const g = N.games[0], { css, logo, k, edge } = look(g), sp = isSpecialEvent(g);
-  return `<div class="slab" style="${css}"><div class="d"><span>${fmtMonth(N.d).slice(0, 3)}</span><b>${fmtDay(N.d)}</b><span>${fmtWeekday(N.d)}</span></div><div class="m">${logo ? `<img class="mark${edge}" style="--k:${k}" src="${esc(logo)}" alt="">` : ""}
+  return `<div class="gslab" style="${css}"><div class="d"><span>${fmtMonth(N.d).slice(0, 3)}</span><b>${fmtDay(N.d)}</b><span>${fmtWeekday(N.d)}</span></div><div class="m">${logo ? `<img class="mark${edge}" style="--k:${k}" src="${esc(logo)}" alt="">` : ""}
     <h3 class="cap">${sp || isTbd(g) ? "" : vsAt(g) + " "}${esc(oppName(g))}</h3>${N.games.map(x => {
       const off = isOff(x), live = !off && isLiveWindow(x.d, new Date()), body = `<span class="tm">${fmtTime(x.d)}</span><span class="sp">${esc(x.sport)}${x.location ? ", " + esc(x.location) : ""}${x.notes ? `<i>${esc(x.notes)}</i>` : ""}</span>`;
-      return off ? `<div class="gl off">${body}${esc(cap1(x.status.toLowerCase()))}</div>` : `<button class="gl" type="button" data-id="${esc(x.id)}" aria-label="${esc(x.sport + ", " + fmtLongDate(x.d) + " at " + fmtTime(x.d) + ": add to calendar")}">${body}${live ? '<span class="lv">Live</span>' : CAL}</button>`;
+      return off ? `<div class="ggl off">${body}${esc(cap1(x.status.toLowerCase()))}</div>` : `<button class="ggl" type="button" data-id="${esc(x.id)}" aria-label="${esc(x.sport + ", " + fmtLongDate(x.d) + " at " + fmtTime(x.d) + ": add to calendar")}">${body}${live ? '<span class="lv">Live</span>' : CAL}</button>`;
     }).join("")}</div></div>`;
 }
 function renderGames(){
@@ -493,8 +494,8 @@ function renderBroadcastStatus(){
 }
 function tickCountdown(){
   if (!nextGame) return;
+  if (nextGame.d <= Date.now()){ renderBroadcastStatus(); return; }   // it has started: this picks the one after it (never the same one, which would go round and round)
   const s = Math.floor((nextGame.d - Date.now()) / 1000);
-  if (s <= 0){ renderBroadcastStatus(); return; }
   const v = { d:[Math.floor(s/86400),"days"], h:[Math.floor(s/3600)%24,"hours"], m:[Math.floor(s/60)%60,"min"], s:[s%60,"sec"] };
   for (const el of document.querySelectorAll(".cd [data-u]")){ const [n, l] = v[el.dataset.u], t = String(n).padStart(2, "0"); if (el.dataset.t !== t){ el.dataset.t = t; el.innerHTML = t + `<small>${l}</small>`; } }
 }
@@ -917,10 +918,13 @@ document.addEventListener("visibilitychange", () => {
 
 /* ---- Sound: a click anywhere on the picture, or the gold button. After that the button is full screen. ---- */
 const FULL_ICON = "M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5", SOUND_ICON = $("btnIcon").getAttribute("d");
+let airplayOk = false;
 function renderButton(){
   const on = !!replay || (!video.muted && !video.paused);
   if (!replay && !video.muted) root.classList.add("heard"); root.classList.toggle("replaying", !!replay);
   $("btnLabel").textContent = on ? "Full screen" : "Sound on"; $("btnWatch").setAttribute("aria-label", on ? "Full screen" : "Turn on the sound");
+  $("btnWatch").hidden = !!replay && !$("stage").requestFullscreen;      // an iPhone: YouTube's own player has the button
+  $("airplay").hidden = !airplayOk || !!replay;                          // it sends the live channel, not the archive video
   $("btnIcon").setAttribute("d", on ? FULL_ICON : SOUND_ICON); $("btnWatch").classList.toggle("on", on);
 }
 const soundOn = () => { hasUnmuted = true; video.muted = false; video.play().catch(()=>{}); renderButton(); };
@@ -933,7 +937,7 @@ $("btnWatch").addEventListener("click", () => {
 for (const e of ["volumechange","play","pause"]) video.addEventListener(e, renderButton);
 for (const e of ["loadeddata","playing"]) video.addEventListener(e, () => $("stage").classList.add("ready"));
 if (video.webkitShowPlaybackTargetPicker){
-  video.addEventListener("webkitplaybacktargetavailabilitychanged", e => { $("airplay").hidden = e.availability !== "available"; });
+  video.addEventListener("webkitplaybacktargetavailabilitychanged", e => { airplayOk = e.availability === "available"; renderButton(); });
   $("airplay").onclick = () => video.webkitShowPlaybackTargetPicker();
 }
 /* The disc waits in the corner, and follows a mouse over the picture */
@@ -991,30 +995,48 @@ $("wall").onclick = e => { const b = e.target.closest("[data-v]"), r = b && REPS
 function playReplay(r){
   if (location.protocol === "file:") return void open("https://www.youtube.com/watch?v=" + r.id, "_blank", "noopener");   // YouTube won't play inside a page opened from a folder
   $("stage").querySelector("iframe")?.remove();
-  replay = r; video.pause();
+  replay = r; video.pause(); viewerPaused = true;   // stays paused if the live channel reconnects meanwhile
   const f = document.createElement("iframe");
   f.src = `https://www.youtube-nocookie.com/embed/${r.id}?autoplay=1&playsinline=1&rel=0`; f.allow = "autoplay; fullscreen; picture-in-picture; encrypted-media"; f.allowFullscreen = true; f.referrerPolicy = "strict-origin-when-cross-origin"; f.title = "Archive video";
   $("stage").insertBefore(f, $("hit")); $("arch").hidden = false; $("now").hidden = true; set("archT", (/special/i.test(r.sport) ? "" : "vs. ") + r.opp.replace(/^The /, "")); $("back").setAttribute("aria-label", $("backText").textContent);
   set("capK", `Archives: ${r.sport}, ${fmtDate(repDate(r))}`); set("capT", /special/i.test(r.sport) ? r.opp : "Eagles vs. " + r.opp);
   renderWall(); renderButton();
 }
-$("back").onclick = () => { $("stage").querySelector("iframe")?.remove(); replay = null; $("arch").hidden = true; $("now").hidden = false; video.play().catch(()=>{}); renderWall(); renderBroadcastStatus(); renderButton(); };
+/* To the live moment: the channel was only paused, so it would go on from where it was left. A recording does go on from there. */
+function goLive(){
+  try{
+    const r = video.seekable, live = hls ? !!(hls.latestLevelDetails || hls.levels?.[hls.currentLevel]?.details || {}).live : video.duration === Infinity;
+    if (!live) return;
+    const to = hls && hls.liveSyncPosition != null ? hls.liveSyncPosition : r.length ? r.end(r.length - 1) : null;
+    if (to != null && to > video.currentTime) video.currentTime = to;
+  }catch(err){ /* nothing loaded yet: it starts at the live moment anyway */ }
+}
+$("back").onclick = () => { $("stage").querySelector("iframe")?.remove(); replay = null; $("arch").hidden = true; $("now").hidden = false; viewerPaused = false; goLive(); video.play().catch(()=>{}); renderWall(); renderBroadcastStatus(); renderButton(); };
 
 /* ---- Finished games' box scores ---- */
-let finalsAsked = false;
+let finalsAsked = false, finals = [], boxSeen = false, finalSig = "";
 async function loadFinals(){
   const L = window.EotaLive;
   if (finalsAsked || !L || location.hostname !== "fbca.tv") return;
   finalsAsked = true;
-  const list = (await L.pastGames()).slice(0, 20); if (!list.length){ finalsAsked = false; return; }
-  draw("finals", '<div class="vh" style="padding-top:8px"><h2 class="cap" style="font-size:2.4rem">Finals</h2></div>' + list.map((g, i) => { const n = g.names || {}, s = g.score || {};
-    return `<button class="fin" type="button" data-f="${i}"><b>${esc(n.away || "Away")} vs. ${esc(n.home || "Home")}</b><small>${esc(L.SPORT_NAME[g.sport] || g.sport)}, ${fmtDate(new Date(g.lastAt || g.savedAt))}</small><span class="sc">${+s.away || 0}–${+s.home || 0}</span></button>`; }).join(""));
-  $("finals").onclick = async e => {
-    const b = e.target.closest("[data-f]"), it = b && list[b.dataset.f]; if (!it) return;
-    const g = await L.pastGame(it.sport, it.id); if (!g) return;
-    $("pastbox").hidden = false; L.renderBox($("pastbox"), g, { head:true, collapseTeamStats:true }); $("pastbox").scrollIntoView({ block:"start", behavior: still.matches ? "auto" : "smooth" });
-  };
+  const list = await L.pastGames(); if (!list.length){ finalsAsked = false; return; }
+  finals = list; renderFinals();
 }
+setTimeout(() => { boxSeen = true; renderFinals(); }, 6000);
+/* The game on now waits until its final reaches the viewer's screen: the stat keeper has the score before the video does. */
+function renderFinals(){
+  const L = window.EotaLive; if (!boxSeen || !finals.length) return;
+  const held = barGame && barGame.meta && barGame.status !== "final" ? barGame.meta.gameId : null, list = finals.filter(g => g.id !== held).slice(0, 20);
+  draw("finals", '<div class="vh" style="padding-top:8px"><h2 class="cap" style="font-size:2.4rem">Finals</h2></div>' + list.map(g => { const n = g.names || {}, s = g.score || {};
+    return `<button class="fin" type="button" data-f="${esc(g.id)}" data-s="${esc(g.sport)}"><b>${esc(n.away || "Away")} vs. ${esc(n.home || "Home")}</b><small>${esc(L.SPORT_NAME[g.sport] || g.sport)}, ${fmtDate(new Date(g.lastAt || g.savedAt))}</small><span class="sc">${+s.away || 0}–${+s.home || 0}</span></button>`; }).join(""));
+}
+$("finals").onclick = async e => {
+  const L = window.EotaLive, b = e.target.closest("[data-f]"); if (!b) return; const { f:id, s:sport } = b.dataset;
+  const g = await L.pastGame(sport, id); if (!g) return;
+  $("pastbox").hidden = false; L.renderBox($("pastbox"), g, { head:true, collapseTeamStats:true });
+  const full = $("pastbox").querySelector(".ehead a"); if (full) full.href = "/boxscore/?past=" + sport + ":" + encodeURIComponent(id);   // this game, not the latest one
+  $("pastbox").scrollIntoView({ block:"start", behavior: still.matches ? "auto" : "smooth" });
+};
 
 /* ---- The score in the bar, and the sweep when the Eagles score ----
    Both come from the box score's game, which is held back to the moment on screen, so they never run ahead of the video. */
@@ -1023,10 +1045,14 @@ function renderBar(){
   const g = barGame, L = window.EotaLive, on = !!(g && g.sides && !g.waiting);
   $("score").hidden = $("clk2").hidden = !on; $("what").hidden = on; $("nolive").hidden = !!g;
   if (!on) return;
-  const side = s => g.sides[s], clk = [L.PER_SHORT[g.meta.period] || "", L.clockText(g)].filter(Boolean).join(" ");
+  const side = s => g.sides[s], per = g.fb ? g.fb.sit.q : g.meta.period, ot = g.fb && window.EotaFootball.otNum(per);   // football's quarter comes from its plays
+  const clk = [ot ? (ot > 1 ? ot : "") + "OT" : L.PER_SHORT[per] || per || "", L.clockText(g)].filter(Boolean).join(" ");
   if (!$("score").children.length) $("score").innerHTML = '<span class="n"></span><b></b><b></b><span class="n"></span><span class="clk"></span>';
   const [an, as, hs, hn, c] = $("score").children, put = (el, t) => { t = String(t ?? ""); if (el.textContent === t) return; const was = el.textContent; el.textContent = t; if (was && el.tagName === "B"){ el.classList.remove("bump"); void el.offsetWidth; el.classList.add("bump"); } };
-  put(an, side("away").name); put(as, side("away").score); put(hs, side("home").score); put(hn, side("home").name); put(c, g.status === "final" ? "Final" : g.status === "half" ? "Half" : clk); put($("clk2"), c.textContent);
+  put(an, side("away").name); put(as, side("away").score); put(hs, side("home").score); put(hn, side("home").name); put(c, g.status === "final" ? "Final" : g.status === "half" ? "Half" : g.pregame ? "Pregame" : clk); put($("clk2"), c.textContent);
+  // A short name (FBCA) is never cut to make room for a long one, and a long one with little room goes to its initials
+  for (const n of [an, hn]){ n.classList.toggle("sh", n.textContent.length <= 6); n.title = n.textContent; }
+  for (const n of [an, hn]) if (n.offsetParent && n.clientWidth < n.scrollWidth*.7){ const w = n.textContent.split(/\s+/); n.textContent = w.length > 1 ? w.map(x => x[0]).join("") : w[0].slice(0, 4); n.classList.add("sh"); }
 }
 setInterval(() => { if (barGame) renderBar(); }, 500);
 function celebrate(words, ms = 3400){
@@ -1039,6 +1065,8 @@ function celebrate(words, ms = 3400){
 const CALLS = { basketball:{ 2:"two points", 3:"Eagles for three!" }, soccer:{ 1:"goaaaal!" }, football:{ 6:"touchdown", 7:"touchdown", 8:"touchdown", 3:"field goal", 2:"two points" } };
 function scoreWatch(g){
   barGame = g || null; renderBar();
+  const sig = barGame && barGame.meta ? barGame.meta.gameId + "|" + (barGame.status || "") : "";
+  if (!boxSeen || sig !== finalSig){ boxSeen = true; if (finalSig && /\|final$/.test(sig)){ finalsAsked = false; if (root.dataset.view === "boxscore") loadFinals(); } finalSig = sig; renderFinals(); }
   if (!g || !g.sides){ lastScore = null; return; }
   const ours = ["home","away"].filter(s => /fbca|fort bend|eagles/i.test(g.sides[s].name || ""));
   if (ours.length !== 1){ lastScore = null; return; }

@@ -156,8 +156,10 @@
 .ebx .none { padding: 12px 14px; color: rgba(255,255,255,.6); font-size: 15px; }
 .ebx .grid2 { display: grid; gap: 16px; }
 
-@media (min-width: 720px) {
-  .ebx { gap: 22px; }
+@media (min-width: 720px) { .ebx { gap: 22px; } }
+/* The large scoreboard goes by the box score's own width, not the window's: on the home page it's in a side panel */
+.ebx { container: ebx / inline-size; }
+@container ebx (min-width: 670px) {
   .ebx .board { min-height: 120px; }
   .ebx .board .tm { padding: 14px 22px; font-size: 38px; }
   .ebx .board .tm .rec { font-size: 15px; }

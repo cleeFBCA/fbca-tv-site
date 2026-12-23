@@ -2045,7 +2045,8 @@
   const pastGames = async () => {
     const lists = await Promise.all(GAMES.map(sport => fetch(API + '/archive?game=' + sport, { cache: 'no-store' })
       .then(r => r.ok ? r.json() : { games: [] }).then(d => (d.games || []).map(x => ({ ...x, sport }))).catch(() => [])));
-    return lists.flat().sort((a, b) => (b.lastAt || b.savedAt) - (a.lastAt || a.savedAt));
+    // A practice isn't a result (?practice=1 shows them, as for the live game)
+    return lists.flat().filter(g => practiceOk || !g.practice).sort((a, b) => (b.lastAt || b.savedAt) - (a.lastAt || a.savedAt));
   };
   const pastGame = async (sport, id) => {
     if (!GAMES.includes(sport)) return null;
