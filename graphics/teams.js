@@ -16,11 +16,15 @@
     EotaTeams.find(...names)         the saved team with that key, school, bug name or short name (case ignored), or null.
                                      With more than one, the first is the full school name: a short name after it never
                                      brings in another school's team (one left in its box while a new team is typed in)
-    EotaTeams.changed(full, short, was, { onNew, onRename })   a full name was typed in: true when it's another school's than
-                                     the saved team that was there (was, or the one with that short name). It then asks
-                                     "new team, or renaming?" and calls the one picked; closing it changes nothing
-    EotaTeams.changedShort(short, full, old, { onNew, onRename })   the same for a short name that can't be that school's
-    EotaTeams.sureNew(name, saved, onAir)   the New team button: asks first when that clears a team on the air or not saved
+    EotaTeams.forGame(opponent, short)   the saved team for a game on the schedule, which may word the school's name differently
+    EotaTeams.typed(short, full, own)    the saved team a short name typed in means, given the full name in the box above it
+    EotaTeams.sameSchool(a, b)       are two full names the same school, written differently
+    EotaTeams.sameTeam(sk, full, short)  is the stat keeper's team, by its name there, this one
+    EotaTeams.changed(full, short, was, { onNew, onRename, onBack })   a full name was typed in: true when it's another
+                                     school's than the saved team that was there (was, or the one with that short name). It
+                                     then asks "new team, renaming, or go back?" and calls the one picked
+    EotaTeams.changedShort(short, full, old, { onNew, onRename, onBack })   the same for a short name that can't be that school's
+    EotaTeams.startNew(name, saved, onAir, go)   the New team button: asks first when that clears a team on the air or not saved
     EotaTeams.logo(team)             Promise: its logo as a data URL ('' when it has none)
     EotaTeams.saveNow(fields, logo?) the same, right away (the Save team button)
     EotaTeams.status(fields)         { text, cls } for the line under the menu: saved (when), saving, not saved and why
@@ -58,7 +62,17 @@
   const SAME = { ST: 'SAINT', PREP: 'PREPARATORY' };
   const core = v => String(v || '').toUpperCase().replace(/['\u2019.]/g, '').replace(/[^A-Z0-9]+/g, ' ').split(' ')
     .filter(w => w && !/^(THE|SCHOOL|HIGH|HS|ACADEMY|OF|AND|AT)$/.test(w)).map(w => SAME[w] || w).join(' ');
-  const sameSchool = (a, b) => norm(a) === norm(b) || (!!core(a) && core(a) === core(b));
+  // "Trinity Academy" and "Trinity High School" are two schools; "Emery Weiner" and "The Emery Weiner School" are one.
+  const kind = v => { const w = norm(v).split(/[^a-z]+/), a = w.includes('academy'), s = w.some(x => /^(high|hs|school)$/.test(x)); return a === s ? '' : a ? 'academy' : 'school'; };
+  const clash = (a, b) => !!kind(a) && !!kind(b) && kind(a) !== kind(b);
+  const sameSchool = (a, b) => norm(a) === norm(b) || (!!core(a) && core(a) === core(b) && !clash(a, b));
+  // The same school with a word more or less ("St. Pius X Catholic School", "St. Pius X High School"). Not enough by
+  // itself: only with the same short name, for a game on the schedule.
+  const EXTRA = /^(CATHOLIC|CHRISTIAN|COLLEGE|PREPARATORY|LUTHERAN|EPISCOPAL|BAPTIST)$/;
+  const nearSchool = (a, b) => {
+    const A = core(a).split(' '), B = core(b).split(' '), main = w => w.filter(x => !EXTRA.test(x)).join(' '), more = w => w.filter(x => EXTRA.test(x)), x = more(A), y = more(B);
+    return !!main(A) && main(A) === main(B) && !clash(a, b) && (x.every(w => y.includes(w)) || y.every(w => x.includes(w)));
+  };
   // Could this saved team be the school with that full name?
   const isSchool = (t, full) => !norm(full) || (t.school ? sameSchool(t.school, full) : fits(t.name, full));
   // A team saved under one school's name and since renamed keeps its key, so a key counts only while it still fits.
@@ -72,6 +86,29 @@
       if (t) return t;
     }
     return null;
+  };
+  // The saved team for a game on the schedule
+  const forGame = (opponent, short) => {
+    const n = norm(short), like = v => !!norm(v) && (norm(v).startsWith(n) || n.startsWith(norm(v))); // ("ST. PIUS", "ST. PIUS X")
+    const near = teams.filter(x => x.school && nearSchool(x.school, opponent)), words = core(opponent).split(' ').filter(w => !EXTRA.test(w));
+    return find(opponent, short) || (n && near.find(x => like(x.name) || like(x.abbr)))
+      || (near.length === 1 && words.length > 1 ? near[0] : null) || null; // (soccer's short name is initials: only for a name of two words or more)
+  };
+  // The saved team a short name typed in means. With a full name in its box, only that school's team counts, unless the
+  // short name can't be that school's (another opponent typed over it). own: the full name is a new team's, so it stays.
+  const typed = (short, full, own) => {
+    const n = norm(short); if (!n) return null;
+    return teams.find(x => (norm(x.name) === n || norm(x.abbr) === n || norm(x.school) === n) && isSchool(x, full))
+      || (!norm(full) || (!own && !fits(short, full)) ? find(short) : null);
+  };
+  // Is the stat keeper's team (its name there) the one on this side of the scorebug?
+  const sameTeam = (sk, full, short) => {
+    if (!norm(sk)) return false;
+    if (norm(sk) === norm(short) || (norm(full) && sameSchool(sk, full))) return true;
+    const main = v => core(v).split(' ').filter(w => w.length > 2 && !EXTRA.test(w)), mine = [...main(full), ...main(short)];
+    if (main(sk).some(w => mine.includes(w))) return true;
+    const one = norm(sk).replace(/[^a-z0-9]/g, ''), inits = String(full || '').toUpperCase().split(/[^A-Z0-9]+/).filter(Boolean).map(w => w[0]).join('').toLowerCase();
+    return one.length >= 2 && !/\s/.test(norm(sk)) && inits.includes(one);
   };
   const byKey = k => (k && teams.find(x => x.key === k)) || null;
   const saved = f => byKey(f.key) || find(f.school, f.name);
@@ -202,46 +239,53 @@
   };
   // ---- A new team, or the same one renamed? ----
   // A box in the page rather than confirm(): its buttons say what they do, and the clocks keep running behind it.
-  const ask = (title, text, choices) => {
+  // must: Escape doesn't close it (the boxes behind it hold two schools' details until one is picked), and if it's
+  // closed some other way, that's the last button.
+  const ask = (title, text, choices, must) => {
     const d = document.createElement('dialog'); d.className = 'eota-ask';
     d.style.cssText = 'margin:auto;max-width:460px;padding:22px 24px;border:1px solid rgba(255,255,255,.2);border-radius:12px;background:#232428;color:#fff;font:16px/1.45 Barlow,system-ui,sans-serif;box-shadow:0 30px 80px rgba(0,0,0,.6)';
+    let picked = false;
     const h = document.createElement('div'), p = document.createElement('p'), row = document.createElement('div');
     h.textContent = title; h.style.cssText = 'font-weight:700;font-size:20px;line-height:1.25;margin-bottom:8px'; p.textContent = text; p.style.cssText = 'margin:0 0 18px;color:#cfd1d6';
     row.style.cssText = 'display:flex;flex-wrap:wrap;gap:10px';
     for (const [words, act, main] of choices) {
       const b = document.createElement('button'); b.type = 'button'; b.textContent = words;
       b.style.cssText = 'flex:1 1 auto;min-height:44px;padding:8px 16px;border:0;border-radius:8px;font:700 16px Barlow,system-ui,sans-serif;color:#fff;cursor:pointer;background:' + (main ? '#2F6FDE' : '#4a4c53');
-      b.onclick = () => { d.close(); act(); };
+      b.onclick = () => { picked = true; d.close(); if (act) act(); };
       row.append(b);
     }
     d.append(h, p, row); d.setAttribute('aria-label', title);
-    d.addEventListener('keydown', e => e.stopPropagation()); // not the page's shortcuts
-    d.addEventListener('close', () => d.remove());
+    d.addEventListener('keydown', e => { e.stopPropagation(); if (must && e.key === 'Escape') e.preventDefault(); }); // not the page's shortcuts
+    d.addEventListener('cancel', e => { if (must) e.preventDefault(); });
+    d.addEventListener('close', () => { d.remove(); if (must && !picked) choices[choices.length - 1][1](); });
     document.body.append(d); d.showModal();
   };
-  const changed = (full, short, was, { onNew, onRename }) => {
+  const changed = (full, short, was, { onNew, onRename, onBack }) => {
     if (!norm(full) || find(full)) return false;
     const old = (was && byKey(was.key)) || find(short);
     if (!old || isSchool(old, full)) return false;
     const name = old.school || old.name;
     ask('Is ' + full + ' a new team?', name + ' is the saved team here now. A new team starts fresh and leaves ' + name + ' as it is. Pick rename only if it’s the same school with its name corrected.', [
       ['New team', onNew, true],
-      ['Rename ' + name, () => { const t = byKey(old.key); if (t) t.school = full; onRename(); }] // (the list here first, so the save goes to that team)
-    ]);
+      ['Rename ' + name, () => { const t = byKey(old.key); if (t) t.school = full; onRename(); }], // (the list here first, so the save goes to that team)
+      ['Go back to ' + name, () => onBack(old)]
+    ], true);
     return true;
   };
-  const changedShort = (short, full, old, { onNew, onRename }) => {
-    if (!old || !norm(old.abbr) || norm(old.abbr) === norm(short) || fits(short, full || old.school)) return false;
+  const changedShort = (short, full, old, { onNew, onRename, onBack }) => {
+    const had = old && (old.abbr || old.name); // (basketball, football and soccer save only a bug name)
+    if (!had || norm(had) === norm(short) || norm(old.name) === norm(short) || fits(short, full || old.school)) return false;
     const name = old.school || old.name;
-    ask('Is ' + short + ' a new team?', name + ' (' + old.abbr + ') is the saved team here now. A new team starts fresh and leaves ' + name + ' as it is.', [
-      ['New team', onNew, true], ['New short name for ' + name, onRename]
-    ]);
+    ask('Is ' + short + ' a new team?', name + ' (' + had + ') is the saved team here now. A new team starts fresh and leaves ' + name + ' as it is.', [
+      ['New team', onNew, true], ['New short name for ' + name, onRename], ['Go back to ' + had, () => onBack(old)]
+    ], true);
     return true;
   };
-  const sureNew = (name, isSaved, onAir) => {
-    if (!name || (isSaved && !onAir)) return true;
-    return confirm('Start a new team? This clears ' + name + ' from this scorebug' + (onAir ? ', on the air too.' : '.') + '\n\n'
-      + (isSaved ? name + ' stays in Saved teams.' : name + ' isn\'t in Saved teams, so its details here will be lost.'));
+  // The New team button. go() clears the side: right away for a saved team off the air, otherwise once it's agreed to.
+  const startNew = (name, isSaved, onAir, go) => {
+    if (!name || (isSaved && !onAir)) { go(); return; }
+    ask('Start a new team?', 'This clears ' + name + ' from this scorebug' + (onAir ? ', on the air too. ' : '. ')
+      + (isSaved ? name + ' stays in Saved teams.' : name + ' isn\u2019t in Saved teams, so its details here will be lost.'), [['Start a new team', go, true], ['Cancel', null]]);
   };
   const label = t => t.school && norm(t.school) !== norm(t.name) ? t.school + (t.name ? ' (' + t.name + ')' : '') : t.school || t.name;
   // The menu is rebuilt only when what it lists changes, and never while it's open or has the keyboard (the list is
@@ -263,5 +307,5 @@
     select.addEventListener('change', () => { const t = teams.find(x => x.key === select.value); select.value = ''; if (t) onPick(t); });
     menus.add(draw); draw();
   };
-  window.EotaTeams = { list: () => teams, find, fits, changed, changedShort, sureNew, logo, save, saveNow, status, remove, forget, menu, onChange: fn => subs.add(fn), canSave: () => !!statKey(), refresh };
+  window.EotaTeams = { list: () => teams, find, forGame, typed, sameTeam, sameSchool, fits, changed, changedShort, startNew, logo, save, saveNow, status, remove, forget, menu, onChange: fn => subs.add(fn), canSave: () => !!statKey(), refresh };
 })();

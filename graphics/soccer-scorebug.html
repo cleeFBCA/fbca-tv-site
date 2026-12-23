@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The version: the date of the change, and a letter for each change that day. It goes up with every change (see version.js). -->
-<meta name="eota-version" content="2026.12.22d">
+<meta name="eota-version" content="2026.12.22h">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EOTA Soccer Scorebug</title>
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAEH0lEQVR42u2WS2xVVRSG/3/tc24vbS99UUoFLgq0xYpIkRSkEA3MfATFCDhgYBz4SoxxqImOjBGZiK+ZJkaQmBBifESDTkRTJTyKwYC1xdsCLdzb1r7u49xz9l4OemlT7MDEMOufNVnJ2uvLztrrz2Zi9RLcSgluseYB84D/L+9mIOEUS6p0a7NL1rmKMpC0VscL+GNQfuo2uWKp5j/KlNVWTvUlIQKn6GhyD6+3VQvUNxDCulJpY7W2Jd3wpAxP0ggIkAABgDc6TKVzAHQqFB1NdluzCyKQ6Enz527vbD8H/pa4j/IyBBHuWe4GRjmS5dSRad2UTotTVnH4mQIFAJbVaCwm352Td7/3MhNsaVRrNTPBsTw3rXRv7S4ao9ZhYJTOsaoCRzrNoU6vMo4De4KldXjtqN/VJyIz9y7NYPtakPAMsgVW1+Lgt8xM8MDeYjFCT9osqrSnU+b8FbQsBUBr9c6lUNXyWnalFMCO1ujJDqXhU+noxb7YHEMey6pn8MInsVRGysq0L8NXHyk+ttG+d9zzPY152Lwq6ur3t78ZE+CdfcG6JF4+5HX1m5GsAth1rw2KyBbcjjW6OOGnJzj9EEoACjyDP69Lb7o0qaFJCUMLxWQe1XEsSiAR1wsDAiAIGY/hUkZ+v0qAd9S7+1td3xDT4+y4Sx5abz8+4U0DSntARWRx+Nngx1fyv71RaFvhLg6yPI7qSkQOJChoWAgReAIhoCjzVAQAdrbZ2gb56qzZ/40vBrs2RiKwOtceVFeoc6iuRNzH0CQLRWxYYeOe5ENGlvUL1Tl4nvqm9GCcQzyGRzdEhTGe6JbTKdOdCjc3YUPSnUrJLIASnsHu98u6r4lvdCzHe1bYyHFNox75RQohayu0GIFEw0Isq9EgpGdI4oEW27qc4xP69t5QEVbEVMjd7dGpVGw2QGEVOhWA78ETNtagL4Mn2m1tpV4dwevHYqpoX+kiC3ej+PGNlsRkASJKIFdkNq/bW11dpQ5PcgZQHgOJz54PcgEaqvHSp7HPT5p9H/r79xYB/NojB4/7l0e4arG7vd6NB0hWIB+iPqEPrrdhxKc/il0cNCIw1CPPBVvu5p5N0Qc/+DND7r2O3uvIjMM3yAa4b7VdlNDOXjnXz/NX5Otz5vII1y53O9uss8gV+dcgR3PY0mRHI/PlGZ5OmWyAiTxGczzc6fVfQ/tKN2uTfQOhOuXWZrut2eWKAHBhQBqqdNNqe/Sktziht9VoEGJBDEdPmb5hRo6eqCpDC2LGhVThC4zRQsgZL3IK6+gUqSEpRkzWqRAVcc0VODQhA6Ncl3ShpVV8ccb0pMU66o0j/5ZTRI6zzI4EWTLFyyO8lJHEAiTi2tKozY1qhPkiLgzIsTNeepwiM8ZGzmVwnHFVzv+L5gHzAPwDMNXxTQ6uySIAAAAASUVORK5CYII=">
@@ -2832,6 +2832,7 @@
       let g = skGame || rosterGame; if (!g) { await rosterRead(); g = skGame || rosterGame; }
       if (!g || !g.meta) return;
       const src = ((side === 'home' ? s.homeLogo : s.awayLogo) || ''), name = String((side === 'home' ? s.home : s.away) || '');
+      if (notItsTeam(g.meta, side)) continue; // a finished game keeps its own teams' logos
       const sig = g.meta.gameId + '|' + name + '|' + src.length + '|' + src.slice(-60), has = !!(g.meta.logos || {})[side];
       if (sent[side] === sig && !!src === has) continue;
       // No logo on this page: leave the stat keeper's alone, unless it was removed here (Remove). Before, a second
@@ -4224,7 +4225,7 @@
   $('skKeySave').onclick = () => { const k = $('skKey').value.trim(); if (!k) return; try { localStorage.setItem(SK_KEY_LS, JSON.stringify(k)); } catch (e) {} $('skKey').value = ''; shareSig = ''; shareAnchor = null; shareMsg = ''; shareClock(); };
 
   const keeperApply = () => {
-    const km = skGame.meta.mascots || {};
+    const km = skMasc(skGame.meta);
     if (JSON.stringify(km) !== JSON.stringify(s.skMascots || {})) { s.skMascots = km; save(); skMascotSave(); }
     // The stat keeper's records
     const kr = Recs.from(skGame.meta);
@@ -4793,6 +4794,12 @@
   };
   // The stat keeper's mascot goes with the saved team when Game setup's Mascot box is empty and the saved team has none
   // yet (one it already has, or one typed in, wins).
+  // New team pressed while the stat keeper still had the last game: that game's mascot isn't this team's (skNot remembers
+  // which game), unless the names say it is.
+  const isTheirs = (meta, side) => !!EotaTeams.sameTeam && EotaTeams.sameTeam((meta.names || {})[side], s.match[fullKey(side)], s[side]);
+  const skMasc = meta => Object.fromEntries(Object.entries(meta.mascots || {}).filter(([side]) => (s.skNot || {})[side] !== meta.gameId || isTheirs(meta, side)));
+  const skNot = side => { const g = (skGame || rosterGame); s.skNot = { ...(s.skNot || {}), [side]: (g && g.meta && g.meta.gameId) || '' }; s.skMascots = { ...(s.skMascots || {}) }; delete s.skMascots[side]; };
+  const notItsTeam = (meta, side) => meta.status === 'final' && !!EotaTeams.sameTeam && !isTheirs(meta, side);
   const skMascotFor = (side, old) => old && old.mascot ? undefined : String((s.skMascots || {})[side] || '').trim() || undefined;
   const skMascotSave = () => { if (location.hash || !window.EotaTeams) return; for (const side of ['home', 'away']) { const old = savedOf(side); if (old && !old.mascot && skMascotFor(side, old) && !(String(s[side + 'Mascot'] || '').trim())) saveTeam(side); } };
 
@@ -4800,29 +4807,38 @@
   const SAVED_COLORS = { ok: '#5FC48A', wait: '#F2B233', bad: '#FF6B6B' };
   const showSaved = (n, st) => { if (n.textContent !== st.text) n.textContent = st.text; n.style.color = SAVED_COLORS[st.cls] || ''; };
 
+  // What each side holds, for the questions above: the saved team there with its names (was), whether it's a new team that
+  // isn't saved (fresh: a logo or a full name remembered for another school never comes in), and a count that goes up with
+  // every team brought in (a logo still loading for the one before is dropped).
+  const wasTeam = {}, fresh = {}, turn = { home: 0, away: 0 };
+  const noteTeam = side => { wasTeam[side] = { team: savedOf(side), full: s.match[fullKey(side)] || '', short: s[side] || '' }; };
   const applySaved = (side, t) => {
     const nm = (t.name && t.name.length <= 10 ? t.name : t.abbr || shortName(t.school || t.name || '')).slice(0, 10).toUpperCase();
+    const n = ++turn[side]; fresh[side] = !t.key;
     s[side] = nm;
     if (t.school) s.match[fullKey(side)] = t.school;
     s[side + 'Mascot'] = t.mascot || '';
     if (t.bg) s[side + 'Bg'] = t.bg; if (t.fg) s[side + 'Fg'] = t.fg;
-    s[logoKey(side)] = knownLogo(nm); save();
-    if (t.logoV) EotaTeams.logo(t).then(url => { if (s[side] !== nm) return; s[logoKey(side)] = url; rememberLogo(nm, url); save(); }).catch(() => {});
+    s[logoKey(side)] = knownLogo(nm); save(); noteTeam(side);
+    if (t.logoV) EotaTeams.logo(t).then(url => { if (s[side] !== nm || n !== turn[side]) return; s[logoKey(side)] = url; rememberLogo(nm, url); save(); }).catch(() => {});
   };
   // This side starts over as a new team, with its full name when that's typed in
   const newTeam = (side, full = '') => {
-    const fresh = defaults();
-    s[side] = side === 'home' ? 'HOME' : 'AWAY'; s[side + 'Mascot'] = ''; s[side + 'Bg'] = fresh[side + 'Bg']; s[side + 'Fg'] = fresh[side + 'Fg']; s[logoKey(side)] = '';
+    const blank = defaults();
+    s[side] = side === 'home' ? 'HOME' : 'AWAY'; s[side + 'Mascot'] = ''; s[side + 'Bg'] = blank[side + 'Bg']; s[side + 'Fg'] = blank[side + 'Fg']; s[logoKey(side)] = '';
     s.match[fullKey(side)] = full; s.match[side + 'Rec'] = s.match[side + 'Rank'] = '';
-    if (full) applySaved(side, { school: full }); // (its short name, and its logo if this computer remembers one)
-    logoCleared[side] = !s[logoKey(side)];
-    save();
+    if (full) applySaved(side, { school: full }); // (its short name)
+    turn[side]++; fresh[side] = true; s[logoKey(side)] = ''; logoCleared[side] = true; skNot(side); // no logo remembered by a short name another school may share
+    save(); noteTeam(side);
   };
-  const wasTeam = {}; // the saved team here when the full name's box was clicked into
-  const askTeam = side => !!(EotaTeams.changed && EotaTeams.changed(s.match[fullKey(side)], teamName(side), wasTeam[side], { onNew: () => newTeam(side, s.match[fullKey(side)]), onRename: () => saveTeam(side) }));
+  const askTeam = side => { const w = wasTeam[side] || {};
+    return !!(EotaTeams.changed && EotaTeams.changed(s.match[fullKey(side)], s[side], w.team, { onNew: () => newTeam(side, s.match[fullKey(side)]), onRename: () => { saveTeam(side); noteTeam(side); },
+      onBack: old => { s.match[fullKey(side)] = w.full || old.school || ''; $(side + 'Full').value = s.match[fullKey(side)]; save(); noteTeam(side); } }));
+  };
   document.querySelector('.saved-new').onclick = () => {
-    if (EotaTeams.sureNew && !EotaTeams.sureNew(teamFields('away') && (s.match.awayFull || s.away), !!savedOf('away'), s.visible)) return;
-    newTeam('away'); $('awayFull').value = ''; $('awayFull').focus();
+    const go = () => { newTeam('away'); $('awayFull').value = ''; $('awayFull').focus(); };
+    const name = s.match.awayFull || (teamFields('away') && s.away) || (s.awayMascot || s.awayLogo ? 'this team' : '');
+    if (EotaTeams.startNew) EotaTeams.startNew(name, !!savedOf('away'), s.visible, go); else go();
   };
   document.querySelectorAll('.saved-pick').forEach(sel => EotaTeams.menu(sel, t => applySaved(sel.dataset.sside, t)));
   // Save team: right away, with the logo if Saved teams doesn't have this one yet.
@@ -4837,24 +4853,28 @@
     $(side + 'Mascot').addEventListener('input', e => { s[side + 'Mascot'] = e.target.value; save(); });
     $(side + 'Mascot').addEventListener('change', () => { if (savedOf(side)) saveTeam(side); });
     // A full name typed in that matches a saved team brings it in; otherwise a saved team (found by its short name) gets it.
-    $(side + 'Full').addEventListener('focus', () => { wasTeam[side] = savedOf(side); });
+    $(side + 'Full').addEventListener('focus', () => noteTeam(side));
     $(side + 'Full').addEventListener('change', () => {
-      const t = EotaTeams.find(s.match[fullKey(side)]); if (t && t !== EotaTeams.find(teamName(side))) { applySaved(side, t); return; }
+      const t = EotaTeams.find(s.match[fullKey(side)]), was = (wasTeam[side] || {}).team; if (t && !(was && was.key === t.key && EotaTeams.sameSchool(t.school, s.match[fullKey(side)]))) { applySaved(side, t); return; }
       if (askTeam(side)) return; // another school's name over a saved team
+      if (s.match[fullKey(side)] && PLACEHOLDER.test(s[side])) { s[side] = shortName(s.match[fullKey(side)]).toUpperCase().slice(0, 10); save(); }
       if (savedOf(side) && EotaTeams.fits(teamName(side), s.match[fullKey(side)])) saveTeam(side);
+      if (s.match[fullKey(side)] && !savedOf(side)) fresh[side] = true;
+      noteTeam(side);
     });
     // A name typed in that matches a saved team brings its colors and logo.
     // A new name for a team already saved (found by its full name) saves it.
     $(side + 'Name').addEventListener('change', () => {
-      const t = EotaTeams.find(teamName(side)); if (t) { applySaved(side, t); return; }
+      const t = (EotaTeams.typed || EotaTeams.find)(teamName(side), s.match[fullKey(side)], fresh[side]); if (t) { applySaved(side, t); return; }
       // A name that can't be the full name's school (another opponent typed over the schedule's): that full name goes
-      if (!EotaTeams.fits(teamName(side), s.match[fullKey(side)])) { s.match[fullKey(side)] = ''; save(); }
+      if (!fresh[side] && !EotaTeams.fits(teamName(side), s.match[fullKey(side)])) { s.match[fullKey(side)] = ''; save(); }
       if (savedOf(side)) saveTeam(side);
+      noteTeam(side);
     });
   }
   // A new team name brings back that school's remembered logo (or none).
-  $('homeName').addEventListener('input', e => { s.home = e.target.value.toUpperCase(); s.homeLogo = knownLogo(s.home); save(); });
-  $('awayName').addEventListener('input', e => { s.away = e.target.value.toUpperCase(); s.awayLogo = knownLogo(s.away); save(); });
+  $('homeName').addEventListener('input', e => { s.home = e.target.value.toUpperCase(); if (!fresh.home) s.homeLogo = knownLogo(s.home); save(); });
+  $('awayName').addEventListener('input', e => { s.away = e.target.value.toUpperCase(); if (!fresh.away) s.awayLogo = knownLogo(s.away); save(); });
   $('homeBg').addEventListener('input', e => { s.homeBg = e.target.value.toUpperCase(); save(); });
   $('homeFg').addEventListener('input', e => { s.homeFg = e.target.value.toUpperCase(); save(); });
   $('btnHomeColors').onclick = () => { s.homeBg = HOME_COLORS.bg; s.homeFg = HOME_COLORS.fg; save(); };
@@ -5198,20 +5218,20 @@
     const apply = () => {
       const g = games.find(x => x.id === sel.value);
       if (!g) return;
-      s.away = shortName(g.opponent);
+      turn.away++; fresh.away = false; s.away = shortName(g.opponent);
       s.awayLogo = knownLogo(s.away);
-      const known = EotaTeams.find(g.opponent, s.away); if (known) { s.match.awayFull = g.opponent; applySaved('away', known); }
+      const known = (EotaTeams.forGame || EotaTeams.find)(g.opponent, s.away); if (known) { s.match.awayFull = g.opponent; applySaved('away', known); }
       s.squad = /girls/i.test(g.sport) ? 'girls' : /boys/i.test(g.sport) ? 'boys' : '';
       Object.assign(s.match, {
         title: g.sport, venue: g.location || '',
-        homeFull: data.school || s.match.homeFull || '', awayFull: g.opponent || '',
+        homeFull: data.school || s.match.homeFull || '', awayFull: (known && !EotaTeams.find(g.opponent) && known.school) || g.opponent || '',
         when: fmtGame(g.start, { weekday: 'long', month: 'short', day: 'numeric' }) + ' · ' + fmtGame(g.start, { hour: 'numeric', minute: '2-digit' })
       });
       save();
     };
     sel.addEventListener('change', apply);
     // Pre-fill the next game, but never overwrite teams already set for a game in progress.
-    if (next) { sel.value = next; if (s.away === 'AWAY') apply(); }
+    if (next) { sel.value = next; if (s.away === 'AWAY' && !s.match.awayFull && !s.awayMascot && !s.awayLogo) apply(); }
   }).catch(() => {});
 
   // ---------- Landscape layout: tabs, graphics tiles, details panel, status lights, scoreboard feed ----------
