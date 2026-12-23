@@ -49,7 +49,7 @@ All of these live in the `fbca-tv-site` repository on GitHub:
 | File | What it is |
 |---|---|
 | `index.html` | The main website: layout, styling, and all the logic. One screen: the video stays put and Schedule, Box Score, Archives and Ways to Watch open beside it. |
-| `assets/` | The homepage's images and lists. `replays.js` is the Archives list (add a new game's YouTube id at the top); `teams.js` has opponents' logos and colors to start with, and the scorebugs' saved teams are added to them automatically. |
+| `assets/` | The homepage's images and lists. `replays.js` is the Archives list, kept up from the YouTube channel by itself (`tools/archive-sync.mjs`); title videos like "FBCA Boys Basketball vs The Emery Weiner School - Dec. 10, 2026"; `teams.js` has opponents' logos and colors to start with, and the scorebugs' saved teams are added to them automatically. |
 | `schedule.json` | The broadcast schedule. **This is the file you edit most often.** |
 | `privacypolicy.html` | The privacy policy page (required for the Roku and iOS apps). |
 | `og-image.png` | The preview image shown when someone shares the site link on social media or text. |

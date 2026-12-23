@@ -974,7 +974,7 @@ addEventListener("keydown", e => { if (e.key === "Escape" && !$("cal").open && !
 new ResizeObserver(([e]) => $("panel").style.setProperty("--w", e.contentRect.width + "px")).observe($("panel"));
 
 /* ---- Archives: past games play in the same place as the live channel ---- */
-const REPS = (window.REPLAYS || []), PLAY = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.500v15l13-7.500z"/></svg>';
+const REPS = (window.REPLAYS || []).filter(r => !r.hide), PLAY = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.500v15l13-7.500z"/></svg>';
 let repFilter = "all";
 const repDate = r => new Date(r.date + "T18:00:00Z");
 function renderWall(){
@@ -984,6 +984,8 @@ function renderWall(){
   for (const b of $("wall").children) if (replay && b.dataset.v === replay.id) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current");
 }
 $("rchips").onclick = e => { const b = e.target.closest("[data-k]"); if (b){ repFilter = b.dataset.k; renderWall(); } };
+/* A video without a large picture: YouTube sends a tiny gray one instead, so take the usual size */
+$("wall").addEventListener("load", e => { const i = e.target; if (i.naturalWidth <= 120 && i.src.includes("maxresdefault")) i.src = i.src.replace("maxresdefault", "hqdefault"); }, true);
 $("wall").onclick = e => { const b = e.target.closest("[data-v]"), r = b && REPS.find(x => x.id === b.dataset.v); if (r) playReplay(r); };
 function playReplay(r){
   if (location.protocol === "file:") return void open("https://www.youtube.com/watch?v=" + r.id, "_blank", "noopener");   // YouTube won't play inside a page opened from a folder
