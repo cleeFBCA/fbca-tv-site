@@ -180,7 +180,6 @@ button.ggl:hover{background:color-mix(in srgb,var(--on,#fff) 14%,transparent)}
 .ebx h2.h{color:var(--ink)}
 .boxpad .ebx .note{color:#3c5a42}.boxpad .ebx .card .note{color:rgba(255,255,255,.6)}
 .boxpad .ebx .grid2{grid-template-columns:1fr}
-.boxsync{padding:10px 28px 0;font-size:15px;color:#3c5a42}
 
 /* Ways to Watch */
 .way{display:grid;grid-template-columns:86px 1fr auto;align-items:center;gap:4px 18px;padding:24px 28px;margin-top:3px;color:#fff;width:100%;transition:filter .2s}
@@ -232,7 +231,7 @@ dialog .x{position:absolute;top:18px;right:18px}
   .call{inset:calc(var(--top) + 56.25vw) 0 auto 0;height:var(--now);font-size:62px}
   .disc{display:none}.hit{cursor:pointer}
   .vh{padding:20px 16px 12px}.vh h2{font-size:3rem}.vh .x{display:none}
-  .lede,.chips,.poster,.fin,.foot-act,.about,.links,.empty,.boxsync{padding-left:16px;padding-right:16px}.boxpad{padding:0 10px}
+  .lede,.chips,.poster,.fin,.foot-act,.about,.links,.empty{padding-left:16px;padding-right:16px}.boxpad{padding:0 10px}
   .chips{flex-wrap:nowrap;overflow:auto;scrollbar-width:none}.chips button{flex:none}
   .poster{padding-top:18px;padding-bottom:18px}.poster .mark{opacity:.42;width:64%;height:74%;right:-9%}
   #v-watch .poster{min-height:calc(100dvh - var(--top) - 56.25vw - var(--now) - var(--bar));display:flex;flex-direction:column;justify-content:center}
@@ -319,7 +318,6 @@ dialog .x{position:absolute;top:18px;right:18px}
   <section class="view" id="v-boxscore" aria-labelledby="h-b">
     <div class="vh"><h2 class="cap" id="h-b">Box score</h2><a class="x" href="#watch" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></a></div>
     <div class="boxpad"><section class="ebx" id="livebox" hidden aria-label="Live box score"></section></div>
-    <p class="boxsync" id="liveboxSync" hidden>Timed to match the video, so it never gives a play away.</p>
     <div id="nolive"><p class="lede">During a game, every play shows here as our stat crew records it.</p></div>
     <div class="boxpad"><section class="ebx" id="pastbox" hidden aria-label="Final box score"></section></div>
     <div id="finals"></div>
@@ -1027,7 +1025,7 @@ setTimeout(() => { boxSeen = true; renderFinals(); }, 6000);
 function renderFinals(){
   const L = window.EotaLive; if (!boxSeen || !finals.length) return;
   const held = barGame && barGame.meta && barGame.status !== "final" ? barGame.meta.gameId : null, list = finals.filter(g => g.id !== held).slice(0, 20);
-  draw("finals", '<div class="vh" style="padding-top:8px"><h2 class="cap" style="font-size:2.4rem">Finals</h2></div>' + list.map(g => { const n = g.names || {}, s = g.score || {};
+  draw("finals", '<div class="vh" style="padding-top:8px"><h2 class="cap" style="font-size:2.4rem">Final box scores</h2></div>' + list.map(g => { const n = g.names || {}, s = g.score || {};
     return `<button class="fin" type="button" data-f="${esc(g.id)}" data-s="${esc(g.sport)}"><b>${esc(n.away || "Away")} vs. ${esc(n.home || "Home")}</b><small>${esc(L.SPORT_NAME[g.sport] || g.sport)}, ${fmtDate(new Date(g.lastAt || g.savedAt))}</small><span class="sc">${+s.away || 0}–${+s.home || 0}</span></button>`; }).join(""));
 }
 $("finals").onclick = async e => {
@@ -1157,7 +1155,6 @@ show(); theOpen();
 <script>
 (() => {
   const L = window.EotaLive, box = document.getElementById('livebox'), header = document.querySelector('header');
-  const syncNote = document.getElementById('liveboxSync');
   if (!L || !box) return;
   let game = null;
 
@@ -1222,7 +1219,6 @@ show(); theOpen();
   addEventListener('resize', measure); measure();
   const render = () => {
     box.hidden = !game;
-    if (syncNote) syncNote.hidden = !(game && game.behind > 0);
     document.body.classList.toggle('watching', !!game);
     if (game) L.renderBox(box, game, { head: true, collapseTeamStats: true });
   };
