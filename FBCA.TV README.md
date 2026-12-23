@@ -48,7 +48,8 @@ All of these live in the `fbca-tv-site` repository on GitHub:
 
 | File | What it is |
 |---|---|
-| `index.html` | The entire main website — layout, styling, and all the logic. It is a single self-contained file. |
+| `index.html` | The main website: layout, styling, and all the logic. One screen: the video stays put and Schedule, Box Score, Archives and Ways to Watch open beside it. |
+| `assets/` | The homepage's images and lists. `replays.js` is the Archives list (add a new game's YouTube id at the top); `teams.js` has opponents' logos and colors to start with, and the scorebugs' saved teams are added to them automatically. |
 | `schedule.json` | The broadcast schedule. **This is the file you edit most often.** |
 | `privacypolicy.html` | The privacy policy page (required for the Roku and iOS apps). |
 | `og-image.png` | The preview image shown when someone shares the site link on social media or text. |
@@ -248,9 +249,9 @@ If you need to edit it:
 - **Do not use Apple TextEdit or basic Notepad** — they can silently corrupt the
   file by changing quotation marks. Use a proper code editor such as **Visual
   Studio Code** (free), or edit directly in GitHub's built-in editor.
-- Images (the logo, the Roku button, the favicon) are embedded directly in the
-  file as long strings of text (base64). This is normal — it keeps everything in
-  one file. You generally will not need to touch these.
+- The homepage's images are in the `assets/` folder; only the small tab icons are
+  embedded in the file as long strings of text (base64).
+- The homepage before December 22, 2026 is kept under the git tag `old-homepage`.
 - After any edit, upload/commit the file and check the live site in a private/
   incognito browser window to avoid seeing a cached old version.
 

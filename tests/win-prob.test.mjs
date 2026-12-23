@@ -93,7 +93,7 @@ test('the chart: football goes by the shared clock', async () => {
   const done = await show('football', FIELD, { status: 'final' }); assert.deepEqual(done.pct, [0, 100]); await done.close();
 });
 test('no chart: football with no clock, soccer, before the first play, and the home page', async () => {
-  for (const [s, evs, meta, url] of [['football', FIELD, {}], ['football', FIELD, CLOCK(300, 11 * 6e4)], ['soccer', [play('goal', 'home', 'h1', '1H', { min: '3' })], {}], ['volleyball', [], {}], ['baseball', [], { liveAt: 0 }], ['volleyball', VOLLEY, {}, '/']]) { const c = await show(s, evs, meta, url); assert.equal(c.n, 0, s + ' ' + (url || '')); assert.deepEqual(c.errors, []); await c.close(); }
+  for (const [s, evs, meta, url] of [['football', FIELD, {}], ['football', FIELD, CLOCK(300, 11 * 6e4)], ['soccer', [play('goal', 'home', 'h1', '1H', { min: '3' })], {}], ['volleyball', [], {}], ['baseball', [], { liveAt: 0 }], ['volleyball', VOLLEY, {}, '/#boxscore']]) { const c = await show(s, evs, meta, url); assert.equal(c.n, 0, s + ' ' + (url || '')); assert.deepEqual(c.errors, []); await c.close(); }
 });
 test('touching the chart shows that moment, and letting go goes back to now', async () => {
   const c = await show('volleyball', VOLLEY), svg = c.p.locator('.wpsec svg'); await svg.scrollIntoViewIfNeeded(); const r = await svg.boundingBox(), txt = async () => (await c.p.locator('.wpsec .wpr b').allInnerTexts()).map(parseFloat)[1], now = await txt();

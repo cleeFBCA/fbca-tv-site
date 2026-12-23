@@ -160,7 +160,7 @@ test('a past game, and its spreadsheet', async () => {
 });
 
 test('the home page: only in the scheduled window, and never a game left over from before', async () => {
-  const home = async (s, now) => { const pg = await show(s, { url: '/', now }), t = await pg.locator('#livebox').isVisible() ? await pg.t('#livebox') : null; await pg.done(); return t; };
+  const home = async (s, now) => { const pg = await show(s, { url: '/#boxscore', now }), t = await pg.locator('#livebox').isVisible() ? await pg.t('#livebox') : null; await pg.done(); return t; };
   const live = await home(game(TD), START + 10 * MIN); assert.match(live, /^LIVE FOOTBALL BOX SCORE/i); assert.match(live, /SCORING SUMMARY/i); assert.doesNotMatch(live, /PLAY-BY-PLAY/i);
   // Set up but not kicked off: who kicks isn't a play
   assert.match(await home(game([fix({ poss: 'away' })], {}, START - 5 * MIN), START - 3 * MIN), /^PREGAME .* 0 PREGAME 0 /i);
@@ -184,7 +184,7 @@ test('the video delay holds plays, the ball and the clock back', async () => {
 });
 
 test('a phone: no sideways scroll, at the live and final looks', async () => {
-  for (const url of ['/boxscore/', '/']) for (const meta of [clock(START + 60 * MIN, 125000), { status: 'final' }]) {
+  for (const url of ['/boxscore/', '/#boxscore']) for (const meta of [clock(START + 60 * MIN, 125000), { status: 'final' }]) {
     const pg = await show(game(meta.status ? FULL : FULL.slice(0, -4), meta), { url, size: { width: 375, height: 800 } });
     assert.ok(await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth), url);
     // The drives fit whole: how each ended is never off the side

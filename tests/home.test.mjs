@@ -7,6 +7,9 @@ let site, b;
 before(async () => { site = await serve(); b = await browser(); });
 after(async () => { await b.close(); site.close(); });
 
+// What the bar and the caption under the video say: "LIVE · GIRLS BASKETBALL"
+const onAir = p => p.evaluate(() => (document.getElementById('tag').textContent + ' · ' + document.getElementById('capK').textContent.replace(/^[^:]*: /, '').replace(/,.*/, '')).toUpperCase());
+const GAMES = '#games [data-id]';
 const at = (day, time) => Date.parse(`2027-01-${day}T${time}:00-06:00`);
 const G = (id, start, sport) => ({ id, start: `2027-01-${start}:00-06:00`, sport, opponent: 'Visitors', homeAway: 'home', location: null, notes: null, status: null });
 const SCHEDULE = { version: 1, streamUrl: 'https://x/playlist.m3u8', games: [
@@ -44,11 +47,11 @@ const NIGHTS = [
   ['a single game set up the day before', bb, at(26, '18:30'), game(bb, 'Boys', at(25, '18:00'), every(at(26, '18:02'), at(26, '18:29'))), 'Boys', 'BOYS BASKETBALL'],
 ];
 for (const [what, sport, now, state, shows, named] of NIGHTS) test('doubleheaders: ' + what, async () => {
-  let p = await open(b, site, '/', { clock: now, answer: answers(state, sport) });
+  let p = await open(b, site, '/#boxscore', { clock: now, answer: answers(state, sport) });
   await p.clock.runFor(1500); await sleep(300);
   const box = await p.evaluate(() => document.getElementById('livebox').hidden ? null : document.getElementById('livebox').innerText.toUpperCase());
   assert.equal(box && ['Girls', 'Boys', 'Old'].find(w => box.includes('FBCA ' + w.toUpperCase())), shows, 'home page box score');
-  assert.equal(await text(p, '#ltSport'), 'LIVE · ' + named);
+  assert.equal(await onAir(p), 'LIVE · ' + named);
   // An early goal of the girls' counts (the score isn't cut off at the boys' start)
   if (what.includes('a little early')) assert.match(box, /\b3\b/);
   assert.deepEqual(p.errors, []); await p.context().close();
@@ -60,29 +63,30 @@ for (const [what, sport, now, state, shows, named] of NIGHTS) test('doubleheader
 });
 
 for (const [zone, note] of [['America/Chicago', ''], ['America/Denver', ' CT'], ['Asia/Tokyo', ' CT']]) test('times are Central in ' + zone, async () => {
-  const p = await open(b, site, '/', { clock: at(22, '17:20'), zone, answer: answers() });
+  const p = await open(b, site, '/#schedule', { clock: at(22, '17:20'), zone, answer: answers() });
   await p.clock.runFor(1500); await sleep(200);
-  assert.match(await text(p, '.game'), /^JAN 22 FRI .* 6:00 PM$/);
-  assert.equal(await text(p, '#ltWhen'), 'Starts at 6:00 PM' + note);
-  await p.locator('.game').first().click(); assert.equal(await text(p, '#modalWhen'), 'Friday, January 22 · 6:00 PM Central');
+  assert.match(await text(p, '#games .poster .ln'), new RegExp('^Friday, January 22, 6:00 PM' + note + '$'));
+  assert.equal(await text(p, '#games .slab .d'), 'JAN 22 FRI'.replace(/^JAN/, 'Jan').replace(/FRI$/, 'Fri')); assert.equal(await text(p, '#games .gl .tm'), '7:30 PM');
+  assert.equal(await text(p, '#nowS'), 'Girls Basketball, starts at 6:00 PM' + note);
+  await p.locator(GAMES).first().click(); assert.equal(await text(p, '#modalWhen'), 'Friday, January 22, 6:00 PM Central');
   await p.context().close();
 });
 
 test('a tab left open keeps up with the schedule', async () => {
   const p = await open(b, site, '/', { clock: at(18, '20:30'), answer: answers() });
-  await p.clock.runFor(1500); await sleep(200); assert.equal(await text(p, '#ltSport'), 'LIVE · BOYS SOCCER');
+  await p.clock.runFor(1500); await sleep(200); assert.equal(await onAir(p), 'LIVE · BOYS SOCCER');
   await p.clock.fastForward(2 * 3600e3); await p.clock.runFor(31000); await sleep(200);
-  assert.equal(await text(p, '#ltSport'), 'REPLAY · BOYS SOCCER'); assert.match(await text(p, '.game'), /GIRLS BASKETBALL/);
+  assert.equal(await onAir(p), 'REPLAY · BOYS SOCCER'); assert.match(await p.locator('#games .poster .k').textContent(), /Girls Basketball/);
   await p.clock.fastForward(at(22, '17:30') - at(18, '22:31')); await p.clock.runFor(31000); await sleep(200);
-  assert.match(await text(p, '#ltSport'), /STARTING SOON · GIRLS BASKETBALL/);
+  assert.match(await onAir(p), /SOON · GIRLS BASKETBALL/);
   await p.context().close();
 });
 
 test('a schedule that failed to load is asked for again, and a loaded one is kept', async () => {
   const ctl = { fail: true }, p = await open(b, site, '/', { clock: at(18, '12:00'), answer: answers(null, '', ctl) });
-  await p.clock.runFor(1500); assert.equal(await p.locator('.game[data-game-id]').count(), 0);
-  ctl.fail = false; await p.clock.runFor(31000); await sleep(200); assert.equal(await p.locator('.game[data-game-id]').count(), 5);
-  ctl.fail = true; await p.clock.runFor(660000); await sleep(200); assert.equal(await p.locator('.game[data-game-id]').count(), 5);
+  await p.clock.runFor(1500); assert.equal(await p.locator(GAMES).count(), 0);
+  ctl.fail = false; await p.clock.runFor(31000); await sleep(200); assert.equal(await p.locator(GAMES).count(), 5);
+  ctl.fail = true; await p.clock.runFor(660000); await sleep(200); assert.equal(await p.locator(GAMES).count(), 5);
   await p.context().close();
 });
 
@@ -99,4 +103,19 @@ for (const [what, js, want] of [
   await p.evaluate(js); await sleep(300);
   for (let i = 0; i < 2; i++) { await p.evaluate('reloadStream()'); await sleep(700); }
   assert.deepEqual(await p.evaluate('[video.paused, video.muted]'), want); await p.context().close();
+});
+
+test('the opening gets out of the way by itself, even when the video never loads', async () => {
+  const p = await open(b, site, '/', { intro: true, answer: answers() }); assert.equal(await p.locator('#open').isVisible(), true);
+  await p.locator('#open').waitFor({ state: 'hidden', timeout: 15000 }); assert.deepEqual(p.errors, []); await p.context().close();
+});
+test('every door opens beside the video, and Escape or Back closes it', async () => {
+  const p = await open(b, site, '/', { size: { width: 1280, height: 800 }, clock: at(18, '12:00'), answer: answers() }); await p.clock.runFor(1500);
+  for (const [name, id] of [['Schedule', 'schedule'], ['Box score', 'boxscore'], ['Archives', 'archives'], ['Ways to Watch', 'ways']]) {
+    await p.locator('#nav').getByRole('link', { name, exact: true }).click(); await p.clock.runFor(1200); await sleep(800);
+    assert.ok(await p.locator('#v-' + id).isVisible(), name); const [v, panel] = await Promise.all(['#player', '#panel'].map(s => p.locator(s).boundingBox()));
+    assert.ok(v.width > 300 && v.x + v.width <= panel.x + 1, name + ' leaves the video uncovered');
+    await p.keyboard.press('Escape'); await p.clock.runFor(1200); await sleep(800); assert.equal(await p.locator('#v-' + id).isVisible(), false, name + ' closed');
+  }
+  assert.deepEqual(p.errors, []); await p.context().close();
 });

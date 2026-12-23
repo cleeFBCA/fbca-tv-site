@@ -36,7 +36,7 @@ export const FAKE_SOCKET = `(() => {
 export const json = (route, body, status = 200) => route.fulfill({ status, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' }, body: JSON.stringify(body) });
 
 // A page that only sees the local site. answer(route, url) may handle anything else (true when it did); the rest fails.
-export const open = async (b, site, url, { answer, clock, zone = 'America/Chicago', size = { width: 1100, height: 1400 }, init = '', context } = {}) => {
+export const open = async (b, site, url, { answer, clock, zone = 'America/Chicago', size = { width: 1100, height: 1400 }, init = '', context, intro = false } = {}) => {
   const c = context || await b.newContext({ viewport: size, timezoneId: zone, serviceWorkers: 'block' });
   const p = await c.newPage(); p.errors = []; p.on('pageerror', e => p.errors.push(String(e)));
   await p.route('**/*', async r => {
@@ -46,7 +46,8 @@ export const open = async (b, site, url, { answer, clock, zone = 'America/Chicag
     if (u.startsWith(site.base) || /^(data|blob):/.test(u)) return r.continue();
     return r.abort();
   });
-  await p.addInitScript(FAKE_SOCKET + init);
+  // The home page's opening plays once per visit: the tests start after it (a test of it passes intro: true)
+  await p.addInitScript(FAKE_SOCKET + (intro ? '' : 'try { sessionStorage.eotaOpen2 = 1; } catch (e) {}') + init);
   if (clock) await p.clock.install({ time: clock });
   await p.goto(site.base + url);
   return p;
