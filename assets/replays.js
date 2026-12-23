@@ -2,7 +2,7 @@
    hl: a highlights reel. By hand: "keep": 1 stops the sync changing an entry, "hide": 1 takes it off the page. */
 window.REPLAYS = [
   {"id": "Fz3yM82a92o", "sport": "Boys Basketball", "opp": "The Emery Weiner School", "date": "2026-12-10"},
-  {"id": "fpLDoO2F7T8", "sport": "Special event", "opp": "Christmas Chapel ", "date": "2026-12-10"},
+  {"id": "fpLDoO2F7T8", "sport": "Special event", "opp": "Christmas Chapel", "date": "2026-12-10"},
   {"id": "i8eEEo276BM", "sport": "Boys Soccer", "opp": "Bay Area Christian School", "date": "2026-12-01"},
   {"id": "NYFt9gpKS_E", "sport": "Girls Soccer", "opp": "Bay Area Christian School", "date": "2026-12-01"},
   {"id": "M3Tt5F8BMug", "sport": "Boys Soccer", "opp": "Cypress Christian School", "date": "2026-11-19"},
