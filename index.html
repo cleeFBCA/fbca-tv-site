@@ -166,6 +166,8 @@ button.gl:hover{background:color-mix(in srgb,var(--on,#fff) 14%,transparent)}
 .rep .p{position:absolute;bottom:12px;right:12px;width:44px;height:44px;border-radius:50%;background:var(--gold);color:#042a08;display:grid;place-items:center;transition:scale .25s var(--ease)}
 .rep:hover .p{scale:1.15}.rep .p svg{width:19px;height:19px}
 .rep:first-child{grid-column:1/-1}.rep:first-child .cap{font-size:clamp(2rem,3.2vw,3.2rem)}.rep:first-child .p{width:66px;height:66px;bottom:18px;right:18px}.rep:first-child .p svg{width:28px;height:28px}
+/* One left over at the end takes the whole row, picture beside title, so the wall never ends in a hole */
+.rep:last-child:nth-child(even){grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;align-items:center}
 .rep[aria-current]{background:var(--gold);color:#042a08}.rep[aria-current] small{color:#042a08}
 .foot-act{padding:22px 28px}
 

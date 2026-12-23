@@ -119,3 +119,14 @@ test('every door opens beside the video, and Escape or Back closes it', async ()
   }
   assert.deepEqual(p.errors, []); await p.context().close();
 });
+test('the archive wall has no hole at the end, for any sport', async () => {
+  for (const size of [{ width: 1280, height: 800 }, { width: 390, height: 800 }]) {
+    const p = await open(b, site, '/#archives', { size, answer: answers() });
+    for (const name of await p.locator('#rchips button').allInnerTexts()) {
+      await p.locator('#rchips').getByRole('button', { name, exact: true }).click();
+      const [wall, last] = await p.evaluate(() => ['#wall', '#wall .rep:last-child'].map(s => { const r = document.querySelector(s).getBoundingClientRect(); return [r.right, r.bottom].map(Math.round); }));
+      assert.deepEqual(last, wall, name + ' at ' + size.width);
+    }
+    assert.deepEqual(p.errors, []); await p.context().close();
+  }
+});
