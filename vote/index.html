@@ -124,13 +124,15 @@ h3.cap{font-size:2.05rem;margin:32px 0 12px}h3.cap:first-child{margin-top:0}.fra
 .who{min-width:0;padding:12px 0}.nm{font:800 clamp(1.7rem,7.200cqw,3.200rem)/.94 var(--big);text-transform:uppercase;overflow-wrap:anywhere}.nm b{display:block;font-size:.62em;color:var(--mute)}.pos{font-weight:600;color:var(--mute);margin-top:4px}.st{font-weight:700;margin-top:2px}.st:empty{display:none}
 .go{background:var(--gold);color:#042a08;border-radius:99px;min-height:50px;padding:0 clamp(16px,4cqw,30px);display:grid;place-items:center;font:800 clamp(22px,4.200cqw,30px)/1 var(--big);text-transform:uppercase}.nom:hover .go{background:var(--green);color:#fff}
 .res{flex:1;display:flex;flex-direction:column;gap:3px}.thanks{background:var(--gold);color:#042a08;padding:clamp(20px,4vh,38px) 28px clamp(16px,3vh,30px);font:800 clamp(2.400rem,10.500cqw,5rem)/.9 var(--big);text-transform:uppercase;text-wrap:balance;animation:in .4s var(--ease)}
+/* The winner's whole name on its own line: a long one is set smaller to fit (--n: its letters) */
+.winner{display:block}.winner.one{white-space:nowrap;font-size:min(1em,calc(175cqw/var(--n)))}
 .row{flex:1 0 82px;max-height:190px;display:grid;grid-template-columns:clamp(78px,18cqw,150px) 1fr;background:#fff}.row .body{align-self:center;padding:12px clamp(14px,3.400cqw,28px);min-width:0}
 .top{display:flex;justify-content:space-between;align-items:end;gap:14px;font:800 clamp(1.5rem,5.400cqw,2.500rem)/.96 var(--big);text-transform:uppercase}.top>div{min-width:0;overflow-wrap:anywhere}.top b{color:var(--mute);margin-right:.25em}.top>span{font-size:1.25em}
 .you{font:700 15px/1.2 Barlow,sans-serif;text-transform:none;color:var(--mute);white-space:nowrap}.track{height:16px;margin-top:9px;background:#dbe5d9}.fill{height:100%;background:var(--green);transition:width .6s var(--ease)}.lead{background:#fbe9ad!important}.lead .track{background:#ecd58a}.lead .fill{background:var(--green)}
 .count{padding:16px 28px;font-weight:700}.rules{padding:14px 28px 18px;color:var(--mute);font-size:15.500px;background:var(--paper)}.rules a{text-decoration:underline;text-underline-offset:3px;font-weight:600}a.now:hover b{color:var(--gold-hi)}
 @media (max-width:820px) and (orientation:portrait){
   .cover{flex:none}.head{padding:10px 16px 10px}.head h1{font-size:min(12.400vw,5.500rem);margin-top:5px;white-space:nowrap}#match{font-size:15.500px}.live{font-size:15px;padding:1px 9px}
-  .matchup{height:min(11vh,110px);flex:none}.tm{flex-direction:row;padding:8px 26px 8px 12px;gap:10px;justify-content:start}.tm.R{flex-direction:row-reverse;padding:8px 12px 8px 26px}.tm img{height:100%;max-width:38%}.tm span{font-size:min(6.400vw,2.600rem);text-align:left}.tm.R span{text-align:right}.matchup .vs{width:38px;height:38px;font-size:18px}
+  .matchup{height:min(11vh,110px);flex:none}.tm{flex-direction:row;padding:8px 26px 8px 12px;gap:10px;justify-content:flex-start}.tm.R{flex-direction:row-reverse;padding:8px 12px 8px 26px}.tm img{height:100%;max-width:38%}.tm span{font-size:min(6.400vw,2.600rem);text-align:left}.tm.R span{text-align:right}.matchup .vs{width:38px;height:38px;font-size:18px}
   .matchup[hidden]+.idle{display:none}
   .note{padding:10px 16px 8px}.msg,.thanks,.rules,.count{padding-inline:16px}.msg.warn{padding-inline:16px}.noms{grid-auto-rows:minmax(92px,auto)}.thanks{padding-block:16px 13px}
 }
@@ -345,8 +347,14 @@ h3.cap{font-size:2.05rem;margin:32px 0 12px}h3.cap:first-child{margin-top:0}.fra
     if (p.open) res.append(el('p', 'count', 'Voting is LIVE!'));
     return { nodes: [res], update: () => {
       const won = (data.leaders || []).map(i => p.nominees[i].name);
-      put(thanks, p.open ? 'Thanks for voting!'
-        : won.length === 1 ? 'Winner: ' + won[0] : won.length ? 'Co-Players of the Game: ' + won.join(' & ') : 'Voting is closed');
+      if (p.open || !won.length) put(thanks, p.open ? 'Thanks for voting!' : 'Voting is closed');
+      else {
+        const head = won.length === 1 ? 'Winner: ' : 'Co-Players of the Game: ', names = won.join(' & ');
+        if (thanks.textContent !== head + names) {
+          const who = el('span', 'winner' + (won.length === 1 ? ' one' : ''), names); who.style.setProperty('--n', names.length);
+          thanks.replaceChildren(head, who);
+        }
+      }
       rows.forEach((x, i) => { x.r.classList.toggle('lead', leads(i)); put(x.share, pct(i) + '%'); x.f.style.width = pct(i) + '%'; });
     } };
   };
