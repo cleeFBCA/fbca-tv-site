@@ -73,3 +73,11 @@ test('no Lock Screen banner for a cancelled game', async () => {
   const env = { SCHEDULE_URL: `http://127.0.0.1:${sched.address().port}/` }; games = [S('Boys Soccer', T('19:00'), { status: 'cancelled' })]; assert.equal(await scheduledNow('soccer', T('19:05'), env), 0);
   games = [S('Boys Soccer', T('19:00'))]; assert.equal(await scheduledNow('soccer', T('19:05'), env), T('19:00'));
 });
+
+test('a practice says so in Past games, also when the switch is changed after Final', async () => {
+  const g = 'soccer', id = await gameId(g); await post(g, '/events', { gameId: id, events: [{ id: 'prac00001', side: 'home', player: 'team', type: 'goal', period: '1H', at: Date.now() }] });
+  const last = async () => (await get(g, '/archive')).games.find(x => x.id === id);
+  await post(g, '/meta', { gameId: id, meta: { practice: true } }); await post(g, '/meta', { gameId: id, meta: { status: 'final' } }); assert.equal((await last()).practice, true);
+  await post(g, '/meta', { gameId: id, meta: { practice: false } }); assert.equal((await last()).practice, undefined);
+  await post(g, '/meta', { gameId: id, meta: { practice: true } }); assert.equal((await last()).practice, true);
+});

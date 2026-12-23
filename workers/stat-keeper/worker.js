@@ -44,7 +44,7 @@
 //                 says which version is current and which team it belongs to (the app and box scores fetch it by v)
 //   POST /logo    { side, name, png: 'data:image/png;base64,…' }  (png '' removes it)
 //   POST /archive { action: 'delete', id } removes a past game; { action: 'logo', id, side, name, png } gives one a logo
-//   GET  /archive?game=basketball      past games, newest first: { games: [{ id, startedAt, savedAt, names, score, plays }] }
+//   GET  /archive?game=basketball      past games, newest first: { games: [{ id, startedAt, savedAt, names, score, plays, practice? }] }
 //   GET  /archive?game=basketball&id=X one past game: { id, savedAt, meta, events }
 //   POST /archive { action: 'delete', id }   forgets a past game
 //   GET  /library                      saved teams: { teams: [{ name, team?, color?, roster, overall?, district?, savedAt }] }
@@ -292,7 +292,7 @@ export class Game extends DurableObject {
     if (!events.length) return;
     const score = meta.status === 'final' && meta.finalScore ? meta.finalScore : this.scoreOf(events);
     const savedAt = Date.now(), lastAt = Math.max(...events.map(e => e.at || 0));
-    const summary = { id: meta.gameId, startedAt: meta.startedAt, lastAt, savedAt, names: meta.names, score, plays: events.length };
+    const summary = { id: meta.gameId, startedAt: meta.startedAt, lastAt, savedAt, names: meta.names, score, plays: events.length, ...(meta.practice ? { practice: true } : {}) };
     this.sql.exec(`INSERT INTO archive (id, savedAt, summary, data) VALUES (?, ?, ?, ?)
       ON CONFLICT(id) DO UPDATE SET savedAt = excluded.savedAt, summary = excluded.summary, data = excluded.data`,
       meta.gameId, savedAt, JSON.stringify(summary), JSON.stringify({ meta, events }));
@@ -348,6 +348,13 @@ export class Game extends DurableObject {
       if (id) {
         const r = this.sql.exec('SELECT savedAt, data FROM archive WHERE id = ?', id).toArray()[0];
         return r ? json({ id, savedAt: r.savedAt, ...JSON.parse(r.data) }) : json({ error: 'No saved game with that id' }, 404);
+      }
+      // Practice games saved before their summaries said so: marked once, from the game itself
+      if (!this.get('practiceMarked')) {
+        for (const r of this.sql.exec("SELECT id, summary, data FROM archive WHERE data LIKE '%\"practice\":true%'").toArray()) {
+          const s = JSON.parse(r.summary); if (JSON.parse(r.data).meta.practice && !s.practice) this.sql.exec('UPDATE archive SET summary = ? WHERE id = ?', JSON.stringify({ ...s, practice: true }), r.id);
+        }
+        this.put('practiceMarked', 1);
       }
       return json({ games: this.sql.exec('SELECT summary FROM archive ORDER BY savedAt DESC').toArray().map(r => JSON.parse(r.summary)) });
     }
@@ -532,7 +539,7 @@ export class Game extends DurableObject {
       this.put('meta', next);
       this.send({ t: 'meta', rev: this.bump(), meta: next });
       // Marked final: into Past games now (and again if the final score is sent again, corrected)
-      if (next.status === 'final' && (meta.status !== 'final' || m.score)) this.archiveCurrent();
+      if (next.status === 'final' && (meta.status !== 'final' || m.score || m.practice != null)) this.archiveCurrent();
       // Saved teams follow the records: when they're typed, and at (or after reopening) the final
       if (m.records || m.district != null || m.score || m.practice != null || m.status != null) this.saveRecords(next);
       await this.pushSoon();
