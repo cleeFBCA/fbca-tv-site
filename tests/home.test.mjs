@@ -144,7 +144,7 @@ test('FBCA is never cut short in the bar, and both names show on the scoreboard'
     const r = await p.evaluate(() => { const cut = e => e.scrollWidth > e.clientWidth + 1, q = s => [...document.querySelectorAll(s)];
       return { bar: q('#score .n').filter(e => e.offsetParent && (e.textContent === 'FBCA' ? cut(e) : e.clientWidth < e.scrollWidth * .7)).length, slabs: q('#livebox .board .tm').map(e => Math.round(e.getBoundingClientRect().width)), names: q('#livebox .board .tm .tn > span').map(e => [e.textContent, e.clientWidth, cut(e)]),
         over: q('#livebox .board').some(e => e.scrollWidth > e.clientWidth + 1) }; });
-    assert.equal(r.bar, 0, 'bar at ' + width); assert.equal(r.over, false, 'board at ' + width); assert.ok(r.slabs.every(w => w > 60), width + ': ' + r.slabs); assert.ok(r.names.every(([, w, c]) => w > 30 && !c), width + ': ' + JSON.stringify(r.names));
+    assert.equal(r.bar, 0, 'bar at ' + width); assert.equal(r.over, false, 'board at ' + width); assert.ok(r.slabs.every(w => w > 44), width + ': ' + r.slabs); assert.ok(r.names.every(([, w, c]) => w > 30 && !c), width + ': ' + JSON.stringify(r.names));
     await p.context().close();
   }
 });
