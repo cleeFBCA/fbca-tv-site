@@ -261,24 +261,6 @@
       "notes": "Senior Night"
     },
     {
-      "id": "2027-02-09-gsoc-tbd",
-      "start": "2027-02-09T17:00:00-06:00",
-      "sport": "Girls Soccer",
-      "opponent": "TBD",
-      "homeAway": "home",
-      "location": "Eagle Stadium",
-      "notes": null
-    },
-    {
-      "id": "2027-02-09-bsoc-tbd",
-      "start": "2027-02-09T19:00:00-06:00",
-      "sport": "Boys Soccer",
-      "opponent": "TBD",
-      "homeAway": "home",
-      "location": "Eagle Stadium",
-      "notes": null
-    },
-    {
       "id": "2027-02-09-base-john-cooper",
       "start": "2027-02-09T19:00:00-06:00",
       "sport": "Baseball",
