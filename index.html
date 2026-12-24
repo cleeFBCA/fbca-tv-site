@@ -436,7 +436,7 @@ function matchupHtml(g, live, lower){
   const recs = live && ((live.meta.status === "final" && live.meta.recordsAfter) || live.meta.records) || {}, rec = s => { const r = recs[s] || {}; return [r.overall, r.district && r.district + " District"].filter(Boolean).join(" \u00b7 "); };
   const side = (cls, name, s) => `<div class="nm cap ${cls}">${esc(name)}</div>` + (live ? `<b class="sc ${cls}" data-s="${s}"></b>` + (rec(us) || rec(them) ? `<div class="rc ${cls}">${esc(rec(s))}</div>` : "") : "");
   return `<div class="poster vsp"><div class="mu" style="--c:${c};--on:${isLight(c) ? "#04240a" : "#fff"}">${logo ? `<img class="op${edge}" style="--k:${k}" src="${esc(logo)}" alt="">` : ""}${side("op", live ? live.sides[them].name : oppName(g), them)}
-    <img style="--k:1.227" src="${EAGLE}" alt="">${side("us", live ? live.sides[us].name : "FBCA Eagles", us)}<span class="vs cap">${/at/i.test(vsAt(g)) ? "at" : "vs"}</span></div><div class="lo">${lower}</div></div>`;
+    <img style="--k:1.227" src="${EAGLE}" alt="">${side("us", live ? live.sides[us].name : "Fort Bend Christian Academy", us)}<span class="vs cap">${/at/i.test(vsAt(g)) ? "at" : "vs"}</span></div><div class="lo">${lower}</div></div>`;
 }
 const ourSide = x => /fbca|fort bend|eagles/i.test(x.sides.home.name || "") || !/fbca|fort bend|eagles/i.test(x.sides.away.name || "") ? "home" : "away";
 /* Watch on a phone: the game that's on, with its score, or the next one */
