@@ -60,7 +60,10 @@ test('on a phone the teams sit at opposite edges, and a winner\'s whole name is 
     await p.waitForSelector('.tm.R img'); await p.waitForSelector('.winner'); await sleep(600); if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + size.width + '.png' });
     const r = await p.evaluate(() => { const q = s => document.querySelector(s).getBoundingClientRect(), m = q('#matchup'), w = document.querySelector('.winner'); return { L: q('.tm.L img').left - m.left, R: m.right - q('.tm.R img').right, text: document.querySelector('.thanks').textContent, below: w.getBoundingClientRect().top - q('.thanks').top, rows: w.getBoundingClientRect().height / parseFloat(getComputedStyle(w).fontSize), cut: w.scrollWidth > w.clientWidth + 1 }; });
     if (size.width < 800) assert.ok(Math.abs(r.L - r.R) <= 1 && r.R < 20, 'edges: ' + JSON.stringify(r));
-    assert.equal(r.text, 'Winner: ' + name); assert.ok(r.below > 25 && r.rows < 1.2 && !r.cut, JSON.stringify(r)); assert.deepEqual(p.errors, []); await p.context().close();
+    assert.equal(r.text, 'Winner: ' + name); assert.ok(r.below > 25 && r.rows < 1.2 && !r.cut, JSON.stringify(r));
+    // Whatever font it gets: a wide one, as when the site's own doesn't load
+    const wide = await p.evaluate(async () => { const w = document.querySelector('.winner'); w.style.fontFamily = 'monospace'; dispatchEvent(new Event('resize')); await new Promise(f => setTimeout(f, 100)); return [w.scrollWidth, w.clientWidth]; });
+    assert.ok(wide[0] <= wide[1] + 1, 'a wide font still fits: ' + wide); assert.deepEqual(p.errors, []); await p.context().close();
   }
 });
 
