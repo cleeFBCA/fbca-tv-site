@@ -167,7 +167,7 @@ test('the home page: only in the scheduled window, and never a game left over fr
   const old = game(FULL, { startedAt: START - 9 * 24 * 60 * MIN }, START - 9 * 24 * 60 * MIN);
   assert.equal(await home(old, START + 10 * MIN), null); assert.equal(await home(game(TD), START + 200 * MIN), null, 'after the window'); assert.equal(await home(old, START + 4 * 24 * 60 * MIN), null);
   const page = async now => { const pg = await show(old, { now }), t = await pg.t('body'); await pg.done(); return t; };
-  assert.match(await page(START + 10 * MIN), /ON NOW .*FBCA vs Visitors is on now/i); assert.match(await page(START - 3 * 24 * 60 * MIN), /NO GAME .*No game right now/i);
+  assert.match(await page(START + 10 * MIN), /ON NOW .*FBCA vs Visitors is on now/i); assert.match(await page(START - 3 * 24 * 60 * MIN), /NO GAME .*every play and stat is displayed here/i);
   // This game's first plays on top of a game nobody cleared: the old plays are left out
   const mixed = { ...old, events: [...old.events, ...game(DRIVE).events] }; assert.match(await home(mixed, START + 5 * MIN), / 0 1ST QUARTER 1ST & 10 FBCA 47 0 /i);
 });

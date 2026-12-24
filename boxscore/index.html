@@ -145,7 +145,7 @@
       say('FBCA ' + (w.homeAway === 'away' ? 'at ' : 'vs ') + w.opponent + ' is on now. The box score shows here once the stat crew records the first play.');
     } else if (!game) {
       $('kick').textContent = '';
-      say('No game right now. During EOTA broadcasts, the box score for the game shows here, live as the stat crew records each play.');
+      say('During a live game, every play and stat is displayed here as the EOTA crew records it. You can also view final box scores from previous games.');
     } else {
       const H = game.sides.home, A = game.sides.away;
       $('kick').textContent = (L.SPORT_NAME[game.sport] || '') + ' · ' + H.name + ' vs ' + A.name;
