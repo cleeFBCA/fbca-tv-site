@@ -10,7 +10,7 @@ const PIC = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
 const poll = (o = {}) => ({ poll: { id: 'p1', match: 'TCS at FBCA', open: o.open !== false, teams: { home: { name: 'FBCA', bg: '#063E0C', fg: '#EAAF0F' }, away: { name: 'TCS', bg: '#112244', fg: '#FFFFFF' } },
   nominees: [{ num: '1', name: 'Ann Bee', pos: 'G', side: 'home', stat: o.stat || '', photo: true }, { num: '2', name: 'Cat Dee', pos: 'F', side: 'away', stat: '', photo: false }], logos: { home: false, away: false } }, pct: o.pct || [60, 40], leaders: [0], mine: o.mine ?? null });
 const phone = async (st, clock = Date.now()) => {
-  const p = await open(b, site, '/vote/', { size: { width: 390, height: 844 }, clock, answer: async (r, u) => {
+  const p = await open(b, site, '/vote/?only', { size: { width: 390, height: 844 }, clock, answer: async (r, u) => {
     if (!u.includes('eota-fan-vote.')) return false;
     if (u.includes('/media')) { st.media = (st.media || 0) + 1; await (st.media <= (st.photoFails || 0) ? r.abort() : json(r, { photos: [PIC, ''], logos: {} })); return true; }
     if (r.request().method() === 'POST') { if (st.hang) return true; st.mine = JSON.parse(r.request().postData()).choice; await json(r, poll(st)); return true; }
@@ -33,19 +33,19 @@ test('a refresh that answers after the vote doesn\'t bring the buttons back', as
 test('photos that failed to load are asked for again', async () => { const p = await phone({ photoFails: 1 }); await tick(p); assert.equal(await p.locator('.nom img.ph').count(), 1); await p.context().close(); });
 test('a vote that gets no answer says so', async () => {
   const st = { hang: true }, p = await phone(st, undefined); await p.context().close();
-  const q = await open(b, site, '/vote/', { answer: async (r, u) => { if (!u.includes('eota-fan-vote.')) return false; if (r.request().method() !== 'POST') await json(r, u.includes('/media') ? { photos: [], logos: {} } : poll()); return true; } });
+  const q = await open(b, site, '/vote/?only', { answer: async (r, u) => { if (!u.includes('eota-fan-vote.')) return false; if (r.request().method() !== 'POST') await json(r, u.includes('/media') ? { photos: [], logos: {} } : poll()); return true; } });
   await q.click('.nom'); await sleep(10800); assert.ok(await q.locator('.nom').first().isEnabled()); assert.match((await q.locator('.warn').allInnerTexts()).join(), /didn.t go through/); await q.context().close();
 });
 
 // Logos arrive as small copies, as the scorebugs send them (224 px at most)
 test('logos show sharp, and only one that blends into its color gets an outline', async () => {
-  const p = await open(b, site, '/vote/', { answer: async (r, u) => { if (!u.includes('eota-fan-vote.')) return false; await json(r, { poll: null }); return true; } });
+  const p = await open(b, site, '/vote/?only', { answer: async (r, u) => { if (!u.includes('eota-fan-vote.')) return false; await json(r, { poll: null }); return true; } });
   const small = await p.evaluate(async () => { const im = new Image(); im.src = '/graphics/fbca-eagle.png'; await im.decode();
     const cv = f => { const c = document.createElement('canvas'); c.width = 224; c.height = 164; f(c.getContext('2d')); return c.toDataURL('image/webp', .8); };
     return { eagle: cv(x => x.drawImage(im, 10, 14, 204, 204 * im.height / im.width)), rings: cv(x => { x.strokeStyle = '#fff'; x.lineWidth = 3; for (const r of [70, 60, 50]) { x.beginPath(); x.arc(112, 82, r, 0, 7); x.stroke(); } }), blue: cv(x => { x.fillStyle = '#13244a'; x.fillRect(40, 20, 140, 120); }) }; });
   await p.context().close();
   const look = async away => { const d = poll(); d.poll.logos = { home: true, away: true }; d.poll.nominees.forEach(n => n.photo = false);
-    const q = await open(b, site, '/vote/', { answer: async (r, u) => { if (!u.includes('eota-fan-vote.')) return false; await json(r, u.includes('/media') ? { photos: ['', ''], logos: { home: small.eagle, away } } : d); return true; } });
+    const q = await open(b, site, '/vote/?only', { answer: async (r, u) => { if (!u.includes('eota-fan-vote.')) return false; await json(r, u.includes('/media') ? { photos: ['', ''], logos: { home: small.eagle, away } } : d); return true; } });
     await q.waitForSelector('.tm.R img'); await sleep(200);
     const out = await q.evaluate(() => Object.fromEntries(['L', 'R'].map(s => { const i = document.querySelector('.tm.' + s + ' img'); return [s, { w: i.naturalWidth, edge: getComputedStyle(i).filter !== 'none' }]; }))); out.ballot = await q.locator('.nom img.lg').count(); await q.context().close(); return out; };
   const a = await look(small.rings); assert.ok(a.R.w > 900, 'the full-size eagle, not the small copy: ' + a.R.w); assert.ok(a.L.w > 400); assert.deepEqual([a.L.edge, a.R.edge, a.ballot], [false, false, 2]);
@@ -56,7 +56,7 @@ test('on a phone the teams sit at opposite edges, and a winner\'s whole name is 
   for (const [size, name] of [[{ width: 390, height: 844 }, 'Layden McGrady'], [{ width: 320, height: 568 }, 'Christopher Montgomery-Williams'], [{ width: 1280, height: 800 }, 'Christopher Montgomery-Williams']]) {
     const d = poll(); d.poll.open = false; d.poll.nominees[0].name = name; d.poll.logos = { home: true, away: true }; d.poll.nominees.forEach(n => n.photo = false); d.leaders = [0];
     const dot = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="200" height="150"><rect width="200" height="150" fill="#fff"/></svg>');
-    const p = await open(b, site, '/vote/', { size, answer: async (r, u) => { if (!u.includes('eota-fan-vote.')) return false; await json(r, u.includes('/media') ? { photos: ['', ''], logos: { home: dot, away: dot } } : d); return true; } });
+    const p = await open(b, site, '/vote/?only', { size, answer: async (r, u) => { if (!u.includes('eota-fan-vote.')) return false; await json(r, u.includes('/media') ? { photos: ['', ''], logos: { home: dot, away: dot } } : d); return true; } });
     await p.waitForSelector('.tm.R img'); await p.waitForSelector('.winner'); await sleep(600); if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + size.width + '.png' });
     const r = await p.evaluate(() => { const q = s => document.querySelector(s).getBoundingClientRect(), m = q('#matchup'), w = document.querySelector('.winner'); return { L: q('.tm.L img').left - m.left, R: m.right - q('.tm.R img').right, text: document.querySelector('.thanks').textContent, below: w.getBoundingClientRect().top - q('.thanks').top, rows: w.getBoundingClientRect().height / parseFloat(getComputedStyle(w).fontSize), cut: w.scrollWidth > w.clientWidth + 1 }; });
     if (size.width < 800) assert.ok(Math.abs(r.L - r.R) <= 1 && r.R < 20, 'edges: ' + JSON.stringify(r));
@@ -112,8 +112,8 @@ for (const [name, size] of Object.entries({ 'phone upright': { width: 390, heigh
       const got = await p.evaluate(() => ({ list: [...document.querySelectorAll('nav[aria-label=Main] a')].filter(a => a.offsetWidth).map(a => [a.textContent.trim(), (a.pathname + (a.hash === '#watch' ? '' : a.hash)).replace(/^\/vote\/?$/, '/#vote').replace(/^\/vote\/#/, '/#')]), cur: document.querySelector('nav[aria-label=Main] [aria-current]')?.textContent.trim(),
         out: [...document.querySelectorAll('nav[aria-label=Main] a')].filter(a => a.offsetWidth).some(a => { const r = a.getBoundingClientRect(); return r.left < -1 || r.right > innerWidth + 1 || a.scrollWidth > a.clientWidth + 1; }) }));
       if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/${name}${path.replaceAll('/', '_')}.png` }); await p.context().close(); return got; };
-    const others = ['/vote/', '/support.html', '/privacypolicy.html', '/app/', '/404.html'], [home, ...got] = await Promise.all(['/', ...others].map(doors)); assert.ok(home.list.length >= 5);
-    got.forEach((g, i) => { assert.deepEqual(g.list, home.list, others[i]); assert.equal(g.cur, others[i] === '/vote/' ? 'Vote' : undefined, others[i]); assert.equal(g.out, false, 'every button fits: ' + others[i]); });
+    const others = ['/vote/?only', '/support.html', '/privacypolicy.html', '/app/', '/404.html'], [home, ...got] = await Promise.all(['/', ...others].map(doors)); assert.ok(home.list.length >= 5);
+    got.forEach((g, i) => { assert.deepEqual(g.list, home.list, others[i]); assert.equal(g.cur, others[i] === '/vote/?only' ? 'Vote' : undefined, others[i]); assert.equal(g.out, false, 'every button fits: ' + others[i]); });
   });
 
 test('Vote opens beside the video: the video is never reloaded, a vote goes through, and the ballot stops asking once it is closed', async () => {
@@ -131,4 +131,10 @@ test('Vote opens beside the video: the video is never reloaded, a vote goes thro
     assert.equal(await p.evaluate(() => { const d = document.querySelector('#v-vote iframe').contentDocument.documentElement; return d.scrollWidth > d.clientWidth + 1; }), false, 'nothing runs off the side');
     await f.locator('.thanks').click(); await p.keyboard.press('Escape'); await sleep(400); assert.equal(await p.locator('#v-vote iframe').count(), 0, 'closed'); assert.deepEqual(p.errors, []); await p.context().close();
   }
+});
+
+test('fbca.tv/vote goes to the vote beside the video, right away, and Back does not get stuck', async () => {
+  const p = await open(b, site, '/support.html', { intro: true, size: { width: 390, height: 844 }, answer: async (r, u) => { if (!u.includes('eota-fan-vote.')) return false; await json(r, u.includes('/media') ? { photos: [], logos: {} } : poll()); return true; } });
+  await p.goto(site.base + '/vote/').catch(() => {}); await p.frameLocator('#v-vote iframe').locator('.nom').first().waitFor(); assert.equal(await p.evaluate(() => location.pathname + location.hash), '/#vote');
+  assert.equal(await p.locator('#open').isVisible(), false, 'no opening in front of the ballot'); await p.goBack(); await sleep(400); assert.equal(new URL(p.url()).pathname, '/support.html'); await p.context().close();
 });

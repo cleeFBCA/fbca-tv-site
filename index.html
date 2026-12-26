@@ -283,7 +283,7 @@ dialog .x{position:absolute;top:18px;right:18px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 </style>
-<script>(() => { const r = document.documentElement; let seen = false; try{ seen = sessionStorage.eotaOpen2; sessionStorage.eotaOpen2 = 1; }catch(e){}
+<script>(() => { const r = document.documentElement; let seen = false; try{ seen = sessionStorage.eotaOpen2; sessionStorage.eotaOpen2 = 1; }catch(e){} if (location.hash === "#vote") seen = true;   // someone who scanned the code gets the ballot, not the opening
   if ((seen && !/preview=open/.test(location.search)) || matchMedia("(prefers-reduced-motion:reduce)").matches) r.classList.add("opened"); else r.classList.add("opening"); })();</script>
 </head>
 <body>

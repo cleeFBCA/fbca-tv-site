@@ -2,6 +2,12 @@
 <html lang="en" data-view="read">
 <head>
 <meta charset="UTF-8">
+<script>
+// fbca.tv/vote opens the home page with the vote beside the video. This page is the ballot inside that panel.
+// fbca.tv/vote?only is the ballot by itself, with no video.
+if (self !== top) document.documentElement.classList.add('emb');
+else if (!new URLSearchParams(location.search).has('only')) location.replace('/#vote');
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Player of the Game — Eagles on the Air</title>
 <meta name="description" content="Vote for the Player of the Game during Eagles on the Air broadcasts.">
@@ -153,7 +159,7 @@ h3.cap{font-size:2.05rem;margin:32px 0 12px}h3.cap:first-child{margin-top:0}.fra
 @media (max-width:480px){.emb .head{padding-inline:16px}}
 @media (max-height:560px){.emb .matchup{display:none}}
 </style>
-<script>if (self !== top) document.documentElement.classList.add('emb');</script>
+
 </head>
 <body>
 <main class="room"><section class="cover">

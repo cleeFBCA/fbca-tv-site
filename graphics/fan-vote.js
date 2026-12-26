@@ -151,7 +151,7 @@
     FV.close = () => admin({ action: 'close', poll: page.read().poll });
     // Between games: fbca.tv/vote goes back to "no vote right now". The nominee names stay in the form.
     FV.clear = async () => {
-      if (!confirm("Clear the vote? fbca.tv/vote will show that no vote is running, and this vote's results are deleted.")) return false;
+      if (!confirm("Clear the vote? FBCA.TV will show that no vote is running, and this vote's results are deleted.")) return false;
       return !!await admin({ action: 'clear', poll: page.read().poll });
     };
     return FV;
