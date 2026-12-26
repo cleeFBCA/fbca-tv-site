@@ -57,6 +57,7 @@ input[type=range]{flex:1;min-width:120px;accent-color:var(--gold);height:32px}
 nav{display:flex;padding-top:4px}
 nav a{display:flex;align-items:center;padding:0 clamp(12px,1.3vw,22px);font:800 clamp(19px,1.55vw,24px)/1 var(--big);text-transform:uppercase;letter-spacing:.02em;white-space:nowrap}
 nav a svg{display:none;width:24px;height:24px}nav a:hover{background:rgba(255,255,255,.1)}nav a[aria-current]{background:var(--gold);color:#042a08}
+nav a.w{display:none}          /* the same doors as the home page; on a wide screen the logo is Watch */
 
 /* ---- The panel ---- */
 .panel{container:panel/inline-size;position:fixed;z-index:10;top:0;right:0;bottom:var(--bar);width:var(--open);background:var(--paper);color:var(--ink);overflow:auto;overscroll-behavior:contain;transition:transform .5s var(--ease),visibility 0s;scrollbar-width:thin;scrollbar-color:#9db3a0 transparent}
@@ -85,7 +86,7 @@ h3.cap{font-size:2.05rem;margin:32px 0 12px}h3.cap:first-child{margin-top:0}.fra
   .strip,:root[data-view=field] .strip:not([hidden]){display:none}
   .panel,:root[data-view=field] .panel{position:relative;inset:auto;flex:1;min-height:0;width:100%;transform:none;visibility:visible;transition:none}
   .bar{padding:0 4px var(--sb)}.logo,.now{display:none}nav{flex:1;padding:4px 0 0;margin:0}
-  nav a{flex:1;flex-direction:column;justify-content:center;gap:4px;padding:0;font:600 12.500px/1 Barlow,sans-serif;text-transform:none;letter-spacing:0}nav a svg{display:block}nav a[aria-current]{background:none;color:var(--gold-hi)}
+  nav a,nav a.w{flex:1 1 0;display:flex;flex-direction:column;justify-content:center;gap:4px;padding:0 2px;font:600 clamp(10.500px,3.050vw,12.5px)/1 Barlow,sans-serif;text-transform:none;letter-spacing:0}nav a svg{display:block}nav a[aria-current]{background:none;color:var(--gold-hi)}nav a[href$="#ways"]{display:none}
   .vh{padding:16px 16px 10px}.vh .x,.pick .x{display:none}.vh h2{font-size:2.6rem}
   .pad,.quiz,.pagesrow{padding-inline:16px}.pick{padding:10px 12px;gap:6px}.pick .p{width:44px;height:44px;font-size:25px}.pick .p.all{padding:0 10px;font-size:14.5px}.call{padding:12px 16px 18px}.call .tagline{font-size:min(16cqw,4.8rem);margin:4px 0 8px}
   .who,.frame,.pattern,.ask,.game,.mineg,.slab,.jobs button,.crewlist button,.shots li,.sits>div{padding-inline:16px}
@@ -94,7 +95,7 @@ h3.cap{font-size:2.05rem;margin:32px 0 12px}h3.cap:first-child{margin-top:0}.fra
 @media (orientation:landscape) and (max-height:520px){
   :root,:root[data-view]{--bar:0px;--rail:calc(82px + var(--sl))}:root:not([data-view=field]){--open:min(44vw,420px)}
   .bar{inset:0 auto 0 0;width:var(--rail);height:auto;flex-direction:column;padding:0 0 0 var(--sl)}.bar::before{inset:0 0 0 auto;width:3px;height:auto}.logo,.now{display:none}
-  nav{flex:1;flex-direction:column;padding:0;margin:0}nav a{flex:1;flex-direction:column;justify-content:center;gap:3px;padding:0;font:600 12px/1 Barlow,sans-serif;text-transform:none;letter-spacing:0}nav a svg{display:block;width:21px;height:21px}
+  nav{flex:1;flex-direction:column;padding:0;margin:0}nav a,nav a.w{flex:1;display:flex;flex-direction:column;justify-content:center;gap:2px;padding:0;font:600 11.5px/1 Barlow,sans-serif;text-transform:none;letter-spacing:0}nav a svg{display:block;width:21px;height:21px}
   .ctls{padding:0 8px 6px;gap:4px}.ctl .seg{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.seg button{min-height:38px;font-size:14.500px;padding:0 12px}.row2{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:10px}.hint,.legend{display:none}
   .panel{padding-right:var(--sr)}.pick{padding:8px 12px;gap:5px}.pick .p{width:40px;height:40px;font-size:23px}.pick .p.all{padding:0 9px;font-size:13.5px}.pick .x{width:40px;height:40px}.call,.vh,.jobs button{padding-inline:16px}.vh h2{font-size:2.2rem}.strip{padding:6px 14px}.strip b{font-size:24px}.strip span{font-size:14px;line-height:1.2}
 }
@@ -213,11 +214,13 @@ a.now:hover b{color:var(--gold-hi)}
   <a class="logo" href="/" aria-label="Back to FBCA.tv"><img src="/assets/eota.png" width="640" height="366" alt="Eagles on the Air logo"></a>
   <a class="now" href="/#schedule"><b id="nextT">Eagles on the Air</b><span id="nextS">The student broadcast team of Fort Bend Christian Academy</span></a>
   <nav aria-label="Main">
-    <a href="/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.500" y="4.500" width="19" height="13" rx="2"/><path d="M10 8.500v5l4.500-2.500zM8 21h8"/></svg>Watch</a>
+    <a class="w" href="/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="2.500" y="4.500" width="19" height="13" rx="2"/><path d="M10 8.500v5l4.500-2.500zM8 21h8" stroke-linecap="round"/></svg>Watch</a>
     <a href="/#schedule"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>Schedule</a>
+    <a href="/#boxscore"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16M3 10h18"/></svg>Box score</a>
     <a href="/#archives"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.700L3 8M3 3v5h5M12 7.500V12l3 2"/></svg>Archives</a>
-    <a href="/support.html" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.500"/><path d="M9.300 9.200a2.800 2.800 0 1 1 3.900 2.600c-.8.400-1.200.9-1.200 1.900M12 17h.01"/></svg>Support</a>
-    <a href="/privacypolicy.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.500l8 3v6c0 5-3.400 8.500-8 10-4.600-1.500-8-5-8-10v-6z"/><path d="M8.500 12l2.500 2.500 4.500-5"/></svg>Privacy</a>
+    <a href="/vote"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 11v9H3v-9zM7 11l4.500-8a2.500 2.500 0 0 1 2.400 3.100L13 10h6a2 2 0 0 1 2 2.400l-1.300 6A2 2 0 0 1 17.700 20H7"/></svg>Vote</a>
+    <a href="/#ways"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="14" height="11" rx="2"/><rect x="16.500" y="9" width="5.500" height="11" rx="1.500"/><path d="M6 19h6"/></svg>Ways to Watch</a>
+    <a href="/crew"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="13" height="12" rx="2"/><path d="M15 10.500l7-4v11l-7-4z"/></svg>Crew</a>
   </nav>
 </header>
 <script>
