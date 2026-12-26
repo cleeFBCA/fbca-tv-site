@@ -104,3 +104,13 @@ for (const sport of ['soccer', 'basketball', 'football', 'volleyball']) test('wi
   const p = await open(b, site, `/graphics/${sport}-scorebug.html`, { answer: async (r, u) => { if (!u.includes('fan-vote.js')) return false; await r.abort(); return true; } }); await sleep(900);
   assert.deepEqual(p.errors, []); assert.match(await p.evaluate(() => document.getElementById('fvStatus').textContent), /couldn't load/); assert.ok(await p.evaluate(() => document.getElementById('fvOpen').disabled)); await p.context().close();
 });
+
+// Going to the vote and back must not change the buttons
+for (const [name, size] of Object.entries({ 'phone upright': { width: 390, height: 844 }, 'small phone': { width: 320, height: 568 }, 'phone on its side': { width: 844, height: 390 }, tablet: { width: 900, height: 700 }, computer: { width: 1440, height: 900 } }))
+  test('the vote page has the home page\'s buttons: ' + name, async () => {
+    const doors = async path => { const p = await open(b, site, path, { size, answer: async (r, u) => { if (!u.includes('eota-fan-vote.')) return false; await json(r, { poll: null }); return true; } }); await sleep(300);
+      const got = await p.evaluate(() => ({ list: [...document.querySelectorAll('nav[aria-label=Main] a')].filter(a => a.offsetWidth).map(a => [a.textContent.trim(), a.pathname.replace(/\/$/, '') + (a.hash === '#watch' ? '' : a.hash)]), cur: document.querySelector('nav [aria-current]')?.textContent.trim(),
+        out: [...document.querySelectorAll('nav[aria-label=Main] a')].filter(a => a.offsetWidth).some(a => { const r = a.getBoundingClientRect(); return r.left < -1 || r.right > innerWidth + 1 || a.scrollWidth > a.clientWidth + 1; }) }));
+      if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/${name}${path.replaceAll('/', '_')}.png` }); await p.context().close(); return got; };
+    const [home, vote] = await Promise.all([doors('/'), doors('/vote/')]); assert.ok(home.list.length >= 5); assert.deepEqual(vote.list, home.list); assert.equal(vote.cur, 'Vote'); assert.equal(vote.out, false, 'every button fits');
+  });
