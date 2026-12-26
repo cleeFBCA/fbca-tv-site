@@ -111,7 +111,7 @@ test('the opening gets out of the way by itself, even when the video never loads
 });
 test('every door opens beside the video, and Escape or Back closes it', async () => {
   const p = await open(b, site, '/', { size: { width: 1280, height: 800 }, clock: at(18, '12:00'), answer: answers() }); await p.clock.runFor(1500);
-  for (const [name, id] of [['Schedule', 'schedule'], ['Box score', 'boxscore'], ['Archives', 'archives'], ['Ways to Watch', 'ways']]) {
+  for (const [name, id] of [['Schedule', 'schedule'], ['Box score', 'boxscore'], ['Archives', 'archives'], ['Vote', 'vote'], ['Ways to Watch', 'ways']]) {
     await p.locator('#nav').getByRole('link', { name, exact: true }).click(); await p.clock.runFor(1200); await sleep(800);
     assert.ok(await p.locator('#v-' + id).isVisible(), name); const [v, panel] = await Promise.all(['#player', '#panel'].map(s => p.locator(s).boundingBox()));
     assert.ok(v.width > 300 && v.x + v.width <= panel.x + 1, name + ' leaves the video uncovered');

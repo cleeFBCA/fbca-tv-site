@@ -144,7 +144,16 @@ h3.cap{font-size:2.05rem;margin:32px 0 12px}h3.cap:first-child{margin-top:0}.fra
 }
 /* the preview's own switch (not part of the page) */
 @media (max-width:820px) and (orientation:portrait){h1{white-space:normal!important;overflow-wrap:break-word}}
+/* ===== Inside the home page's panel, beside the video: only the vote. The panel has the heading and the buttons. ===== */
+:root.emb,:root.emb[data-view]{--bar:0px;--rail:0px;--pw:0px;--open:100vw}
+.emb body{position:static;display:block;height:100%;padding:0;overflow:auto;background:var(--paper)}
+.emb .bar,.emb .solo,.emb .head h1,.emb .idle,.emb .cover:has(#match:empty){display:none!important}
+.emb .room,.emb .panel{position:static;width:100%;overflow:visible;padding:0}.emb .head{padding:10px 28px}
+.emb .matchup{height:92px;flex:none}.emb .tm{padding-block:8px}
+@media (max-width:480px){.emb .head{padding-inline:16px}}
+@media (max-height:560px){.emb .matchup{display:none}}
 </style>
+<script>if (self !== top) document.documentElement.classList.add('emb');</script>
 </head>
 <body>
 <main class="room"><section class="cover">
@@ -153,7 +162,7 @@ h3.cap{font-size:2.05rem;margin:32px 0 12px}h3.cap:first-child{margin-top:0}.fra
 </section></main>
 <aside class="panel" id="panel" tabindex="0" aria-label="Vote">
   <div class="in" id="body"><p class="note">Loading the vote…</p></div>
-  <p class="rules">One vote per device · Results announced on the broadcast · Watch live at <a href="/">fbca.tv</a> · <a href="/support.html">Support</a> · <a href="/privacypolicy.html">Privacy</a></p>
+  <p class="rules">One vote per device · Results announced on the broadcast<span class="solo"> · Watch live at <a href="/">fbca.tv</a></span> · <a href="/support.html">Support</a> · <a href="/privacypolicy.html">Privacy</a></p>
 </aside>
 <header class="bar">
   <a class="logo" href="/" aria-label="Back to FBCA.tv"><img src="/assets/eota.png" width="640" height="366" alt="Eagles on the Air logo"></a>
@@ -169,6 +178,7 @@ h3.cap{font-size:2.05rem;margin:32px 0 12px}h3.cap:first-child{margin-top:0}.fra
   </nav>
 </header>
 <script>
+if (self !== top) { document.querySelectorAll('a').forEach(a => { a.target = '_top'; }); addEventListener('keydown', e => { if (e.key === 'Escape') parent.location.hash = 'watch'; }); }
 (() => {
   // The vote server (workers/fan-vote). ?api=http://localhost:PORT points at a local copy for testing.
   const DEFAULT_API = 'https://eota-fan-vote.clee-625.workers.dev';

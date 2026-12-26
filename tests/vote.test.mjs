@@ -109,9 +109,26 @@ for (const sport of ['soccer', 'basketball', 'football', 'volleyball']) test('wi
 for (const [name, size] of Object.entries({ 'phone upright': { width: 390, height: 844 }, 'small phone': { width: 320, height: 568 }, 'phone on its side': { width: 844, height: 390 }, tablet: { width: 900, height: 700 }, computer: { width: 1440, height: 900 } }))
   test('every page for fans has the home page\'s buttons: ' + name, async () => {
     const doors = async path => { const p = await open(b, site, path, { size, answer: async (r, u) => { if (!u.includes('eota-fan-vote.')) return false; await json(r, { poll: null }); return true; } }); await sleep(300);
-      const got = await p.evaluate(() => ({ list: [...document.querySelectorAll('nav[aria-label=Main] a')].filter(a => a.offsetWidth).map(a => [a.textContent.trim(), a.pathname.replace(/\/$/, '') + (a.hash === '#watch' ? '' : a.hash)]), cur: document.querySelector('nav[aria-label=Main] [aria-current]')?.textContent.trim(),
+      const got = await p.evaluate(() => ({ list: [...document.querySelectorAll('nav[aria-label=Main] a')].filter(a => a.offsetWidth).map(a => [a.textContent.trim(), (a.pathname + (a.hash === '#watch' ? '' : a.hash)).replace(/^\/vote\/?$/, '/#vote').replace(/^\/vote\/#/, '/#')]), cur: document.querySelector('nav[aria-label=Main] [aria-current]')?.textContent.trim(),
         out: [...document.querySelectorAll('nav[aria-label=Main] a')].filter(a => a.offsetWidth).some(a => { const r = a.getBoundingClientRect(); return r.left < -1 || r.right > innerWidth + 1 || a.scrollWidth > a.clientWidth + 1; }) }));
       if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/${name}${path.replaceAll('/', '_')}.png` }); await p.context().close(); return got; };
     const others = ['/vote/', '/support.html', '/privacypolicy.html', '/app/', '/404.html'], [home, ...got] = await Promise.all(['/', ...others].map(doors)); assert.ok(home.list.length >= 5);
     got.forEach((g, i) => { assert.deepEqual(g.list, home.list, others[i]); assert.equal(g.cur, others[i] === '/vote/' ? 'Vote' : undefined, others[i]); assert.equal(g.out, false, 'every button fits: ' + others[i]); });
   });
+
+test('Vote opens beside the video: the video is never reloaded, a vote goes through, and the ballot stops asking once it is closed', async () => {
+  for (const [name, size] of Object.entries({ computer: { width: 1440, height: 900 }, 'phone upright': { width: 390, height: 844 }, 'phone on its side': { width: 844, height: 390 } })) {
+    const st = {}; let asks = 0, voted = null;
+    const p = await open(b, site, '/', { size, answer: async (r, u) => { if (!u.includes('eota-fan-vote.')) return false;
+      if (u.includes('/media')) await json(r, { photos: [PIC, ''], logos: {} }); else if (r.request().method() === 'POST') { voted = st.mine = JSON.parse(r.request().postData()).choice; await json(r, poll(st)); } else { asks++; await json(r, poll(st)); } return true; } });
+    await sleep(300); await p.evaluate(() => { window.kept = document.querySelector('#player'); window.starts = 0; kept.addEventListener('emptied', () => starts++); });
+    await sleep(200); const before = await p.evaluate(() => starts); assert.equal(asks, 0, 'nothing is asked until Vote is open');
+    await p.locator('#nav').getByRole('link', { name: 'Vote', exact: true }).click(); const f = p.frameLocator('#v-vote iframe'); await f.locator('.nom').first().waitFor(); await sleep(900);
+    assert.ok(await p.evaluate(() => window.kept === document.querySelector('#player') && document.contains(kept)), 'same page, same player'); assert.equal(await p.evaluate(() => starts), before, 'the video was not loaded again');
+    const [v, panel] = await Promise.all(['#player', '#panel'].map(s => p.locator(s).boundingBox())); assert.ok(v.x + v.width <= panel.x + 1 || v.y + v.height <= panel.y + 1, name + ': the video is uncovered');
+    assert.equal(await f.locator('.bar').isVisible(), false, 'one set of buttons'); if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/in ${name}.png` });
+    await f.locator('.nom').nth(1).click(); await f.locator('.thanks').waitFor(); assert.equal(voted, 1); if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/voted ${name}.png` });
+    assert.equal(await p.evaluate(() => { const d = document.querySelector('#v-vote iframe').contentDocument.documentElement; return d.scrollWidth > d.clientWidth + 1; }), false, 'nothing runs off the side');
+    await f.locator('.thanks').click(); await p.keyboard.press('Escape'); await sleep(400); assert.equal(await p.locator('#v-vote iframe').count(), 0, 'closed'); assert.deepEqual(p.errors, []); await p.context().close();
+  }
+});

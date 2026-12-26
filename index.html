@@ -111,6 +111,7 @@ nav a.w{display:none}
 :root:not([data-view=watch]) .stage{translate:0 -7cqh}
 .view{display:none;padding-bottom:28px}
 .view.on{display:block;animation:in .45s var(--ease)}@keyframes in{from{opacity:0;transform:translateY(18px)}}
+#v-vote.on{display:flex;flex-direction:column;height:100%;padding:0}#v-vote .vh{flex:none}#v-vote iframe{flex:1;min-height:0;width:100%;border:0}
 .vh{display:flex;align-items:end;justify-content:space-between;gap:16px;padding:26px 28px 18px}
 .vh h2{font-size:clamp(2.6rem,3.95vw,4.3rem);font-weight:900}
 .x{flex:none;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:rgba(6,62,12,.1)}.x:hover{background:rgba(6,62,12,.2)}.x svg{width:20px;height:20px}
@@ -248,7 +249,7 @@ dialog .x{position:absolute;top:18px;right:18px}
   .panel,:root:not([data-view=watch]) .panel{top:calc(var(--top) + 56.25vw + var(--now));width:100%;transform:none;visibility:visible;transition:none}
   .call{inset:calc(var(--top) + 56.25vw) 0 auto 0;height:var(--now);font-size:62px}
   .disc{display:none}.hit{cursor:pointer}
-  .vh{padding:20px 16px 12px}.vh h2{font-size:3rem}.vh .x{display:none}
+  .vh{padding:20px 16px 12px}.vh h2{font-size:3rem}.vh .x{display:none}#v-vote h2{font-size:min(2.7rem,11.200vw)}
   .lede,.chips,.poster,.fin,.foot-act,.about,.soc,.empty{padding-left:16px;padding-right:16px}.links{margin-left:16px;margin-right:16px}.boxpad{padding:0 10px}
   .chips{flex-wrap:nowrap;overflow:auto;scrollbar-width:none}.chips button{flex:none}
   .lo{padding-left:16px;padding-right:16px}.sig{margin-left:16px;margin-right:16px}.mu{--s:clamp(58px,10.5dvh,104px);padding-inline:10px;gap:0 34px}
@@ -276,7 +277,7 @@ dialog .x{position:absolute;top:18px;right:18px}
   .panel{padding-right:var(--sr)}
   .call{inset:auto 0 0 var(--rail);height:64px;font-size:56px}
   .caption{display:none}:root:not([data-view=watch]) .stage{translate:none}
-  .vh{padding:14px 18px 10px}.vh h2{font-size:2.4rem}.poster h3{font-size:2.6rem}.wall{grid-template-columns:1fr}
+  .vh{padding:14px 18px 10px}.vh h2{font-size:2.4rem}#v-vote h2{font-size:2rem}.poster h3{font-size:2.6rem}.wall{grid-template-columns:1fr}
   :root[data-view] .disc{width:84px;height:84px;margin:-42px 0 0 -42px;font-size:15px}:root[data-view] .disc svg{width:26px;height:26px}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -318,7 +319,7 @@ dialog .x{position:absolute;top:18px;right:18px}
     <a href="#schedule"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>Schedule</a>
     <a href="#boxscore"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16M3 10h18"/></svg>Box score</a>
     <a href="#archives"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.700L3 8M3 3v5h5M12 7.500V12l3 2"/></svg>Archives</a>
-    <a href="/vote"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 11v9H3v-9zM7 11l4.500-8a2.500 2.500 0 0 1 2.400 3.100L13 10h6a2 2 0 0 1 2 2.400l-1.300 6A2 2 0 0 1 17.700 20H7"/></svg>Vote</a>
+    <a href="#vote"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 11v9H3v-9zM7 11l4.500-8a2.500 2.500 0 0 1 2.400 3.100L13 10h6a2 2 0 0 1 2 2.400l-1.300 6A2 2 0 0 1 17.700 20H7"/></svg>Vote</a>
     <a href="#ways"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="14" height="11" rx="2"/><rect x="16.500" y="9" width="5.500" height="11" rx="1.500"/><path d="M6 19h6"/></svg>Ways to Watch</a>
     <a href="/crew"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="13" height="12" rx="2"/><path d="M15 10.500l7-4v11l-7-4z"/></svg>Crew</a>
   </nav>
@@ -350,6 +351,11 @@ dialog .x{position:absolute;top:18px;right:18px}
     <div class="chips" id="rchips" role="group" aria-label="Filter by sport"></div>
     <div class="wall" id="wall"></div>
     <div class="foot-act"><a class="big-link" href="https://www.youtube.com/@eaglesontheair" target="_blank" rel="noopener">Every season on YouTube</a></div>
+  </section>
+
+  <!-- The ballot is the fbca.tv/vote page itself, in a frame, so there is one ballot to look after. It's there only while this is open. -->
+  <section class="view" id="v-vote" aria-labelledby="h-v">
+    <div class="vh"><h2 class="cap" id="h-v">Player of the Game</h2><a class="x" href="#watch" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></a></div>
   </section>
 
   <section class="view" id="v-ways" aria-labelledby="h-w">
@@ -1005,7 +1011,7 @@ setInterval(() => {
 }, 100);
 
 /* ---- The doors. Each is an address (#schedule), so the back button and shared links work. ---- */
-const VIEWS = ["watch","schedule","boxscore","archives","ways"], phone = matchMedia("(max-width:820px) and (orientation:portrait)");
+const VIEWS = ["watch","schedule","boxscore","archives","vote","ways"], phone = matchMedia("(max-width:820px) and (orientation:portrait)");
 function show(){
   const v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "watch";
   root.dataset.view = v;
@@ -1013,6 +1019,8 @@ function show(){
   for (const a of $("nav").children) if (a.getAttribute("href") === "#" + (v === "ways" && phone.matches ? "watch" : v)) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
   $("panel").scrollTop = 0; $("panel").inert = v === "watch" && !phone.matches;
   if (v === "boxscore") loadFinals();
+  const ballot = $("v-vote").querySelector("iframe");
+  if (v !== "vote") ballot?.remove(); else if (!ballot){ const f = document.createElement("iframe"); f.title = "Vote for the Player of the Game"; f.src = "/vote/"; $("v-vote").append(f); }
   if (v === "archives") renderWall();          // the thumbnails wait until they are asked for, so they never slow the video
 }
 addEventListener("DOMContentLoaded", () => { if (root.dataset.view === "boxscore") loadFinals(); });
