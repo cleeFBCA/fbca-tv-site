@@ -396,7 +396,9 @@ if (self !== top) { document.querySelectorAll('a').forEach(a => { a.target = '_t
     const p = data.poll;
     loadMedia(p.id);
     live.className = 'live' + (p.open ? ' on' : ''); put(live.lastChild, p.open ? 'Voting open' : 'Voting closed');
-    put($('match'), p.match);
+    // Closed results stay up until the next vote, so they say which day they're from (Central time)
+    const day = !p.open && p.at ? new Date(p.at).toLocaleDateString('en-US', { timeZone: 'America/Chicago', weekday: 'short', month: 'short', day: 'numeric' }) : '';
+    put($('match'), [p.match, day].filter(Boolean).join(', '));
     renderMatchup();
     const sig = JSON.stringify([p.id, p.open, data.mine, p.teams, p.nominees.map(n => [n.num, n.name, n.pos, n.side]),
       media.photos.map(x => (x || '').length), media.logos.home, media.logos.away]);

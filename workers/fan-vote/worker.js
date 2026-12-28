@@ -101,7 +101,7 @@ const sameKey = (a, b) => {
 
 // The newest vote, without its pictures (up to about 480 KB); none if it was cleared.
 const currentPoll = async db => {
-  const p = await db.prepare('SELECT id, match, nominees, open, teams, pics, cleared FROM polls ORDER BY created_at DESC LIMIT 1').first();
+  const p = await db.prepare('SELECT id, match, nominees, open, created_at, teams, pics, cleared FROM polls ORDER BY created_at DESC LIMIT 1').first();
   return p && !p.cleared ? p : null;
 };
 // Which pictures a vote has: { photos: [true, false…], logos: { home, away } }
@@ -143,7 +143,7 @@ const state = async (db, voter, counts = false) => {
     await db.prepare('UPDATE polls SET pics = ? WHERE id = ?').bind(JSON.stringify(pics), p.id).run();
   }
   return {
-    poll: { id: p.id, match: p.match, open: !!p.open,
+    poll: { id: p.id, match: p.match, open: !!p.open, at: p.created_at,   // at: when it was made (ms), for the date on old results
             teams: p.teams ? JSON.parse(p.teams) : null,
             nominees: nominees.map((n, i) => ({ ...n, photo: !!pics.photos[i] })),
             logos: pics.logos },
