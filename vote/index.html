@@ -4,9 +4,9 @@
 <meta charset="UTF-8">
 <script>
 // fbca.tv/vote opens the home page with the vote beside the video. This page is the ballot inside that panel.
-// fbca.tv/vote?only is the ballot by itself, with no video.
+// fbca.tv/vote?only is the ballot by itself, with no video. (So is ?api=…, for testing: the home page would ask the real server.)
 if (self !== top) document.documentElement.classList.add('emb');
-else if (!new URLSearchParams(location.search).has('only')) location.replace('/#vote');
+else if (!/[?&](only|api)\b/.test(location.search)) location.replace('/#vote');
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Player of the Game — Eagles on the Air</title>
@@ -445,8 +445,10 @@ if (self !== top) { document.querySelectorAll('a').forEach(a => { a.target = '_t
       const r = await fetch(API + '/vote', { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: giveUp(10000),
         body: JSON.stringify({ poll: data.poll.id, choice: i, voter: deviceId }) });
       const d = await r.json();
+      const was = data.poll.id, why = r.ok ? '' : (d.error || 'That vote didn’t go through.');
       if (d.poll !== undefined) data = d;
-      note = r.ok ? '' : (d.error || 'That vote didn’t go through.');
+      // A new vote has taken its place: only until the next refresh, so it isn't taken for the new one's
+      if (data.poll && data.poll.id !== was) stale = why; else note = why;
     } catch (e) {
       note = 'That vote didn’t go through. Check your connection and try again.'; lost = true;
     }

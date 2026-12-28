@@ -23,6 +23,9 @@ for (const sport of ['basketball', 'soccer']) test(sport + ': a wrong key waits,
   for (let i = 0; i < 60 && !sent.length; i++) await sleep(100);
   assert.equal(sent.length, 1, 'tried once'); await sleep(5000);
   assert.equal(sent.length, 1, 'not again within 5 seconds'); assert.match(await says(), /turned down/);
+  // Final pressed meanwhile: it's still tied to its game right away (a Reset next leaves that game alone)
+  const store = `eota-${sport}-bug-v1`, press = q => p.evaluate(q => document.querySelector(`[data-p="${q}"]`).click(), q), had = await p.evaluate(k => JSON.parse(localStorage[k] || '{}').period, store);
+  await press('FINAL'); await sleep(900); assert.equal(await p.evaluate(k => JSON.parse(localStorage[k]).finalGame, store), META.gameId); assert.equal(sent.length, 1); await press(had || '1Q');
   for (let i = 0; i < 130 && sent.length < 2; i++) await sleep(100);
   assert.equal(sent.length, 2, 'tried again'); assert.ok(sent[1].at - sent[0].at >= 14500, 'after 15 seconds');
   await p.evaluate(() => { document.getElementById('skKey').value = 'right'; document.getElementById('skKeySave').click(); });

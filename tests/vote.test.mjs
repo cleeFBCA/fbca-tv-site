@@ -36,6 +36,18 @@ test('why a vote was refused stays up while the ballot does', async () => {
   await tick(p); await tick(p); assert.match((await warn()).join(), /Too many votes/); assert.equal(await p.locator('.nom').count(), 2);
   st.open = false; await tick(p); assert.deepEqual(await warn(), []); await p.context().close();
 });
+test('a vote that has just been replaced: the reason goes with the next refresh, and the new ballot stays', async () => {
+  const st = {}, p = await phone(st), warn = () => p.locator('.msg.warn:visible').allInnerTexts();
+  const next = () => { const d = poll(st); d.poll.id = 'p2'; return d; };
+  await p.route('**/vote', async r => { if (r.request().method() !== 'POST') return r.fallback(); await r.fulfill({ status: 409, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify({ error: 'This vote has ended.', ...next() }) }); });
+  await p.route('**/poll?*', async r => { await json(r, next()); });
+  await p.evaluate(() => document.querySelector('.nom').click()); await sleep(250); assert.match((await warn()).join(), /has ended/);
+  await tick(p); assert.deepEqual(await warn(), []); assert.equal(await p.locator('.nom').count(), 2); await p.context().close();
+});
+test('?api= stays on the ballot, so a test vote never reaches the real server', async () => {
+  const asked = [], p = await open(b, site, '/vote/?api=http://localhost:9', { answer: async (r, u) => { if (/eota-fan-vote|localhost:9\//.test(u)) { asked.push(u); await json(r, { poll: null }); return true; } return false; } });
+  await sleep(500); assert.match(p.url(), /\/vote\/\?api=/); assert.ok(asked.length && asked.every(u => u.startsWith('http://localhost:9/')), asked.join()); await p.context().close();
+});
 test('photos that failed to load are asked for again', async () => { const p = await phone({ photoFails: 1 }); await tick(p); assert.equal(await p.locator('.nom img.ph').count(), 1); await p.context().close(); });
 test('a vote that gets no answer says so', async () => {
   const st = { hang: true }, p = await phone(st, undefined); await p.context().close();
