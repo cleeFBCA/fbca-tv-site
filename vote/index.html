@@ -133,6 +133,7 @@ h3.cap{font-size:2.05rem;margin:32px 0 12px}h3.cap:first-child{margin-top:0}.fra
 .res{flex:1;display:flex;flex-direction:column;gap:3px}.thanks{background:var(--gold);color:#042a08;padding:clamp(20px,4vh,38px) 28px clamp(16px,3vh,30px);font:800 clamp(2.400rem,10.500cqw,5rem)/.9 var(--big);text-transform:uppercase;text-wrap:balance;animation:in .4s var(--ease)}
 /* The winner's whole name on its own line: a long one is set smaller to fit (--n: its letters; --fit: smaller still,
    when the site's narrow font didn't load and the name came out wider) */
+.won{display:table;background:#063E0C;color:#F2D54C;font:800 max(17px,.42em)/1 var(--big);letter-spacing:.06em;padding:.32em .55em .28em;border-radius:5px;margin-bottom:.4em}.won i{font-size:0}   /* the label over the name; its colon is only read aloud */
 .winner{display:block}.winner.one{white-space:nowrap;font-size:calc(min(1em,175cqw/var(--n))*var(--fit,1))}
 .row{flex:1 0 82px;max-height:190px;display:grid;grid-template-columns:clamp(78px,18cqw,150px) 1fr;background:#fff}.row .body{align-self:center;padding:12px clamp(14px,3.400cqw,28px);min-width:0}
 .top{display:flex;justify-content:space-between;align-items:end;gap:14px;font:800 clamp(1.5rem,5.400cqw,2.500rem)/.96 var(--big);text-transform:uppercase}.top>div{min-width:0;overflow-wrap:anywhere}.top b{color:var(--mute);margin-right:.25em}.top>span{font-size:1.25em}
@@ -372,7 +373,8 @@ if (self !== top) { document.querySelectorAll('a').forEach(a => { a.target = '_t
         const head = won.length === 1 ? 'Winner: ' : 'Co-Players of the Game: ', names = won.join(' & ');
         if (thanks.textContent !== head + names) {
           const who = el('span', 'winner' + (won.length === 1 ? ' one' : ''), names); who.style.setProperty('--n', names.length);
-          thanks.replaceChildren(head, who); requestAnimationFrame(fitWinner);
+          const label = el('span', 'won', head.slice(0, -2)); label.append(el('i', null, ': '));
+          thanks.replaceChildren(label, who); requestAnimationFrame(fitWinner);
         }
       }
       rows.forEach((x, i) => { x.r.classList.toggle('lead', leads(i)); put(x.share, pct(i) + '%'); x.f.style.width = pct(i) + '%'; });
