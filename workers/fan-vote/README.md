@@ -32,6 +32,9 @@ Address: `https://eota-fan-vote.clee-625.workers.dev`
 4. **Close voting**, then **Show results**. A spotlight photo saved for the
    winner shows on the results panel.
 
+A vote left open closes itself 6 hours after it was opened. (Pressing Open again
+reopens it.)
+
 Changing the nominees and pressing Open starts a new vote with a fresh tally.
 **Clear vote** (between games) deletes that vote's votes, and fbca.tv/vote says
 there's no vote right now. Earlier votes keep their results in the database, but

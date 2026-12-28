@@ -13,7 +13,7 @@ const phone = async (st, clock = Date.now()) => {
   const p = await open(b, site, '/vote/?only', { size: { width: 390, height: 844 }, clock, answer: async (r, u) => {
     if (!u.includes('eota-fan-vote.')) return false;
     if (u.includes('/media')) { st.media = (st.media || 0) + 1; await (st.media <= (st.photoFails || 0) ? r.abort() : json(r, { photos: [PIC, ''], logos: {} })); return true; }
-    if (r.request().method() === 'POST') { if (st.hang) return true; st.mine = JSON.parse(r.request().postData()).choice; await json(r, poll(st)); return true; }
+    if (r.request().method() === 'POST') { if (st.hang) return true; if (st.refuse) { await r.fulfill({ status: 429, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify({ error: 'Too many votes from this connection.', ...poll(st) }) }); return true; } st.mine = JSON.parse(r.request().postData()).choice; await json(r, poll(st)); return true; }
     if (st.hold) { st.hold = false; st.held = { r, body: poll(st) }; return true; }
     await json(r, poll(st)); return true;
   } });
@@ -29,6 +29,12 @@ test('a refresh updates the ballot in place', async () => {
 test('a refresh that answers after the vote doesn\'t bring the buttons back', async () => {
   const st = {}, p = await phone(st); st.hold = true; await tick(p); await p.evaluate(() => document.querySelector('.nom').click()); await sleep(250);
   await json(st.held.r, st.held.body); await sleep(250); assert.equal(await p.locator('.nom').count(), 0); await p.context().close();
+});
+test('why a vote was refused stays up while the ballot does', async () => {
+  const st = { refuse: true }, p = await phone(st), warn = () => p.locator('.msg.warn:visible').allInnerTexts();
+  await p.evaluate(() => document.querySelector('.nom').click()); await sleep(250); assert.match((await warn()).join(), /Too many votes/);
+  await tick(p); await tick(p); assert.match((await warn()).join(), /Too many votes/); assert.equal(await p.locator('.nom').count(), 2);
+  st.open = false; await tick(p); assert.deepEqual(await warn(), []); await p.context().close();
 });
 test('photos that failed to load are asked for again', async () => { const p = await phone({ photoFails: 1 }); await tick(p); assert.equal(await p.locator('.nom img.ph').count(), 1); await p.context().close(); });
 test('a vote that gets no answer says so', async () => {

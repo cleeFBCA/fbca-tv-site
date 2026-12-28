@@ -10,6 +10,22 @@ const admin = body => call('/admin', body, KEY), vote = (poll, choice, i) => cal
 const PIC = 'data:image/png;base64,' + 'A'.repeat(40), noms = [{ num: '1', name: 'Ann  Bee', side: 'home', photo: PIC }, { num: '2', name: 'Cat Dee of the Extremely Long Family', side: 'away' }];
 const create = async () => { const r = await admin({ action: 'create', match: 'TCS at FBCA', teams: { home: { name: 'FBCA' }, away: { name: 'TCS' } }, nominees: noms }); return r.d.poll.id; };
 
+test('a vote is not announced until it opens, and then carries that day', async () => {
+  const made = await admin({ action: 'create', match: 'TCS at FBCA', nominees: noms }), id = made.d.poll.id, by = made.d.poll.at; assert.ok(id, 'the control page needs it');
+  assert.equal((await call('/poll')).d.poll, null); await new Promise(ok => setTimeout(ok, 50));
+  await admin({ action: 'close', poll: id }); assert.equal((await call('/poll')).d.poll, null, 'closed before it ever opened');
+  await admin({ action: 'open', poll: id }); const at = (await call('/poll')).d.poll.at; assert.ok(at > by);
+  await admin({ action: 'close', poll: id }); const r = (await call('/poll')).d.poll; assert.deepEqual([r.id, r.open, r.at], [id, false, at]);
+});
+test('a vote nobody closed closes itself, and can be reopened', async () => {
+  const s = await worker('fan-vote', { ADMIN_KEY: 'test-key', OPEN_MS: 3000 }), was = w; w = s;
+  try {
+    const id = await create(); await admin({ action: 'open', poll: id }); assert.equal((await vote(id, 0, 1)).status, 200); assert.equal((await call('/poll')).d.poll.open, true);
+    await new Promise(ok => setTimeout(ok, 3100)); const late = await vote(id, 0, 2); assert.deepEqual([late.status, late.d.error], [409, 'Voting is closed.']);
+    const r = await look(1); assert.deepEqual([r.d.poll.open, r.d.total, r.d.mine], [false, 1, 0]);
+    await admin({ action: 'open', poll: id }); assert.equal((await vote(id, 1, 2)).status, 200);
+  } finally { w = was; await s.stop(); }
+});
 test('one vote per device, and the running count matches', async () => {
   first = await create(); assert.equal((await vote(first, 0, 1)).status, 409, 'not open yet'); await admin({ action: 'open', poll: first });
   await Promise.all(Array.from({ length: 40 }, (_, i) => vote(first, i % 4 ? 0 : 1, i))); await vote(first, 1, 3);

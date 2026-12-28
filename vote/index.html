@@ -206,7 +206,8 @@ if (self !== top) { document.querySelectorAll('a').forEach(a => { a.target = '_t
     } catch (e) { return make(); }
   })();
 
-  let data = null, sending = false, note = '';
+  // note: why a vote didn't go through. stale: that a refresh didn't.
+  let data = null, sending = false, note = '', stale = '';
   // Weak Wi-Fi can leave a request hanging for minutes: give up after this long, so the page can say so and try again
   const giveUp = ms => { if (window.AbortSignal && AbortSignal.timeout) return AbortSignal.timeout(ms); const c = new AbortController(); setTimeout(() => c.abort(), ms); return c.signal; };
   // This vote's photos and logos: fetched once per vote (they don't change), then reused.
@@ -410,7 +411,7 @@ if (self !== top) { document.querySelectorAll('a').forEach(a => { a.target = '_t
       $('body').replaceChildren(built.note, ...built.nodes);
       builtSig = sig;
     }
-    built.note.hidden = !note; put(built.note, note);
+    built.note.hidden = !(note || stale); put(built.note, note || stale);
     built.update();
   };
 
@@ -425,18 +426,20 @@ if (self !== top) { document.querySelectorAll('a').forEach(a => { a.target = '_t
       if (!r.ok) throw new Error(r.status);
       const d = await r.json();
       if (me !== asked) return;
-      data = d; note = '';
+      // Why a vote didn't go through stays up, so there's time to read it, for as long as this ballot does
+      if (!d.poll || d.poll.id !== data?.poll?.id || !d.poll.open || d.mine != null) note = '';
+      data = d; stale = '';
     } catch (e) {
       if (me !== asked) return;
       if (!data) { show(el('p', 'msg warn', 'Can’t reach the vote right now. Check your connection; this page tries again on its own.')); return; }
-      note = 'Can’t refresh the results right now. Trying again…';
+      stale = 'Can’t refresh the results right now. Trying again…';
     }
     render();
   };
 
   const castVote = async i => {
     if (sending) return;
-    sending = true; asked++; note = ''; render();
+    sending = true; asked++; note = stale = ''; render();
     let lost = false;
     try {
       const r = await fetch(API + '/vote', { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: giveUp(10000),

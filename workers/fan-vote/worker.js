@@ -21,6 +21,9 @@ const SITE_ORIGINS = ['https://fbca.tv', 'https://www.fbca.tv'];
 // stand on the school Wi-Fi shares one address.
 const IP_LIMIT = 150;
 const MAX_NOMINEES = 6;
+// A vote nobody closed closes itself this long after it was opened, so it can't still be running at the next game.
+// (OPEN_MS is only set by the tests.)
+const openFor = env => Number(env.OPEN_MS) || 6 * 60 * 60 * 1000;
 
 const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS polls (
@@ -49,11 +52,11 @@ const ensureSchema = async db => {
   if (schemaReady) return;
   await db.batch(SCHEMA.map(sql => db.prepare(sql)));
   // Added later: the teams (names and colors), the vote's pictures, which pictures there are (so a refresh doesn't
-  // read the pictures themselves), and whether the vote was cleared. Older databases get the columns once.
+  // read the pictures themselves), whether the vote was cleared, and when it was last opened. Older databases get the columns once.
   const { results } = await db.prepare('PRAGMA table_info(polls)').all();
   const have = new Set(results.map(r => r.name));
-  for (const col of ['teams', 'media', 'pics', 'cleared']) if (!have.has(col)) {
-    try { await db.prepare(`ALTER TABLE polls ADD COLUMN ${col} TEXT`).run(); }
+  for (const [col, type] of [['teams', 'TEXT'], ['media', 'TEXT'], ['pics', 'TEXT'], ['cleared', 'TEXT'], ['opened_at', 'INTEGER']]) if (!have.has(col)) {
+    try { await db.prepare(`ALTER TABLE polls ADD COLUMN ${col} ${type}`).run(); }
     catch (e) { if (!/duplicate column/i.test(String(e))) throw e; }   // another copy of the worker just added it
   }
   // One transaction, so no vote falls between the count and the trigger that keeps it.
@@ -99,11 +102,20 @@ const sameKey = (a, b) => {
   return diff === 0;
 };
 
-// The newest vote, without its pictures (up to about 480 KB); none if it was cleared.
-const currentPoll = async db => {
-  const p = await db.prepare('SELECT id, match, nominees, open, created_at, teams, pics, cleared FROM polls ORDER BY created_at DESC LIMIT 1').first();
-  return p && !p.cleared ? p : null;
+// The newest vote, without its pictures (up to about 480 KB); none if it was cleared. Left open too long, it's closed here.
+const currentPoll = async env => {
+  const p = await env.DB.prepare('SELECT id, match, nominees, open, created_at, opened_at, closed_at, teams, pics, cleared FROM polls ORDER BY created_at DESC LIMIT 1').first();
+  if (!p || p.cleared) return null;
+  const now = Date.now(), old = now - openFor(env);
+  if (p.open && (p.opened_at || p.created_at) <= old) {
+    // Checked again as it's written: Open may have been pressed since
+    const r = await env.DB.prepare('UPDATE polls SET open = 0, closed_at = ? WHERE id = ? AND open = 1 AND COALESCE(opened_at, created_at) <= ?').bind(now, p.id, old).run();
+    if (r.meta.changes) { p.open = 0; p.closed_at = now; }
+  }
+  return p;
 };
+// Made but not opened yet: the control page makes a vote, then opens it. Fans aren't told of it until then.
+const unopened = p => !p.open && !p.opened_at && !p.closed_at;
 // Which pictures a vote has: { photos: [true, false…], logos: { home, away } }
 const picsOf = media => ({ photos: (media.photos || []).map(x => !!x), logos: { home: !!(media.logos || {}).home, away: !!(media.logos || {}).away } });
 
@@ -121,9 +133,9 @@ const network = ip => {
 
 // What every caller gets back: the vote, each player's share, who leads, and (for a voter)
 // their own pick. Vote counts stay private: only the control page, with the key, gets them.
-const state = async (db, voter, counts = false) => {
-  const p = await currentPoll(db);
-  if (!p) return { poll: null };
+const state = async (env, voter, counts = false) => {
+  const db = env.DB, p = await currentPoll(env);
+  if (!p || (unopened(p) && !counts)) return { poll: null };
   const nominees = JSON.parse(p.nominees);
   const totals = nominees.map(() => 0);
   const { results } = await db.prepare('SELECT choice, n FROM tally WHERE poll_id = ?').bind(p.id).all();
@@ -143,7 +155,7 @@ const state = async (db, voter, counts = false) => {
     await db.prepare('UPDATE polls SET pics = ? WHERE id = ?').bind(JSON.stringify(pics), p.id).run();
   }
   return {
-    poll: { id: p.id, match: p.match, open: !!p.open, at: p.created_at,   // at: when it was made (ms), for the date on old results
+    poll: { id: p.id, match: p.match, open: !!p.open, at: p.opened_at || p.created_at,   // at: when it was last opened (ms), for the date on old results
             teams: p.teams ? JSON.parse(p.teams) : null,
             nominees: nominees.map((n, i) => ({ ...n, photo: !!pics.photos[i] })),
             logos: pics.logos },
@@ -159,21 +171,21 @@ const vote = async (request, env, origin) => {
   try { body = await request.json(); } catch { return json({ error: 'Send JSON.' }, 400, origin); }
   const { poll, choice, voter } = body || {};
   if (!voterOk(voter)) return json({ error: 'Missing device id.' }, 400, origin);
-  const p = await currentPoll(env.DB);
-  if (!p || p.id !== poll) return json({ error: 'This vote has ended.', ...(await state(env.DB, voter)) }, 409, origin);
-  if (!p.open) return json({ error: 'Voting is closed.', ...(await state(env.DB, voter)) }, 409, origin);
+  const p = await currentPoll(env);
+  if (!p || p.id !== poll) return json({ error: 'This vote has ended.', ...(await state(env, voter)) }, 409, origin);
+  if (!p.open) return json({ error: unopened(p) ? 'Voting isn’t open yet.' : 'Voting is closed.', ...(await state(env, voter)) }, 409, origin);
   const n = JSON.parse(p.nominees).length;
   if (!Number.isInteger(choice) || choice < 0 || choice >= n) return json({ error: 'Pick one of the players.' }, 400, origin);
 
   const ip = await sha256(p.id + '|' + network(request.headers.get('CF-Connecting-IP')));
   const used = await env.DB.prepare('SELECT COUNT(*) AS n FROM votes WHERE poll_id = ? AND ip = ?').bind(p.id, ip).first();
-  if (used.n >= IP_LIMIT) return json({ error: 'Too many votes from this connection.', ...(await state(env.DB, voter)) }, 429, origin);
+  if (used.n >= IP_LIMIT) return json({ error: 'Too many votes from this connection.', ...(await state(env, voter)) }, 429, origin);
 
   // First vote counts; voting again from the same device changes nothing. Only while the vote is open, checked as the
   // vote goes in: Close may have been pressed since the check above.
   await env.DB.prepare('INSERT OR IGNORE INTO votes (poll_id, voter, choice, ip, at) SELECT ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM polls WHERE id = ? AND open = 1)')
     .bind(p.id, voter, choice, ip, Date.now(), p.id).run();
-  const now = await state(env.DB, voter);
+  const now = await state(env, voter);
   if (now.mine == null) return json({ error: 'Voting is closed.', ...now }, 409, origin);
   return json(now, 200, origin);
 };
@@ -198,32 +210,32 @@ const admin = async (request, env, origin) => {
     const id = crypto.randomUUID();
     await env.DB.prepare('INSERT INTO polls (id, match, nominees, open, created_at, teams, media, pics) VALUES (?, ?, ?, 0, ?, ?, ?, ?)')
       .bind(id, clean(body.match, 60), JSON.stringify(nominees), Date.now(), JSON.stringify(teams), JSON.stringify(media), JSON.stringify(picsOf(media))).run();
-    return json(await state(env.DB, null, true), 200, origin);
+    return json(await state(env, null, true), 200, origin);
   }
 
   // During the game: each nominee's current stat line ("2 GOALS · 1 ASSIST").
   if (action === 'stats') {
-    const p = await currentPoll(env.DB);
+    const p = await currentPoll(env);
     if (!p || p.id !== body.poll) return json({ error: 'That vote is no longer the current one.' }, 409, origin);
     const stats = Array.isArray(body.stats) ? body.stats : [];
     const nominees = JSON.parse(p.nominees).map((n, i) => ({ ...n, stat: clean(stats[i], 60) }));
     await env.DB.prepare('UPDATE polls SET nominees = ? WHERE id = ?').bind(JSON.stringify(nominees), p.id).run();
-    return json(await state(env.DB, null, true), 200, origin);
+    return json(await state(env, null, true), 200, origin);
   }
 
   if (action === 'open' || action === 'close') {
-    const p = await currentPoll(env.DB);
+    const p = await currentPoll(env);
     if (!p || p.id !== body.poll) return json({ error: 'That vote is no longer the current one.' }, 409, origin);
-    await env.DB.prepare('UPDATE polls SET open = ?, closed_at = ? WHERE id = ?')
-      .bind(action === 'open' ? 1 : 0, action === 'close' ? Date.now() : null, p.id).run();
-    return json(await state(env.DB, null, true), 200, origin);
+    await (action === 'open' ? env.DB.prepare('UPDATE polls SET open = 1, opened_at = ?, closed_at = NULL WHERE id = ?')
+      : env.DB.prepare('UPDATE polls SET open = 0, closed_at = ? WHERE id = ? AND open = 1')).bind(Date.now(), p.id).run();
+    return json(await state(env, null, true), 200, origin);
   }
 
   // Between games: remove this vote's votes, so fbca.tv/vote shows that nothing is running. Only the vote the control
   // page was showing: another sport may have started a new one since. Its row stays, marked cleared (an earlier vote
   // must not come back as the current one), and earlier votes keep their results but not their players' photos.
   if (action === 'clear') {
-    const p = await currentPoll(env.DB);
+    const p = await currentPoll(env);
     if (!body.poll) return json({ error: 'Reload the control page, then clear the vote again.' }, 409, origin);
     if (!p || p.id !== body.poll) return json({ error: 'That vote is no longer the current one, so nothing was cleared.' }, 409, origin);
     await env.DB.batch([
@@ -232,7 +244,7 @@ const admin = async (request, env, origin) => {
       env.DB.prepare('DELETE FROM tally WHERE poll_id = ?').bind(p.id),
       env.DB.prepare('UPDATE polls SET media = NULL WHERE media IS NOT NULL AND created_at <= (SELECT created_at FROM polls WHERE id = ?)').bind(p.id)
     ]);
-    return json(await state(env.DB, null, true), 200, origin);
+    return json(await state(env, null, true), 200, origin);
   }
 
   return json({ error: 'Unknown action.' }, 400, origin);
@@ -250,7 +262,7 @@ export default {
 
     await ensureSchema(env.DB);
     if (request.method === 'GET' && url.pathname === '/poll')
-      return json(await state(env.DB, url.searchParams.get('voter'), hasKey(request, env)), 200, origin);
+      return json(await state(env, url.searchParams.get('voter'), hasKey(request, env)), 200, origin);
     if (request.method === 'GET' && url.pathname === '/media') {
       const p = await env.DB.prepare('SELECT media FROM polls WHERE id = ?').bind(url.searchParams.get('poll') || '').first();
       const media = p && p.media ? JSON.parse(p.media) : { photos: [], logos: {} };
