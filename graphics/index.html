@@ -269,6 +269,8 @@ ul.tips{list-style:none}ul.tips li{padding:11px 0 11px 26px;border-top:1.5px sol
   // This page is left open all day: keep the schedule and "Today" right
   setInterval(schedule, 10 * 60000); document.addEventListener('visibilitychange', () => { if (!document.hidden) schedule(); });
   read(); schedule();
+  // A copy on this computer, so this page and the graphics open with no internet even if it's the only one opened so far
+  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('graphics-sw.js').catch(() => {});
 })();
 </script>
 </body>

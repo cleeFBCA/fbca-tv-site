@@ -28,6 +28,7 @@
 
 import VB from '../../graphics/volleyball.js';
 import FB from '../../graphics/football.js';
+import BB from '../../graphics/baseball.js';
 import { vbPlays, vbPeriod } from './tv.js';
 
 export const PUSH_GAMES = ['basketball', 'soccer', 'baseball', 'softball', 'volleyball', 'football']; // the games the app follows
@@ -160,6 +161,10 @@ const RUNS = { SB: 'Stolen base', CS: 'Caught stealing', WP: 'Wild pitch', PB: '
   E: 'Advanced on an error', ADV: 'Runner advanced', OUT: 'Runner out' };
 const ord = n => n + ([11, 12, 13].includes(n % 100) ? 'th' : { 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th');
 const isBall = game => game === 'baseball' || game === 'softball';
+// This game's plays, given its scheduled start (ms): those from more than 2 hours before it are the last game's, left behind
+// if the crew didn't start a new one. Left out, as in the app and on fbca.tv, or the banner went back and forth between the two.
+export const thisGames = (game, events, start) => !start ? events
+  : isBall(game) ? BB.from(events, start - 2 * 3600e3) : events.filter(e => (e.at || 0) >= start - 2 * 3600e3);
 // Swift's default date coding: seconds since 1 January 2001
 const swiftDate = ms => ms / 1000 - 978307200;
 

@@ -39,3 +39,12 @@ test('a scheduled football game starts on the phone, and a touchdown updates it'
   await post('/events?game=football', { gameId: id, events: [E('pwspot001', 'fix', { poss: 'home', phase: 'scrim', down: 1, dist: 10, spot: 90 }), E('pwtouch01', 'play', { k: 'run', by: 'h3', yds: 10 })] });
   const up = await until('update', g => g.body && g.body.aps && g.body.aps.event === 'update' && g.body.aps['content-state'].homeScore === 6); assert.match(up.path, /^\/4\/broadcasts/); assert.match(up.body.aps['content-state'].lastPlay, /^Touchdown: /);
 });
+test('a game going on in the last one\'s stats (no New Game) sends only its own score, from the first push', async () => {
+  const id = (await (await fetch(w.base + '/state?game=basketball')).json()).meta.gameId, two = (n, at) => ({ ...play('m2', 'home', 'team', '1Q'), id: 'pwbasket' + n, at });
+  games = [{ sport: 'Boys Basketball', start: new Date().toISOString() }]; const from = got.length;
+  await post('/events?game=basketball', { gameId: id, events: [two('1', Date.now() - 72 * 36e5), two('2', Date.now() - 72 * 36e5), two('3', Date.now())] });
+  await post('/meta?game=basketball', { gameId: id, meta: { practice: false, names: META.names } });
+  const mine = g => got.indexOf(g) >= from && g.body && g.body.aps, start = await until('start', g => mine(g) && g.body.aps.event === 'start'); assert.equal(start.body.aps['content-state'].homeScore, 2);
+  await post('/events?game=basketball', { gameId: id, events: [two('4', Date.now())] });
+  await until('update', g => mine(g) && g.body.aps.event === 'update' && g.body.aps['content-state'].homeScore === 4);
+});

@@ -76,7 +76,7 @@ import { tvView, latestAt as tvLatestAt } from './tv.js';
 import FB from '../../graphics/football.js';
 import VB from '../../graphics/volleyball.js';
 import { PUSH_GAMES, ENVS, FINAL_STAYS_MIN, pushReady, signApns, createChannel, deleteChannel, broadcast, toDevice, scheduledNow, scheduledGames, finishedBeforeNext, underWay,
-         attributes, bannerState, payload } from './push.js';
+         attributes, bannerState, thisGames, payload } from './push.js';
 
 const SITE_ORIGINS = ['https://fbca.tv', 'https://www.fbca.tv'];
 // Plays each sport records. A game named "soccer…" is soccer; anything else is basketball.
@@ -599,7 +599,7 @@ export class Game extends DurableObject {
       // only its channels deleted.
       if (was && was.channels) {
         this.put('pushOld', [...this.oldBanners(), { id: was.gameId || newId(), channels: was.channels, ended: !!was.ended,
-          state: bannerState(this.get('name') || this.sport, meta, this.events()) }].slice(-10));
+          state: bannerState(this.get('name') || this.sport, meta, thisGames(this.get('name') || this.sport, this.events(), was.start)) }].slice(-10));
         this.sql.exec("DELETE FROM kv WHERE k = 'push'"); await this.pushSoon(0);
       }
       if (body.archive !== false) this.archiveCurrent();
@@ -782,7 +782,7 @@ export class Game extends DurableObject {
         if (!ps.practiceAt) { ps.practiceAt = now; ps.tries = 0; save(); later(PUSH_HOLD); return done(); }
         if (now - ps.practiceAt < PUSH_HOLD) { later(ps.practiceAt + PUSH_HOLD - now); return done(); }
         const left = ps.ended ? {} : await this.toChannels(env, ps.endLeft || ps.channels,
-          payload('end', bannerState(game, meta, events, now), { 'dismissal-date': secs }), ps.log = ps.log || {});
+          payload('end', bannerState(game, meta, thisGames(game, events, ps.start), now), { 'dismissal-date': secs }), ps.log = ps.log || {});
         ps.tries = (ps.tries || 0) + 1;
         if (Object.keys(left).length && ps.tries < PUSH_TRIES) { ps.endLeft = left; save(); later(pushBackoff(ps.tries - 1)); return done(); }
         await this.dropChannels(env, ps.channels);
@@ -804,7 +804,7 @@ export class Game extends DurableObject {
       await this.dropChannels(env, was);
     }
     if (ps.ended) return done();
-    const state = bannerState(game, meta, events, now);
+    let state = bannerState(game, meta, thisGames(game, events, ps.start), now);
 
     if (!ps.channels) {
       // Not started: wait for a game on the schedule to get going: "Start the game" on the stat page, or its first play.
@@ -824,6 +824,7 @@ export class Game extends DurableObject {
       try { start = testing ? now : await scheduledNow(game, now, env); }
       catch (e) { console.error('schedule', e.message); ps.waitUntil = now + 60000; save(); return done(); }
       if (!start) { ps.waitUntil = now + 10 * 60000; save(); return done(); }
+      state = bannerState(game, meta, thisGames(game, events, start), now);
       const channels = {};
       for (const w of ENVS.includes(env.PUSH_TEST) ? [env.PUSH_TEST] : ENVS) {
         try { channels[w] = await createChannel(env, w); } catch (e) { console.error(e.message); }
@@ -832,7 +833,7 @@ export class Game extends DurableObject {
       // A new game, or a practice, while the channels were being made: they're not this game's
       const m2 = this.meta();
       if (m2.gameId !== meta.gameId || m2.practice || this.get('push') && this.get('push').channels) { await this.dropChannels(env, channels); return done(); }
-      ps = { gameId: meta.gameId, channels, last: { s: JSON.stringify(state), at: now }, starts: (ps.starts || 0) + 1, log: ps.log };
+      ps = { gameId: meta.gameId, start, channels, last: { s: JSON.stringify(state), at: now }, starts: (ps.starts || 0) + 1, log: ps.log };
       this.put('push', ps);
       // The app follows the channel too (a phone that opens the app during the game)
       const next = { ...m2, push: channels };

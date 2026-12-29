@@ -73,6 +73,22 @@
     for (let i = (events || []).length - 1; i >= 0; i--) { const d = dataOf(events[i]); if (d && d.sit) return { ...newSit(), ...clone(d.sit) }; }
     return newSit();
   };
+  // This game's plays: those from `since` (ms) on. Older ones are the last game's, left behind if the stat crew didn't start
+  // a new game. The situation each play carries went on from that game's (its 7th inning, its 9-2), so it's counted from
+  // there, until the crew corrects it (an inning or a score lower than where that game left off). The app does the same.
+  const from = (events, since) => {
+    const evs = events || [], keep = evs.filter(e => (e.at || 0) >= since), old = evs.filter(e => !((e.at || 0) >= since)).filter(e => (dataOf(e) || {}).sit);
+    if (!old.length) return keep;
+    const was = current(old), inn = was.inn - 1, runs = s => (was.score && was.score[s]) || 0; let on = true;
+    return keep.map(e => {
+      const d = dataOf(e), p = /^([TB])(\d+)$/.exec(e.period || ''), out = { ...e };
+      if (on && p) out.period = p[1] + Math.max(1, +p[2] - inn);
+      const sit = d && d.sit, sc = (sit && sit.score) || {};
+      if (sit && (sit.inn < was.inn || SIDES.some(s => (sc[s] || 0) < runs(s)))) on = false;
+      if (on && sit) out.data = { ...d, sit: { ...sit, inn: sit.inn - inn, score: { home: (sc.home || 0) - runs('home'), away: (sc.away || 0) - runs('away') } } };
+      return out;
+    });
+  };
   const orderOf = (meta, side) => ((meta && meta.order && meta.order[side]) || []).filter(o => o && o.id);
   // Who takes turns at bat: the batting order without a softball FLEX. The FLEX is listed last, after the nine batters
   // (NFHS 3-3-6: the 10th spot, or 11th with an EH), and plays the field for the DP, who bats in her place, so she never
@@ -438,7 +454,7 @@
              pit: pp ? { id: pid, num: pp.num || '', name: pp.name, np: sit.np[pid] || 0, line: q ? ip(q.outs) + ' IP, ' + q.H + ' H, ' + q.R + ' R, ' + q.SO + ' K' : '' } : null };
   };
 
-  const api = { monitor, SIDES, other, RESULTS, RUNS, PITCHES, POSITIONS, BAT_KEYS, PIT_KEYS, newSit, batting, fielding, period, current,
+  const api = { monitor, SIDES, other, RESULTS, RUNS, PITCHES, POSITIONS, BAT_KEYS, PIT_KEYS, newSit, batting, fielding, period, current, from,
     orderOf, battersOf, batterOf, onDeck, pitcherOf, defaultMoves, runMoves, defaultRbi, apply, compute, dataOf, todayLine, pitchLine,
     ip, avg, obp, slg, era, baa, whip, zero, nameKey, gamePlayers, seasonTotals, seasonFor, parseGameChanger, parseCsv, ipToOuts };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.EotaBaseball = api;

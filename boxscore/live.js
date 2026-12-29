@@ -724,7 +724,7 @@
       if (!(sched && st && sched.sport === sport && recorded(st) >= since())) return false;
       return owner(st) === sched.game || ((st.meta || {}).status !== 'final' && Date.now() - recorded(st) < LULL_MS);
     };
-    const thisGame = () => isScheduled() ? { ...st, events: (st.events || []).filter(e => (e.at || 0) >= since()) } : st;
+    const thisGame = () => isScheduled() ? { ...st, events: BALL(sport) ? window.EotaBaseball.from(st.events, since()) : (st.events || []).filter(e => (e.at || 0) >= since()) } : st;
     // A scheduled game that's on but has no stats yet: { waiting: <schedule entry> } for fbca.tv/boxscore to say so.
     const waiting = () => sched && (!st || sport !== sched.sport || !isScheduled()) ? { waiting: sched.game } : null;
     const emit = () => {

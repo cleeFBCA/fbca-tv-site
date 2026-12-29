@@ -9,6 +9,16 @@ test('baseball: a half ends with the third out, however it was made', () => {
   const b = ballGame([K, K, { k: 'pa', code: '1B' }, { k: 'br', code: 'CS', runner: 0 }]); assert.equal(BB.current(b).top, false); assert.ok(b.at(-1).data.lob != null);
   const c = ballGame([{ k: 'pa', code: 'HR' }]); assert.deepEqual(BB.current(c).score, { home: 0, away: 1 });
 });
+// Left at 9-2 in the 7th, and the crew goes on in it without New Game (the apps test the same plays)
+const CARRIED = (t, e = (id, at, type, period, inn, home, away) => ({ id, at, type, period, side: 'away', player: 'a1', data: { r: 'HR', runs: [{ id: 'a1' }], sit: { inn, top: true, score: { home, away } } } })) =>
+  [e('old', t - 72 * 36e5, 'pa', 'T7', 7, 2, 9), e('hr', t, 'pa', 'T7', 7, 2, 10), e('fix', t + 1, 'fix', 'T7', 1, 0, 1), e('hr2', t + 2, 'pa', 'T1', 1, 0, 2)];
+test('baseball: with the last game left out, the inning and score are counted from where it left off, until corrected', () => {
+  const BB = engine('baseball'), evs = CARRIED(1e12), text = evs.map(e => ({ ...e, data: JSON.stringify(e.data) })), was = JSON.stringify(evs);
+  for (const list of [evs, text]) { const e = BB.from(list, 1e12), sit = x => BB.dataOf(x).sit;
+    assert.deepEqual(e.map(x => [x.id, x.period, sit(x).inn, sit(x).score.away, sit(x).score.home]), [['hr', 'T1', 1, 1, 0], ['fix', 'T1', 1, 1, 0], ['hr2', 'T1', 1, 2, 0]]);
+    assert.deepEqual(BB.compute({}, e).line.away, [2]); }
+  assert.equal(JSON.stringify(evs), was); assert.deepEqual(BB.from(evs.slice(1), 1e12), evs.slice(1));
+});
 test('volleyball: a corrected score ends a set, and reopens one', () => {
   const V = engine('volleyball'), start = [play('set', 'home', 'team', '', { data: { n: 1 } })];
   const won = [...start, play('fix', 'home', 'team', '', { data: { sc: { home: 25, away: 23 } } })]; assert.deepEqual(V.replay({}, won).sets, { home: 1, away: 0 });
